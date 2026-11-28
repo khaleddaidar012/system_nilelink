@@ -32,4 +32,10 @@ test("Middleware and D1 workflow handler enforce global 403 block for read-only 
 
   const d1h = readFileSync(resolve(process.cwd(), "lib/workflows/d1-handlers.ts"), "utf8")
   assert.ok(d1h.includes("isReadOnlyDesigner"), "D1 workflow handler must enforce read-only designer guard")
+
+  const adminLayout = readFileSync(resolve(process.cwd(), "app/[locale]/admin/layout.tsx"), "utf8")
+  assert.ok(
+    adminLayout.includes("!technicalOverviewEmails.has(session.email.toLowerCase())"),
+    "All new admin and designer accounts must default to the cards workspace view"
+  )
 })

@@ -21,8 +21,12 @@ export default async function AdminLayout({ children }: Props) {
     redirect("/portal")
   }
 
-  const accountName = session.email.split("@")[0].toLowerCase()
-  const simpleStaffView = session.role === "staff" || ["mohamedzanaty", "mahmoudzanaty"].includes(accountName)
+  const technicalOverviewEmails = new Set([
+    "admin@nilelinklogistics.com",
+    "khaled@nilelinklogistics.com",
+    "khaledhesham012@gmail.com",
+  ])
+  const simpleStaffView = !technicalOverviewEmails.has(session.email.toLowerCase())
   const canViewShipmentData = await getShipmentAccess(session.userId)
   const canAccessAccounts = await getAccountsAccess(session.userId)
   const canMarkReadyForAccounts = await getMarkReadyAccess(session.userId)

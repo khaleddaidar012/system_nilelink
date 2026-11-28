@@ -66,11 +66,6 @@ export default async function AdminLayout({ children }: Props) {
         userId={session.userId}
       />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        {isDesigner && (
-          <div className="border-b border-indigo-200 bg-indigo-50 px-4 py-2 text-center text-xs font-bold text-indigo-900 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-200">
-            وضع المصمم (عرض فقط / UI/UX Read-Only) — يمكنك استعراض جميع صفحات النظام بحرية، مع منع الإضافة أو التعديل أو الحذف.
-          </div>
-        )}
         <AdminExperienceProvider simple={simpleStaffView} role={session.role} permissions={navPermissions} canManageBackups={canManageBackups} canViewShipmentData={canViewShipmentData} canAccessAccounts={canAccessAccounts} canMarkReadyForAccounts={canMarkReadyForAccounts}><main className="flex-1">{children}</main></AdminExperienceProvider>
       </div>
     </div></WorkspaceActivity>

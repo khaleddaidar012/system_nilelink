@@ -16,7 +16,7 @@ import {
   Wallet,
 } from "lucide-react"
 import { Button } from "@/components/ui/Button"
-import { ACCOUNTS_PRESET, OPERATIONS_PRESET } from "@/lib/auth/staff-categories"
+import { ACCOUNTS_PRESET, DESIGNER_PRESET, OPERATIONS_PRESET } from "@/lib/auth/staff-categories"
 
 interface CreateStaffModalProps {
   isOpen: boolean
@@ -165,6 +165,10 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
       } else if (selectedRoleId === "accounts") {
         jobTitleStr = "Accounts"
         staffPermissions = { ...ACCOUNTS_PRESET }
+      } else if (selectedRoleId === "designer") {
+        roleType = "super_admin"
+        jobTitleStr = "UI/UX Designer"
+        staffPermissions = { ...DESIGNER_PRESET }
       } else {
         const selectedRoleObj = roles.find(r => r.id === selectedRoleId)
         if (selectedRoleObj) {
@@ -176,9 +180,10 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
         }
       }
 
-      const finalPermissions = selectedRoleId === "operations"
-        ? staffPermissions
-        : { ...staffPermissions, canAccessAccounts: roleType === "super_admin" || selectedRoleId === "accounts" || canAccessAccounts }
+      const finalPermissions =
+        selectedRoleId === "operations" || selectedRoleId === "designer"
+          ? staffPermissions
+          : { ...staffPermissions, canAccessAccounts: roleType === "super_admin" || selectedRoleId === "accounts" || canAccessAccounts }
 
       const res = await fetch("/api/admin/staff", {
         method: "POST",
@@ -461,6 +466,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                     <option value="staff">{isAr ? "موظف عام" : "Staff"}</option>
                     <option value="operations">{isAr ? "التشغيل — شحنات وطلبات و UCR" : "Operations — Shipments, Requests & UCR"}</option>
                     <option value="accounts">{isAr ? "الحسابات — الفواتير وكشوف الحساب" : "Accounts — Invoices & Statements"}</option>
+                    <option value="designer">{isAr ? "مصمم UI/UX — عرض كل الصفحات فقط (بدون تعديل)" : "UI/UX Designer — View All Pages Only (Read-Only)"}</option>
                     <option value="super_admin">{isAr ? "مدير النظام — صلاحيات كاملة" : "Administrator — Full Access"}</option>
                     {roles.map(r => (
                       <option key={r.id} value={r.id}>{r.title}</option>

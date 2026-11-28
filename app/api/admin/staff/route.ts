@@ -20,7 +20,9 @@ const createStaffSchema = z.object({
   staffPermissions: z.object({
     canAccessAccounts: z.boolean().optional(),
     canViewShipmentData: z.boolean().optional(),
-    staffCategory: z.enum(["operations", "accounts"]).optional(),
+    canManageBackups: z.boolean().optional(),
+    staffCategory: z.enum(["operations", "accounts", "designer"]).optional(),
+    readOnly: z.boolean().optional(),
     canMarkReadyForAccounts: z.boolean().optional(),
     canSendAlerts: z.boolean().default(true),
     canReviewDocuments: z.boolean().default(true),
@@ -39,7 +41,9 @@ const createStaffSchema = z.object({
   // Reserved, non-deliverable identity for the existing required email column.
   email: value.email || `${value.username}@staff.nilelink.invalid`,
   username: value.username || undefined,
-  staffPermissions: value.role === "super_admin" ? value.staffPermissions : sanitizeStaffPermissions(value.staffPermissions),
+  staffPermissions: value.staffPermissions.staffCategory === "designer" || value.role !== "super_admin"
+    ? sanitizeStaffPermissions(value.staffPermissions)
+    : value.staffPermissions,
 }))
 
 export async function GET(req: NextRequest) {

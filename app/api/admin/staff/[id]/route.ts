@@ -17,7 +17,9 @@ const updateStaffSchema = z.object({
   staffPermissions: z
     .object({
       canAccessAccounts: z.boolean().optional(),
-      staffCategory: z.enum(["operations", "accounts"]).optional(),
+      canManageBackups: z.boolean().optional(),
+      staffCategory: z.enum(["operations", "accounts", "designer"]).optional(),
+      readOnly: z.boolean().optional(),
       canMarkReadyForAccounts: z.boolean().optional(),
       canViewShipmentData: z.boolean().optional(),
       canSendAlerts: z.boolean().optional(),

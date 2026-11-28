@@ -17,7 +17,8 @@ export interface IStaffPermissions {
   canAccessAccounts?: boolean
   canManageBackups?: boolean
   canUseTieredPricing?: boolean
-  staffCategory?: "operations" | "accounts"
+  staffCategory?: "operations" | "accounts" | "designer"
+  readOnly?: boolean
   canMarkReadyForAccounts?: boolean
 }
 

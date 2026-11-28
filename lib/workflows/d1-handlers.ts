@@ -13,6 +13,7 @@ import { handleFinancialViews, publicInvoice } from "./financial-views"
 import { queueFinancialDelivery } from "./delivery"
 import { handleExpiry } from "./expiry"
 import { trackAnalytics, analyticsAccess, websiteAnalytics, accountAnalytics, systemOverview } from "./analytics"
+import { isReadOnlyDesigner } from "../auth/staff-categories"
 
 const documentActions = new Set(["document-upload", "document-download", "documents-list", "admin-documents-review", "admin-documents-expiring", "admin-request-documents", "admin-document-verify", "admin-document-delete", "admin-document-warning"])
 export function createD1WorkflowHandler(db: D1Binding, options: { storage?: WorkflowStorage } = {}) {
@@ -25,6 +26,9 @@ export function createD1WorkflowHandler(db: D1Binding, options: { storage?: Work
       if (args.action === "analytics-track") return await trackAnalytics(store, args)
       if (args.action === "analytics-dashboard") { await analyticsAccess(store, args.request); return await websiteAnalytics(store) }
       const actor = await actorFor(store, args.request)
+      if (isReadOnlyDesigner(actor.user) && !["GET", "HEAD"].includes(args.request.method)) {
+        return response({ error: "حساب المصمم للعرض فقط — لا يمكن تعديل البيانات (Read-only Designer account)", code: "DESIGNER_READ_ONLY" }, 403)
+      }
       store.activity = { user: actor.user, action: args.action }
       if (args.action === "admin-analytics-overview") return await accountAnalytics(store, actor)
       if (args.action === "admin-system-overview") return await systemOverview(store, actor)

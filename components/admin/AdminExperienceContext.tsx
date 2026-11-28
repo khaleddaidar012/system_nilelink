@@ -3,7 +3,8 @@
 import { createContext, useContext } from "react"
 
 export interface AdminNavPermissions {
-  staffCategory?: "operations" | "accounts"
+  staffCategory?: "operations" | "accounts" | "designer"
+  readOnly?: boolean
   canSendAlerts?: boolean
   canReviewDocuments?: boolean
   canManageCustomers?: boolean

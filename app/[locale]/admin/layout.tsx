@@ -27,15 +27,21 @@ export default async function AdminLayout({ children }: Props) {
   const canAccessAccounts = await getAccountsAccess(session.userId)
   const canMarkReadyForAccounts = await getMarkReadyAccess(session.userId)
   const livePermissions = await getStaffPermissionsSnapshot(session.userId)
+  const isDesigner =
+    livePermissions?.staffCategory === "designer" ||
+    livePermissions?.readOnly === true ||
+    session.staffPermissions?.staffCategory === "designer" ||
+    session.staffPermissions?.readOnly === true
   const navPermissions = {
-    staffCategory: livePermissions?.staffCategory,
+    staffCategory: livePermissions?.staffCategory ?? session.staffPermissions?.staffCategory,
+    readOnly: isDesigner,
     canSendAlerts: livePermissions?.canSendAlerts ?? session.staffPermissions?.canSendAlerts,
     canReviewDocuments: livePermissions?.canReviewDocuments ?? session.staffPermissions?.canReviewDocuments,
     canManageCustomers: livePermissions?.canManageCustomers ?? session.staffPermissions?.canManageCustomers,
     createInvoice: livePermissions?.createInvoice ?? session.staffPermissions?.createInvoice,
     viewCustomerStatements: livePermissions?.viewCustomerStatements ?? session.staffPermissions?.viewCustomerStatements,
   }
-  const canManageBackups = session.role === "super_admin" || session.staffPermissions?.canManageBackups === true
+  const canManageBackups = session.role === "super_admin" || isDesigner || session.staffPermissions?.canManageBackups === true
 
   return (
     <WorkspaceActivity><div className="relative flex min-h-screen bg-slate-50 font-sans text-slate-900 transition-colors duration-200 dark:bg-[#0b0f19] dark:text-slate-100">
@@ -56,6 +62,11 @@ export default async function AdminLayout({ children }: Props) {
         userId={session.userId}
       />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        {isDesigner && (
+          <div className="border-b border-indigo-200 bg-indigo-50 px-4 py-2 text-center text-xs font-bold text-indigo-900 dark:border-indigo-900/60 dark:bg-indigo-950/60 dark:text-indigo-200">
+            وضع المصمم (عرض فقط / UI/UX Read-Only) — يمكنك استعراض جميع صفحات النظام بحرية، مع منع الإضافة أو التعديل أو الحذف.
+          </div>
+        )}
         <AdminExperienceProvider simple={simpleStaffView} role={session.role} permissions={navPermissions} canManageBackups={canManageBackups} canViewShipmentData={canViewShipmentData} canAccessAccounts={canAccessAccounts} canMarkReadyForAccounts={canMarkReadyForAccounts}><main className="flex-1">{children}</main></AdminExperienceProvider>
       </div>
     </div></WorkspaceActivity>

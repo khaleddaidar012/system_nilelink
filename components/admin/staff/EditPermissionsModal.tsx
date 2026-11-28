@@ -35,7 +35,8 @@ export interface StaffItem {
   role: string
   status: string
   staffPermissions: {
-    staffCategory?: "operations" | "accounts"
+    staffCategory?: "operations" | "accounts" | "designer"
+    readOnly?: boolean
     canMarkReadyForAccounts?: boolean
     canAccessAccounts?: boolean
     canViewShipmentData?: boolean
@@ -69,6 +70,9 @@ export function EditPermissionsModal({
   const isAr = useLocale() === "ar"
   const staffCategory = normalizeStaffCategory(staff?.staffPermissions?.staffCategory)
   const isOperations = staff?.role === "staff" && staffCategory === "operations"
+  const [isDesignerMode, setIsDesignerMode] = useState(
+    () => staffCategory === "designer" || staff?.staffPermissions?.readOnly === true
+  )
   const [canMarkReadyForAccounts, setCanMarkReadyForAccounts] = useState(() => staff ? userCanMarkReadyForAccounts(staff) : false)
   const [canAccessAccounts, setCanAccessAccounts] = useState(() => staff ? accountsAccess(staff) : false)
   const [canViewShipmentData, setCanViewShipmentData] = useState(() =>
@@ -107,13 +111,15 @@ export function EditPermissionsModal({
 
   if (!isOpen || !staff) return null
 
-  const categoryBadge = staff.role === "super_admin"
-    ? (isAr ? "مدير النظام" : "Super Admin")
-    : staffCategory === "operations"
-      ? (isAr ? "التشغيل" : "Operations")
-      : staffCategory === "accounts"
-        ? (isAr ? "الحسابات" : "Accounts")
-        : (isAr ? "موظف" : "Staff")
+  const categoryBadge = isDesignerMode
+    ? (isAr ? "مصمم UI/UX (عرض فقط)" : "UI/UX Designer (Read-Only)")
+    : staff.role === "super_admin"
+      ? (isAr ? "مدير النظام" : "Super Admin")
+      : staffCategory === "operations"
+        ? (isAr ? "التشغيل" : "Operations")
+        : staffCategory === "accounts"
+          ? (isAr ? "الحسابات" : "Accounts")
+          : (isAr ? "موظف" : "Staff")
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -126,22 +132,42 @@ export function EditPermissionsModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status,
-          staffPermissions: {
-            ...(staffCategory ? { staffCategory } : {}),
-            canMarkReadyForAccounts,
-            canAccessAccounts: isOperations ? false : canAccessAccounts,
-            canViewShipmentData,
-            canSendAlerts,
-            canReviewDocuments,
-            canManageCustomers,
-            canUseTieredPricing: isOperations ? false : canUseTieredPricing,
-            issueTaxInvoice: isOperations ? false : issueTaxInvoice,
-            createInvoice: isOperations ? false : createInvoice,
-            editInvoice: isOperations ? false : createInvoice,
-            viewCustomerStatements: isOperations ? false : viewCustomerStatements,
-            exportCustomerStatements: isOperations ? false : viewCustomerStatements,
-            sendFinancialDocuments: isOperations ? false : sendFinancialDocuments,
-          },
+          staffPermissions: isDesignerMode
+            ? {
+                staffCategory: "designer",
+                readOnly: true,
+                canSendAlerts: false,
+                canReviewDocuments: true,
+                canManageCustomers: true,
+                canViewShipmentData: true,
+                canMarkReadyForAccounts: true,
+                canAccessAccounts: true,
+                canManageBackups: true,
+                createInvoice: false,
+                editInvoice: false,
+                issueTaxInvoice: false,
+                viewCustomerStatements: true,
+                exportCustomerStatements: false,
+                sendFinancialDocuments: false,
+                canUseTieredPricing: false,
+              }
+            : {
+                ...(staffCategory && staffCategory !== "designer" ? { staffCategory } : {}),
+                readOnly: false,
+                canMarkReadyForAccounts,
+                canAccessAccounts: isOperations ? false : canAccessAccounts,
+                canViewShipmentData,
+                canSendAlerts,
+                canReviewDocuments,
+                canManageCustomers,
+                canUseTieredPricing: isOperations ? false : canUseTieredPricing,
+                issueTaxInvoice: isOperations ? false : issueTaxInvoice,
+                createInvoice: isOperations ? false : createInvoice,
+                editInvoice: isOperations ? false : createInvoice,
+                viewCustomerStatements: isOperations ? false : viewCustomerStatements,
+                exportCustomerStatements: isOperations ? false : viewCustomerStatements,
+                sendFinancialDocuments: isOperations ? false : sendFinancialDocuments,
+              },
         }),
       })
 
@@ -338,11 +364,10 @@ export function EditPermissionsModal({
                   <button
                     type="button"
                     onClick={() => setStatus("active")}
-                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-all ${
-                      status === "active"
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                        : "border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:text-secondary-400"
-                    }`}
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-all ${status === "active"
+                      ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                      : "border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:text-secondary-400"
+                      }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>{isAr ? "نشط" : "Active"}</span>
@@ -350,17 +375,36 @@ export function EditPermissionsModal({
                   <button
                     type="button"
                     onClick={() => setStatus("suspended")}
-                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-all ${
-                      status === "suspended"
-                        ? "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
-                        : "border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:text-secondary-400"
-                    }`}
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-all ${status === "suspended"
+                      ? "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+                      : "border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:text-secondary-400"
+                      }`}
                   >
                     <Ban className="h-3.5 w-3.5" />
                     <span>{isAr ? "موقوف" : "Suspended"}</span>
                   </button>
                 </div>
               </div>
+
+              {/* UI/UX Designer Read-Only Mode Toggle */}
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs dark:border-indigo-900/50 dark:bg-indigo-950/30">
+                <input
+                  type="checkbox"
+                  checked={isDesignerMode}
+                  onChange={e => setIsDesignerMode(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded text-indigo-600 focus:ring-indigo-500"
+                />
+                <div className="min-w-0">
+                  <div className="font-bold text-indigo-900 dark:text-indigo-200">
+                    {isAr ? "وضع المصمم UI/UX (عرض كل الصفحات فقط)" : "UI/UX Designer Mode (View All Pages — Read-Only)"}
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-indigo-700/80 dark:text-indigo-300/80">
+                    {isAr
+                      ? "يسمح بتصفح كل صفحات النظام دون القدرة على إضافة أو تعديل أو حذف أي بيانات."
+                      : "Allows viewing every admin page while blocking all create, edit, and delete operations on the server."}
+                  </p>
+                </div>
+              </label>
 
               {/* Operational Permissions Group */}
               <div className="space-y-1.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3.5 dark:border-secondary-800 dark:bg-secondary-800/40">
@@ -405,40 +449,35 @@ export function EditPermissionsModal({
                     return (
                       <label
                         key={perm.id}
-                        className={`flex items-start gap-2.5 rounded-xl p-2.5 transition-colors ${
-                          perm.disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:bg-white dark:hover:bg-secondary-800"
-                        } ${
-                          perm.highlight
+                        className={`flex items-start gap-2.5 rounded-xl p-2.5 transition-colors ${perm.disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:bg-white dark:hover:bg-secondary-800"
+                          } ${perm.highlight
                             ? "border border-emerald-200/70 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/20"
                             : ""
-                        }`}
+                          }`}
                       >
                         <input
                           type="checkbox"
                           checked={perm.checked}
                           disabled={perm.disabled}
                           onChange={(e) => perm.onChange(e.target.checked)}
-                          className={`mt-0.5 h-4 w-4 shrink-0 rounded ${
-                            perm.highlight ? "text-emerald-600 focus:ring-emerald-500" : "text-primary-600 focus:ring-primary-500"
-                          }`}
+                          className={`mt-0.5 h-4 w-4 shrink-0 rounded ${perm.highlight ? "text-emerald-600 focus:ring-emerald-500" : "text-primary-600 focus:ring-primary-500"
+                            }`}
                         />
                         <div className="min-w-0 text-xs">
                           <div
-                            className={`flex items-center gap-1.5 font-bold ${
-                              perm.highlight
-                                ? "text-emerald-800 dark:text-emerald-300"
-                                : "text-secondary-900 dark:text-white"
-                            }`}
+                            className={`flex items-center gap-1.5 font-bold ${perm.highlight
+                              ? "text-emerald-800 dark:text-emerald-300"
+                              : "text-secondary-900 dark:text-white"
+                              }`}
                           >
                             <Icon className={`h-3.5 w-3.5 shrink-0 ${perm.iconTone}`} />
                             <span>{perm.title}</span>
                           </div>
                           <p
-                            className={`mt-0.5 text-[11px] leading-relaxed ${
-                              perm.highlight
-                                ? "text-emerald-700/80 dark:text-emerald-400/80"
-                                : "text-secondary-500 dark:text-secondary-400"
-                            }`}
+                            className={`mt-0.5 text-[11px] leading-relaxed ${perm.highlight
+                              ? "text-emerald-700/80 dark:text-emerald-400/80"
+                              : "text-secondary-500 dark:text-secondary-400"
+                              }`}
                           >
                             {perm.description}
                           </p>

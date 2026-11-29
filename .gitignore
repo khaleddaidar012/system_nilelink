@@ -86,3 +86,9 @@ next-env.d.ts
 
 # Local personal archive
 /WhatsApp_15min_khale.zip
+
+# Independent private file agent
+/file-agent/dist/
+/file-agent/node_modules/
+/file-agent/releases/
+/file-agent/runtime/

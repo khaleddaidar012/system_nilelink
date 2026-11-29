@@ -39,6 +39,7 @@
     "node_modules",
     "backup-agent",
     "mail-agent",
+    "file-agent",
     ".private",
     ".wrangler"
   ]

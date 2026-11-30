@@ -34,6 +34,11 @@ before(async () => {
     chat_conversations: { _id:'chat',kind:'direct',directKey:'first:second',lastSequence:1 },
     chat_members: { _id:'chat:user',conversationId:'chat',userId:'user',active:true,lastReadSequence:0 },
     chat_messages: { _id:'message',conversationId:'chat',senderId:'user',sequence:1,clientMessageId:'fixture-message-key',text:'رسالة محفوظة',sender:{id:'user',name:'Original sender'} },
+    drive_folders:{_id:'00000000-0000-4000-8000-000000000010',name:'Backup fixture',ownerId:'user',parentId:null,state:'ready'},
+    drive_files:{_id:'00000000-0000-4000-8000-000000000011',name:'fixture.txt',ownerId:'user',parentId:'00000000-0000-4000-8000-000000000010',state:'ready',storageId:'00000000-0000-4000-8000-000000000012',bytes:6,sha256:'ab'.repeat(32),mime:'text/plain'},
+    drive_objects:{_id:'00000000-0000-4000-8000-000000000012',state:'ready',bytes:6,sha256:'ab'.repeat(32)},
+    drive_permissions:{_id:'fixture-grant',nodeId:'00000000-0000-4000-8000-000000000010',subjectType:'user',subjectId:'user',rights:['view','download']},
+    drive_file_versions:{_id:'00000000-0000-4000-8000-000000000013',fileId:'00000000-0000-4000-8000-000000000011',ownerId:'user',storageId:'00000000-0000-4000-8000-000000000012',state:'archived',bytes:6,sha256:'ab'.repeat(32)},
   }
   const statements = [db.prepare('PRAGMA defer_foreign_keys = ON')]
   for (const [table, data] of Object.entries(documents)) statements.push(db.prepare(`INSERT INTO ${table} (id,data,revision) VALUES (?,?,?)`).bind(data._id, JSON.stringify(data), 17))
@@ -52,7 +57,7 @@ after(async () => {
 })
 test('backs up shipments, pending jobs, file journal, counters and original revisions', async () => {
   good = await createLocalBackup(db, temporary)
-  assert.equal(good.manifest.tables.length, 27); assert.equal(good.manifest.totalRecords, 26)
+  assert.equal(good.manifest.tables.length, 41); assert.equal(good.manifest.totalRecords, 31)
   const compressed = await readFile(path.join(good.directory, 'backup.json.gz')), source = JSON.parse(gunzipSync(compressed))
   const customer = source.tables.find(table => table.name === 'customers').rows[0]
   assert.equal(customer.revision, 17); assert.equal(JSON.parse(customer.data).assignedStaffId, 'user')
@@ -60,7 +65,7 @@ test('backs up shipments, pending jobs, file journal, counters and original revi
   assert.equal(source.tables.find(table => table.name === 'shipment_records').rows[0].number_46, '0046')
   assert.equal(source.tables.find(table => table.name === 'shipment_records').rows[0].ucr, 'UCR-01')
   const report = await rehearseLocalBackup(good.directory)
-  assert.equal(report.verifiedTables, 27); assert.equal(report.verifiedRecords, 26); assert.equal(report.quickCheck, 'ok')
+  assert.equal(report.verifiedTables, 41); assert.equal(report.verifiedRecords, 31); assert.equal(report.quickCheck, 'ok')
   assert.equal(report.objectFilesVerified, false); assert.equal(report.productionCertified, false)
   assert.equal((await db.prepare('SELECT revision FROM customers').first()).revision, 17)
 })

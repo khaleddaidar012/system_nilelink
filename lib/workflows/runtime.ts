@@ -14,6 +14,10 @@ export type Table = "users" | "customers" | "customer_requests" | "request_servi
   | "_nilelink_delivery_jobs"
   | "analytics_events" | "system_audit_logs"
   | "chat_conversations" | "chat_members" | "chat_messages"
+  | "drive_folders" | "drive_files" | "drive_file_versions" | "drive_permissions"
+  | "drive_objects" | "drive_maintenance_jobs"
+  | "drive_share_tickets"
+  | "drive_share_links" | "drive_upload_sessions" | "drive_quotas" | "drive_activity_logs" | "drive_favorites" | "drive_agent_state"
 export type Data = { _id: string; [key: string]: any }
 export interface Snapshot { table: Table; id: string; revision: number; data: Data }
 export interface Change { before: Snapshot; patch: Record<string, unknown> }

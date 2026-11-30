@@ -135,7 +135,7 @@ test('HTTP binds loopback, signs health/uploads, never exposes bytes or unsigned
     assert.equal((await call(address.port, 'GET', '/v1/health')).status, 401)
     assert.equal((await call(address.port, 'POST', '/v1/admin/shutdown')).status, 401)
     const health = await call(address.port, 'GET', '/v1/health', signedHeaders(config.key, 'GET', '/v1/health'))
-    assert.equal(health.status, 200); assert.equal(health.body.status, 'Online'); assert.equal(health.body.version, '0.1.0')
+    assert.equal(health.status, 200); assert.equal(health.body.status, 'Online'); assert.equal(health.body.version, '0.2.0')
     const id = randomUUID(), target = `/v1/quarantine/${id}`, bytes = Buffer.from('HTTP bytes')
     const sent = await call(address.port, 'PUT', target, {...signedHeaders(config.key, 'PUT', target, hash(bytes)), 'content-length': String(bytes.length)}, bytes)
     assert.equal(sent.status, 201)

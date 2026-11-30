@@ -1,3 +1,5 @@
+import {DriveUploadProvider} from "@/components/admin/drive/DriveUploadProvider"
+import {canDrive} from "@/lib/drive/permissions"
 import { getAccountsAccess, getMarkReadyAccess, getShipmentAccess, getStaffPermissionsSnapshot } from "@/lib/auth/shipment-access-server"
 import { redirect } from "next/navigation"
 import { getServerSession } from "@/lib/auth/token-service"
@@ -37,6 +39,7 @@ export default async function AdminLayout({ children }: Props) {
     session.staffPermissions?.staffCategory === "designer" ||
     session.staffPermissions?.readOnly === true
   const navPermissions = {
+    drive: livePermissions?.drive,
     staffCategory: livePermissions?.staffCategory ?? session.staffPermissions?.staffCategory,
     readOnly: isDesigner,
     canSendAlerts: livePermissions?.canSendAlerts ?? session.staffPermissions?.canSendAlerts,
@@ -66,7 +69,7 @@ export default async function AdminLayout({ children }: Props) {
         userId={session.userId}
       />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <AdminExperienceProvider simple={simpleStaffView} role={session.role} permissions={navPermissions} canManageBackups={canManageBackups} canViewShipmentData={canViewShipmentData} canAccessAccounts={canAccessAccounts} canMarkReadyForAccounts={canMarkReadyForAccounts}><main className="flex-1">{children}</main></AdminExperienceProvider>
+        <AdminExperienceProvider simple={simpleStaffView} role={session.role} permissions={navPermissions} canManageBackups={canManageBackups} canViewShipmentData={canViewShipmentData} canAccessAccounts={canAccessAccounts} canMarkReadyForAccounts={canMarkReadyForAccounts}><DriveUploadProvider enabled={canDrive({role:session.role,staffPermissions:navPermissions},"access")} ownerId={session.userId}><main className="flex-1">{children}</main></DriveUploadProvider></AdminExperienceProvider>
       </div>
     </div></WorkspaceActivity>
   )

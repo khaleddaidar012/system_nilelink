@@ -1,8 +1,10 @@
 "use client"
+import {canDrive} from "@/lib/drive/permissions"
 
 import { useTranslations, useLocale } from "next-intl"
 import { useEffect, useState } from "react"
 import {
+  FolderOpen,
   LayoutDashboard,
   FileCheck,
   Users,
@@ -66,6 +68,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
   const canSeeQuotes = isAdmin || !isAccountsOnly
 
   const coreNavItems = [
+    ...(canDrive({role,staffPermissions:permissions},"access") ? [{href:"/admin/drive", label:isAr?"ملفات الشركة":"NileLink Drive",icon:FolderOpen}] : []),
     {
       href: "/admin",
       label: isAr ? "نظرة عامة" : "Overview",

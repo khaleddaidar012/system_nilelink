@@ -1,3 +1,4 @@
+import {DRIVE_PERMISSIONS} from "@/lib/drive/permissions"
 import { getDatabaseProvider } from "@/lib/db/provider"
 import { handleD1AccountAction } from "@/lib/accounts/d1-handlers"
 import { NextRequest, NextResponse } from "next/server"
@@ -16,7 +17,8 @@ const updateStaffSchema = z.object({
   password: z.string().min(8).optional(),
   staffPermissions: z
     .object({
-      canAccessAccounts: z.boolean().optional(),
+      drive: z.partialRecord(z.enum(DRIVE_PERMISSIONS), z.boolean()).optional(),
+    canAccessAccounts: z.boolean().optional(),
       canManageBackups: z.boolean().optional(),
       staffCategory: z.enum(["operations", "accounts", "designer"]).optional(),
       readOnly: z.boolean().optional(),
@@ -90,6 +92,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
     if (parsed.data.staffPermissions) {
       targetStaff.staffPermissions = {
+        drive: parsed.data.staffPermissions.drive ?? targetStaff.staffPermissions?.drive,
         canUseTieredPricing: parsed.data.staffPermissions.canUseTieredPricing ?? targetStaff.staffPermissions?.canUseTieredPricing ?? false,
         staffCategory: parsed.data.staffPermissions.staffCategory ?? targetStaff.staffPermissions?.staffCategory,
         canMarkReadyForAccounts: parsed.data.staffPermissions.canMarkReadyForAccounts ?? targetStaff.staffPermissions?.canMarkReadyForAccounts,

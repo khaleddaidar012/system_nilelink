@@ -41,6 +41,8 @@
     "mail-agent",
     "file-agent",
     ".private",
+    "tmp",
+    "output",
     ".wrangler"
   ]
 }

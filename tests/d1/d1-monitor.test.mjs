@@ -17,9 +17,9 @@ test('configured first run is not claimed as observed; summary omits sensitive f
 })
 
 test('reviewed shipment schema receipts stay healthy and unknown schemas fail closed', async () => {
-  for (const tables of [23, 26, 27, 28, '27']) {
+  for (const tables of [23, 26, 27, 41, 28, '27']) {
     const data = await readD1BackupMonitor(bucket([{ ...receipt, tables }]), '30 1 * * *', firstDue, Date.parse('2026-10-21T18:00:00Z'))
-    assert.equal(data.monitoring, [23, 26, 27].includes(tables) ? 'connected' : 'unavailable')
+    assert.equal(data.monitoring, [23, 26, 27, 41].includes(tables) ? 'connected' : 'unavailable')
   }
 })
 test('a recent manual copy cannot hide a missed scheduled run; grace period is respected', async () => {

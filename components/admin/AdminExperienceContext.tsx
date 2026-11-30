@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react"
 
 export interface AdminNavPermissions {
+  drive?: import("@/lib/drive/permissions").DriveGrants
   staffCategory?: "operations" | "accounts" | "designer"
   readOnly?: boolean
   canSendAlerts?: boolean

@@ -4,6 +4,7 @@ export type UserRole = "customer" | "customer_admin" | "staff" | "super_admin"
 export type UserStatus = "active" | "inactive" | "suspended" | "pending_verification"
 
 export interface IStaffPermissions {
+  drive?: import("../drive/permissions").DriveGrants
   canSendAlerts: boolean
   canReviewDocuments: boolean
   canManageCustomers: boolean
@@ -120,6 +121,7 @@ const UserSchema = new Schema<IUser>(
       index: true,
     },
     staffPermissions: {
+      drive: { type: Schema.Types.Mixed, default: undefined },
       canSendAlerts: { type: Boolean, default: true },
       canReviewDocuments: { type: Boolean, default: true },
       canManageCustomers: { type: Boolean, default: false },

@@ -14,6 +14,7 @@ const internal = {
   _nilelink_write_guards: ['id', 'valid'], _nilelink_workflow_sequences: ['id', 'seq'],
   _nilelink_storage_pending: ['storageKey', 'ownerId', 'createdAt'],
   [shipmentTable.name]: shipmentTable.columns,
+  drive_rate_windows: ['id', 'userId', 'bucket', 'count'],
 }
 const excludedInfrastructure = ['_cf_KV', '_cf_METADATA', 'd1_migrations']
 const schemaSql = "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT IN ('_cf_KV', '_cf_METADATA', 'd1_migrations') AND tbl_name NOT IN ('_cf_KV', '_cf_METADATA', 'd1_migrations') ORDER BY type, name"
@@ -24,7 +25,8 @@ function simulator(persist = false) {
 async function specification() {
   const migrations = await readD1MigrationStatements()
   const tables = migrations.map(sql => /^CREATE TABLE ([a-z_][a-z0-9_]*)\s*\(/.exec(sql)?.[1]).filter(Boolean)
-  if (tables.length !== 27 || new Set(tables).size !== tables.length || !['chat_conversations','chat_members','chat_messages',shipmentTable.name].every(name=>tables.includes(name))) throw new Error('Backup table mapping requires review')
+  const driveTables=['drive_folders','drive_files','drive_file_versions','drive_permissions','drive_share_links','drive_upload_sessions','drive_quotas','drive_activity_logs','drive_favorites','drive_agent_state','drive_share_tickets','drive_objects','drive_maintenance_jobs','drive_rate_windows']
+  if (tables.length !== 41 || new Set(tables).size !== tables.length || !['chat_conversations','chat_members','chat_messages',shipmentTable.name,...driveTables].every(name=>tables.includes(name))) throw new Error('Backup table mapping requires review')
   const columns = Object.fromEntries(tables.map(table => [table, internal[table] || ['id', 'data', 'revision']]))
   const instance = simulator()
   try {

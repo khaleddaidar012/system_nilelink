@@ -1,4 +1,6 @@
 "use client"
+import {DrivePermissionsEditor} from "@/components/admin/drive/DrivePermissionsEditor"
+import type {DriveGrants} from "@/lib/drive/permissions"
 
 import { canAccessShipmentData } from "@/lib/auth/shipment-access"
 import { canAccessAccounts as accountsAccess } from "@/lib/auth/accounts-access"
@@ -35,6 +37,7 @@ export interface StaffItem {
   role: string
   status: string
   staffPermissions: {
+    drive?: DriveGrants
     staffCategory?: "operations" | "accounts" | "designer"
     readOnly?: boolean
     canMarkReadyForAccounts?: boolean
@@ -70,6 +73,7 @@ export function EditPermissionsModal({
   const isAr = useLocale() === "ar"
   const staffCategory = normalizeStaffCategory(staff?.staffPermissions?.staffCategory)
   const isOperations = staff?.role === "staff" && staffCategory === "operations"
+  const [driveGrants, setDriveGrants] = useState<DriveGrants>(staff?.staffPermissions?.drive || {})
   const [isDesignerMode, setIsDesignerMode] = useState(
     () => staffCategory === "designer" || staff?.staffPermissions?.readOnly === true
   )
@@ -153,6 +157,7 @@ export function EditPermissionsModal({
               }
             : {
                 ...(staffCategory && staffCategory !== "designer" ? { staffCategory } : {}),
+                drive: driveGrants,
                 readOnly: false,
                 canMarkReadyForAccounts,
                 canAccessAccounts: isOperations ? false : canAccessAccounts,
@@ -489,6 +494,7 @@ export function EditPermissionsModal({
               )}
             </div>
 
+            <div className="px-5 pb-4"><DrivePermissionsEditor value={driveGrants} onChange={setDriveGrants} disabled={isDesignerMode}/></div>
             {/* Fixed Footer */}
             <div className="flex shrink-0 items-center justify-end gap-2 border-t border-secondary-100 bg-white px-5 py-3.5 dark:border-secondary-800 dark:bg-secondary-900">
               <Button type="button" variant="outline" onClick={onClose} disabled={loading}>

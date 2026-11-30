@@ -1,3 +1,4 @@
+import {DRIVE_PERMISSIONS} from "@/lib/drive/permissions"
 import { getDatabaseProvider } from "@/lib/db/provider"
 import { handleD1AccountAction } from "@/lib/accounts/d1-handlers"
 import { NextRequest, NextResponse } from "next/server"
@@ -18,6 +19,7 @@ const createStaffSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").optional().or(z.literal("")),
   role: z.enum(["staff", "super_admin"]).default("staff"),
   staffPermissions: z.object({
+    drive: z.partialRecord(z.enum(DRIVE_PERMISSIONS), z.boolean()).optional(),
     canAccessAccounts: z.boolean().optional(),
     canViewShipmentData: z.boolean().optional(),
     canManageBackups: z.boolean().optional(),
@@ -77,6 +79,7 @@ export async function GET(req: NextRequest) {
       role: s.role,
       status: s.status,
       staffPermissions: {
+        drive: s.staffPermissions?.drive,
         canAccessAccounts: s.staffPermissions?.canAccessAccounts,
         canSendAlerts: s.staffPermissions?.canSendAlerts ?? true,
         canReviewDocuments: s.staffPermissions?.canReviewDocuments ?? true,

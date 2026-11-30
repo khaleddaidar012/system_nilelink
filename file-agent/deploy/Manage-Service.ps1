@@ -95,7 +95,7 @@ Get-ChildItem -LiteralPath (Join-Path $ReleaseDirectory 'dist\src') -Recurse -Fo
   if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Release payload contains a reparse point' }
 }
 if ($EnvironmentFile.StartsWith($InstallRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Keep the environment file outside replaceable releases/installation' }
-$major = & $NodeExecutable -p 'process.versions.node.split(".")[0]'
+$major = (& $NodeExecutable --version).Substring(1).Split([char]46)[0]
 if ($major -ne '24') { throw 'Node.js 24 LTS is required' }
 # Read only nonsecret directory values. Node parses the env file; no hand-written dotenv parser.
 $configJson = & $NodeExecutable "--env-file=$EnvironmentFile" --input-type=module -e "import {loadConfig} from '$(([Uri](Join-Path $ReleaseDirectory 'dist/src/config.js')).AbsoluteUri)'; const c=loadConfig(); console.log(JSON.stringify([c.storageRoot,c.quarantineRoot,c.logRoot]));"

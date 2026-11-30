@@ -5,21 +5,24 @@ The application keeps metadata/authorization in its existing database; this agen
 holds private bytes on the server's local filesystem. It does not use MongoDB or
 R2 for binary storage. Existing Backup Agent, Mail Agent and website are unchanged.
 
-## Readiness and boundaries
+## Version 0.2 local review
 
-- Implemented: loopback HTTP, signed service protocol, immutable quarantined
-  objects, disk/path health, bounded uploads, graceful drain, structured rotating
-  logs, and Windows Service install/update/rollback tooling.
-- **Not deployed or certified as a Windows Service yet.** Automated tests run on
-  Windows with synthetic data, including real directory junctions. They do not
-  install a service, modify ACLs, open the firewall, or change an existing tunnel.
-- Task 42 is still pending. No customer/staff route calls this service; no Drive
-  permission is automatically granted. The shared key is a server-to-server
-  credential, never a browser credential or substitute for per-file RBAC.
-- New objects remain `quarantined`. This task does not implement malware scanning,
-  promotion to `ready`, raw-byte download, deletion, resumable sessions, public
-  sharing, Drive UI or the database schema. These belong to subsequent Drive tasks.
-  The storage root is reserved for verified ready files; it stays empty here.
+Drive integration now includes persistent chunk sessions, streamed SHA256
+verification, fail-closed Microsoft Defender scanning, Ready publication,
+streaming downloads/ranges, explicit maintenance and logical object deletion.
+The application owns D1 metadata, current-state RBAC, quotas and reconciliation.
+Existing v1 quarantine routes and all disk roots remain compatible.
+
+Read [architecture](../docs/drive/architecture.md),
+[update and rollback](../docs/drive/update-and-rollback.md), and
+[API/Tunnel additions](../docs/drive/api-and-tunnel.md) before activation.
+The packaged documentation is in the ZIP's `docs` directory.
+
+The operator reports v0.1 installed and externally tested. v0.2 is a local review
+release: no company service, Defender configuration, DNS, Tunnel, secrets or
+production database has been changed by this implementation. Never use Install
+for the existing server. Local automated scanner tests inject synthetic outcomes;
+actual Defender operation under LocalService remains a staging gate.
 
 ## Build and test
 

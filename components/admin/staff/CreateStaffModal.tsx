@@ -1,4 +1,6 @@
 "use client"
+import {DrivePermissionsEditor} from "@/components/admin/drive/DrivePermissionsEditor"
+import type {DriveGrants} from "@/lib/drive/permissions"
 
 import { useState, useEffect } from "react"
 import { useLocale, useTranslations } from "next-intl"
@@ -43,6 +45,7 @@ interface RoleConfig {
 export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModalProps) {
   const t = useTranslations()
   const isAr = useLocale() === "ar"
+  const [driveGrants, setDriveGrants] = useState<DriveGrants>({})
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
   const [email, setEmail] = useState("")
@@ -197,7 +200,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
           phone,
           password,
           role: roleType,
-          staffPermissions: finalPermissions,
+          staffPermissions: { ...finalPermissions, drive: driveGrants },
         }),
       })
 
@@ -496,6 +499,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                 )}
               </div>
 
+              <DrivePermissionsEditor value={driveGrants} onChange={setDriveGrants} disabled={selectedRoleId === "designer"}/>
               {/* Readonly Permissions Summary */}
               <div className="rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3.5 dark:border-secondary-800 dark:bg-secondary-800/40">
                 <span className="text-xs font-bold text-secondary-900 dark:text-white">

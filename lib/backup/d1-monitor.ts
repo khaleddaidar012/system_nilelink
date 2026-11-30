@@ -38,7 +38,7 @@ export async function readD1BackupMonitor(bucket?: Bucket, cron?: string, firstD
       const object = await bucket.get(key)
       if (!object || object.size > 4096) throw Error('Invalid completion marker')
       const receipt = await object.json()
-      if (receipt.format !== 'nilelink-backup-receipt-v1' || receipt.id !== match[1] || receipt.objectKey !== `staging-backups/${match[1]}.aesgcm` || !/^[a-f0-9]{64}$/.test(receipt.sha256 || '') || !count(receipt.encryptedBytes) || receipt.encryptedBytes > 64 * 1024 * 1024 || !date(receipt.verifiedAt) || Date.parse(receipt.verifiedAt) > now + 300000 || !['manual', 'scheduled'].includes(receipt.trigger) || ![23,26,27].includes(receipt.tables) || !count(receipt.records) || !count(receipt.files) || !count(receipt.omittedFiles)) throw Error('Invalid receipt')
+      if (receipt.format !== 'nilelink-backup-receipt-v1' || receipt.id !== match[1] || receipt.objectKey !== `staging-backups/${match[1]}.aesgcm` || !/^[a-f0-9]{64}$/.test(receipt.sha256 || '') || !count(receipt.encryptedBytes) || receipt.encryptedBytes > 64 * 1024 * 1024 || !date(receipt.verifiedAt) || Date.parse(receipt.verifiedAt) > now + 300000 || !['manual', 'scheduled'].includes(receipt.trigger) || ![23,26,27,41].includes(receipt.tables) || !count(receipt.records) || !count(receipt.files) || !count(receipt.omittedFiles)) throw Error('Invalid receipt')
       const stored = await bucket.head(receipt.objectKey)
       if (!stored || stored.size !== receipt.encryptedBytes || stored.customMetadata?.sha256 !== receipt.sha256) throw Error('Backup object unavailable')
       receipts.push(receipt)

@@ -7,10 +7,14 @@ import {Authenticator, emptyHash} from './auth.js'
 import {AgentError} from './paths.js'
 import {ObjectStore} from './store.js'
 import type {LogEvent} from './logger.js'
+import {SessionStore} from './sessions.js'
+import {handleV2} from './v2.js'
+import type {Scanner} from './scan.js'
 
-export const VERSION = '0.1.0'
-export async function startAgent(config: Config, log: (event: LogEvent) => void, port = config.port) {
+export const VERSION = '0.2.0'
+export async function startAgent(config: Config, log: (event: LogEvent) => void, port = config.port, scanner?:Scanner) {
   const store = new ObjectStore(config); await store.initialize()
+  const sessions=new SessionStore(config,scanner);await sessions.initialize()
   const auth = new Authenticator(config.key), sockets = new Set<Socket>(), tasks = new Set<Promise<void>>()
   let stopping = false, shutdownPromise: Promise<void> | undefined
   const started = Date.now()
@@ -27,11 +31,16 @@ export async function startAgent(config: Config, log: (event: LogEvent) => void,
         const method = req.method ?? '', target = req.url ?? ''
         const hash = auth.verify(method, target, req.headers)
         const match = /^\/v1\/quarantine\/([a-f0-9-]+)$/.exec(target)
+        if(target.startsWith('/v2/')) {
+          if(method==='PUT'&&store.activeUploads+sessions.activeUploads>=config.maxActiveUploads)throw new AgentError('upload_capacity',503)
+          await handleV2(sessions,req,res,hash);return
+        }
         if (method !== 'PUT' && (hash !== emptyHash || Number(req.headers['content-length'] ?? 0) !== 0 || req.headers['transfer-encoding'])) throw new AgentError('unexpected_body')
         if (target === '/v1/health' && method === 'GET') {
           const health = await store.health()
-          json(health.status === 'Online' ? 200 : 503, {...health, configurationId: configurationId(config), version: VERSION, uptimeSeconds: Math.floor((Date.now() - started) / 1000), stopping})
+          json(health.status === 'Online' ? 200 : 503, {...health,activeUploads:store.activeUploads+sessions.activeUploads,activeFinalizations:sessions.activeFinalizations, configurationId: configurationId(config), version: VERSION, uptimeSeconds: Math.floor((Date.now() - started) / 1000), stopping})
         } else if (match && method === 'PUT') {
+          if(store.activeUploads+sessions.activeUploads>=config.maxActiveUploads)throw new AgentError('upload_capacity',503)
           const length = req.headers['content-length']
           if (typeof length !== 'string' || !/^\d+$/.test(length) || req.headers['transfer-encoding']) throw new AgentError('content_length_required', 411)
           const bytes = Number(length)
@@ -39,6 +48,7 @@ export async function startAgent(config: Config, log: (event: LogEvent) => void,
           json(201, await store.receive(match[1], req, hash, bytes))
         } else if (match && method === 'GET') json(200, await store.inspect(match[1]))
         else if (target === '/v1/admin/shutdown' && method === 'POST') {
+          if(Object.keys(req.headers).some(key=>key.startsWith('cf-')||key==='forwarded'||key.startsWith('x-forwarded-')))throw new AgentError('local_control_only',403)
           json(202, {status: 'stopping'})
           setImmediate(() => { void shutdown().catch(() => { process.exitCode = 1 }) })
         } else throw new AgentError('not_found', 404)
@@ -60,14 +70,15 @@ export async function startAgent(config: Config, log: (event: LogEvent) => void,
   function shutdown() {
     if (shutdownPromise) return shutdownPromise
     stopping = true; log({event: 'stopping'})
+    sessions.stopAccepting()
     shutdownPromise = (async () => {
-      const timer = setTimeout(() => { for (const socket of sockets) socket.destroy() }, config.shutdownMs)
+      const timer = setTimeout(() => { for (const socket of sockets) socket.destroy();void sessions.shutdown(true) }, config.shutdownMs)
       try {
         await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
-        await Promise.allSettled([...tasks]); log({event: 'stopped'})
+        await Promise.allSettled([...tasks]);await sessions.shutdown(); log({event: 'stopped'})
       } finally { clearTimeout(timer) }
     })()
     return shutdownPromise
   }
-  return {server, store, shutdown}
+  return {server, store, sessions, shutdown}
 }

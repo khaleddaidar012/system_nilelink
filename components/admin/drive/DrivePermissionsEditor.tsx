@@ -1,0 +1,8 @@
+"use client"
+import {useLocale} from 'next-intl'
+import {DRIVE_PERMISSIONS,type DriveGrants} from '@/lib/drive/permissions'
+const labels:Record<string,[string,string]>={access:['فتح ملفات الشركة','Access Drive'],view:['عرض الملفات','View'],upload:['رفع الملفات','Upload'],download:['تنزيل','Download'],preview:['معاينة','Preview'],create_folder:['إنشاء مجلد','Create folders'],rename:['إعادة تسمية','Rename'],move:['نقل','Move'],copy:['نسخ','Copy'],share:['مشاركة','Share'],delete:['نقل للمحذوفات','Trash'],restore:['استعادة','Restore'],manage_permissions:['إدارة المشاركات','Manage grants'],view_storage:['عرض المساحة','View storage'],view_audit_logs:['سجل النشاط','View audit'],manage_storage:['الحصص والصيانة','Manage storage'],permanent_delete:['حذف نهائي','Permanent delete'],admin:['إدارة Drive بالكامل','Drive administrator']}
+export function DrivePermissionsEditor({value,onChange,disabled=false}:{value:DriveGrants;onChange:(value:DriveGrants)=>void;disabled?:boolean}) {
+ const ar=useLocale()==='ar'
+ return <fieldset disabled={disabled} className="mt-5 rounded-2xl border border-sky-200 p-4 dark:border-sky-900"><legend className="px-2 font-bold text-sky-700 dark:text-sky-300">NileLink Drive</legend><p className="mb-4 text-xs text-slate-500">{ar?'صلاحيات مستقلة؛ لا تُمنح تلقائيًا حسب الوظيفة.':'Independent grants; never automatically assigned by job category.'}</p><div className="grid gap-3 sm:grid-cols-2">{DRIVE_PERMISSIONS.map(key=><label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value[key]===true} onChange={event=>onChange({...value,[key]:event.target.checked})} className="h-4 w-4 accent-sky-600"/>{labels[key]?.[ar?0:1]||key}</label>)}</div></fieldset>
+}

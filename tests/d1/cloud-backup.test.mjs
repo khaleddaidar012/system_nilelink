@@ -7,14 +7,16 @@ import { readD1MigrationStatements } from '../../scripts/d1/migrations.mjs'
 import { previousShipmentSchema, previousShipmentTable, shipmentSchema } from '../../lib/shipments/schema.mjs'
 import { reviewedBackupSchema } from '../../scripts/d1/backup-schema.mjs'
 import { shipmentInvoiceIndexes } from '../../lib/shipments/accounting-schema.mjs'
+import { driveSchema } from '../../lib/drive/schema.mjs'
 
 let instance, db, spec
 const key = '12'.repeat(32), content = new TextEncoder().encode('original file عربي')
 before(async () => {
   instance = new Miniflare({ modules: true, script: 'export default { fetch(){return new Response("fixture")} }', compatibilityDate: '2025-04-01', d1Databases: { DB: 'cloud-backup-test' } })
   db = await instance.getD1Database('DB')
-  const migrations = await readD1MigrationStatements(); await db.batch(migrations.map(sql => db.prepare(sql)))
-  const ddl = migrations.filter(sql => !previousShipmentSchema.includes(sql) && !sql.startsWith('ALTER TABLE shipment_records ')).concat(shipmentSchema)
+  const normalize=sql=>sql.replace(/\s+/g,' ').trim()
+  const migrations = (await readD1MigrationStatements()).filter(sql=>!driveSchema.some(entry=>normalize(entry)===normalize(sql))); await db.batch(migrations.map(sql => db.prepare(sql)))
+  const ddl = migrations.filter(sql => /^CREATE /.test(sql) && !previousShipmentSchema.includes(sql) && !sql.startsWith('ALTER TABLE shipment_records ')).concat(shipmentSchema)
   const tables = []
   for (const sql of ddl) {
     const name = /^CREATE TABLE ([a-z_]+)\s*\(/.exec(sql)?.[1]

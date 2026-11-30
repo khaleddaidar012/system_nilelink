@@ -1,4 +1,6 @@
 "use client"
+import {DriveStatusCard} from "@/components/admin/drive/DriveStatusCard"
+import {canDrive} from "@/lib/drive/permissions"
 
 import { useState } from "react"
 import { useTranslations, useLocale } from "next-intl"
@@ -70,6 +72,7 @@ export default function AdminDashboardPage() {
     const canSeeQuotes = isAdmin || !isAccountsOnly
 
     const actions: WorkspaceAction[] = [
+      ...(canDrive({role,staffPermissions:navPerms},"access") ? [{href:"/admin/drive",title:"NileLink Drive",icon:Mail,group:"daily" as const,tone:"sky" as const}] : []),
       ...((canAccessAccounts || canSeeCustomers) ? [{ href: canSeeCustomers ? "/admin/customers" : "/admin/shipment-invoices", title: canAccessAccounts && canSeeCustomers ? (isAr ? "الحسابات والشركات" : "Accounts & Companies") : canAccessAccounts ? (isAr ? "الحسابات" : "Accounts") : (isAr ? "حسابات الشركات" : "Company Accounts"), detail: canAccessAccounts ? (isAr ? "حسابات الشركات وتكاليف الشحنات ومسودات الفواتير" : "Company accounts, shipment costs, and invoice drafts") : (isAr ? "ابحث عن حسابات العملاء والشركات" : "Find customer and company accounts"), icon: UsersRound, group: "daily" as const, tone: "emerald" as const, illustration: "faceless-people" as const }] : []),
       ...((canAccessAccounts || canMarkReadyForAccounts) ? [{ href: "/admin/accounts-ready", title: isAccountsOnly ? (isAr ? "طلبات التحويل" : "Transfer requests") : (isAr ? "طلبات الموظفين" : "Staff requests"), detail: isAr ? "متابعة واعتماد طلبات التحويل والحذف بين الأقسام" : "Review and approve staff transfer & deletion requests", icon: FileCheck2, group: "daily" as const, tone: "amber" as const }] : []),
       ...(canViewShipmentData ? [{ href: shipmentHref, title: shipmentTitle, detail: isAr ? "إدارة ومتابعة بيانات الشحنات" : "Manage and track shipment records", icon: PackageSearch, group: "daily" as const, tone: "sky" as const }] : []),
@@ -110,6 +113,7 @@ export default function AdminDashboardPage() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {sectionActions.map(action => {
+                if(action.href === "/admin/drive") return <DriveStatusCard key={action.href}/>
                 const Icon = action.icon
                 const count = counts[action.href.replace("/admin/", "")] || 0
                 return <Link key={action.href} href={action.href} className="group relative flex min-h-40 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:focus-visible:ring-offset-slate-950">
@@ -136,6 +140,7 @@ export default function AdminDashboardPage() {
       />
 
       <div className="space-y-6 p-6 sm:p-8">
+        {canDrive({role,staffPermissions:navPerms},"access") && <div className="max-w-sm"><DriveStatusCard/></div>}
         {canAccessAccounts && <Link href="/admin/shipment-invoices" className="flex max-w-sm items-center gap-3 rounded-2xl border border-secondary-200 bg-white p-5 font-bold shadow-sm hover:border-primary-400 dark:border-slate-700 dark:bg-slate-900">
           <Receipt className="h-5 w-5 text-emerald-600" />{isAr ? "الحسابات" : "Accounts"}<ArrowUpRight className="ms-auto h-4 w-4" />
         </Link>}

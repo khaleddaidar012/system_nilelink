@@ -60,6 +60,9 @@ if (process.argv.includes('--install-email-secret')) {
   await writeFile(main, `import application from './.open-next/worker.js';\nimport {createFirstLaunchLiveGate} from ${JSON.stringify(gate)};\nimport {runScheduledExpiry} from './expiry-scheduled.mjs';\nexport * from './.open-next/worker.js';\nconst live = createFirstLaunchLiveGate(application);\nexport default {...live, async scheduled(controller, env, ctx) { await runScheduledExpiry(live, env, ctx); }};\n`, { flag: 'wx', mode: 0o600 })
   config.triggers = { ...(config.triggers || {}), crons: [...new Set([...(config.triggers?.crons || []), '0 * * * *'])] }
   config.main = main; config.assets.directory = path.join(workspace, '.open-next/assets')
+  // Dashboard-managed integration variables (including FILE_AGENT_URL) must
+  // survive a code deployment. Secret values are never loaded into this file.
+  config.keep_vars = true
   config.vars.NEXT_PUBLIC_APP_URL = canonicalPublicOrigin
   config.services = [{ binding: 'D1_BACKUP_RUNNER', service: 'nilelink-first-launch-backup' }]
   config.vars.D1_BACKUP_CREATE_ENABLED = 'true'

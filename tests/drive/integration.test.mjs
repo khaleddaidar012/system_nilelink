@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtemp,mkdir,rm,readFile} from 'node:fs/promises'
+import {mkdtemp,mkdir,rm,readFile,writeFile} from 'node:fs/promises'
+import {spawn} from 'node:child_process'
 import os from 'node:os'
 import path from 'node:path'
 import {createHash,randomBytes,randomUUID} from 'node:crypto'
@@ -11,6 +12,18 @@ import {startAgent} from '../../file-agent/dist/src/server.js'
 import {loadConfig} from '../../file-agent/dist/src/config.js'
 import {UploadEngine} from '../../components/admin/drive/upload-engine.ts'
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
+test('operator smoke helper exercises signed service upload/download against a real local agent (synthetic scanner)',async()=>integration(async f=>{
+ const deployment=path.join(f.roots[2],'synthetic-deployment.json')
+ await writeFile(deployment,JSON.stringify({release:path.resolve('file-agent')}))
+ const output=await new Promise((resolve,reject)=>{
+  const child=spawn(process.execPath,['artifacts/drive/verify-file-agent-0.2.mjs',deployment],{windowsHide:true,env:{SystemRoot:process.env.SystemRoot,TEMP:process.env.TEMP,TMP:process.env.TMP,FILE_AGENT_STORAGE_ROOT:f.roots[0],FILE_AGENT_QUARANTINE_ROOT:f.roots[1],FILE_AGENT_LOG_ROOT:f.roots[2],FILE_AGENT_HMAC_KEY:f.config.key,FILE_AGENT_PORT:String(f.agent.server.address().port),FILE_AGENT_MIN_FREE_BYTES:'0'},stdio:['ignore','pipe','pipe']})
+  let text='';child.stdout.on('data',data=>text+=data);child.stderr.on('data',data=>text+=data)
+  const timer=setTimeout(()=>{child.kill();reject(Error('Synthetic smoke timeout'))},30000)
+  child.once('error',error=>{clearTimeout(timer);reject(error)})
+  child.once('exit',code=>{clearTimeout(timer);if(code!==0)reject(Error(text));else resolve(text)})
+ })
+ assert.ok(output.includes('"result":"PASS"'));assert.ok(output.includes('"rangeVerified":true'));assert.ok(!output.includes(f.config.key))
+}))
 async function integration(run){
  const base=await mkdtemp(path.join(os.tmpdir(),'nilelink-drive-e2e-')),f=fixture()
  let agent

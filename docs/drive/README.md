@@ -1,6 +1,7 @@
 # NileLink Drive — local review handover
 
 - [Architecture, state machines and limits](architecture.md)
+- [Verified Backup Agent monitoring follow-up](backup-monitoring.md)
 - [Update, rollback, environment and recovery commands](update-and-rollback.md)
 - [API and proposed Tunnel additions](api-and-tunnel.md)
 - [Executed test evidence and outstanding acceptance gates](test-report.md)

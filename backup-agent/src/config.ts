@@ -5,6 +5,7 @@ import { AgentError } from "./recovery/errors"
 const EnvSchema = z
   .object({
     BACKUP_ROOT: z.string().min(1).default("C:\\NileLink\\Backups"),
+    DRIVE_BACKUP_ROOT: z.string().optional(),
     AGENT_PORT: z.coerce.number().int().min(1).max(65535).default(8787),
     AGENT_BIND: z.string().min(1).default("127.0.0.1"),
     MONGO_TOOLS_DIR: z.string().optional(),
@@ -47,6 +48,7 @@ const EnvSchema = z
   })
 
 export interface AgentConfig {
+  driveBackupRoot?: string
   backupRoot: string
   port: number
   bind: string
@@ -99,6 +101,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AgentConfig {
   const e = parsed.data
 
   return {
+    driveBackupRoot:e.DRIVE_BACKUP_ROOT,
     backupRoot: e.BACKUP_ROOT,
     port: e.AGENT_PORT,
     bind: e.AGENT_BIND,

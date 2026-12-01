@@ -17,6 +17,13 @@ import { JobManager } from "../../src/services/job-manager"
 const SECRET = "a".repeat(64)
 const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), flush: async () => {} }
 
+it('Drive backup status requires existing HMAC and reports unconfigured honestly',async()=>{
+  expect((await call('GET','/v1/drive-backups/status',{signed:false})).status).toBe(401)
+  const response=await call('GET','/v1/drive-backups/status')
+  expect(response.status).toBe(200)
+  expect(response.json.data).toEqual({configured:false,status:'not_configured',lastVerifiedAt:null})
+})
+
 let dir: string
 let server: http.Server
 let port: number
@@ -109,7 +116,7 @@ describe("agent API authentication", () => {
     expect(detail.json.data.tools.mongodump).toBe("100.0")
     expect(JSON.stringify(detail.json)).not.toContain(dir)
     expect(detail.json.data.capabilities).toContain("mail-monitoring")
-    expect(detail.json.data.version).toBe("0.2.2")
+    expect(detail.json.data.version).toBe("0.2.3")
   })
 
   it("mail status: rejects unsigned requests, returns monitoring data when signed", async () => {

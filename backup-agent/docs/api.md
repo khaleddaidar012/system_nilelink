@@ -64,3 +64,10 @@ const ts = String(Date.now()), nonce = crypto.randomBytes(16).toString("hex")
 const canonical = ["POST", "/v1/backups", ts, nonce, crypto.createHash("sha256").update(body).digest("hex")].join("\n")
 const signature = crypto.createHmac("sha256", SECRET).update(canonical).digest("hex")
 ```
+# Optional Drive backup monitoring (0.2.3)
+
+`GET /v1/drive-backups/status` uses the same mandatory HMAC authentication as other
+private routes. Optional `DRIVE_BACKUP_ROOT` enables read-only last-verification
+receipt monitoring. It does not create backups or change scheduler/retention.
+Returns `not_configured`, `unavailable`, or `verified` with the last full check's
+timestamp and safe counts. Paths, hashes and secrets are excluded.

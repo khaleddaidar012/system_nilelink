@@ -25,6 +25,7 @@ import { ToolRunner } from "./services/mongo-tools"
 import { RestoreService } from "./services/restore.service"
 import { RetentionService } from "./services/retention.service"
 import { MailMonitorService } from "./services/mail-monitor.service"
+import {readDriveBackupStatus} from './services/drive-monitor.service'
 import { verifyStoredBackup } from "./services/verify.service"
 import { BackupStore } from "./storage/backup-store"
 
@@ -166,6 +167,7 @@ export function createAgentServer(deps: ServerDeps): http.Server {
       const actor = parseActor(req.headers["x-nl-actor"])
       const createdBy = actor ? ({ kind: "user", ...actor } as const) : ({ kind: "system" } as const)
       const [, a, b, c] = segments
+      if(method==='GET'&&a==='drive-backups'&&b==='status'&&!c)return send(res,200,requestId,ok(await readDriveBackupStatus(config.driveBackupRoot)))
 
       // ---- health ----
       if (method === "GET" && a === "health" && !b) {

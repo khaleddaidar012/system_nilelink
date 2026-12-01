@@ -1,6 +1,6 @@
 {
   "name": "nilelink-backup-agent",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Nile Link Windows Backup Agent (mongodump/mongorestore orchestrator)",
   "main": "dist/src/index.js",

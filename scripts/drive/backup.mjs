@@ -1,9 +1,9 @@
 /** Offline, quiesced Drive snapshots. Never accesses a live database or changes agents. */
 import {DatabaseSync} from 'node:sqlite'
 import {createReadStream,createWriteStream} from 'node:fs'
-import {mkdir,readFile,writeFile,lstat,realpath} from 'node:fs/promises'
+import {mkdir,readFile,writeFile,lstat,realpath,rename,unlink} from 'node:fs/promises'
 import {pipeline} from 'node:stream/promises'
-import {createHash} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 import path from 'node:path'
 import {pathToFileURL} from 'node:url'
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
@@ -37,7 +37,39 @@ async function copyObject(sourceRoot,destinationRoot,expected){
  const actual=await hashFile(path.join(destination,'content.blob'));if(actual.sha256!==expected.sha256||actual.bytes!==expected.bytes)throw Error('RESTORE_HASH_MISMATCH')
  return expected
 }
-export async function backup({sqlFile,storageRoot,destination,quiesced}){
+/** Read-only verification: no restore destination, receipts or source files are changed. */
+export async function verifySnapshot({snapshot}){
+ const root=await directory(snapshot),manifestPath=path.join(root,'manifest.json')
+ await regular(manifestPath)
+ const manifestBytes=await readFile(manifestPath),manifest=JSON.parse(manifestBytes.toString('utf8'))
+ if(manifest.format!=='nilelink-drive-backup-v1'||manifest.quiesced!==true||!Number.isFinite(Date.parse(manifest.createdAt))||!Array.isArray(manifest.objects))throw Error('INVALID_MANIFEST')
+ const metadata=await hashFile(path.join(root,'metadata.sql'))
+ if(metadata.sha256!==manifest.metadata?.sha256||metadata.bytes!==manifest.metadata?.bytes)throw Error('METADATA_HASH_MISMATCH')
+ const objects=references(await readFile(path.join(root,'metadata.sql'),'utf8'))
+ if(JSON.stringify(objects)!==JSON.stringify(manifest.objects))throw Error('MANIFEST_REFERENCE_MISMATCH')
+ let bytes=0
+ for(const object of objects){
+  const source=path.join(root,'storage',object.id.slice(0,2),object.id.slice(2,4),object.id)
+  await directory(source)
+  for(const name of ['receipt.json','ready.json'])await regular(path.join(source,name))
+  const receipt=JSON.parse(await readFile(path.join(source,'receipt.json'),'utf8')),ready=JSON.parse(await readFile(path.join(source,'ready.json'),'utf8'))
+  if(receipt.sha256!==object.sha256||receipt.bytes!==object.bytes||ready.sha256!==object.sha256||ready.bytes!==object.bytes||ready.scan?.clean!==true||ready.scan.code!=='clean')throw Error('UNVERIFIED_OBJECT')
+  const actual=await hashFile(path.join(source,'content.blob'))
+  if(actual.sha256!==object.sha256||actual.bytes!==object.bytes)throw Error('BACKUP_HASH_MISMATCH')
+  bytes+=actual.bytes
+ }
+ return {format:'nilelink-drive-verification-v1',verified:true,verifiedAt:new Date().toISOString(),snapshotCreatedAt:manifest.createdAt,objects:objects.length,bytes,metadataSha256:metadata.sha256,manifestSha256:createHash('sha256').update(manifestBytes).digest('hex')}
+}
+export async function publishVerification(snapshot){
+ const root=await directory(snapshot),parent=await directory(path.dirname(root)),name=path.basename(root)
+ if(!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,119}$/.test(name))throw Error('INVALID_SNAPSHOT_NAME')
+ const actual=await verifySnapshot({snapshot:root})
+ const target=path.join(parent,'_drive-latest.json'),temporary=path.join(parent,'.drive-receipt-'+randomUUID())
+ try{await regular(target)}catch(error){if(error.code!=='ENOENT')throw error}
+ try{await writeFile(temporary,JSON.stringify({snapshot:name,...actual}),{flag:'wx',mode:0o600});await rename(temporary,target)}finally{await unlink(temporary).catch(error=>{if(error.code!=='ENOENT')throw error})}
+ return actual
+}
+export async function backup({sqlFile,storageRoot,destination,quiesced,publishLatest=false}){
  if(quiesced!==true)throw Error('QUIESCED_EXPORT_REQUIRED')
  await regular(sqlFile);const sql=await readFile(sqlFile,'utf8'),objects=references(sql),root=await directory(storageRoot),target=await emptyDestination(destination)
  await mkdir(path.join(target,'storage'))
@@ -47,6 +79,7 @@ export async function backup({sqlFile,storageRoot,destination,quiesced}){
  const manifest={format:'nilelink-drive-backup-v1',createdAt:new Date().toISOString(),quiesced:true,agentMinimum:'0.2.0',metadata,objects}
  // Manifest is written last: a partial directory is never a complete backup.
  await writeFile(path.join(target,'manifest.json'),JSON.stringify(manifest,null,2),{flag:'wx'})
+ if(publishLatest===true)await publishVerification(target)
  return manifest
 }
 export async function restore({snapshot,destination,objectId}){
@@ -66,6 +99,6 @@ export async function restore({snapshot,destination,objectId}){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
  const [command,...args]=process.argv.slice(2),options={};for(let index=0;index<args.length;index+=2){if(!args[index].startsWith('--')||!args[index+1])throw Error('INVALID_ARGUMENTS');options[args[index].slice(2)]=args[index+1]}
- const result=command==='backup'?await backup({...options,quiesced:options.quiesced==='true'}):command==='restore'?await restore(options):(()=>{throw Error('Use backup or restore')})()
+ const result=command==='backup'?await backup({...options,quiesced:options.quiesced==='true',publishLatest:options.publishLatest==='true'}):command==='restore'?await restore(options):command==='verify'?options.publishLatest==='true'?await publishVerification(options.snapshot):await verifySnapshot(options):(()=>{throw Error('Use backup, restore or verify')})()
  console.log(JSON.stringify(result,null,2))
 }

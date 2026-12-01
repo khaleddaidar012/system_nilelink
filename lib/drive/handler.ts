@@ -10,6 +10,7 @@ import {DriveRepository,record,validId,validName,iso,uuid,type DriveNode} from '
 import {applyShareTicket,createShareLink,redeemShareLink} from './links'
 import {validateFileType} from './file-policy'
 import {checkRateLimit} from '../auth/rate-limiter'
+import {callAgent as callBackupAgent} from '../backup/agent-client'
 
 type Options={db?:D1Binding;session?:{userId:string;tokenType?:string}|null;env?:FileAgentEnvironment;gateway?:typeof callFileAgent}
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'cache-control':'private, no-store','x-content-type-options':'nosniff'}})
@@ -372,7 +373,9 @@ export async function handleDrive(request:Request,options:Options={}):Promise<Re
       }catch{}
       const last=await repo.read('drive_agent_state','current')
       const counts=await db.prepare("SELECT (SELECT count(*) FROM drive_files WHERE state!='deleted') AS files,(SELECT count(*) FROM drive_folders WHERE state!='deleted') AS folders,(SELECT count(*) FROM drive_files WHERE state='quarantined') AS quarantined,(SELECT count(*) FROM drive_upload_sessions WHERE state='failed') AS failedUploads,(SELECT count(*) FROM drive_files WHERE json_extract(data,'$.scanError') IS NOT NULL) AS scanFailures").first()
-      return json({status:health?.status||'Unavailable',version:health?.version||null,volumes:health?.volumes||null,activeUploads:health?.activeUploads??null,metrics,lastSuccessfulAt:last?.data.lastSuccessfulAt||null,counts,lastBackup:null})
+      let lastBackup:any=null
+      if(!options.env)try{const value=await callBackupAgent<any>('GET','/v1/drive-backups/status',{timeoutMs:3000});if(value?.status==='verified'&&Number.isFinite(Date.parse(value.lastVerifiedAt))&&Date.parse(value.lastVerifiedAt)<=Date.now()+300000&&Number.isSafeInteger(value.objects)&&value.objects>=0&&Number.isSafeInteger(value.bytes)&&value.bytes>=0)lastBackup={status:'verified',lastVerifiedAt:value.lastVerifiedAt,snapshotCreatedAt:value.snapshotCreatedAt,objects:value.objects,bytes:value.bytes}}catch{}
+      return json({status:health?.status||'Unavailable',version:health?.version||null,volumes:health?.volumes||null,activeUploads:health?.activeUploads??null,metrics,lastSuccessfulAt:last?.data.lastSuccessfulAt||null,counts,lastBackup})
     }
     if(action==='restore-version') {
       const node=await load('upload'),version=await repo.read('drive_file_versions',validId(input.versionId))

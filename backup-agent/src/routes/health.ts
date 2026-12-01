@@ -6,10 +6,10 @@ import { ToolRunner } from "../services/mongo-tools"
 import { BackupStore } from "../storage/backup-store"
 import { getDiskSpace } from "../storage/disk"
 
-export const AGENT_VERSION = "0.2.2"
+export const AGENT_VERSION = "0.2.3"
 
 /** Features this agent build supports; the dashboard uses this to detect outdated agents. */
-export const AGENT_CAPABILITIES = ["backups", "restore", "scheduler", "retention", "mail-monitoring"] as const
+export const AGENT_CAPABILITIES = ["backups", "restore", "scheduler", "retention", "mail-monitoring", "drive-backup-monitoring"] as const
 
 /** Detailed health (authenticated only). Never exposes filesystem paths, hosts or connection strings. */
 export async function buildDetailedHealth(deps: {

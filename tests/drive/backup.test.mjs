@@ -4,7 +4,8 @@ import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 import {randomUUID,createHash} from 'node:crypto'
-import {backup,restore} from '../../scripts/drive/backup.mjs'
+import {backup,restore,verifySnapshot,publishVerification} from '../../scripts/drive/backup.mjs'
+import {readDriveBackupStatus} from '../../backup-agent/src/services/drive-monitor.service.ts'
 test('quiesced snapshot restores real bytes and metadata; single-file restore and corruption rejection',async()=>{
  const root=await mkdtemp(path.join(os.tmpdir(),'nilelink-drive-restore-'))
  try{
@@ -17,12 +18,21 @@ test('quiesced snapshot restores real bytes and metadata; single-file restore an
   const sqlFile=path.join(root,'metadata.sql');await writeFile(sqlFile,sql)
   await assert.rejects(backup({sqlFile,storageRoot:storage,destination:path.join(root,'rejected')}),/QUIESCED/)
   const snapshot=path.join(root,'snapshot');assert.equal((await backup({sqlFile,storageRoot:storage,destination:snapshot,quiesced:true})).objects.length,1)
+  const verification=await verifySnapshot({snapshot});assert.equal(verification.verified,true);assert.equal(verification.bytes,bytes.length);assert.equal(verification.objects,1)
+  assert.equal((await readDriveBackupStatus()).status,'not_configured')
+  assert.equal((await readDriveBackupStatus(root)).status,'unavailable')
+  await publishVerification(snapshot)
+  const monitored=await readDriveBackupStatus(root);assert.equal(monitored.status,'verified');assert.equal(monitored.bytes,bytes.length);assert.ok(!JSON.stringify(monitored).includes(root));assert.ok(!JSON.stringify(monitored).includes(verification.manifestSha256))
   const restored=path.join(root,'restored');assert.equal((await restore({snapshot,destination:restored})).verified,true)
   assert.deepEqual(await readFile(path.join(restored,'storage',id.slice(0,2),id.slice(2,4),id,'content.blob')),bytes)
   assert.equal(await readFile(path.join(restored,'metadata.sql'),'utf8'),sql)
   assert.equal((await restore({snapshot,destination:path.join(root,'single'),objectId:id})).mode,'single-object')
   await assert.rejects(restore({snapshot,destination:restored}),/EEXIST/)
   await writeFile(path.join(snapshot,'storage',id.slice(0,2),id.slice(2,4),id,'content.blob'),'corrupt')
+  await assert.rejects(verifySnapshot({snapshot}),/BACKUP_HASH_MISMATCH/)
+  await assert.rejects(publishVerification(snapshot),/BACKUP_HASH_MISMATCH/)
   await assert.rejects(restore({snapshot,destination:path.join(root,'corrupt-restore')}),/HASH_MISMATCH/)
+  await writeFile(path.join(snapshot,'manifest.json'),'{}')
+  assert.equal((await readDriveBackupStatus(root)).status,'unavailable')
  }finally{await rm(root,{recursive:true,force:true})}
 })

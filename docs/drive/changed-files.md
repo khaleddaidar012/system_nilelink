@@ -67,3 +67,10 @@ Source branch: `codex/nilelink-drive-local`. This inventory excludes unrelated u
 - `tsconfig.json`
 
 Agent release ZIP and SHA256 are generated separately under `artifacts/drive/`. The separate tasks repository updates only `projects/nilelink/README.md` and tasks 42–50.
+
+## 2026-12-01 follow-up
+
+- Backup Agent config, HMAC-protected status route, version 0.2.3, read-only Drive receipt monitor and regression test.
+- Drive read-only full verification / explicit receipt publication, storage API and dashboard timestamp.
+- `scripts/drive/package-backup-agent.ps1`, review ZIP/SHA256 and `docs/drive/backup-monitoring.md`.
+- Root TypeScript excludes generated release artifacts; agent code is built in its own project.

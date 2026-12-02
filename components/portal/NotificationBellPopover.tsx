@@ -1,7 +1,7 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from "react"
-import { useTranslations } from "next-intl"
+import { useState, useEffect, useRef, useCallback, useId } from "react"
+import { useTranslations, useLocale } from "next-intl"
 import { motion, AnimatePresence } from "framer-motion"
 import { Bell, Check, Clock, AlertTriangle, AlertCircle, Info } from "lucide-react"
 import { Link } from "@/navigation"
@@ -23,6 +23,9 @@ interface NotificationItem {
 
 export function NotificationBellPopover() {
   const t = useTranslations()
+  const ar = useLocale() === "ar"
+  const panelId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const { unreadCount, setUnreadCount, refreshData } = usePortal()
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
@@ -100,16 +103,25 @@ export function NotificationBellPopover() {
   }
 
   return (
-    <div className="relative" ref={popoverRef}>
+    <div className="sm:relative" ref={popoverRef} onKeyDown={event => {
+      if (event.key === "Escape" && isOpen) {
+        setIsOpen(false)
+        triggerRef.current?.focus()
+      }
+    }}>
       <button
+        ref={triggerRef}
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="relative rounded-xl border border-secondary-200/80 bg-white p-2.5 text-secondary-600 transition-colors hover:bg-secondary-50 hover:text-secondary-900 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300 dark:hover:bg-secondary-700 dark:hover:text-white"
-        aria-label="Notifications"
+        className="nl-top-control relative px-2"
+        aria-label={ar ? "الإشعارات" : "Notifications"}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? panelId : undefined}
         data-tour="notifications"
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm animate-pulse">
+          <span className="absolute -top-1 -end-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-sm motion-safe:animate-pulse">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -118,11 +130,12 @@ export function NotificationBellPopover() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            id={panelId}
             initial={{ opacity: 0, y: 8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.15 }}
-            className="absolute top-full right-0 z-50 mt-2 w-80 sm:w-96 rounded-2xl border border-secondary-200 bg-white p-4 shadow-premium-xl dark:border-secondary-700 dark:bg-secondary-900 rtl:right-auto rtl:left-0"
+            className="nl-card absolute inset-x-3 top-full z-50 mt-2 p-4 shadow-premium-xl sm:start-auto sm:end-0 sm:w-96"
           >
             <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-secondary-800">
               <div className="flex items-center gap-2">

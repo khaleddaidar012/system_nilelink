@@ -15,16 +15,16 @@
 .navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: clamp(12px, 2vw, 32px); }
 .navLink { color: #F2EEE6; text-decoration: none; font-size: .9375rem; white-space: nowrap; padding-block: 10px; }
 .navLink:hover { text-decoration: underline; text-underline-offset: 6px; }
-.account { display: inline-flex; justify-content: center; align-items: center; min-block-size: 44px; min-inline-size: 112px; padding: 8px 12px; border: 1px solid #F2EEE6; color: #F2EEE6; text-decoration: none; font-size: .8125rem; text-align: center; }
-.account:hover { background: rgb(22 22 22 / 50%); }
+.account, .language select { min-block-size: 44px; border: 1px solid #F2EEE6; background: #161616; color: #DF7B4F; font: inherit; font-size: .875rem; line-height: 1.5; text-align: center; }
+.account { display: inline-flex; justify-content: center; align-items: center; min-inline-size: 128px; padding: 8px 12px; text-decoration: none; }
 .language { position: relative; display: inline-flex; flex-shrink: 0; }
 .language::after { content: ""; position: absolute; inset-inline-end: 14px; top: 50%; inline-size: 7px; block-size: 7px; border-right: 1.5px solid #DF7B4F; border-bottom: 1.5px solid #DF7B4F; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-.language select { appearance: none; inline-size: 128px; min-block-size: 44px; padding: 9px 28px; border: 1px solid #F2EEE6; border-radius: 0; background: #161616; color: #DF7B4F; font: inherit; font-size: .875rem; line-height: 1.5; text-align: center; cursor: pointer; }
+.language select { appearance: none; inline-size: 128px; padding: 9px 28px; border-radius: 0; cursor: pointer; }
 .language option { background: #161616; color: #F2EEE6; }
 .logo:focus-visible, .navLink:focus-visible, .account:focus-visible, .language select:focus-visible { outline: 3px solid #F2EEE6; outline-offset: 5px; }
 .content { flex: 1; display: flex; align-items: center; padding-block: clamp(72px, 8vw, 128px) 72px; }
 .copy { inline-size: min(100%, 800px); }
-.eyebrow { display: inline-block; margin: 0 0 24px; padding: 4px 8px; color: #DF7B4F; background: rgb(22 22 22 / 95%); font-size: .8125rem; letter-spacing: .06em; line-height: 1.6; }
+.eyebrow { display: inline-block; margin: 0 0 24px; padding-block: 4px; color: #DF7B4F; font-size: .8125rem; letter-spacing: .06em; line-height: 1.6; }
 .title { margin: 0; max-inline-size: 19ch; color: #F2EEE6; font-size: clamp(2.3rem, 5.2vw, 5.25rem); font-weight: 500; letter-spacing: -.025em; line-height: 1.08; text-wrap: balance; }
 .hero:dir(rtl) .title { max-inline-size: 16ch; font-weight: 700; letter-spacing: normal; line-height: 1.55; font-size: clamp(2.2rem, 4.6vw, 5rem); }
 .description { max-inline-size: 56ch; margin: 28px 0 0; color: #F2EEE6; font-size: clamp(1.125rem, 1.6vw, 1.5rem); line-height: 1.65; }
@@ -45,10 +45,11 @@
   .logoMark { inline-size: 34px; block-size: 34px; }
   .logoText { inline-size: 116px; }
   .logoSubtitle { font-size: .5625rem; }
-  .account { min-inline-size: 96px; padding-inline: 8px; }
+  .account { min-inline-size: 112px; padding-inline: 8px; }
   .navigation { justify-content: space-between; gap: 8px; }
   .navLink { font-size: .75rem; }
-  .language select { inline-size: 112px; font-size: .8125rem; }
+  .account, .language select { font-size: .8125rem; }
+  .language select { inline-size: 112px; }
   .content { padding-block: 88px 80px; }
   .eyebrow { font-size: .625rem; letter-spacing: .04em; margin-block-end: 24px; }
   .title { font-size: clamp(2rem, 8.6vw, 2.7rem); max-inline-size: 19ch; }

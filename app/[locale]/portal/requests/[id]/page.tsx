@@ -7,7 +7,7 @@ import { serviceStatusLabels } from "@/lib/requests/progress"
 import { visibleRequestServices } from "@/lib/requests/visible-services"
 import { usePortalLiveRefresh } from "@/hooks/useLiveUpdates"
 import React, { useEffect, useState } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { PortalHeader } from "@/components/portal/PortalHeader"
 import { UploadCloud, CheckCircle2, Clock, AlertCircle } from "lucide-react"
@@ -22,9 +22,12 @@ import { UCRSection } from "@/components/portal/requests/UCRSection"
 import { QuoteServiceSelector } from "@/components/portal/quotes/QuoteServiceSelector"
 import { RequestInvoices } from "@/components/admin/shipments/RequestInvoices"
 import { PublishedInvoiceLink, ServiceProgress } from "@/components/portal/requests/ServiceProgress"
+import { portalRequestHref } from "@/lib/requests/portal-list-filters"
 
 export default function RequestDetailsAndDocumentsPage() {
   const params = useParams()
+  const search = useSearchParams()
+  const returnHref = portalRequestHref(search.get("q") ?? "", search.get("status") || "all")
   const t = useTranslations()
   const isAr=useLocale()==="ar"
   const [request, setRequest] = useState<any>(null)
@@ -136,94 +139,98 @@ export default function RequestDetailsAndDocumentsPage() {
         subtitle={request.subject}
       />
 
-      <div className="p-6 sm:p-8 max-w-6xl space-y-8">
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:p-8">
+        <div className="nl-card flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <bdi dir="ltr" className="block font-mono text-sm">{request.trackingNumber}</bdi>
+            <p dir="auto" className="mt-1 break-words font-semibold">{request.subject}</p>
+          </div>
+          <Link href={returnHref} className="nl-control inline-flex items-center px-3 text-sm font-semibold">
+            {isAr ? "العودة إلى الطلبات" : "Back to requests"}
+          </Link>
+        </div>
 
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
+          <div className="min-w-0 space-y-4">
+            <ServiceProgress services={visibleServices} />
+            {/* Quotation & Offer */}
+            {quote && !["accepted","partially_accepted"].includes(quote.status) && (
+              <div className="nl-card p-5 sm:p-6">
+                {request.quoteRequired===false&&<p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">{isAr?"عرض سعر سابق محفوظ للمرجع. هذا الطلب يعمل حاليًا بمسار التنفيذ المباشر.":"Previous quotation retained for reference. This request currently uses direct processing."}</p>}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <CheckCircle2 className="text-primary-600 h-6 w-6" />
+                    {t("portal.requests.details.official_quotation") || "Official Quotation & Offer"}
+                  </h2>
+                  <span className={cn(
+                    "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider",
+                    quote.status === "accepted" ? "bg-emerald-100 text-emerald-700" :
+                    quote.status === "rejected" ? "bg-rose-100 text-rose-700" :
+                    "bg-amber-100 text-amber-700"
+                  )}>
+                    {quote.status}
+                  </span>
+                </div>
 
+                <div className="space-y-4 mb-8">
+                  {quote.reusableAgreement&&<p className="mb-3 rounded-xl bg-sky-50 p-3 text-sm text-sky-900">{isAr?"قبول هذا الاتفاق يسمح باستخدام نفس الأسعار للطلبات المطابقة في الخدمات والمسار والكميات حتى انتهاء صلاحيته.":"Accepting this agreement authorizes reuse for matching services, route and quantities until expiry."}</p>}
+                  <QuoteServiceSelector items={quoteItems} currency={quote.currency || "EGP"} ar={isAr} selected={quote.acceptedServices || selectedServices} onChange={keys=>setSelection({quoteId:quote._id,keys})} editable={request.quoteRequired!==false&&request.status==="quote_provided"} />
 
-        {request.details?.containerCount!==undefined&&<p className="rounded-xl border p-4 font-semibold">{isAr?"عدد الحاويات: ":"Container count: "}{request.details.containerCount}</p>}
-        <UCRSection requestId={String(params.id)} />
-        <ServiceProgress services={visibleServices} />
-        <FinalShipmentDocuments requestId={String(params.id)} updatedAt={request.updatedAt} />
-        <PublishedInvoiceLink invoice={request.publishedInvoice} />
-        {/* Quotation & Offer */}
-        {quote && !["accepted","partially_accepted"].includes(quote.status) && (
-          <div className="bg-white dark:bg-secondary-900 rounded-xl border-2 border-primary-500 p-6 shadow-sm">
-            {request.quoteRequired===false&&<p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">{isAr?"عرض سعر سابق محفوظ للمرجع. هذا الطلب يعمل حاليًا بمسار التنفيذ المباشر.":"Previous quotation retained for reference. This request currently uses direct processing."}</p>}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
-              <h2 className="text-xl font-bold flex items-center gap-2">
-                <CheckCircle2 className="text-primary-600 h-6 w-6" />
-                {t("portal.requests.details.official_quotation") || "Official Quotation & Offer"}
-              </h2>
-              <span className={cn(
-                "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider",
-                quote.status === "accepted" ? "bg-emerald-100 text-emerald-700" :
-                quote.status === "rejected" ? "bg-rose-100 text-rose-700" :
-                "bg-amber-100 text-amber-700"
-              )}>
-                {quote.status}
-              </span>
+                </div>
+
+                {request.quoteRequired !== false && request.status === "quote_provided" && (
+                  <div className="flex gap-4">
+                    <Button disabled={loading || (quoteItems.length>0&&!selectedServices.length)} className="flex-1" size="lg" onClick={() => handleQuoteAction("accept")}>
+                      {isAr ? "قبول الخدمات المحددة" : "Accept selected services"}
+                    </Button>
+                    <Button variant="outline" className="flex-1" size="lg" onClick={() => handleQuoteAction("reject")}>
+                      {t("portal.requests.details.reject_quotation") || "Reject Quotation"}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Services Summary */}
+            <div className="nl-card p-5 sm:p-6">
+              <h2 className="text-xl font-bold mb-4">{t("portal.requests.details.requested_services") || "Requested Services"}</h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleServices.map((service: any) => (
+                  <div key={service._id} style={serviceStyle(service.serviceKey)} className="service-skin service-panel rounded-xl border p-4">
+                    <h3 className="font-bold text-lg capitalize mb-2">
+                      {t(`portal.requests.new.${service.serviceKey}`) === `portal.requests.new.${service.serviceKey}` ? service.serviceKey.replace(/_/g, " ") : t(`portal.requests.new.${service.serviceKey}`)}
+                    </h3>
+                    <div className="text-sm text-secondary-600 dark:text-secondary-400 space-y-1">
+                      <p><span className="font-semibold">{t("portal.requests.details.status")}</span> {serviceStatusLabels[service.status]?.[isAr ? 0 : 1] ?? (t.has(`portal.requests.status_${service.status}`) ? t(`portal.requests.status_${service.status}`) : (isAr ? "قيد المراجعة" : "Under review"))}</p>
+                      {service.details?.containerType && <div><span className="font-semibold">{t("portal.requests.details.container_type")}:</span> {t.has(`portal.requests.details.container_types.${service.details.containerType}`) ? t(`portal.requests.details.container_types.${service.details.containerType}`) : service.details.containerType}</div>}
+                      {service.details?.containerSize && <div><span className="font-semibold">{t("portal.requests.details.container_size")}:</span> {t.has(`portal.requests.details.container_sizes.${service.details.containerSize}`) ? t(`portal.requests.details.container_sizes.${service.details.containerSize}`) : service.details.containerSize}</div>}
+                      {service.details?.origin && <p><span className="font-semibold">{t("portal.requests.details.origin")}:</span> {service.details.origin}</p>}
+                      {service.details?.destination && <p><span className="font-semibold">{t("portal.requests.details.destination")}:</span> {service.details.destination}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-4 mb-8">
-              {quote.reusableAgreement&&<p className="mb-3 rounded-xl bg-sky-50 p-3 text-sm text-sky-900">{isAr?"قبول هذا الاتفاق يسمح باستخدام نفس الأسعار للطلبات المطابقة في الخدمات والمسار والكميات حتى انتهاء صلاحيته.":"Accepting this agreement authorizes reuse for matching services, route and quantities until expiry."}</p>}
-              <QuoteServiceSelector items={quoteItems} currency={quote.currency || "EGP"} ar={isAr} selected={quote.acceptedServices || selectedServices} onChange={keys=>setSelection({quoteId:quote._id,keys})} editable={request.quoteRequired!==false&&request.status==="quote_provided"} />
+            <RequestTimeline services={request.services||[]} events={request.timeline||[]} />
 
-            </div>
-
-            {request.quoteRequired !== false && request.status === "quote_provided" && (
-              <div className="flex gap-4">
-                <Button disabled={loading || (quoteItems.length>0&&!selectedServices.length)} className="flex-1" size="lg" onClick={() => handleQuoteAction("accept")}>
-                  {isAr ? "قبول الخدمات المحددة" : "Accept selected services"}
-                </Button>
-                <Button variant="outline" className="flex-1" size="lg" onClick={() => handleQuoteAction("reject")}>
-                  {t("portal.requests.details.reject_quotation") || "Reject Quotation"}
-                </Button>
+            {request && <RequestInvoices requestId={request._id} portal />}
+          </div>
+          <div className="min-w-0 space-y-4">
+            {request.details?.containerCount !== undefined && <p className="nl-card p-4 font-semibold">{isAr ? "عدد الحاويات: " : "Container count: "}{request.details.containerCount}</p>}
+            <UCRSection requestId={String(params.id)} />
+            <FinalShipmentDocuments requestId={String(params.id)} updatedAt={request.updatedAt} />
+            <PublishedInvoiceLink invoice={request.publishedInvoice} />
+            {request.complianceNumber && (
+              <div className="nl-alert bg-emerald-50 p-4 text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
+                <p className="font-semibold">
+                  {t("portal.requests.details.compliance_issued", { type: request.complianceType })}
+                </p>
+                <bdi dir="ltr" className="mt-2 block break-all font-mono text-lg font-bold">{request.complianceNumber}</bdi>
               </div>
             )}
           </div>
-        )}
-
-        {/* Services Summary */}
-        <div className="bg-white dark:bg-secondary-900 rounded-xl border border-gray-200 dark:border-secondary-800 p-6 shadow-sm">
-          <h2 className="text-xl font-bold mb-4">{t("portal.requests.details.requested_services") || "Requested Services"}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleServices.map((service: any) => (
-              <div key={service._id} style={serviceStyle(service.serviceKey)} className="service-skin service-panel rounded-xl border p-4">
-                <h3 className="font-bold text-lg capitalize mb-2">
-                  {t(`portal.requests.new.${service.serviceKey}`) === `portal.requests.new.${service.serviceKey}` ? service.serviceKey.replace(/_/g, " ") : t(`portal.requests.new.${service.serviceKey}`)}
-                </h3>
-                <div className="text-sm text-secondary-600 dark:text-secondary-400 space-y-1">
-                  <p><span className="font-semibold">{t("portal.requests.details.status")}</span> {serviceStatusLabels[service.status]?.[isAr ? 0 : 1] ?? (t.has(`portal.requests.status_${service.status}`) ? t(`portal.requests.status_${service.status}`) : (isAr ? "قيد المراجعة" : "Under review"))}</p>
-                  {service.details?.containerType && <div><span className="font-semibold">{t("portal.requests.details.container_type")}:</span> {t.has(`portal.requests.details.container_types.${service.details.containerType}`) ? t(`portal.requests.details.container_types.${service.details.containerType}`) : service.details.containerType}</div>}
-                  {service.details?.containerSize && <div><span className="font-semibold">{t("portal.requests.details.container_size")}:</span> {t.has(`portal.requests.details.container_sizes.${service.details.containerSize}`) ? t(`portal.requests.details.container_sizes.${service.details.containerSize}`) : service.details.containerSize}</div>}
-                  {service.details?.origin && <p><span className="font-semibold">{t("portal.requests.details.origin")}:</span> {service.details.origin}</p>}
-                  {service.details?.destination && <p><span className="font-semibold">{t("portal.requests.details.destination")}:</span> {service.details.destination}</p>}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
-
-        <RequestTimeline services={request.services||[]} events={request.timeline||[]} />
-
-        <div className="flex flex-col items-center mt-8 space-y-4">
-          <Link
-            href="/portal/requests"
-            className="rounded-xl bg-primary-600 px-8 py-3 font-bold text-white shadow hover:bg-primary-700 transition-colors"
-          >
-            {t("portal.requests.details.finish_return") || "Finish & Return to Requests"}
-          </Link>
-          
-          {request.complianceNumber && (
-            <div className="w-full p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg text-center mt-4">
-              <p className="font-bold text-emerald-800 dark:text-emerald-300">
-                {t("portal.requests.details.compliance_issued", { type: request.complianceType }) || `تم إصدار رقم الـ ${request.complianceType} بنجاح:`}
-              </p>
-              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-2 tracking-widest">{request.complianceNumber}</p>
-            </div>
-          )}
-        </div>
-        {request && <RequestInvoices requestId={request._id} portal />}
       </div>
     </div>
   )

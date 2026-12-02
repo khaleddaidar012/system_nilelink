@@ -1,13 +1,14 @@
 "use client"
 
 import {serviceStyle} from "@/lib/requests/service-colors"
-import React, { useState } from "react"
+import { useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { PortalHeader } from "@/components/portal/PortalHeader"
 import { Ship, Plane, Truck, ShieldCheck, Factory, MessageSquare, ArrowRight, Check } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { useRouter } from "@/navigation"
-import { toast } from "sonner"
+import { Link } from "@/navigation"
+import { portalRequestServiceQuery, selectedPortalRequestServices } from "@/lib/requests/portal-request-services"
+import { RequestWizardSteps } from "@/components/portal/requests/RequestWizardSteps"
 
 const servicesList = [
   {
@@ -70,24 +71,15 @@ const servicesList = [
 
 export default function NewRequestCardsPage() {
   const t = useTranslations()
-  const router = useRouter()
-  const [selectedServices, setSelectedServices] = useState<string[]>([])
+  const params = useSearchParams()
+  const selectedServices = selectedPortalRequestServices(params.getAll("services"))
 
   const toggleService = (id: string) => {
-    setSelectedServices((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    )
-  }
-
-  const handleContinue = () => {
-    if (selectedServices.length === 0) {
-      toast.error("Please select at least one service to continue.")
-      return
-    }
-    // Convert to query params
-    const query = new URLSearchParams()
-    selectedServices.forEach((s) => query.append("services", s))
-    router.push(`/portal/requests/new/details?${query.toString()}`)
+    const url = new URL(window.location.href)
+    const current = selectedPortalRequestServices(url.searchParams.getAll("services"))
+    const next = current.includes(id) ? current.filter(service => service !== id) : [...current, id]
+    url.search = portalRequestServiceQuery(next)
+    window.history.replaceState(null, "", url)
   }
 
   return (
@@ -97,30 +89,30 @@ export default function NewRequestCardsPage() {
         subtitle={t("portal.requests.new.subtitle") || "You can select one or multiple services for this request."}
       />
 
-      <div className="p-6 sm:p-8">
-        <div className="mb-6 flex items-center justify-between">
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] p-4 sm:p-8">
+        <RequestWizardSteps current="services" />
+        <div className="my-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-secondary-500">
             {selectedServices.length} {t("portal.requests.new.selected_count") || "service(s) selected"}
           </p>
-          <button
-            onClick={handleContinue}
-            disabled={selectedServices.length === 0}
-            className={cn(
-              "flex items-center px-6 py-2.5 rounded-xl font-bold transition-all text-white",
-              selectedServices.length > 0 ? "bg-primary-600 hover:bg-primary-700 shadow-md" : "bg-gray-300 cursor-not-allowed dark:bg-secondary-800 dark:text-secondary-500"
-            )}
+          {selectedServices.length > 0 ? <Link
+            href={`/portal/requests/new/details?${portalRequestServiceQuery(selectedServices)}`}
+            className="nl-action inline-flex items-center gap-2 px-5 py-2.5 font-semibold"
           >
             {t("portal.requests.new.continue") || "Continue"}
             <ArrowRight className="ml-2 h-5 w-5 rtl:mr-2 rtl:ml-0 rtl:rotate-180" />
-          </button>
+          </Link> : <button type="button" disabled className="nl-action px-5 py-2.5 font-semibold">
+            {t("portal.requests.new.continue") || "Continue"}
+          </button>}
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 mb-8">
           {servicesList.map((service) => {
-            const isSelected = selectedServices.includes(service.id)
+            const isSelected = selectedServices.some(key => key === service.id)
             return (
               <button
                 key={service.id}
+                type="button"
                 style={serviceStyle(service.id)}
                 aria-pressed={isSelected}
                 onClick={() => toggleService(service.id)}
@@ -139,10 +131,10 @@ export default function NewRequestCardsPage() {
                     <service.icon className="h-6 w-6" />
                   </div>
                   <h3 className="mb-2 text-lg font-bold">
-                    {t(service.titleKey) !== service.titleKey ? t(service.titleKey) : service.defaultTitle}
+                    {t.has(service.titleKey) ? t(service.titleKey) : service.defaultTitle}
                   </h3>
                   <p className="text-sm">
-                    {t(service.descKey) !== service.descKey ? t(service.descKey) : service.defaultDesc}
+                    {t.has(service.descKey) ? t(service.descKey) : service.defaultDesc}
                   </p>
                 </div>
               </button>

@@ -58,7 +58,7 @@ export function AccountDropdown() {
     } finally { setBusy(false); setProgress(0) }
   })
   return <>
-    <button type="button" data-tour="account" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 text-start shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <button type="button" data-tour="account" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)} className="nl-top-control gap-2 p-1 text-start">
       {user.avatarUrl ? <Image unoptimized width={32} height={32} src={user.avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" /> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-600 text-xs font-bold text-white">{initials}</span>}
       <span className="hidden max-w-36 truncate pe-2 text-xs sm:block"><strong className="block truncate">{user.firstName} {user.lastName}</strong><span className="text-slate-500">{ar ? "حسابي" : "My account"}</span></span>
       <span className="sr-only">{ar ? "فتح حسابي" : "Open my account"}</span>

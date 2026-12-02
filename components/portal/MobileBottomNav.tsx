@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl"
 import { LayoutDashboard, FileText, Send, CreditCard, User, ShieldAlert } from "lucide-react"
 import { Link, usePathname } from "@/navigation"
 import { usePortal } from "./PortalContext"
+import { isInternalRouteActive } from "@/components/internal-brand/navigation-state"
 import { cn } from "@/lib/utils"
 
 export function MobileBottomNav() {
@@ -14,7 +15,7 @@ export function MobileBottomNav() {
 
   if (isUnverified) {
     return (
-      <nav className="fixed right-0 bottom-0 left-0 z-40 flex h-16 items-center justify-around border-t border-rose-200 bg-white/95 px-2 backdrop-blur-lg md:hidden dark:border-rose-900/40 dark:bg-[#0d1322]/95">
+      <nav aria-label={t("portal.sidebar.dashboard")} className="nl-bottom-nav fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t px-2 md:hidden">
         <Link
           href="/portal/verification"
           className="flex items-center gap-2 rounded-xl bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-600 dark:text-rose-400"
@@ -40,16 +41,16 @@ export function MobileBottomNav() {
   ]
 
   return (
-    <nav className="fixed right-0 bottom-0 left-0 z-40 flex h-16 items-center justify-around border-t border-secondary-200 bg-white/95 px-2 backdrop-blur-lg md:hidden dark:border-secondary-800 dark:bg-secondary-900/95">
+    <nav aria-label={t("portal.sidebar.dashboard")} className="nl-bottom-nav fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t px-2 md:hidden">
       {links.map((item) => {
-        const isActive =
-          pathname === item.href ||
-          (pathname.startsWith(item.href) && item.href !== "/portal")
+        const isActive = isInternalRouteActive(pathname, item.href, "/portal")
 
         return (
           <Link
             key={item.href}
             href={item.href}
+            aria-current={isActive ? "location" : undefined}
+            data-active={isActive}
             data-tour={item.href === "/portal" ? "dashboard" : item.href.split("/").pop()}
             className={cn(
               "relative flex flex-col items-center justify-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-medium transition-colors",
@@ -61,7 +62,7 @@ export function MobileBottomNav() {
             <div className="relative">
               <item.icon className="h-5 w-5" />
               {item.badge && (
-                <span className="absolute -top-1 -right-2 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-white">
+                <span className="absolute -top-1 -end-2 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-white">
                   {item.badge}
                 </span>
               )}

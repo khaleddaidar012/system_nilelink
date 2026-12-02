@@ -1,11 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { useLocale, useTranslations } from "next-intl"
+import { useLocale } from "next-intl"
 import { useTheme } from "@/components/layout/ThemeProvider"
-import { Moon, Sun, Shield, Bell, Globe, ChevronDown, History, House, KeyRound } from "lucide-react"
+import { Moon, Sun, Shield, Bell, History, House, KeyRound } from "lucide-react"
 import { Link, usePathname } from "@/navigation"
 import { ChatLink } from "@/components/chat/ChatLink"
+import { InternalLanguageSelect } from "@/components/internal-brand/InternalLanguageSelect"
 import { StaffChangePasswordModal } from "@/components/admin/StaffChangePasswordModal"
 import { useAdminNavPermissions, useAdminRole } from "@/components/admin/AdminExperienceContext"
 
@@ -13,11 +14,6 @@ interface AdminHeaderProps {
   title?: string
   subtitle?: string
 }
-
-const languages = [
-  { code: "ar", label: "العربية (Arabic)" },
-  { code: "en", label: "English (UK)" },
-]
 
 export function AdminHomeLink() {
   const locale = useLocale()
@@ -32,11 +28,9 @@ export function AdminHomeLink() {
 }
 
 export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
-  const t = useTranslations()
   const locale = useLocale()
   const pathname = usePathname()
   const { theme, setTheme } = useTheme()
-  const [langOpen, setLangOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const adminRole = useAdminRole()
   const adminPerms = useAdminNavPermissions()
@@ -44,8 +38,8 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-secondary-200 bg-white/90 px-3 sm:px-6 backdrop-blur-md text-secondary-900 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-950/90 dark:text-white">
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+      <header className="nl-topbar sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-6">
+        <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2 sm:gap-3">
           <div className="min-w-0">
             <h1 className="truncate text-base font-bold text-secondary-900 sm:text-lg dark:text-white">
               {title || "Operations Dashboard"}
@@ -58,58 +52,23 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
-          {/* Language Switcher */}
-          <div className="relative">
-            <button
-              onClick={() => setLangOpen(!langOpen)}
-              className="flex items-center gap-1.5 rounded-xl border border-secondary-200 bg-secondary-50 px-2.5 py-2 text-xs font-semibold text-secondary-700 shadow-sm transition-colors hover:bg-secondary-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              <span className="uppercase">{locale}</span>
-              <ChevronDown className="h-3 w-3" />
-            </button>
-
-            {langOpen && (
-              <div className="absolute top-full right-0 z-50 mt-1 w-44 rounded-xl border border-secondary-200 bg-white py-1 shadow-2xl dark:border-slate-800 dark:bg-slate-900 rtl:right-auto rtl:left-0">
-                {languages.map((l) => (
-                  <Link
-                    key={l.code}
-                    href={pathname}
-                    locale={l.code as any}
-                    onClick={() => setLangOpen(false)}
-                    className={`block px-3 py-2 text-xs font-medium transition-colors ${
-                      locale === l.code
-                        ? "bg-primary-50 font-bold text-primary-600 dark:bg-primary-950/60 dark:text-primary-400"
-                        : "text-secondary-700 hover:bg-secondary-50 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                    }`}
-                  >
-                    {l.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:gap-3">
+          <InternalLanguageSelect />
 
           {/* Notifications Center Link */}
           <ChatLink />
-          {showActivityIcon && <Link href="/admin/activity" aria-label={locale === "ar" ? "سجل الحركات" : "Activity log"} title={locale === "ar" ? "سجل الحركات" : "Activity log"} className="rounded-xl border border-secondary-200 bg-secondary-50 p-2 text-secondary-700 shadow-sm transition-colors hover:bg-secondary-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+          {showActivityIcon && <Link href="/admin/activity" aria-label={locale === "ar" ? "سجل الحركات" : "Activity log"} title={locale === "ar" ? "سجل الحركات" : "Activity log"} className="nl-top-control px-2">
             <History className="h-4 w-4" />
           </Link>}
-          <Link href="/admin/notifications">
-            <button
-              className="rounded-xl border border-secondary-200 bg-secondary-50 p-2 text-secondary-700 shadow-sm hover:bg-secondary-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
-              title="Notification Center"
-            >
-              <Bell className="h-4 w-4" />
-            </button>
+          <Link href="/admin/notifications" aria-label={locale === "ar" ? "الإشعارات" : "Notifications"} className="nl-top-control px-2">
+            <Bell aria-hidden="true" className="h-4 w-4" />
           </Link>
 
           {/* Theme Toggle */}
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="rounded-xl border border-secondary-200 bg-secondary-50 p-2 text-secondary-700 shadow-sm hover:bg-secondary-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
-            aria-label="Toggle theme"
+            className="nl-top-control px-2"
+            aria-label={locale === "ar" ? "تغيير المظهر" : "Toggle theme"}
           >
             {theme === "dark" ? (
               <Sun className="h-4 w-4 text-amber-400" />
@@ -122,7 +81,7 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
           <button
             type="button"
             onClick={() => setPasswordOpen(true)}
-            className="rounded-xl border border-secondary-200 bg-secondary-50 p-2 text-secondary-700 shadow-sm hover:bg-secondary-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
+            className="nl-top-control px-2"
             title={locale === "ar" ? "تغيير كلمة المرور" : "Change Password"}
             aria-label={locale === "ar" ? "تغيير كلمة المرور" : "Change Password"}
           >

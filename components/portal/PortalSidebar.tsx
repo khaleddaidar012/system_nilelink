@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { isInternalRouteActive } from "@/components/internal-brand/navigation-state"
 import { useTranslations, useLocale } from "next-intl"
 import {
   LayoutDashboard,
@@ -31,6 +33,7 @@ export function PortalSidebar() {
   const t = useTranslations()
   const ar = useLocale() === "ar"
   const pathname = usePathname()
+  const search = useSearchParams()?.toString() ?? ""
   const { user, customer, documentStats, unreadCount, logout } = usePortal()
   const [collapsed, setCollapsed] = useState(false)
   const isUnverified = Boolean(user && !user.emailVerified)
@@ -114,12 +117,12 @@ export function PortalSidebar() {
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-screen flex-col border-r rtl:border-r-0 rtl:border-l border-slate-200 bg-white text-slate-900 shadow-sm transition-all duration-300 dark:border-slate-800/80 dark:bg-[#0d1322]/95 backdrop-blur-xl dark:text-white md:flex z-30",
+        "nl-sidebar sticky top-0 z-30 hidden h-dvh shrink-0 flex-col transition-[width] motion-reduce:transition-none md:flex",
         collapsed ? "w-20" : "w-64"
       )}
     >
       {/* Brand Header */}
-      <div className="flex h-16 items-center justify-between border-b border-slate-100 px-4 dark:border-slate-800">
+      <div className={cn("nl-sidebar-heading flex shrink-0 items-center justify-between border-b", collapsed ? "flex-col gap-1 px-2 py-2" : "h-16 px-4")}>
         {!collapsed && (
           <Link href="/portal" className="flex items-center gap-2.5" dir="ltr">
             <div className="relative h-[55px] w-[55px] shrink-0 translate-y-[2px]">
@@ -132,11 +135,11 @@ export function PortalSidebar() {
               />
             </div>
             <div className="flex flex-col justify-center leading-none">
-              <span className="text-base font-black tracking-widest text-secondary-900 dark:text-white uppercase">
+              <span className="text-base font-black tracking-widest uppercase">
                 NileLink
               </span>
-              <span className="my-[3px] border-t-2 border-primary-500 w-full rounded-full" />
-              <span className="flex w-full justify-between text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
+              <span className="my-[3px] border-t-2 border-[var(--nl-ember)] w-full rounded-full" />
+              <span className="flex w-full justify-between nl-sidebar-muted text-[10px] font-bold uppercase">
                 {"LOGISTICS".split("").map((l, i) => (
                   <span key={i}>{l}</span>
                 ))}
@@ -156,8 +159,12 @@ export function PortalSidebar() {
           </div>
         )}
         <button
+          type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
+          aria-expanded={!collapsed}
+          aria-controls="portal-primary-navigation"
+          aria-label={ar ? (collapsed ? "توسيع القائمة" : "طي القائمة") : (collapsed ? "Expand navigation" : "Collapse navigation")}
+          className="nl-sidebar-control rounded-lg p-1.5 transition-colors"
           title={t("portal.sidebar.collapse") || "Collapse Sidebar"}
         >
           {collapsed ? (
@@ -228,7 +235,7 @@ export function PortalSidebar() {
       )}
 
       {/* Navigation Links */}
-      <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-4">
+      <nav id="portal-primary-navigation" aria-label={ar ? "تنقل بوابة العميل" : "Client portal navigation"} className="flex-1 space-y-1.5 overflow-y-auto px-3 py-4">
         {/* If unverified, display prominent Verification Nav Item */}
         {isUnverified && (
           <Link
@@ -261,16 +268,7 @@ export function PortalSidebar() {
           const isProfileItem = item.id === "profile"
           const isNotificationsItem = item.id === "notifications"
 
-          // For items with query params (e.g. ?tab=channels), check pathname + search
-          const itemPath = item.href.split("?")[0]
-          const itemSearch = item.href.includes("?") ? item.href.split("?")[1] : null
-          const currentSearch = typeof window !== "undefined" ? window.location.search.replace("?", "") : ""
-
-          const isActive = itemSearch
-            ? pathname === itemPath && currentSearch.includes(itemSearch)
-            : item.href === "/portal"
-            ? pathname === "/portal"
-            : pathname === itemPath && !currentSearch.includes("tab=")
+          const isActive = isInternalRouteActive(pathname, item.href, "/portal", search)
 
           const isServiceRestricted =
             !customer ||
@@ -302,18 +300,19 @@ export function PortalSidebar() {
               key={item.id || item.href}
               href={item.href}
               data-tour={item.id}
+              aria-current={isActive ? "location" : undefined}
+              data-active={isActive}
+              aria-label={collapsed ? item.label : undefined}
               className={cn(
-                "group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all",
-                isActive
-                  ? "bg-primary-600 text-white shadow-md shadow-primary-600/25 font-semibold"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-white"
+                "nl-nav-link group relative flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium transition-colors",
+                isActive && "font-semibold"
               )}
             >
               <div className="relative shrink-0">
                 <item.icon
                   className={cn(
                     "h-5 w-5 transition-transform group-hover:scale-110",
-                    isActive ? "text-white" : "text-slate-400 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-white"
+                    isActive ? "text-white" : "nl-sidebar-muted"
                   )}
                 />
                 {collapsed && item.badge && (
@@ -345,6 +344,7 @@ export function PortalSidebar() {
       {/* Sign Out Action */}
       <div className="border-t border-slate-100 p-3 dark:border-slate-800">
         <button
+          aria-label={ar ? "تسجيل الخروج" : "Sign out"}
           onClick={logout}
           className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
         >

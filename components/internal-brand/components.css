@@ -1,0 +1,86 @@
+.nl-internal :is(.nl-control, .nl-filter, .nl-card, .nl-dialog, .nl-table-panel) {
+  border: 1px solid var(--nl-border);
+  background-color: var(--nl-surface);
+  color: var(--nl-text);
+}
+
+.nl-internal :is(.nl-control, .nl-filter) {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+}
+
+.nl-internal .nl-control { border-radius: var(--nl-radius-sm); }
+.nl-internal .nl-filter { border-radius: var(--nl-radius-pill); }
+.nl-internal .nl-filter[aria-pressed="true"] {
+  border-color: var(--nl-accent);
+  background-color: var(--nl-surface-alt);
+  color: var(--nl-text);
+}
+
+.nl-internal :is(.nl-card, .nl-dialog, .nl-table-panel) {
+  border-radius: var(--nl-radius-md);
+}
+
+.nl-internal :is(.nl-card, .nl-dialog, .nl-alert, .nl-state, .nl-chip, [data-nl-button]) {
+  overflow-wrap: anywhere;
+}
+
+.nl-internal :is(.nl-control, .nl-filter, .nl-card, .nl-action, [data-nl-button]):focus-visible {
+  outline: 2px solid var(--nl-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.nl-internal :is(.nl-control, .nl-filter, .nl-action, [data-nl-button]):disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.nl-internal :is(.nl-action, [data-nl-button]) {
+  block-size: auto;
+  min-block-size: 2.75rem;
+  border-radius: var(--nl-radius-sm);
+  box-shadow: none;
+}
+
+.nl-internal :is(.nl-action, [data-nl-button="primary"]) {
+  background-color: var(--nl-corten);
+  color: var(--nl-on-accent);
+}
+
+.nl-internal :is(.nl-action, [data-nl-button="primary"]):enabled:hover {
+  background-color: var(--nl-accent-hover);
+}
+
+.nl-internal [data-nl-button="secondary"] {
+  background-color: var(--nl-steel);
+  color: var(--nl-chalk);
+}
+
+.nl-internal [data-nl-button="outline"] {
+  border: 1px solid var(--nl-accent);
+  color: var(--nl-accent);
+}
+
+.nl-internal [data-nl-button="outline"]:enabled:hover {
+  background-color: var(--nl-surface-alt);
+  color: var(--nl-accent);
+}
+
+.nl-internal [data-nl-button="ghost"] { color: var(--nl-text); }
+.nl-internal [data-nl-button="ghost"]:enabled:hover { background-color: var(--nl-surface-alt); }
+
+.nl-internal .nl-table-head {
+  background-color: var(--nl-surface-alt);
+  color: var(--nl-text-muted);
+}
+
+.nl-internal .nl-chip { border-radius: var(--nl-radius-pill); }
+.nl-internal .nl-state { color: var(--nl-text-muted); }
+
+.nl-internal .nl-alert {
+  border: 1px solid currentColor;
+  border-radius: var(--nl-radius-sm);
+}
+
+.nl-internal .nl-dialog::backdrop { background: rgb(22 22 22 / 65%); }

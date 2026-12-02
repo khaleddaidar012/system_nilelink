@@ -1,12 +1,12 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useLocale } from "next-intl"
 import { Link, useRouter } from "@/navigation"
 import { shipmentOptionLabel, type ShipmentOption } from "@/lib/shipments/accounting-options"
 
 type Row = { accounting?:boolean; id: string; invoiceNumber: string; referenceNumber?: string; shipmentId: string | null; booking: string; status: string; currency: string; total?: string; token?: string }
-const control = "w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-const button = "rounded-xl bg-primary-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
+const control = "nl-control w-full p-3 text-sm"
+const button = "nl-action px-4 py-3 text-sm font-bold"
 async function call(url: string, body?: unknown) {
   const response = await fetch(url, { cache: "no-store", ...(body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {}) })
   const data = await response.json()
@@ -24,6 +24,16 @@ export function RequestInvoices({ requestId, customerId = "", portal = false, op
   const [shipmentQuery, setShipmentQuery] = useState(""), [shipmentId, setShipmentId] = useState("")
   const [shipments, setShipments] = useState<ShipmentOption[]>([])
   const [currency, setCurrency] = useState("EGP")
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!open || !dialog) return
+
+    dialog.showModal()
+    return () => dialog.close()
+  }, [open])
+
   useEffect(() => {
     let active = true
     async function refresh() {
@@ -72,11 +82,20 @@ export function RequestInvoices({ requestId, customerId = "", portal = false, op
       </div>)}</div>
       {!open && error && <p role="alert" className="mt-3 text-sm text-rose-600">{error}</p>}
     </section>
-    {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label={label("فاتورة الطلب", "Request invoice")}><section className="max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-2xl bg-white p-6 dark:bg-slate-900" dir={ar ? "rtl" : "ltr"}>
-      <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold">{label("فاتورة الطلب", "Request invoice")}</h2><button disabled={busy} onClick={onClose} className="rounded-lg border px-3 py-2">{label("إغلاق", "Close")}</button></div>
+    {open && <dialog
+      ref={dialogRef}
+      aria-label={label("فاتورة الطلب", "Request invoice")}
+      className="nl-dialog m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-2xl space-y-5 overflow-y-auto p-6"
+      dir={ar ? "rtl" : "ltr"}
+      onCancel={event => {
+        event.preventDefault()
+        if (!busy) onClose?.()
+      }}
+    >
+      <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold">{label("فاتورة الطلب", "Request invoice")}</h2><button type="button" disabled={busy} onClick={onClose} className="nl-control px-3 py-2">{label("إغلاق", "Close")}</button></div>
       <p className="text-sm text-slate-500">{label("المسودات داخلية فقط. لا تظهر الفاتورة للعميل إلا بعد نشرها.", "Drafts are internal. Customers only see published invoices.")}</p>
       {rows.length > 0 && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{label("اختيار فاتورة أخرى يفصل الفاتورة الحالية عن الطلب فقط، دون حذفها أو تغيير مدفوعاتها.", "Selecting another invoice replaces the current request link without deleting the previous invoice or changing its payments.")}</p>}
-      {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {error && <p role="alert" className="nl-alert bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}
       {!allowed && <p>{label("تحتاج صلاحية الحسابات للوصول للفواتير.", "Accounts permission is required.")}</p>}
       {permissions?.canEdit && <div className="space-y-3 rounded-xl border p-4"><h3 className="font-bold">{label("ربط فاتورة موجودة", "Link an existing invoice")}</h3>
         <input aria-label={label("ابحث برقم الفاتورة أو الحجز", "Search invoice or booking")} placeholder={label("ابحث برقم الفاتورة أو الحجز", "Search invoice or booking")} className={control} value={query} onChange={event => {setQuery(event.target.value);setSelected("")}} />
@@ -89,6 +108,6 @@ export function RequestInvoices({ requestId, customerId = "", portal = false, op
         <select className={control} aria-label={label("العملة", "Currency")} value={currency} onChange={event => setCurrency(event.target.value)}>{["EGP", "USD", "EUR"].map(value => <option key={value}>{value}</option>)}</select>
         <button className={button} disabled={busy || !shipmentId || !customerId} onClick={() => void create()}>{label("إنشاء / فتح المسودة وربطها بالطلب", "Create / open draft and link to request")}</button>
       </div>}
-    </section></div>}
+    </dialog>}
   </>
 }

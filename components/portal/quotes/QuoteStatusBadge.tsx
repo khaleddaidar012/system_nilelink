@@ -21,7 +21,7 @@ export function QuoteStatusBadge({ status }: { status: string }) {
   }
 
   return (
-    <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide", styles)}>
+    <span className={cn("nl-chip inline-flex max-w-full items-center border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide", styles)}>
       {t(`portal.quotes.status.${status}`) || status}
     </span>
   )

@@ -136,19 +136,21 @@ export function DocumentTable({ onRenewClick, onPreviewClick }: DocumentTablePro
           <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-secondary-400 rtl:right-3.5 rtl:left-auto" />
           <input
             type="text"
+            aria-label={t("documents.searchPlaceholder")}
             placeholder={t("documents.searchPlaceholder") || "Search documents by name or file..."}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-secondary-200 bg-white py-2.5 pr-4 pl-10 text-xs font-medium transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-800 dark:bg-secondary-900 dark:text-white rtl:pr-10 rtl:pl-4 shadow-sm"
+            className="nl-control w-full py-2.5 ps-10 pe-4 text-xs font-medium"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <select
+              aria-label={t("documents.allCategories")}
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-secondary-700 shadow-sm transition-colors hover:border-secondary-300 focus:border-primary-500 focus:outline-none dark:border-secondary-800 dark:bg-secondary-900 dark:text-secondary-300"
+              className="nl-filter px-3.5 py-2.5 text-xs font-semibold"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -160,9 +162,10 @@ export function DocumentTable({ onRenewClick, onPreviewClick }: DocumentTablePro
 
           <div className="relative">
             <select
+              aria-label={t("documents.allStatuses")}
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-secondary-700 shadow-sm transition-colors hover:border-secondary-300 focus:border-primary-500 focus:outline-none dark:border-secondary-800 dark:bg-secondary-900 dark:text-secondary-300"
+              className="nl-filter px-3.5 py-2.5 text-xs font-semibold"
             >
               {statuses.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -175,10 +178,10 @@ export function DocumentTable({ onRenewClick, onPreviewClick }: DocumentTablePro
       </div>
 
       {/* Table Canvas */}
-      <div className="overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+      <div className="nl-table-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs rtl:text-right">
-            <thead className="border-b border-secondary-100 bg-secondary-50/75 text-[11px] font-bold text-secondary-600 uppercase tracking-wider dark:border-secondary-800 dark:bg-secondary-800/50 dark:text-secondary-400">
+            <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
               <tr>
                 <th className="px-5 py-3.5">{t("documents.table.colName") || "Document Name"}</th>
                 <th className="px-4 py-3.5">{t("documents.table.colCategory") || "Category"}</th>
@@ -192,8 +195,8 @@ export function DocumentTable({ onRenewClick, onPreviewClick }: DocumentTablePro
               {loading ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-secondary-400">
-                    <div className="flex items-center justify-center gap-2">
-                      <RefreshCw className="h-4 w-4 animate-spin text-primary-500" />
+                    <div role="status" className="nl-state flex items-center justify-center gap-2">
+                      <RefreshCw aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
                       <span>{t("documents.loading") || "Loading documents registry..."}</span>
                     </div>
                   </td>

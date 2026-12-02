@@ -298,11 +298,8 @@ export function AccountsReadyQueue() {
                 key={tab.key}
                 type="button"
                 onClick={() => setTypeFilter(tab.key)}
-                className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-                  typeFilter === tab.key
-                    ? "border-primary-600 bg-primary-600 text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-                }`}
+                aria-pressed={typeFilter === tab.key}
+                className="nl-filter px-3.5 py-2 text-xs font-bold transition-colors"
               >
                 {tab.text} <span className="ms-1 opacity-80">({tab.count})</span>
               </button>
@@ -311,9 +308,10 @@ export function AccountsReadyQueue() {
 
           <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label={label("حالة الاعتماد", "Approval status")}
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value as "all" | ReadinessState)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              className="nl-control px-3 py-2 text-xs font-bold"
             >
               <option value="all">{label("كل الحالات", "All statuses")}</option>
               <option value="pending_admin">{label("بانتظار الموافقة", "Pending approval")}</option>
@@ -324,6 +322,7 @@ export function AccountsReadyQueue() {
               type="button"
               onClick={() => void load()}
               disabled={loading}
+              aria-busy={loading}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -333,28 +332,28 @@ export function AccountsReadyQueue() {
         </div>
 
         {error && (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+          <p role="alert" className="nl-alert bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
             {error}
           </p>
         )}
         {message && (
-          <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <p role="status" className="nl-alert bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
             {message}
           </p>
         )}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="nl-table-panel p-5">
           {loading ? (
-            <p className="py-8 text-center text-sm text-slate-500">{label("جاري التحميل…", "Loading…")}</p>
+            <p role="status" className="nl-state py-8 text-center text-sm">{label("جاري التحميل…", "Loading…")}</p>
           ) : filtered.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500">
+            <p role="status" className="nl-state py-10 text-center text-sm">
               {label("لا توجد طلبات مطابقة حاليًا", "No matching requests right now")}
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-start text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800">
+                <thead className="nl-table-head">
+                  <tr className="border-b border-slate-200 text-xs dark:border-slate-800">
                     <th className="p-3 text-start">{label("الشحنة / المرجع", "Shipment / Ref")}</th>
                     <th className="p-3 text-start">{label("العميل", "Customer")}</th>
                     <th className="p-3 text-start">{label("نوع الطلب", "Request Type")}</th>

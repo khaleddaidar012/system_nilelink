@@ -57,7 +57,7 @@ export default function GeneralInquiryPage() {
       />
 
       <div className="p-6 sm:p-8 max-w-3xl mx-auto w-full">
-        <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-secondary-200/80 bg-white p-6 sm:p-8 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+        <form onSubmit={handleSubmit} className="nl-request-form nl-card space-y-6 p-5 sm:p-8">
           <div className="flex items-center gap-3 border-b border-secondary-100 pb-4 dark:border-secondary-800">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-100 text-secondary-600 dark:bg-secondary-800 dark:text-secondary-400">
               <MessageSquare className="h-5 w-5" />

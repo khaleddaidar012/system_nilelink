@@ -104,7 +104,7 @@ export default function AirFreightPage() {
       />
 
       <div className="p-6 sm:p-8 max-w-3xl mx-auto w-full">
-        <form onSubmit={handleSubmit} className="rounded-2xl border border-secondary-200/80 bg-white p-6 sm:p-8 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+        <form onSubmit={handleSubmit} className="nl-request-form nl-card p-5 sm:p-8">
           
           <div className="flex items-center gap-3 border-b border-secondary-100 pb-4 mb-6 dark:border-secondary-800">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-900/20 dark:text-sky-400">

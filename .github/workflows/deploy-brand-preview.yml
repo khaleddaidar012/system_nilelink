@@ -1,0 +1,43 @@
+name: Deploy brand preview
+
+on:
+  push:
+    branches: [codex/public-brand-redesign-2026-11-22]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nilelink-brand-preview
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Build preview
+        env:
+          DATABASE_PROVIDER: d1
+          D1_MIGRATION_PREVIEW: 'true'
+          NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_APP_URL: https://nilelink-brand-preview.mohamedznaty55.workers.dev
+          MONGODB_URI: mongodb://127.0.0.1:1/preview-build
+          JWT_SECRET: unused-brand-preview-build-value
+          AUTH_SECRET: unused-brand-preview-build-value
+        run: npx --no-install opennextjs-cloudflare build --config wrangler.brand-preview.jsonc --openNextConfigPath open-next.d1.audit.config.ts
+      - name: Publish preview Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --no-install wrangler deploy --config wrangler.brand-preview.jsonc
+      - name: Check preview routes
+        run: |
+          for locale in en ar; do
+            curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 20 \
+              "https://nilelink-brand-preview.mohamedznaty55.workers.dev/${locale}" --output /dev/null
+          done

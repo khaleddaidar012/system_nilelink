@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Eye,
@@ -24,12 +24,11 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react"
-import Image from "next/image"
-import logoImg from "@/public/images/logo.png"
 import { Link, useRouter } from "@/navigation"
 import { Button } from "@/components/ui/Button"
 import { cn } from "@/lib/utils"
 import { isBusinessEmail, evaluatePasswordStrength } from "@/lib/auth/password"
+import { resolveLoginDestination } from "@/lib/auth/login-destination"
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements"
 
 // Schema for Login
@@ -90,6 +89,8 @@ interface LoginFormProps {
 
 export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps) {
   const t = useTranslations()
+  const locale = useLocale()
+  const ar = locale === "ar"
   const router = useRouter()
   const [mode, setMode] = useState<"login" | "register">(initialMode)
   const [showPassword, setShowPassword] = useState(false)
@@ -168,12 +169,10 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
         return
       }
 
-      const role = result.user?.role
-      const targetUrl = callbackUrl || (role === "staff" || role === "super_admin" ? "/admin" : "/portal")
-      router.push(targetUrl)
+      router.push(resolveLoginDestination(result.user?.role, callbackUrl, locale))
       router.refresh()
     } catch {
-      setServerError("A network error occurred. Please try again.")
+      setServerError(ar ? "تعذّر الاتصال. حاول مرة أخرى." : "A network error occurred. Please try again.")
     } finally {
       setIsSubmitting(false)
     }
@@ -235,38 +234,16 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
       className={cn(
-        "w-full rounded-2xl border border-secondary-200/80 bg-white/95 p-6 sm:p-8 shadow-premium-xl backdrop-blur-xl dark:border-secondary-800/80 dark:bg-secondary-900/95 transition-all duration-300",
+        "nl-auth-form w-full min-w-0 transition-[max-width] duration-300",
         mode === "register" ? "max-w-2xl" : "max-w-md"
       )}
     >
-      {/* Brand Header */}
-      <div className="mb-6 text-center">
-        <div className="mb-3 inline-flex items-center gap-2.5 dark:rounded-2xl dark:bg-white dark:px-4 dark:py-2 dark:border dark:border-slate-100 dark:shadow-md" dir="ltr">
-          <div className="relative h-[48px] w-[48px] shrink-0">
-            <Image
-              src={logoImg}
-              alt="NileLink Logistics"
-              fill
-              sizes="50px"
-              priority
-              className="object-contain"
-            />
-          </div>
-          <span className="flex flex-col text-left leading-none pr-1 rtl:pl-1 rtl:pr-0">
-            <span className="text-xl font-bold tracking-wide text-secondary-900">
-              Nile Link
-            </span>
-            <span className="my-0.5 border-t border-primary-500" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.38em] text-secondary-600">
-              Logistics
-            </span>
-          </span>
-        </div>
+      <div className="mb-6 text-start">
         <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-white">
           {registerSuccess
             ? (t("auth.register.title") || "Register New Company Account")
             : mode === "login"
-            ? (t("auth.login.title") || "Client & Staff Portal Login")
+            ? (ar ? "سجّل الدخول إلى حساب شركتك" : locale === "en" ? "Sign in to your company account" : t("auth.login.title"))
             : (t("auth.register.title") || "Register New Company Account")}
         </h1>
         <p className="mt-1.5 text-xs text-secondary-600 dark:text-secondary-400">
@@ -281,9 +258,10 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
       {!registerSuccess && (
         <>
           {/* Mode Switcher Tabs */}
-          <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl border border-secondary-200 bg-secondary-100/60 p-1 dark:border-secondary-800 dark:bg-secondary-800/60">
+          <div className="nl-auth-tabs mb-6 grid grid-cols-2 gap-1.5 p-1">
             <button
               type="button"
+              aria-pressed={mode === "login"}
               onClick={() => {
                 setMode("login")
                 setServerError(null)
@@ -301,6 +279,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
 
             <button
               type="button"
+              aria-pressed={mode === "register"}
               onClick={() => {
                 setMode("register")
                 setServerError(null)
@@ -320,6 +299,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
           {/* Error Banner */}
           {serverError && (
             <motion.div
+              role="alert"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300"
@@ -363,18 +343,21 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
             >
               <form onSubmit={handleLoginSubmit(onLoginSubmit)} className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+                  <label htmlFor="login-identifier" className="mb-1.5 block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
                     {t("auth.login.identifier") || "Email or Username"}
                   </label>
                   <div className="relative">
                     <Mail className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-secondary-400 rtl:right-3 rtl:left-auto" />
                     <input
+                      id="login-identifier"
+                      aria-invalid={Boolean(loginErrors.identifier)}
+                      aria-describedby={loginErrors.identifier ? "login-identifier-error" : undefined}
                       type="text"
                       autoComplete="username"
                       placeholder={t("auth.login.identifierPlaceholder") || "name@company.com"}
                       {...registerLogin("identifier")}
                       className={cn(
-                        "w-full rounded-xl border bg-slate-100/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-4 pl-10 py-2.5 text-xs font-medium transition-all rtl:pr-10 rtl:pl-4",
+                        "nl-control w-full py-2.5 ps-10 pe-4 text-sm font-medium",
                         loginErrors.identifier
                           ? "border-red-500 focus:border-red-500 dark:border-red-500"
                           : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
@@ -382,18 +365,18 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                     />
                   </div>
                   {loginErrors.identifier && (
-                    <p className="mt-1 text-xs text-red-500">{loginErrors.identifier.message}</p>
+                    <p id="login-identifier-error" className="mt-1 text-xs text-red-600 dark:text-red-300">{loginErrors.identifier.message}</p>
                   )}
                 </div>
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label className="block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+                    <label htmlFor="login-password" className="block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
                       {t("auth.login.password") || "Password"}
                     </label>
                     <Link
                       href="/forgot-password"
-                      className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
+                      className="nl-auth-link text-xs font-semibold hover:underline"
                     >
                       {t("auth.login.forgotPassword") || "Forgot password?"}
                     </Link>
@@ -401,12 +384,15 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                   <div className="relative">
                     <Lock className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-secondary-400 rtl:right-3 rtl:left-auto" />
                     <input
+                      id="login-password"
+                      aria-invalid={Boolean(loginErrors.password)}
+                      aria-describedby={loginErrors.password ? "login-password-error" : undefined}
                       type={showPassword ? "text" : "password"}
                       autoComplete="current-password"
                       placeholder={t("auth.login.passwordPlaceholder") || "••••••••"}
                       {...registerLogin("password")}
                       className={cn(
-                        "w-full rounded-xl border bg-secondary-50/80 py-2.5 pr-10 pl-10 text-xs font-medium text-secondary-900 placeholder:text-secondary-400 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/90 dark:text-white dark:placeholder:text-secondary-500 dark:focus:bg-secondary-800 rtl:pr-10 rtl:pl-10",
+                        "nl-control w-full px-10 py-2.5 text-sm font-medium",
                         loginErrors.password
                           ? "border-red-500 focus:border-red-500 dark:border-red-500"
                           : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
@@ -416,13 +402,14 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-300 rtl:right-auto rtl:left-3"
-                      tabIndex={-1}
+                      aria-label={showPassword ? (ar ? "إخفاء كلمة المرور" : "Hide password") : (ar ? "إظهار كلمة المرور" : "Show password")}
+                      aria-pressed={showPassword}
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {loginErrors.password && (
-                    <p className="mt-1 text-xs text-red-500">{loginErrors.password.message}</p>
+                    <p id="login-password-error" className="mt-1 text-xs text-red-600 dark:text-red-300">{loginErrors.password.message}</p>
                   )}
                 </div>
 
@@ -441,12 +428,13 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                 <Button
                   type="submit"
                   disabled={isSubmitting}
+                  aria-busy={isSubmitting}
                   className="w-full rounded-xl bg-primary-600 py-3 font-bold text-white shadow-md transition-all hover:bg-primary-700"
                 >
                   {isSubmitting ? (
                     <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Signing in...</span>
+                      <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />
+                      <span>{ar ? "جارٍ تسجيل الدخول…" : "Signing in…"}</span>
                     </span>
                   ) : (
                     <span className="flex items-center justify-center gap-2">

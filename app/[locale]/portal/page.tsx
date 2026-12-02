@@ -5,6 +5,7 @@ import { DashboardMetricsCards } from "@/components/portal/DashboardMetricsCards
 import { QuickUploadWidget } from "@/components/portal/QuickUploadWidget"
 import { RecentActivityFeed } from "@/components/portal/RecentActivityFeed"
 import { MyShipmentsCard } from "@/components/portal/MyShipmentsCard"
+import { PortalCompanyFile, PortalOverviewActions } from "@/components/portal/PortalOverviewPanels"
 
 export default function PortalDashboardPage() {
   const t = useTranslations()
@@ -16,22 +17,19 @@ export default function PortalDashboardPage() {
         subtitle={t("portal.dashboard.subtitle") || "Corporate legal files, shipping operations & compliance status"} 
       />
 
-      <div className="space-y-4 sm:space-y-6 p-4 sm:p-6 lg:p-8">
-        {/* Urgent Account Health Alert Banner */}
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
         <AccountHealthAlertBanner />
-
-
-        {/* 4 KPI Metrics Cards */}
+        <PortalOverviewActions />
         <DashboardMetricsCards />
 
-        {/* My Shipments Card (Customer-Scoped + Smart Search) */}
-        <MyShipmentsCard />
-
-        {/* Main Grid: Quick Dropzone & Activity Timeline */}
-        <div className="grid grid-cols-1 gap-4 sm:gap-6">
-          <QuickUploadWidget />
-          <div>
+        <div className="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-4 sm:space-y-6">
+            <MyShipmentsCard />
             <RecentActivityFeed />
+          </div>
+          <div className="min-w-0 space-y-4 sm:space-y-6">
+            <QuickUploadWidget />
+            <PortalCompanyFile />
           </div>
         </div>
       </div>

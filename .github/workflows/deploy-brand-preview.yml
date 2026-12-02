@@ -32,8 +32,8 @@ jobs:
         run: npx --no-install opennextjs-cloudflare build --config wrangler.brand-preview.jsonc --openNextConfigPath open-next.d1.audit.config.ts
       - name: Publish preview Worker
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.BRAND_PREVIEW_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.BRAND_PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
         run: npx --no-install wrangler deploy --config wrangler.brand-preview.jsonc
       - name: Check preview routes
         run: |

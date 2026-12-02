@@ -1,5 +1,6 @@
 import { IBM_Plex_Sans_Arabic } from "next/font/google"
 import "./foundations.css"
+import "./components.css"
 
 export const internalArabicFont = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],

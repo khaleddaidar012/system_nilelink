@@ -1,0 +1,90 @@
+@layer components {
+  .nl-internal {
+    --nl-chalk: #f2eee6;
+    --nl-quarry: #e8e2d7;
+    --nl-shell: #d8d0c3;
+    --nl-steel: #161616;
+    --nl-mute: #484540;
+    --nl-corten: #a4492a;
+    --nl-patina: #3b2a22;
+    --nl-ember: #df7b4f;
+    --nl-verd: #2f6845;
+    --nl-dim: #8a847c;
+
+    --nl-surface: var(--nl-chalk);
+    --nl-surface-alt: var(--nl-quarry);
+    --nl-border: var(--nl-shell);
+    --nl-text: var(--nl-steel);
+    --nl-text-muted: var(--nl-mute);
+    --nl-accent: var(--nl-corten);
+    --nl-accent-hover: var(--nl-patina);
+    --nl-on-accent: var(--nl-chalk);
+    --nl-success: var(--nl-verd);
+
+    --nl-font-ui: "Safiro Medium", var(--font-inter), system-ui, sans-serif;
+    --nl-font-data: "Neuegrid", ui-monospace, monospace;
+    --nl-type-heading: 1.625rem / 1.2;
+    --nl-type-body: 1rem / 1.55;
+    --nl-type-label: .9375rem / 1.2;
+    --nl-type-caption: .8125rem / 1.4;
+    --nl-type-data: .75rem / 1.4;
+
+    --nl-space-4: .25rem;
+    --nl-space-8: .5rem;
+    --nl-space-12: .75rem;
+    --nl-space-16: 1rem;
+    --nl-space-24: 1.5rem;
+    --nl-space-32: 2rem;
+    --nl-space-48: 3rem;
+    --nl-space-64: 4rem;
+    --nl-space-96: 6rem;
+    --nl-space-128: 8rem;
+    --nl-radius-sm: .375rem;
+    --nl-radius-md: .75rem;
+    --nl-radius-lg: 1.25rem;
+    --nl-radius-pill: 9999px;
+
+    --nl-grid-columns: 4;
+    --nl-grid-margin: 1.25rem;
+    --nl-grid-gap: 1rem;
+    --nl-grid-content-max: 82rem;
+
+    background-color: var(--nl-surface);
+    color: var(--nl-text);
+    font-family: var(--nl-font-ui);
+  }
+
+  .nl-internal:dir(rtl) {
+    --nl-font-ui: var(--font-nl-plex-arabic), var(--font-cairo), system-ui, sans-serif;
+    --nl-type-heading: 2.75rem / 1.4;
+    --nl-type-body: 1.125rem / 1.75;
+  }
+
+  .nl-internal:lang(zh) {
+    --nl-font-ui: system-ui, sans-serif;
+  }
+
+  .dark .nl-internal {
+    --nl-surface: #0b0f19;
+    --nl-surface-alt: var(--color-surface-dark);
+    --nl-border: var(--color-border-dark);
+    --nl-text: var(--color-slate-100);
+    --nl-text-muted: var(--color-slate-300);
+    --nl-accent: var(--nl-ember);
+  }
+
+  @media (min-width: 768px) {
+    .nl-internal {
+      --nl-grid-columns: 8;
+      --nl-grid-margin: 2.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .nl-internal {
+      --nl-grid-columns: 12;
+      --nl-grid-margin: 4rem;
+      --nl-grid-gap: 1.5rem;
+    }
+  }
+}

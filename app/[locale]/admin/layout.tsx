@@ -1,5 +1,6 @@
 import { getAccountsAccess, getMarkReadyAccess, getShipmentAccess, getStaffPermissionsSnapshot } from "@/lib/auth/shipment-access-server"
 import { redirect } from "next/navigation"
+import { internalArabicFont } from "@/components/internal-brand/foundations"
 import { getServerSession } from "@/lib/auth/token-service"
 import { WorkspaceActivity } from "@/components/admin/WorkspaceActivity"
 import { AdminSidebar } from "@/components/admin/AdminSidebar"
@@ -48,7 +49,7 @@ export default async function AdminLayout({ children }: Props) {
   const canManageBackups = session.role === "super_admin" || isDesigner || session.staffPermissions?.canManageBackups === true
 
   return (
-    <WorkspaceActivity><div className="relative flex min-h-screen bg-slate-50 font-sans text-slate-900 transition-colors duration-200 dark:bg-[#0b0f19] dark:text-slate-100">
+    <WorkspaceActivity><div className={`nl-internal ${internalArabicFont.variable} relative flex min-h-screen transition-colors duration-200`}>
       <ChatDeliveryObserver />
       {/* Ambient Dark Mode Radial Lighting & Depth Effects */}
       <div className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block">

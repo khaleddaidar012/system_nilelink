@@ -15,7 +15,7 @@
 .navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: clamp(12px, 2vw, 32px); }
 .navLink { color: #F2EEE6; text-decoration: none; font-size: .9375rem; white-space: nowrap; padding-block: 10px; }
 .navLink:hover { text-decoration: underline; text-underline-offset: 6px; }
-.account, .language select { min-block-size: 44px; border: 1px solid #F2EEE6; background: #161616; color: #DF7B4F; font: inherit; font-size: .875rem; line-height: 1.5; text-align: center; }
+.account, .language select { min-block-size: 44px; border: 1px solid #F2EEE6; background: transparent; color: #DF7B4F; font: inherit; font-size: .875rem; line-height: 1.5; text-align: center; }
 .account { display: inline-flex; justify-content: center; align-items: center; min-inline-size: 128px; padding: 8px 12px; text-decoration: none; }
 .language { position: relative; display: inline-flex; flex-shrink: 0; }
 .language::after { content: ""; position: absolute; inset-inline-end: 14px; top: 50%; inline-size: 7px; block-size: 7px; border-right: 1.5px solid #DF7B4F; border-bottom: 1.5px solid #DF7B4F; transform: translateY(-70%) rotate(45deg); pointer-events: none; }

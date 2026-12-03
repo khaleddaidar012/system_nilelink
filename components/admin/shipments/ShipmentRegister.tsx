@@ -28,7 +28,7 @@ import { resolveDatePreset, type DateRangePreset } from "@/lib/shipments/smart-s
 import { CountryPortPicker } from "./CountryPortPicker"
 import { ShippingLineCombobox } from "./ShippingLineCombobox"
 
-const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+const inputClass = "nl-control w-full min-w-0 px-3 py-2 text-sm"
 const buttonClass = "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700"
 
 type ShipmentWorkflowMeta = {
@@ -69,7 +69,8 @@ export function ShipmentRegister() {
   const role = useAdminRole()
   const isAdmin = role === "super_admin"
   const canAccessAccounts = useCanAccessAccounts()
-  const canTransferToAccounts = isAdmin || useCanMarkReadyForAccounts()
+  const canMarkReadyForAccounts = useCanMarkReadyForAccounts()
+  const canTransferToAccounts = isAdmin || canMarkReadyForAccounts
   const arabic = useLocale() === "ar"
   const label = (ar: string, en: string) => (arabic ? ar : en)
 
@@ -398,8 +399,11 @@ export function ShipmentRegister() {
   return (
     <>
       <AdminHeader title={label("بيانات الشحنات", "Shipment data")} />
-      <div dir={arabic ? "rtl" : "ltr"} className="space-y-5 p-4 text-slate-900 sm:p-7 dark:text-slate-100">
+      <div dir={arabic ? "rtl" : "ltr"} className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-5 p-4 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
+          <Link href="/admin/operations" className="nl-control inline-flex items-center px-3 text-sm font-semibold">
+            {label("لوحة التشغيل", "Operations board")}
+          </Link>
           <div className="grid flex-1 grid-cols-2 gap-3 sm:max-w-md">
             <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950/40">
               <Ship className="mb-2 h-5 w-5 text-sky-700 dark:text-sky-300" />
@@ -595,12 +599,12 @@ export function ShipmentRegister() {
         )}
 
         {/* Smart Search & Filters (Task 37: Customer -> Date Range -> Smart Instant Search) */}
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+        <section className="nl-table-panel min-w-0 overflow-hidden">
           <div className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-800">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
               {/* 1. Customer / Shipper Filter */}
               <label className="space-y-1 text-xs font-bold">
-                <span>{label("1. العميل / الشاحن", "1. Customer / Shipper")}</span>
+                <span>{label("العميل / الشاحن", "Customer / Shipper")}</span>
                 <select
                   className={inputClass}
                   value={shipperFilter}
@@ -618,7 +622,7 @@ export function ShipmentRegister() {
 
               {/* 2. Date From */}
               <label className="space-y-1 text-xs font-bold">
-                <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{label("2. من تاريخ", "2. From date")}</span>
+                <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{label("من تاريخ", "From date")}</span>
                 <input
                   type="date"
                   className={inputClass}
@@ -670,11 +674,8 @@ export function ShipmentRegister() {
                     key={p.key}
                     type="button"
                     onClick={() => applyPreset(p.key)}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                      activePreset === p.key && (p.key !== "all" || (!dateFrom && !dateTo))
-                        ? "border-primary-600 bg-primary-600 text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                    }`}
+                    aria-pressed={activePreset === p.key && (p.key !== "all" || (!dateFrom && !dateTo))}
+                    className="nl-filter px-3 text-xs font-semibold"
                   >
                     {label(p.ar, p.en)}
                   </button>
@@ -689,9 +690,9 @@ export function ShipmentRegister() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label("نتائج الشحنات", "Shipment results")}>
             <table className="w-full whitespace-nowrap text-start text-sm">
-              <thead className="bg-slate-100 dark:bg-slate-900">
+              <thead className="nl-table-head">
                 <tr>
                   {shipmentFields.map(field => <th scope="col" className="px-3 py-3 text-start" key={field.key}>{label(field.ar, field.en)}</th>)}
                   <th scope="col" className="px-3 py-3 text-start">{label("تفاصيل الحاويات", "Container details")}</th>

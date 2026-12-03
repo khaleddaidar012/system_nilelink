@@ -52,6 +52,7 @@ export default function PortalProfilePage() {
       : "corporate"
   )
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
 
   // Profile data initialized from authUser / authCustomer to prevent flash of empty / unverified state
   const [companyName, setCompanyName] = useState(authCustomer?.companyName || "")
@@ -124,7 +125,8 @@ export default function PortalProfilePage() {
   const fetchProfileData = async () => {
     try {
       setLoading(true)
-      const res = await fetch("/api/portal/profile")
+      const res = await fetch("/api/portal/profile", { cache: "no-store" })
+      if (!res.ok) throw new Error("Unable to load company profile")
       if (res.ok) {
         const data = await res.json()
         if (data.user) {
@@ -151,9 +153,10 @@ export default function PortalProfilePage() {
         if (data.expiringDocuments) {
           setExpiringDocuments(data.expiringDocuments)
         }
+        setLoadError(false)
       }
     } catch {
-      // offline / error
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -271,41 +274,39 @@ export default function PortalProfilePage() {
         }
       />
 
-      <div className="space-y-6 p-6 sm:p-8">
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:space-y-6 sm:p-8">
+        {loadError && <div className="nl-alert flex flex-wrap items-center justify-between gap-3 p-3 text-sm text-rose-700 dark:text-rose-300">
+          <p role="alert">{locale === "ar" ? "تعذّر تحديث بيانات الشركة." : "Unable to refresh company details."}</p>
+          <button type="button" className="nl-control px-3" onClick={() => void fetchProfileData()}>{locale === "ar" ? "إعادة المحاولة" : "Retry"}</button>
+        </div>}
         {/* Top Operations KPIs & Services Summary */}
         <ShipmentServicesSummary operations={operations} />
 
         {/* Navigation Tabs */}
         <div className="flex flex-wrap items-center gap-2 border-b border-secondary-200/80 pb-3 dark:border-secondary-800">
           <button
+            type="button"
+            aria-pressed={activeTab === "corporate"}
             onClick={() => {
               setActiveTab("corporate")
               setProfileSuccess(null)
               setProfileError(null)
             }}
-            className={cn(
-              "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all",
-              activeTab === "corporate"
-                ? "bg-primary-600 text-white shadow-md shadow-primary-500/20"
-                : "text-secondary-600 hover:bg-secondary-100 dark:text-secondary-400 dark:hover:bg-secondary-800"
-            )}
+            className="nl-filter relative inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
           >
             <Building2 className="h-4 w-4" />
             <span>{locale === "ar" ? "بيانات الشركة والكيان القانوني" : "Corporate Legal Info"}</span>
           </button>
 
           <button
+            type="button"
+            aria-pressed={activeTab === "channels"}
             onClick={() => {
               setActiveTab("channels")
               setProfileSuccess(null)
               setProfileError(null)
             }}
-            className={cn(
-              "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all relative",
-              activeTab === "channels"
-                ? "bg-primary-600 text-white shadow-md shadow-primary-500/20"
-                : "text-secondary-600 hover:bg-secondary-100 dark:text-secondary-400 dark:hover:bg-secondary-800"
-            )}
+            className="nl-filter relative inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
           >
             <Radio className="h-4 w-4" />
             <span>{t("portal.sidebar.channels") || (locale === "ar" ? "قنوات الاتصال" : "Communication Channels")}</span>
@@ -317,32 +318,26 @@ export default function PortalProfilePage() {
           </button>
 
           <button
+            type="button"
+            aria-pressed={activeTab === "security"}
             onClick={() => {
               setActiveTab("security")
               setPasswordSuccess(null)
               setPasswordError(null)
             }}
-            className={cn(
-              "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all",
-              activeTab === "security"
-                ? "bg-primary-600 text-white shadow-md shadow-primary-500/20"
-                : "text-secondary-600 hover:bg-secondary-100 dark:text-secondary-400 dark:hover:bg-secondary-800"
-            )}
+            className="nl-filter relative inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
           >
             <KeyRound className="h-4 w-4" />
             <span>{locale === "ar" ? "إعدادات الأمان وكلمة المرور" : "Security & Credentials"}</span>
           </button>
 
           <button
+            type="button"
+            aria-pressed={activeTab === "compliance"}
             onClick={() => {
               setActiveTab("compliance")
             }}
-            className={cn(
-              "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all",
-              activeTab === "compliance"
-                ? "bg-primary-600 text-white shadow-md shadow-primary-500/20"
-                : "text-secondary-600 hover:bg-secondary-100 dark:text-secondary-400 dark:hover:bg-secondary-800"
-            )}
+            className="nl-filter relative inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
           >
             <FileCheck2 className="h-4 w-4" />
             <span>
@@ -362,14 +357,14 @@ export default function PortalProfilePage() {
         {activeTab === "corporate" && (
           <div className="space-y-6">
             {profileSuccess && (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-50 p-4 text-xs font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-50 p-4 text-xs font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                 <span>{profileSuccess}</span>
               </div>
             )}
 
             {profileError && (
-              <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-50 p-4 text-xs font-bold text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+              <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-50 p-4 text-xs font-bold text-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
                 <span>{profileError}</span>
               </div>
@@ -377,7 +372,7 @@ export default function PortalProfilePage() {
 
             <form
               onSubmit={handleSaveCorporateProfile}
-              className="rounded-2xl border border-secondary-200/80 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900"
+              className="nl-card nl-profile-form p-4 sm:p-6"
             >
               <div className="mb-6 flex items-center justify-between border-b border-secondary-100 pb-4 dark:border-secondary-800">
                 <div>
@@ -557,7 +552,7 @@ export default function PortalProfilePage() {
             ) : (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 {/* Channel 1: Corporate Work Email */}
-                <div className="flex flex-col justify-between rounded-2xl border border-secondary-200/80 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900 transition-all hover:shadow-md">
+                <div className="nl-card flex min-w-0 flex-col justify-between p-5">
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -628,7 +623,7 @@ export default function PortalProfilePage() {
                 </div>
 
                 {/* Channel 2: WhatsApp Business Notifications */}
-                <div className="flex flex-col justify-between rounded-2xl border border-secondary-200/80 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900 transition-all hover:shadow-md">
+                <div className="nl-card flex min-w-0 flex-col justify-between p-5">
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -708,7 +703,7 @@ export default function PortalProfilePage() {
             {/* Account Manager & Username Box */}
             <form
               onSubmit={handleSaveCorporateProfile}
-              className="rounded-2xl border border-secondary-200/80 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900"
+              className="nl-card nl-profile-form p-4 sm:p-6"
             >
               <div className="mb-5 border-b border-secondary-100 pb-3 dark:border-secondary-800">
                 <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
@@ -834,7 +829,7 @@ export default function PortalProfilePage() {
             {/* Password Change Box with PasswordRequirements Component */}
             <form id="password"
               onSubmit={handleChangePassword}
-              className="rounded-2xl border border-secondary-200/80 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900"
+              className="nl-card nl-profile-form p-4 sm:p-6"
             >
               <div className="mb-5 border-b border-secondary-100 pb-3 dark:border-secondary-800">
                 <h3 className="text-sm font-bold text-secondary-900 dark:text-white">

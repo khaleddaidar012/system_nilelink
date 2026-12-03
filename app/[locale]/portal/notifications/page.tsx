@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { PortalHeader } from "@/components/portal/PortalHeader"
-import { Bell, Check, Clock, AlertTriangle, AlertCircle, Info, RefreshCw } from "lucide-react"
+import { Bell, Check, Clock, AlertTriangle, AlertCircle, Info } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { Link } from "@/navigation"
 import { usePortal } from "@/components/portal/PortalContext"
@@ -11,28 +11,30 @@ import { markPortalNotificationsRead } from "@/lib/notifications/mark-read"
 
 export default function PortalNotificationsPage() {
   const t = useTranslations()
+  const ar = useLocale() === "ar"
   const { refreshData, setUnreadCount } = usePortal()
   const [notifications, setNotifications] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [readError, setReadError] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [markingRead, setMarkingRead] = useState(false)
+  const [unreadOnly, setUnreadOnly] = useState(false)
+  const visibleNotifications = unreadOnly ? notifications.filter(item => !item.isRead) : notifications
+  const formatDay = new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { dateStyle: "medium", timeZone: "Africa/Cairo" })
+  const getDay = (value: string) => {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? (ar ? "تاريخ غير متاح" : "Date unavailable") : formatDay.format(date)
+  }
 
   const fetchNotifs = async () => {
     setLoading(true)
     try {
-      const res = await fetch("/api/portal/notifications?limit=50")
+      const res = await fetch("/api/portal/notifications?limit=50", { cache: "no-store" })
+      if (!res.ok) throw new Error("Unable to load notifications")
       const data = await res.json()
-      if (data.notifications) {
-        setNotifications(data.notifications)
-        const hasUnread = data.notifications.some((n: any) => !n.isRead)
-        if (hasUnread) {
-          // Automatically mark all as read when opening the page
-          await markPortalNotificationsRead()
-          setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
-          setUnreadCount(0)
-          await refreshData()
-        }
-      }
-    } catch { setReadError(true) } finally {
+      setNotifications(Array.isArray(data.notifications) ? data.notifications : [])
+      setLoadError(false)
+    } catch { setLoadError(true) } finally {
       setLoading(false)
     }
   }
@@ -42,13 +44,14 @@ export default function PortalNotificationsPage() {
   }, [])
 
   const markAllRead = async () => {
+    setMarkingRead(true)
     setReadError(false)
     try {
       await markPortalNotificationsRead()
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
       setUnreadCount(0)
       await refreshData()
-    } catch { setReadError(true) }
+    } catch { setReadError(true) } finally { setMarkingRead(false) }
   }
 
   const getSeverityIcon = (severity: string) => {
@@ -68,38 +71,49 @@ export default function PortalNotificationsPage() {
     <div className="flex flex-col">
       <PortalHeader
         title={t("portal.sidebar.notifications") || "Notification Center"}
-        subtitle="Stay updated on document reviews, approvals, expirations & operations"
+        subtitle={ar ? "تابع تحديثات الشحن ومراجعة المستندات." : "Follow shipment updates and document reviews."}
       />
 
-      <div className="space-y-6 p-6 sm:p-8">
-        {readError && <p role="alert" className="text-sm text-amber-700">تعذر تحديث الإشعارات. حاول مرة أخرى.</p>}
-        <div className="rounded-2xl border border-secondary-200/80 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
-          <div className="mb-4 flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-secondary-800">
-            <h3 className="text-sm font-bold text-secondary-900 dark:text-white">All Notifications</h3>
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:p-8">
+        {readError && <p role="alert" className="nl-alert p-3 text-sm text-amber-800 dark:text-amber-300">{ar ? "تعذّر تحديد الإشعارات كمقروءة." : "Unable to mark notifications as read."}</p>}
+        {loadError && <div className="nl-alert flex flex-wrap items-center justify-between gap-3 p-3 text-sm text-rose-700 dark:text-rose-300">
+          <p role="alert">{ar ? "تعذّر تحميل الإشعارات." : "Unable to load notifications."}</p>
+          <Button size="sm" variant="outline" onClick={() => void fetchNotifs()}>{ar ? "إعادة المحاولة" : "Retry"}</Button>
+        </div>}
+        <div className="nl-card p-4 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+            <div className="flex gap-2">
+              <button type="button" className="nl-filter px-3 text-sm" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>{ar ? "الكل" : "All"}</button>
+              <button type="button" className="nl-filter px-3 text-sm" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>{ar ? "غير مقروءة" : "Unread"}</button>
+            </div>
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={markAllRead} className="text-xs">
+              <Button size="sm" variant="outline" onClick={markAllRead} loading={markingRead} disabled={loading || !notifications.some(item => !item.isRead)} className="text-xs">
                 <Check className="mr-1 h-3 w-3 rtl:mr-0 rtl:ml-1" />
-                <span>Mark All Read</span>
+                <span>{ar ? "تحديد الكل كمقروءة" : "Mark all as read"}</span>
               </Button>
             </div>
           </div>
 
           <div className="space-y-3">
             {loading ? (
-              <div className="py-12 text-center text-xs text-secondary-400">Loading notifications...</div>
-            ) : notifications.length === 0 ? (
+              <div role="status" className="nl-state py-12 text-center text-sm">{ar ? "جارٍ تحميل الإشعارات…" : "Loading notifications…"}</div>
+            ) : visibleNotifications.length === 0 ? !loadError && (
               <div className="py-12 text-center text-xs text-secondary-400">
                 <Bell className="mx-auto h-8 w-8 text-secondary-300 dark:text-secondary-700" />
-                <p className="mt-2 text-sm font-semibold text-secondary-700 dark:text-secondary-300">No notifications</p>
+                <p className="mt-2 text-sm font-semibold text-secondary-700 dark:text-secondary-300">{ar ? "لا توجد إشعارات لعرضها" : "No notifications to show"}</p>
               </div>
             ) : (
-              notifications.map((n) => {
+              visibleNotifications.map((n, index) => {
+                const day = getDay(n.createdAt)
+                const previous = visibleNotifications[index - 1]
+                const showDate = !previous || getDay(previous.createdAt) !== day
                 const isClickable = !!n.actionUrl
                 const Wrapper = isClickable ? Link : "div" as any
                 
                 return (
+                <section key={n._id}>
+                {showDate && <h3 className="nl-state mb-2 text-xs font-semibold">{day}</h3>}
                 <Wrapper
-                  key={n._id}
                   {...(isClickable ? { href: n.actionUrl } : {})}
                   className={`flex items-start gap-3.5 rounded-xl border p-4 transition-colors ${
                     isClickable ? "hover:border-primary-300 cursor-pointer dark:hover:border-primary-700" : ""
@@ -110,15 +124,14 @@ export default function PortalNotificationsPage() {
                   }`}
                 >
                   <div className="mt-0.5">{getSeverityIcon(n.severity)}</div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="text-xs font-bold text-secondary-900 dark:text-white">
                         {n.type&&!n.type.startsWith("invoice_")&&n.type!=="request_update"&&t.has(`portal.notifications.${n.type}.title`) ? t(`portal.notifications.${n.type}.title`) : n.title}
                       </h4>
                       <span className="text-[10px] text-secondary-400">
-                        {new Date(n.createdAt).toLocaleDateString("en-GB", {
-                          day: "2-digit",
-                          month: "short",
+                        {new Date(n.createdAt).toLocaleTimeString(ar ? "ar-EG" : "en-GB", {
+                          timeZone: "Africa/Cairo",
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
@@ -129,6 +142,7 @@ export default function PortalNotificationsPage() {
                     </p>
                   </div>
                 </Wrapper>
+                </section>
               )})
             )}
           </div>

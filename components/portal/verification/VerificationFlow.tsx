@@ -379,7 +379,7 @@ export function VerificationFlow() {
 
   if (loadingInitial) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div role="status" className="flex min-h-[60vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-9 w-9 animate-spin text-primary-600 dark:text-primary-400" />
           <p className="text-sm font-bold text-slate-600 dark:text-slate-400">
@@ -396,9 +396,9 @@ export function VerificationFlow() {
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-8 text-center"
+        className="nl-card mb-5 p-5 text-center sm:p-8"
       >
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-indigo-600 text-white shadow-xl shadow-primary-500/25 ring-4 ring-primary-500/10">
+        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-[var(--nl-radius-md)] bg-[var(--nl-surface-alt)] text-[var(--nl-accent)]">
           <ShieldCheck className="h-7 w-7" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">

@@ -340,7 +340,7 @@ function UploadRowItem({
               </span>
 
               {item.status === "error" && item.errorMessage && (
-                <span className="text-xs text-rose-600 dark:text-rose-400 font-medium">
+                <span role="alert" className="text-xs text-rose-600 dark:text-rose-400 font-medium">
                   — {item.errorMessage}
                 </span>
               )}

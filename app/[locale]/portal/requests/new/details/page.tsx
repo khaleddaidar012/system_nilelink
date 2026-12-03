@@ -133,7 +133,7 @@ export default function RequestDetailsPage() {
         subtitle={t("portal.requests.details.subtitle") || "Provide the necessary details for your selected services."}
       />
 
-      <form onSubmit={handleSubmit} className="nl-request-form mx-auto grid w-full max-w-[var(--nl-grid-content-max)] items-start gap-4 p-4 sm:p-8 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+      <form onSubmit={handleSubmit} className="nl-request-form mx-auto grid w-full min-w-0 max-w-[var(--nl-grid-content-max)] grid-cols-[minmax(0,1fr)] items-start gap-4 p-4 sm:p-8 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
         <div className="xl:col-span-2"><RequestWizardSteps current="details" /></div>
         <div className="min-w-0 space-y-4">
           {/* Global Details */}
@@ -151,7 +151,7 @@ export default function RequestDetailsPage() {
                     name="subject"
                   value={formData.subject}
                   onChange={handleGlobalChange}
-                  className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                  className="w-full min-w-0 p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
                   placeholder={t("portal.requests.details.subject_placeholder") || "Brief title for your request"}
                 />
               </div>
@@ -292,8 +292,8 @@ export default function RequestDetailsPage() {
                 setShipmentInvoice(file)
               }} />
             </label>
-            {shipmentInvoice && <div className="flex items-center gap-3 mt-3 text-sm" aria-live="polite">
-              <span className="break-all">{shipmentInvoice.name}</span>
+            {shipmentInvoice && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm" aria-live="polite">
+              <bdi className="min-w-0 break-all">{shipmentInvoice.name}</bdi>
               <button type="button" disabled={loading} onClick={() => setShipmentInvoice(null)} className="p-2 text-red-600">{t("portal.requests.details.remove_invoice")}</button>
             </div>}
           </div>
@@ -317,7 +317,7 @@ export default function RequestDetailsPage() {
             type="submit"
             disabled={loading}
             aria-busy={loading}
-            className="nl-action flex w-full items-center justify-center gap-2 px-4 py-3 font-semibold"
+            className="nl-action flex min-h-11 w-full items-center justify-center gap-2 px-4 py-3 font-semibold"
           >
             {loading ? <Loader2 aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" /> : null}
             {loading ? (t("portal.requests.details.submitting") || "Submitting...") : (t("portal.requests.details.submit") || "Submit Request")}

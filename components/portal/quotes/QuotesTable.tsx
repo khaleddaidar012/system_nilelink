@@ -1,9 +1,10 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { QuoteStatusBadge } from "./QuoteStatusBadge"
 import { ChevronRight, FileText, Calendar, Inbox } from "lucide-react"
 import { format } from "date-fns"
+import { ar, enGB } from "date-fns/locale"
 import { Link } from "@/navigation"
 
 interface QuotesTableProps {
@@ -14,6 +15,7 @@ interface QuotesTableProps {
 
 export function QuotesTable({ quotes, loading, onViewDetails }: QuotesTableProps) {
   const t = useTranslations()
+  const dateLocale = useLocale() === "ar" ? ar : enGB
 
   if (loading) {
     return (
@@ -42,62 +44,80 @@ export function QuotesTable({ quotes, loading, onViewDetails }: QuotesTableProps
 
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("portal.sidebar.quotes")}>
-      <table className="w-full min-w-[640px] text-start text-sm">
-        <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
-          <tr>
-            <th className="px-5 py-4">{t("portal.quotes.table.quoteNumber") || "Quote #"}</th>
-            <th className="px-4 py-4">{t("portal.quotes.table.requestNumber") || "Request #"}</th>
-            <th className="px-4 py-4">{t("portal.quotes.table.date") || "Created Date"}</th>
-            <th className="px-4 py-4">{t("portal.quotes.table.validUntil") || "Valid Until"}</th>
-            <th className="px-4 py-4">{t("portal.quotes.table.status") || "Status"}</th>
-            <th className="px-5 py-4 text-right rtl:text-left">{t("portal.quotes.table.actions") || "Actions"}</th>
+      <table role="table" className="nl-portal-records w-full min-w-[640px] text-start text-sm">
+        <thead role="rowgroup" className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
+          <tr role="row">
+            <th role="columnheader" scope="col" className="px-5 py-4">{t("portal.quotes.table.quoteNumber") || "Quote #"}</th>
+            <th role="columnheader" scope="col" className="px-4 py-4">{t("portal.quotes.table.requestNumber") || "Request #"}</th>
+            <th role="columnheader" scope="col" className="px-4 py-4">{t("portal.quotes.table.date") || "Created Date"}</th>
+            <th role="columnheader" scope="col" className="px-4 py-4">{t("portal.quotes.table.validUntil") || "Valid Until"}</th>
+            <th role="columnheader" scope="col" className="px-4 py-4">{t("portal.quotes.table.status") || "Status"}</th>
+            <th role="columnheader" scope="col" className="px-5 py-4 text-right rtl:text-left">{t("portal.quotes.table.actions") || "Actions"}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800/60">
+        <tbody role="rowgroup" className="divide-y divide-secondary-100 dark:divide-secondary-800/60">
           {quotes.map((quote) => (
-            <tr 
-              key={quote._id} 
+            <tr role="row"
+              key={quote._id}
               className="group cursor-pointer transition-colors hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40"
               onClick={() => onViewDetails(quote)}
             >
-              <td className="px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-secondary-400" />
-                  <Link href={`/portal/quotes/${quote._id}`} onClick={event => event.stopPropagation()} className="font-mono font-bold text-[var(--nl-accent)] hover:underline">
-                    <bdi>{quote.quoteNumber}</bdi>
-                  </Link>
+              <td role="cell" className="px-5 py-4">
+                <span aria-hidden="true" className="nl-portal-record-label">{t("portal.quotes.table.quoteNumber")}</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-secondary-400" />
+                    <Link href={`/portal/quotes/${quote._id}`} onClick={event => event.stopPropagation()} className="font-mono font-bold text-[var(--nl-accent)] hover:underline">
+                      <bdi dir="ltr">{quote.quoteNumber}</bdi>
+                    </Link>
+                  </div>
                 </div>
               </td>
-              <td className="px-4 py-4 font-mono text-xs text-secondary-500">
-                {quote.requestNumber || quote.requestId?.trackingNumber || "-"}
+              <td role="cell" className="px-4 py-4 font-mono text-xs text-secondary-500">
+                <span aria-hidden="true" className="nl-portal-record-label">{t("portal.quotes.table.requestNumber")}</span>
+                <div className="min-w-0">
+                  <bdi dir="ltr">{quote.requestNumber || quote.requestId?.trackingNumber || "-"}</bdi>
+                </div>
               </td>
 
-              <td className="px-4 py-4 text-secondary-600 dark:text-secondary-400">
-                <div className="flex items-center gap-1.5 text-xs">
-                  <Calendar className="h-3.5 w-3.5" />
-                  {quote.createdAt ? format(new Date(quote.createdAt), "MMM d, yyyy") : "-"}
+              <td role="cell" className="px-4 py-4 text-secondary-600 dark:text-secondary-400">
+                <span aria-hidden="true" className="nl-portal-record-label">{t("portal.quotes.table.date")}</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {quote.createdAt ? format(new Date(quote.createdAt), "PP", { locale: dateLocale }) : "-"}
+                  </div>
                 </div>
               </td>
-              <td className="px-4 py-4 text-secondary-600 dark:text-secondary-400">
-                <div className="flex items-center gap-1.5 text-xs">
-                  <Calendar className="h-3.5 w-3.5" />
-                  {quote.validUntil ? format(new Date(quote.validUntil), "MMM d, yyyy") : "-"}
+              <td role="cell" className="px-4 py-4 text-secondary-600 dark:text-secondary-400">
+                <span aria-hidden="true" className="nl-portal-record-label">{t("portal.quotes.table.validUntil")}</span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {quote.validUntil ? format(new Date(quote.validUntil), "PP", { locale: dateLocale }) : "-"}
+                  </div>
                 </div>
               </td>
-              <td className="px-4 py-4">
-                <QuoteStatusBadge status={quote.status} />
+              <td role="cell" className="px-4 py-4">
+                <span aria-hidden="true" className="nl-portal-record-label">{t("portal.quotes.table.status")}</span>
+                <div className="min-w-0">
+                  <QuoteStatusBadge status={quote.status} />
+                </div>
               </td>
-              <td className="px-5 py-4 text-right rtl:text-left">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onViewDetails(quote)
-                  }}
-                  className="nl-control inline-flex items-center justify-center gap-1 px-3 text-xs font-semibold"
-                >
-                  <span>{t("portal.quotes.table.view") || "View"}</span>
-                  <ChevronRight className="ml-1 h-3.5 w-3.5 rtl:mr-1 rtl:ml-0 rtl:rotate-180" />
-                </button>
+              <td role="cell" className="px-5 py-4 text-right rtl:text-left">
+                <span aria-hidden="true" className="nl-portal-record-label">{t("portal.quotes.table.actions")}</span>
+                <div className="min-w-0">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onViewDetails(quote)
+                    }}
+                    className="nl-control inline-flex items-center justify-center gap-1 px-3 text-xs font-semibold"
+                  >
+                    <span>{t("portal.quotes.table.view") || "View"}</span>
+                    <ChevronRight className="ml-1 h-3.5 w-3.5 rtl:mr-1 rtl:ml-0 rtl:rotate-180" />
+                  </button>
+                </div>
               </td>
             </tr>
           ))}

@@ -142,7 +142,7 @@ export default function RequestDetailsAndDocumentsPage() {
       <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:p-8">
         <div className="nl-card flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="min-w-0">
-            <bdi dir="ltr" className="block font-mono text-sm">{request.trackingNumber}</bdi>
+            <bdi dir="ltr" className="block break-all font-mono text-sm">{request.trackingNumber}</bdi>
             <p dir="auto" className="mt-1 break-words font-semibold">{request.subject}</p>
           </div>
           <Link href={returnHref} className="nl-control inline-flex items-center px-3 text-sm font-semibold">
@@ -150,7 +150,7 @@ export default function RequestDetailsAndDocumentsPage() {
           </Link>
         </div>
 
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
           <div className="min-w-0 space-y-4">
             <ServiceProgress services={visibleServices} />
             {/* Quotation & Offer */}
@@ -179,7 +179,7 @@ export default function RequestDetailsAndDocumentsPage() {
                 </div>
 
                 {request.quoteRequired !== false && request.status === "quote_provided" && (
-                  <div className="flex gap-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <Button disabled={loading || (quoteItems.length>0&&!selectedServices.length)} className="flex-1" size="lg" onClick={() => handleQuoteAction("accept")}>
                       {isAr ? "قبول الخدمات المحددة" : "Accept selected services"}
                     </Button>

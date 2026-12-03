@@ -34,8 +34,8 @@ export default async function PortalLayout({ children }: Props) {
         </div>
 
         <PortalSidebar />
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
-          <main className="flex-1">{children}</main>
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+          <main className="min-w-0 flex-1">{children}</main>
         </div>
         <MobileBottomNav />
       </div>

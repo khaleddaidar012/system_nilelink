@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useTranslations, useLocale } from "next-intl"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import {
@@ -21,14 +21,19 @@ export default function AdminReviewQueuePage() {
   const locale = useLocale()
   const [documents, setDocuments] = useState<ReviewDocumentItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [query, setQuery] = useState("")
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const [activeModalDoc, setActiveModalDoc] = useState<ReviewDocumentItem | null>(null)
 
   const fetchQueue = async () => {
     setLoading(true)
+    setLoadError(false)
     try {
       const res = await fetch("/api/admin/documents/review")
       const data = await res.json()
-      if (data.documents) {
+      if (!res.ok || !Array.isArray(data.documents)) throw Error("Document queue unavailable")
+      {
         // Sort documents by newest first
         const sortedDocs = data.documents.sort((a: ReviewDocumentItem, b: ReviewDocumentItem) => {
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -36,7 +41,7 @@ export default function AdminReviewQueuePage() {
         setDocuments(sortedDocs)
       }
     } catch {
-      // Fetch error
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -45,6 +50,10 @@ export default function AdminReviewQueuePage() {
   useEffect(() => {
     fetchQueue()
   }, [])
+
+  const ar = locale === "ar"
+  const search = query.trim().toLocaleLowerCase()
+  const visible = documents.filter(doc => [doc.title, doc.companyName, doc.fileName, doc.uploadedByName].some(value => value?.toLocaleLowerCase().includes(search)))
 
   return (
     <div className="flex flex-col">
@@ -56,15 +65,20 @@ export default function AdminReviewQueuePage() {
         }
       />
 
-      <div className="space-y-6 p-6 sm:p-8">
-        <div className="overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
-          <div className="flex items-center justify-between border-b border-secondary-100 p-4 dark:border-secondary-800">
-            <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
-              {t("admin.review.queueHeading") || "Pending Document Review Queue"} ({documents.length})
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:p-8">
+        <div className="nl-table-panel min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary-100 p-4 dark:border-secondary-800">
+            <h3 ref={headingRef} tabIndex={-1} className="text-sm font-bold">
+              {t("admin.review.queueHeading") || "Pending Document Review Queue"} ({visible.length})
             </h3>
+            <label className="relative min-w-0 sm:ms-auto">
+              <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
+              <input type="search" aria-label={ar ? "بحث في المستندات" : "Search documents"} value={query} onChange={event => setQuery(event.target.value)} placeholder={ar ? "الشركة أو المستند" : "Company or document"} className="nl-control w-full pe-3 ps-9 text-sm" />
+            </label>
             <Button
               variant="outline"
               size="sm"
+              disabled={loading}
               onClick={fetchQueue}
               className="border-secondary-200 bg-white hover:bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-900"
             >
@@ -72,9 +86,9 @@ export default function AdminReviewQueuePage() {
             </Button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs rtl:text-right">
-              <thead className="border-b border-secondary-100 bg-secondary-50/75 text-[11px] font-bold text-secondary-600 uppercase tracking-wider dark:border-secondary-800 dark:bg-secondary-800/50 dark:text-secondary-400">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-busy={loading} aria-label={ar ? "طابور المستندات" : "Document queue"}>
+            <table className="w-full min-w-[42rem] text-start text-xs">
+              <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-5 py-3.5">{t("admin.customerTable.client") || "Company Name"}</th>
                   <th className="px-4 py-3.5">{t("admin.review.colDocTitle") || "Document Title"}</th>
@@ -94,7 +108,11 @@ export default function AdminReviewQueuePage() {
                       </div>
                     </td>
                   </tr>
-                ) : documents.length === 0 ? (
+                ) : loadError ? (
+                  <tr><td colSpan={6} className="p-8 text-center"><p role="alert">{ar ? "تعذر تحميل طابور المراجعة. حاول التحديث." : "Could not load the review queue. Try refreshing."}</p></td></tr>
+                ) : search && visible.length === 0 ? (
+                  <tr><td colSpan={6} className="p-8 text-center"><p role="status">{ar ? "لا توجد مستندات مطابقة." : "No matching documents."}</p></td></tr>
+                ) : visible.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-14 text-center">
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
@@ -109,7 +127,7 @@ export default function AdminReviewQueuePage() {
                     </td>
                   </tr>
                 ) : (
-                  documents.map((doc) => (
+                  visible.map((doc) => (
                     <tr
                       key={doc.id}
                       className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40"
@@ -162,7 +180,10 @@ export default function AdminReviewQueuePage() {
         <DocumentReviewModal
           document={activeModalDoc}
           onClose={() => setActiveModalDoc(null)}
-          onSuccess={fetchQueue}
+          onSuccess={() => {
+            void fetchQueue()
+            requestAnimationFrame(() => headingRef.current?.focus())
+          }}
         />
       )}
     </div>

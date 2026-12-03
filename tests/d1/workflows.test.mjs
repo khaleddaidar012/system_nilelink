@@ -641,3 +641,25 @@ test('historical completion reconciliation requires administrator, reason and cu
  const reconcile=async(actor,input)=>{const req=request('/api/admin/requests/'+parent._id+'/reconcile',actor.cookie,input,'POST');req.headers.set('origin','http://localhost');return dispatch({action:'admin-request-reconcile',id:parent._id,request:req})};
  assert.equal((await reconcile(restricted,{revision:state.requestRevision,reason:'Reviewed actual completion'})).status,403);assert.equal((await reconcile(manager,{revision:state.requestRevision,reason:''})).status,400);assert.equal((await reconcile(manager,{revision:state.requestRevision,reason:'Reviewed actual completion'})).status,200);assert.equal((await data('customer_requests',parent._id)).status,'completed');assert.equal((await reconcile(manager,{revision:state.requestRevision,reason:'Replay'})).status,409);
 })
+
+test('review rejection requires a reason and records the decision and customer notification', async () => {
+  const parent = await createRequest(requestInput({ operationType: 'import' }))
+  const upload = await uploadRoute(uploadHttp([pdf('rejection-fixture.pdf')], parent._id))
+  assert.equal(upload.status, 201)
+  const [document] = (await upload.json()).documents
+  const verify = (input) => reviewRoute(
+    request('/api/admin/documents/' + document.id + '/verify', manager.cookie, input),
+    { params: Promise.resolve({ id: document.id }) }
+  )
+
+  assert.equal((await verify({ status: 'rejected' })).status, 400)
+  assert.equal((await data('documents', document.id)).status, 'pending_review')
+  assert.equal((await verify({ status: 'rejected', rejectionReason: 'illegible_copy' })).status, 200)
+  const reviewed = await data('documents', document.id)
+  assert.equal(reviewed.status, 'rejected')
+  assert.equal(reviewed.rejectionReason, 'illegible_copy')
+  assert.equal(reviewed.reviewedBy, manager.data._id)
+  const notices = await store.list('notifications', "type = 'document_rejected' AND json_extract(data, '$.relatedDocumentId') = ?", [document.id])
+  assert.equal(notices.length, 1)
+  assert.equal(notices[0].data.recipientCustomerId, a.data.customerId)
+})

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef, useId } from "react"
 import { useTranslations } from "next-intl"
 import { motion, AnimatePresence } from "framer-motion"
 import {
@@ -57,6 +57,8 @@ interface DocumentReviewModalProps {
 
 export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentReviewModalProps) {
   const t = useTranslations()
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   const [status, setStatus] = useState<"approved" | "rejected" | "pending_review">("approved")
   const [editableTitle, setEditableTitle] = useState(document.title || document.fileName)
   const [editableCategory, setEditableCategory] = useState(document.category || "commercial_register")
@@ -79,6 +81,12 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
   const [previewLoading, setPreviewLoading] = useState(true)
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false)
   const [isEditingDates, setIsEditingDates] = useState(false)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
 
   // MIME type & format detection
   const isImage =
@@ -132,6 +140,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
   }
 
   const handleVerify = async () => {
+    if (isSubmitting) return
     setError(null)
     const trimmedTitle = editableTitle.trim()
     if (status === "approved" && !trimmedTitle) {
@@ -170,13 +179,23 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
   }
 
   return (
-    <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4 backdrop-blur-md">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-busy={isSubmitting}
+      onCancel={event => {
+        event.preventDefault()
+        if (isFullscreenOpen) setIsFullscreenOpen(false)
+        else if (!isSubmitting) onClose()
+      }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-inherit backdrop:bg-black/75"
+    >
+      <div className="flex h-full w-full items-center justify-center p-3 sm:p-4" inert={isFullscreenOpen}>
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.96 }}
-          className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-secondary-200 bg-white text-secondary-900 shadow-2xl dark:border-secondary-800 dark:bg-secondary-900 dark:text-white"
+          className="nl-dialog flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden shadow-2xl"
         >
           {/* Modal Header */}
           <div className="flex items-center justify-between border-b border-secondary-100 bg-secondary-50/90 px-6 py-3.5 dark:border-secondary-800 dark:bg-secondary-950/90">
@@ -185,7 +204,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                 <FileText className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-secondary-900 dark:text-white">
+                <h3 id={titleId} className="text-sm font-bold sm:text-base">
                   {t("admin.review.modalTitle") || "Review & Live Edit Document"}
                 </h3>
                 <p className="text-xs text-secondary-500 dark:text-secondary-400">
@@ -194,6 +213,9 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
               </div>
             </div>
             <button
+              type="button"
+              aria-label={t("common.cancel")}
+              disabled={isSubmitting}
               onClick={onClose}
               className="rounded-xl p-2 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-secondary-800 dark:hover:text-white transition-colors"
             >
@@ -490,7 +512,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
           </div>
 
           {/* Modal Footer */}
-          <div className="flex items-center justify-between border-t border-secondary-100 bg-secondary-50/80 px-6 py-3.5 dark:border-secondary-800 dark:bg-secondary-950">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-secondary-100 bg-secondary-50/80 px-4 py-3.5 dark:border-secondary-800 dark:bg-secondary-950">
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
@@ -582,6 +604,6 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
           mimeType={document.mimeType}
         />
       )}
-    </>
+    </dialog>
   )
 }

@@ -127,11 +127,12 @@ export function AdminOverviewDashboard() {
   const OverallIcon = overallBadge.icon
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={refreshing}>
+      {error && <p role="status" className="nl-alert p-3 text-sm text-amber-700 dark:text-amber-300">{isAr ? "تعذّر التحديث. المؤشرات المعروضة من آخر تحديث ناجح." : "Refresh failed. Indicators show the last successful update."}</p>}
       {/* Top Header Bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl font-black tracking-tight text-secondary-900 dark:text-white">
               {isAr ? "نظرة عامة على المنظومة" : "System Overview"}
             </h2>
@@ -203,7 +204,7 @@ export function AdminOverviewDashboard() {
           {/* System Specs & Team Quick View (1 Col) */}
           <div className="space-y-6">
             {/* Recently Added Staff */}
-            <div className="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+            <div className="nl-card p-5">
               <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-slate-800">
                 <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
                   {isAr ? "أحدث الموظفين المسجلين" : "Recently Added Staff"}
@@ -252,7 +253,7 @@ export function AdminOverviewDashboard() {
             </div>
 
             {/* Infrastructure & Security Info */}
-            <div className="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm text-xs dark:border-slate-800 dark:bg-slate-900/80">
+            <div className="nl-card p-5 text-xs">
               <h3 className="text-sm font-bold text-secondary-900 dark:text-white flex items-center gap-2 border-b border-secondary-100 pb-3 dark:border-slate-800">
                 <Server className="h-4 w-4 text-primary-600 dark:text-primary-400" />
                 <span>{isAr ? "بيئة التشغيل والحماية" : "Environment & Security"}</span>

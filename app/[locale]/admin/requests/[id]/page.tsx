@@ -240,7 +240,7 @@ export default function AdminRequestDetailPage() {
     <>
     <div className="flex flex-col pb-12">
       <AdminHeader
-        title={`${isAr ? "الطلب" : "Request"}: ${request.trackingNumber}`}
+        title={<>{isAr ? "الطلب" : "Request"} <bdi dir="ltr">{request.trackingNumber}</bdi></>}
         subtitle={request.subject}
       />
 
@@ -289,9 +289,9 @@ export default function AdminRequestDetailPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[repeat(3,minmax(0,1fr))]">
           {/* Main Details */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="xl:col-span-2 space-y-6">
             <div className="nl-card min-w-0 p-4 sm:p-6">
               <h3 className="text-sm font-bold text-secondary-900 dark:text-white mb-4 flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary-500" />
@@ -402,7 +402,7 @@ export default function AdminRequestDetailPage() {
                   <div>
                     <span className="block text-secondary-500 mb-0.5">{isAr ? "إجمالي العرض" : "Total Amount"}</span>
                     <span className="font-black text-sm text-primary-600 dark:text-primary-400">
-                      {quote.totalAmount?.toLocaleString()} {quote.currency || "EGP"}
+                      <bdi>{quote.totalAmount?.toLocaleString(locale)} {quote.currency || "EGP"}</bdi>
                     </span>
                   </div>
                 </div>
@@ -420,7 +420,7 @@ export default function AdminRequestDetailPage() {
                             {serviceLabels[item.serviceKey]?.[isAr ? "ar" : "en"] || item.serviceKey?.replace(/_/g, " ")}
                           </span>
                           <span className="font-black text-base text-secondary-900 dark:text-white">
-                            {item.finalPrice?.toLocaleString()} {item.currency || quote.currency}
+                            <bdi>{item.finalPrice?.toLocaleString(locale)} {item.currency || quote.currency}</bdi>
                           </span>
                         </div>
 
@@ -531,7 +531,7 @@ export default function AdminRequestDetailPage() {
             
             {/* Customs Compliance Input */}
 
-            {quote?.status==="partially_accepted" && <p className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">{isAr ? "الخدمات المقبولة: " : "Accepted services: "}{quote.acceptedServices?.join(" + ")} · {isAr ? "القيمة المقبولة: " : "Accepted value: "}{quote.acceptedAmount} {quote.currency}</p>}
+            {quote?.status==="partially_accepted" && <p className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">{isAr ? "الخدمات المقبولة: " : "Accepted services: "}{quote.acceptedServices?.join(" + ")} · {isAr ? "القيمة المقبولة: " : "Accepted value: "}<bdi>{quote.acceptedAmount?.toLocaleString(locale)} {quote.currency}</bdi></p>}
 
             {/* Client Info */}
             <div className="nl-card min-w-0 p-4 sm:p-6">

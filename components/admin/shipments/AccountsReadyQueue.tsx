@@ -278,7 +278,7 @@ export function AccountsReadyQueue() {
           "Review and approve transfers to Accounts, invoice transfers to customers, and shipment deletion requests"
         )}
       />
-      <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-7">
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-5 p-4 sm:p-7">
         {/* Type & Status Filters */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
@@ -350,8 +350,8 @@ export function AccountsReadyQueue() {
               {label("لا توجد طلبات مطابقة حاليًا", "No matching requests right now")}
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-start text-sm">
+            <div className="overflow-x-auto" role="region" tabIndex={0} aria-label={label("طابور الاعتمادات", "Approval queue")}>
+              <table className="w-full min-w-[45rem] text-start text-sm">
                 <thead className="nl-table-head">
                   <tr className="border-b border-slate-200 text-xs dark:border-slate-800">
                     <th className="p-3 text-start">{label("الشحنة / المرجع", "Shipment / Ref")}</th>
@@ -366,7 +366,7 @@ export function AccountsReadyQueue() {
                   {filtered.map(item => {
                     const inspectHref =
                       item.source === "invoice_approval" && item.invoiceId
-                        ? `/admin/shipment-invoices/${item.invoiceId}`
+                        ? `/admin/shipment-invoices/${item.invoiceId}#invoice-approval`
                         : item.requestId
                           ? `/admin/requests/${item.requestId}`
                           : `/admin/coming-soon/shipments`
@@ -405,8 +405,8 @@ export function AccountsReadyQueue() {
                           <div className="inline-flex flex-wrap justify-end gap-2">
                             {item.source === "invoice_approval" && item.invoiceId && (
                               <Link
-                                href={`/admin/shipment-invoices/${item.invoiceId}`}
-                                className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-primary-700"
+                                href={`/admin/shipment-invoices/${item.invoiceId}#invoice-approval`}
+                                className="nl-action inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold"
                               >
                                 <Receipt className="h-3.5 w-3.5" />
                                 {viewer?.isAdmin ? label("مراجعة ونشر للعميل", "Review & Publish") : label("فتح الفاتورة", "Open Invoice")}

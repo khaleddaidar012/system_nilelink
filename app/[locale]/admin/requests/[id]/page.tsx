@@ -16,6 +16,7 @@ import { RequestQRCode } from "@/components/admin/requests/RequestQRCode"
 import { RequestInvoices } from "@/components/admin/shipments/RequestInvoices"
 import { RequestWorkflowSettings } from "@/components/admin/requests/RequestWorkflowSettings"
 import { AccountsReadinessBar } from "@/components/admin/requests/AccountsReadinessBar"
+import { QuoteStatusBadge } from "@/components/portal/quotes/QuoteStatusBadge"
 import { StageManager } from "@/components/admin/requests/StageManager"
 
 export default function AdminRequestDetailPage() {
@@ -291,7 +292,7 @@ export default function AdminRequestDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Details */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+            <div className="nl-card min-w-0 p-4 sm:p-6">
               <h3 className="text-sm font-bold text-secondary-900 dark:text-white mb-4 flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary-500" />
                 {isAr ? "معلومات البضاعة" : "Cargo Information"}
@@ -369,18 +370,9 @@ export default function AdminRequestDetailPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className={cn(
-                      "px-3 py-1 rounded-xl text-xs font-bold uppercase",
-                      ["accepted","partially_accepted"].includes(quote.status) ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400" :
-                      quote.status === "rejected" ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-400" :
-                      "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
-                    )}>
-                      {["accepted","partially_accepted"].includes(quote.status) ? (isAr ? "تمت الموافقة" : "Accepted") :
-                       quote.status === "rejected" ? (isAr ? "مرفوض" : "Rejected") :
-                       (isAr ? "في انتظار موافقة العميل" : "Pending Acceptance")}
-                    </span>
+                    <QuoteStatusBadge status={quote.status} />
 
-                    {request.quoteRequired !== false && <Link href={`/admin/requests/${id}/quote`}>
+                    {request.quoteRequired !== false && ["draft", "sent", "rejected", "expired"].includes(quote.status) && <Link href={`/admin/requests/${id}/quote`}>
                       <Button size="sm" variant="outline" className="rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-950/40">
                         <Edit3 className="h-3.5 w-3.5 mr-1 rtl:mr-0 rtl:ml-1" />
                         {isAr ? "تعديل / تحديث العرض" : "Edit / Update Quote"}
@@ -468,7 +460,7 @@ export default function AdminRequestDetailPage() {
               <FileText className="h-5 w-5 text-primary-500" />
               <span>{isAr ? "فاتورة العميل المرفقة" : "Customer shipment invoice"}</span>
             </h3>
-            <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+            <div className="nl-card min-w-0 p-4 sm:p-6">
               {documents.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-start">
@@ -542,7 +534,7 @@ export default function AdminRequestDetailPage() {
             {quote?.status==="partially_accepted" && <p className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">{isAr ? "الخدمات المقبولة: " : "Accepted services: "}{quote.acceptedServices?.join(" + ")} · {isAr ? "القيمة المقبولة: " : "Accepted value: "}{quote.acceptedAmount} {quote.currency}</p>}
 
             {/* Client Info */}
-            <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+            <div className="nl-card min-w-0 p-4 sm:p-6">
               <h3 className="text-xs font-bold text-secondary-500 uppercase tracking-wider mb-4">
                 {t("admin.requests.detail.clientInfo") || (isAr ? "معلومات العميل" : "Client Information")}
               </h3>

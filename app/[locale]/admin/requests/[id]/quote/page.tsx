@@ -130,6 +130,7 @@ export default function AdminGenerateQuotePage() {
   const [existingQuote, setExistingQuote] = useState<any>(null)
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const [generatedQuoteNumber, setGeneratedQuoteNumber] = useState("")
+  const [submittedTotal, setSubmittedTotal] = useState<{ amount: number; currency: string } | null>(null)
 
   /* default valid-until = 7 days from now */
   useEffect(() => {
@@ -278,11 +279,13 @@ export default function AdminGenerateQuotePage() {
     })
   }
 
-  const totalAmount = Object.values(quoteItems).reduce((s, i) => s + i.finalPrice, 0)
+  const totalAmount = Object.values(quoteItems).reduce((sum, item) => sum + Math.round(item.finalPrice * 100), 0) / 100
   const currSym = CURRENCY_SYMBOLS[currency] || currency
+  const quoteLocked = request?.quoteRequired === false || ["accepted", "partially_accepted"].includes(existingQuote?.status)
 
   /* submit */
   const handleSubmit = async () => {
+    if (isSubmitting || quoteLocked) return
     if (!validUntil) {
       toast.error(isAr ? "حدد تاريخ صلاحية العرض" : "Please set a valid-until date")
       return
@@ -307,11 +310,14 @@ export default function AdminGenerateQuotePage() {
       const data = await res.json()
       if (data.success) {
         setGeneratedQuoteNumber(data.quote?.quoteNumber || existingQuote?.quoteNumber || "NL-QT-****")
+        if (typeof data.quote?.totalAmount === "number" && data.quote?.currency) {
+          setSubmittedTotal({ amount: data.quote.totalAmount, currency: data.quote.currency })
+        }
         setSubmitSuccess(true)
         setStep(3)
       } else {
         console.error("Quote error:", data.details || data.error)
-        toast.error(data.details || data.error || (isAr ? "فشل إنشاء العرض" : "Failed to generate quote"))
+        toast.error(typeof data.error === "string" ? data.error : (isAr ? "فشل إنشاء العرض" : "Failed to generate quote"))
       }
     } catch {
       toast.error(isAr ? "خطأ في الاتصال" : "Network error")
@@ -350,6 +356,23 @@ export default function AdminGenerateQuotePage() {
       </div>
     )
   }
+
+  if (quoteLocked) {
+    return <>
+      <AdminHeader title={isAr ? "عرض السعر" : "Quotation"} />
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] p-4 sm:p-8">
+        <section className="nl-card space-y-3 p-5">
+          <p>{request.quoteRequired === false
+            ? (isAr ? "هذا الطلب يعمل بمسار التنفيذ المباشر." : "This request uses direct processing.")
+            : (isAr ? "العرض المقبول أو المقبول جزئيًا مغلق للتعديل." : "An accepted or partially accepted quotation is locked for editing.")}</p>
+          <Link href={"/admin/requests/" + encodeURIComponent(id)} className="nl-control inline-flex items-center px-3 text-sm font-semibold">
+            {isAr ? "العودة إلى الطلب" : "Back to request"}
+          </Link>
+        </section>
+      </div>
+    </>
+  }
+
 
   /* ─── STEP 3 SUCCESS ─── */
   if (step === 3 && submitSuccess) {
@@ -391,7 +414,7 @@ export default function AdminGenerateQuotePage() {
                   {isAr ? "الإجمالي" : "Total"}
                 </span>
                 <span className="text-xl font-black text-primary-600 dark:text-primary-400">
-                  {currSym} {totalAmount.toLocaleString()}
+                  <bdi>{(submittedTotal?.amount ?? totalAmount).toLocaleString(locale, { maximumFractionDigits: 2 })} {submittedTotal?.currency ?? currency}</bdi>
                 </span>
               </div>
             </div>
@@ -524,7 +547,7 @@ export default function AdminGenerateQuotePage() {
                 {/* Left: Line Items */}
                 <div className="space-y-4 lg:col-span-2">
                   {/* Quote Settings Card */}
-                  <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+                  <div className="nl-card min-w-0 p-4 sm:p-6">
                     <h2 className="mb-5 flex items-center gap-2 text-sm font-black text-secondary-900 dark:text-white">
                       <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary-100 dark:bg-primary-900/60">
                         <FileText className="h-4 w-4 text-primary-600 dark:text-primary-400" />
@@ -588,7 +611,7 @@ export default function AdminGenerateQuotePage() {
                   </div>
 
                   {/* Service Line Items */}
-                  <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+                  <div className="nl-card min-w-0 p-4 sm:p-6">
                     <h2 className="mb-5 flex items-center gap-2 text-sm font-black text-secondary-900 dark:text-white">
                       <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900/60">
                         <DollarSign className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
@@ -751,7 +774,7 @@ export default function AdminGenerateQuotePage() {
                 {/* Right sidebar: summary + client */}
                 <div className="space-y-4">
                   {/* Client info */}
-                  <div className="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+                  <div className="nl-card min-w-0 p-5">
                     <h3 className="mb-4 text-xs font-black uppercase tracking-wider text-secondary-500 dark:text-secondary-400">
                       {isAr ? "معلومات العميل" : "Client Info"}
                     </h3>
@@ -795,7 +818,7 @@ export default function AdminGenerateQuotePage() {
                   </div>
 
                   {/* Live price summary */}
-                  <div className="sticky top-24 rounded-2xl border border-primary-200/70 bg-gradient-to-br from-primary-50 to-indigo-50/60 p-5 shadow-sm dark:border-primary-800/50 dark:from-primary-950/30 dark:to-indigo-950/20">
+                  <div className="nl-card top-24 p-5 xl:sticky">
                     <h3 className="mb-4 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-primary-700 dark:text-primary-300">
                       <Sparkles className="h-3.5 w-3.5" />
                       {isAr ? "ملخص العرض" : "Quote Summary"}
@@ -833,7 +856,7 @@ export default function AdminGenerateQuotePage() {
 
                     <Button
                       onClick={() => setStep(2)}
-                      className="mt-5 w-full rounded-xl bg-gradient-to-r from-primary-600 to-indigo-600 py-3 font-black text-white shadow-lg shadow-primary-500/25 hover:from-primary-700 hover:to-indigo-700"
+                      className="nl-action mt-5 w-full px-4 py-3 font-bold"
                     >
                       <Eye className="mr-1.5 h-4 w-4 rtl:mr-0 rtl:ml-1.5" />
                       {isAr ? "مراجعة وإرسال" : "Review & Send"}
@@ -915,7 +938,7 @@ export default function AdminGenerateQuotePage() {
 
                     {/* Line items table */}
                     <div className="overflow-hidden rounded-2xl border border-secondary-200 dark:border-secondary-800">
-                      <table className="w-full text-left text-xs rtl:text-right">
+                      <table className="w-full text-start text-xs">
                         <thead className="border-b border-secondary-200 bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-800/50">
                           <tr>
                             <th className="px-4 py-3 font-black uppercase tracking-wider text-secondary-600 dark:text-secondary-400">
@@ -1013,8 +1036,8 @@ export default function AdminGenerateQuotePage() {
 
                   <Button
                     onClick={handleSubmit}
-                    disabled={isSubmitting}
-                    className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-8 py-3 font-black text-white shadow-lg shadow-emerald-500/25 hover:from-emerald-700 hover:to-teal-700"
+                    disabled={isSubmitting || quoteLocked}
+                    className="nl-action px-8 py-3 font-bold"
                   >
                     {isSubmitting ? (
                       <><RefreshCw className="mr-1.5 h-4 w-4 animate-spin rtl:mr-0 rtl:ml-1.5" /> {isAr ? "جاري الإرسال والتحديث..." : "Sending & Updating..."}</>

@@ -233,6 +233,14 @@ export default function AdminRequestsPage() {
     freight_booking: "حجز شحن",
   }
 
+  const columns = [
+    t("admin.requests.colCompany") || (isAr ? "العميل / الشركة" : "Client / Company"),
+    t("admin.requests.colTracking") || (isAr ? "رقم التتبع والموضوع" : "Tracking & Subject"),
+    t("admin.requests.colService") || (isAr ? "نوع الخدمة" : "Service Type"),
+    t("admin.requests.colStatus") || (isAr ? "الحالة التشغيلية" : "Status"),
+    t("admin.requests.colActions") || (isAr ? "الإجراءات" : "Actions"),
+  ]
+
   return (
     <div className="flex flex-col pb-16">
       <AdminHeader
@@ -244,7 +252,7 @@ export default function AdminRequestsPage() {
         }
       />
 
-      <div className="space-y-6 p-6 sm:p-8">
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-5 p-3 sm:p-8">
         {/* Top Header & Refresh */}
         <div className="flex flex-col gap-3 rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-secondary-800 dark:bg-secondary-900">
           <div>
@@ -417,20 +425,20 @@ export default function AdminRequestsPage() {
         {loadError && <p role="alert" className="nl-card p-3 text-sm">{isAr ? "تعذر تحميل الطلبات. حاول التحديث." : "Could not load requests. Try refreshing."}</p>}
         <div className="nl-table-panel min-w-0 overflow-hidden">
           <div aria-busy={loading} className="overflow-x-auto" role="region" tabIndex={0} aria-label={isAr ? "طلبات الخدمة" : "Service requests"}>
-            <table className="w-full min-w-[45rem] text-start text-xs">
-              <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="px-5 py-3.5">{t("admin.requests.colCompany") || (isAr ? "العميل / الشركة" : "Client / Company")}</th>
-                  <th className="px-4 py-3.5">{t("admin.requests.colTracking") || (isAr ? "رقم التتبع والموضوع" : "Tracking & Subject")}</th>
-                  <th className="px-4 py-3.5">{t("admin.requests.colService") || (isAr ? "نوع الخدمة" : "Service Type")}</th>
-                  <th className="px-4 py-3.5">{t("admin.requests.colStatus") || (isAr ? "الحالة التشغيلية" : "Status")}</th>
-                  <th className="px-5 py-3.5 text-right rtl:text-left">{t("admin.requests.colActions") || (isAr ? "الإجراءات" : "Actions")}</th>
+            <table role="table" className="nl-admin-request-table w-full min-w-[45rem] text-start text-xs">
+              <thead role="rowgroup" className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="px-5 py-3.5">{columns[0]}</th>
+                  <th role="columnheader" scope="col" className="px-4 py-3.5">{columns[1]}</th>
+                  <th role="columnheader" scope="col" className="px-4 py-3.5">{columns[2]}</th>
+                  <th role="columnheader" scope="col" className="px-4 py-3.5">{columns[3]}</th>
+                  <th role="columnheader" scope="col" className="px-5 py-3.5 text-right rtl:text-left">{columns[4]}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+              <tbody role="rowgroup" className="divide-y divide-secondary-100 dark:divide-secondary-800">
                 {loading ? (
-                  <tr>
-                    <td colSpan={5} className="py-12 text-center text-secondary-400">
+                  <tr role="row">
+                    <td role="cell" colSpan={5} className="py-12 text-center text-secondary-400">
                       <div className="flex items-center justify-center gap-2">
                         <RefreshCw className="h-4 w-4 animate-spin text-primary-500" />
                         <span>{t("admin.requests.loading") || (isAr ? "جاري تحميل الطلبات..." : "Loading requests...")}</span>
@@ -438,8 +446,8 @@ export default function AdminRequestsPage() {
                     </td>
                   </tr>
                 ) : filteredRequests.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-14 text-center">
+                  <tr role="row">
+                    <td role="cell" colSpan={5} className="py-14 text-center">
                       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-secondary-800 dark:text-secondary-500">
                         <Layers className="h-7 w-7" />
                       </div>
@@ -472,83 +480,93 @@ export default function AdminRequestsPage() {
                     const BadgeIcon = badge.icon
 
                     return (
-                      <tr key={req._id} className="group hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40 transition-colors">
-                        <td className="px-5 py-4">
-                          <span className="block font-bold text-secondary-900 dark:text-white text-sm">
-                            {req.customerId?.companyName || (isAr ? "غير محدد" : "Unknown")}
-                          </span>
-                          <span className="text-[11px] text-secondary-500">
-                            {req.customerId?.contactEmail || ""}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <span className="block font-mono font-bold text-primary-600 dark:text-primary-400 text-xs">
-                              <bdi dir="ltr">{req.trackingNumber}</bdi>
+                      <tr role="row" key={req._id} className="group hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40 transition-colors">
+                        <td role="cell" className="px-5 py-4">
+                          <span aria-hidden="true" className="nl-admin-request-label">{columns[0]}</span>
+                          <div className="min-w-0">
+                            <span className="block font-bold text-secondary-900 dark:text-white text-sm">
+                              {req.customerId?.companyName || (isAr ? "غير محدد" : "Unknown")}
                             </span>
-                            <RequestQRCode requestId={req._id} trackingNumber={req.trackingNumber} />
+                            <span className="text-[11px] text-secondary-500">
+                              <bdi dir="ltr">{req.customerId?.contactEmail || ""}</bdi>
+                            </span>
                           </div>
-                          <span className="block font-medium text-secondary-700 dark:text-secondary-300">
-                            {req.subject}
-                          </span>
                         </td>
 
-                        <td className="px-4 py-4">
-                          {(() => {
-                            // ① Multi-service array
-                            const populatedServices = req.services?.filter((s: any) => typeof s === "object" && s.serviceKey)
-                            if (populatedServices?.length > 0) {
-                              return (
-                                <div className="flex flex-wrap gap-1">
-                                  {populatedServices.map((s: any, i: number) => (
-                                    <span key={i} className="inline-block rounded-md bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 dark:bg-primary-950/50 dark:text-primary-300">
-                                      {SERVICE_LABELS[s.serviceKey] || s.serviceKey.replace(/_/g, " ")}
-                                    </span>
-                                  ))}
-                                </div>
-                              )
-                            }
+                        <td role="cell" className="px-4 py-4">
+                          <span aria-hidden="true" className="nl-admin-request-label">{columns[1]}</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <span className="block font-mono font-bold text-primary-600 dark:text-primary-400 text-xs">
+                                <bdi dir="ltr">{req.trackingNumber}</bdi>
+                              </span>
+                              <RequestQRCode requestId={req._id} trackingNumber={req.trackingNumber} />
+                            </div>
+                            <span className="block font-medium text-secondary-700 dark:text-secondary-300">
+                              <bdi>{req.subject}</bdi>
+                            </span>
+                          </div>
+                        </td>
 
-                            // ② Single serviceType
-                            if (req.serviceType) {
+                        <td role="cell" className="px-4 py-4">
+                          <span aria-hidden="true" className="nl-admin-request-label">{columns[2]}</span>
+                          <div className="min-w-0">
+                            {(() => {
+                              // ① Multi-service array
+                              const populatedServices = req.services?.filter((s: any) => typeof s === "object" && s.serviceKey)
+                              if (populatedServices?.length > 0) {
+                                return (
+                                  <div className="flex flex-wrap gap-1">
+                                    {populatedServices.map((s: any, i: number) => (
+                                      <span key={i} className="inline-block rounded-md bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 dark:bg-primary-950/50 dark:text-primary-300">
+                                        {SERVICE_LABELS[s.serviceKey] || s.serviceKey.replace(/_/g, " ")}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )
+                              }
+
+                              // ② Single serviceType
+                              if (req.serviceType) {
+                                return (
+                                  <span className="inline-block rounded-md bg-secondary-100 px-2 py-0.5 text-[10px] font-bold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
+                                    {SERVICE_LABELS[req.serviceType] || req.serviceType.replace(/_/g, " ")}
+                                  </span>
+                                )
+                              }
+
                               return (
-                                <span className="inline-block rounded-md bg-secondary-100 px-2 py-0.5 text-[10px] font-bold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
-                                  {SERVICE_LABELS[req.serviceType] || req.serviceType.replace(/_/g, " ")}
+                                <span className="inline-block rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:bg-amber-950/30 dark:text-amber-400">
+                                  {isAr ? "متعدد الخدمات" : "Multi-Service"}
                                 </span>
                               )
-                            }
-
-                            return (
-                              <span className="inline-block rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:bg-amber-950/30 dark:text-amber-400">
-                                {isAr ? "متعدد الخدمات" : "Multi-Service"}
-                              </span>
-                            )
-                          })()}
+                            })()}
+                          </div>
                         </td>
 
-                        <td className="px-4 py-4">
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold",
-                              badge.className
-                            )}
-                          >
-                            <BadgeIcon className="h-3.5 w-3.5" />
-                            <span>{badge.label}</span>
-                          </span>
-                        </td>
-
-                        <td className="px-5 py-4 text-right rtl:text-left">
-                          <Link href={`/admin/requests/${req._id}`}>
-                            <Button
-                              size="sm"
-                              className="rounded-xl text-xs font-semibold bg-primary-600 text-white hover:bg-primary-700 cursor-pointer"
+                        <td role="cell" className="px-4 py-4">
+                          <span aria-hidden="true" className="nl-admin-request-label">{columns[3]}</span>
+                          <div className="min-w-0">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold",
+                                badge.className
+                              )}
                             >
-                              <Edit className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5" />
-                              <span>{t("admin.requests.viewDetails") || (isAr ? "عرض التفاصيل" : "View Details")}</span>
-                            </Button>
-                          </Link>
+                              <BadgeIcon className="h-3.5 w-3.5" />
+                              <span>{badge.label}</span>
+                            </span>
+                          </div>
+                        </td>
+
+                        <td role="cell" className="px-5 py-4 text-right rtl:text-left">
+                          <span aria-hidden="true" className="nl-admin-request-label">{columns[4]}</span>
+                          <div className="min-w-0">
+                            <Link href={`/admin/requests/${req._id}`} className="nl-action inline-flex items-center px-3 text-xs font-semibold">
+                                <Edit className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5" />
+                                <span>{t("admin.requests.viewDetails") || (isAr ? "عرض التفاصيل" : "View Details")}</span>
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     )

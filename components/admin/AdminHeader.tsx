@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useLocale } from "next-intl"
 import { useTheme } from "@/components/layout/ThemeProvider"
 import { Moon, Sun, Shield, Bell, History, House, KeyRound } from "lucide-react"
@@ -11,7 +11,7 @@ import { StaffChangePasswordModal } from "@/components/admin/StaffChangePassword
 import { useAdminNavPermissions, useAdminRole } from "@/components/admin/AdminExperienceContext"
 
 interface AdminHeaderProps {
-  title?: string
+  title?: ReactNode
   subtitle?: string
 }
 
@@ -41,8 +41,8 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
       <header className="nl-topbar sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-6">
         <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2 sm:gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold text-secondary-900 sm:text-lg dark:text-white">
-              {title || "Operations Dashboard"}
+            <h1 className="break-words text-base font-bold text-secondary-900 sm:text-lg dark:text-white">
+              {title || (locale === "ar" ? "لوحة التشغيل" : "Operations Dashboard")}
             </h1>
             {subtitle && (
               <p className="text-xs text-secondary-500 line-clamp-1 dark:text-slate-400">
@@ -91,7 +91,7 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
           {/* Staff Role Badge */}
           <div className="hidden items-center gap-2 rounded-xl border border-primary-500/30 bg-primary-50 px-3 py-1.5 text-xs text-primary-700 shadow-sm sm:flex dark:bg-primary-950/40 dark:text-primary-300">
             <Shield className="h-3.5 w-3.5 text-primary-600 dark:text-primary-400" />
-            <span className="font-bold">NileLink Staff</span>
+            <span className="font-bold">{locale === "ar" ? "فريق نايل لينك" : "NileLink Staff"}</span>
           </div>
         </div>
       </header>

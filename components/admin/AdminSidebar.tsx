@@ -2,7 +2,7 @@
 import {canDrive} from "@/lib/drive/permissions"
 
 import { useTranslations, useLocale } from "next-intl"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import {
   FolderOpen,
   LayoutDashboard,
@@ -35,12 +35,23 @@ import { MailboxUnreadBadge } from "./mailbox/MailboxUnreadBadge"
 import { useWorkspaceCounts } from "./WorkspaceActivity"
 import type { AdminNavPermissions } from "./AdminExperienceContext"
 
+const desktopQuery = "(min-width: 48rem)"
+
+function subscribeToDesktop(onChange: () => void) {
+  const query = window.matchMedia(desktopQuery)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
 export function AdminSidebar({ role = "staff", permissions = {}, canManageBackups = false, canViewShipmentData = false, canAccessAccounts = false, canMarkReadyForAccounts = false, userId }: { role?: string; permissions?: AdminNavPermissions; canManageBackups?: boolean; canViewShipmentData?: boolean; canAccessAccounts?: boolean; canMarkReadyForAccounts?: boolean; userId?: string }) {
   const counts=useWorkspaceCounts()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [mode, setMode] = useState<"auto" | "open" | "closed">("auto")
-  const expanded = mode === "open" || (mode === "auto" && (hovered || focused))
+  const [mobileExpanded, setMobileExpanded] = useState(false)
+  const mobileToggle = useRef<HTMLButtonElement>(null)
+  const desktop = useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false)
+  const expanded = desktop ? mode === "open" || (mode === "auto" && (hovered || focused)) : mobileExpanded
   const storageKey = `nilelink:admin-sidebar-lock:${userId || "default"}`
   useEffect(() => {
     try {
@@ -174,12 +185,19 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
   const collapsed = !expanded
 
   return (
+    <div className={cn("sticky top-0 h-dvh w-16 shrink-0 md:w-auto", mobileExpanded && "max-md:z-40")}>
     <aside
+      onKeyDown={event => {
+        if (event.key === "Escape" && !desktop && mobileExpanded) {
+          setMobileExpanded(false)
+          mobileToggle.current?.focus()
+        }
+      }}
       onPointerOver={event => { if (event.pointerType === "mouse" && !(event.target as Element).closest("[data-sidebar-lock]")) setHovered(true) }}
       onPointerLeave={() => setHovered(false)}
       onFocusCapture={event => { if (!(event.target as Element).closest("[data-sidebar-lock]")) setFocused((event.target as Element).matches(":focus-visible")) }}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false) }}
-      className={cn("nl-sidebar admin-sidebar sticky top-0 flex h-dvh shrink-0 flex-col transition-[width] motion-reduce:transition-none", collapsed ? "w-16 md:w-[72px]" : "w-40 md:w-64")}
+      className={cn("nl-sidebar admin-sidebar absolute inset-y-0 start-0 flex h-dvh shrink-0 flex-col transition-[width] motion-reduce:transition-none md:relative", collapsed ? "w-16 md:w-[72px]" : "w-56 max-w-[calc(100vw-2rem)] shadow-xl md:w-64 md:shadow-none")}
     >
       {/* Brand Header */}
       <div className={cn("nl-sidebar-heading flex h-16 shrink-0 items-center border-b", collapsed ? "justify-center px-2" : "gap-1 px-2 md:gap-2.5 md:px-4")} dir="ltr">
@@ -208,11 +226,12 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
       <div data-sidebar-lock className={cn("nl-sidebar-heading flex shrink-0 items-center border-b py-1.5", collapsed ? "justify-center px-1" : "justify-end px-3")}>
         <button
           type="button"
-          className="nl-sidebar-control rounded-lg p-1.5 md:hidden"
+          ref={mobileToggle}
+          className="nl-sidebar-control inline-grid min-h-11 min-w-11 place-items-center rounded-lg md:hidden"
           aria-expanded={expanded}
           aria-controls="admin-primary-navigation"
           aria-label={isAr ? (expanded ? "طي القائمة" : "توسيع القائمة") : (expanded ? "Collapse navigation" : "Expand navigation")}
-          onClick={() => changeMode(expanded ? "closed" : "open")}
+          onClick={() => setMobileExpanded(value => !value)}
         >
           <Menu aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -227,7 +246,11 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
       </div>
 
       {/* Navigation Body */}
-      <nav id="admin-primary-navigation" aria-label={isAr ? "تنقل الإدارة" : "Admin navigation"} className={cn("admin-sidebar-scroll flex-1 space-y-6 py-4 overflow-y-auto", collapsed ? "px-2" : "px-3")}>
+      <nav onClick={event => {
+        if (!desktop && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a[href]")) {
+          setMobileExpanded(false)
+        }
+      }} id="admin-primary-navigation" aria-label={isAr ? "تنقل الإدارة" : "Admin navigation"} className={cn("admin-sidebar-scroll flex-1 space-y-6 py-4 overflow-y-auto", collapsed ? "px-2" : "px-3")}>
         {/* Core Group */}
         <div>
           {!collapsed && <span className="px-3 nl-sidebar-muted text-[10px] font-bold uppercase tracking-wider">
@@ -260,7 +283,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
                     collapsed ? "justify-center px-2" : "gap-3 px-3"
                   )}
                 >
-                  <item.icon className="h-4 w-4 shrink-0 rtl:scale-x-[-1]" />
+                  <item.icon className="h-4 w-4 shrink-0" />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                   {(counts[item.href.replace("/admin/","")]??0)>0&&<span className={cn("inline-flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white",collapsed?"absolute -end-1 -top-1":"ms-auto")}>{counts[item.href.replace("/admin/","")]>99?"99+":counts[item.href.replace("/admin/","")]}</span>}
                 </Link>
@@ -324,5 +347,6 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
         </button>
       </div>
     </aside>
+    </div>
   )
 }

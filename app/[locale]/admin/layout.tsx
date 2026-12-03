@@ -2,6 +2,7 @@ import {DriveUploadProvider} from "@/components/admin/drive/DriveUploadProvider"
 import {canDrive} from "@/lib/drive/permissions"
 import { getAccountsAccess, getMarkReadyAccess, getShipmentAccess, getStaffPermissionsSnapshot } from "@/lib/auth/shipment-access-server"
 import { redirect } from "next/navigation"
+import "@/components/admin/admin-responsive.css"
 import { internalArabicFont } from "@/components/internal-brand/foundations"
 import { getServerSession } from "@/lib/auth/token-service"
 import { WorkspaceActivity } from "@/components/admin/WorkspaceActivity"
@@ -72,7 +73,7 @@ export default async function AdminLayout({ children }: Props) {
         userId={session.userId}
       />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <AdminExperienceProvider simple={simpleStaffView} role={session.role} permissions={navPermissions} canManageBackups={canManageBackups} canViewShipmentData={canViewShipmentData} canAccessAccounts={canAccessAccounts} canMarkReadyForAccounts={canMarkReadyForAccounts}><DriveUploadProvider enabled={canDrive({role:session.role,staffPermissions:navPermissions},"access")} ownerId={session.userId}><main className="flex-1">{children}</main></DriveUploadProvider></AdminExperienceProvider>
+        <AdminExperienceProvider simple={simpleStaffView} role={session.role} permissions={navPermissions} canManageBackups={canManageBackups} canViewShipmentData={canViewShipmentData} canAccessAccounts={canAccessAccounts} canMarkReadyForAccounts={canMarkReadyForAccounts}><DriveUploadProvider enabled={canDrive({role:session.role,staffPermissions:navPermissions},"access")} ownerId={session.userId}><main className="min-w-0 flex-1">{children}</main></DriveUploadProvider></AdminExperienceProvider>
       </div>
     </div></WorkspaceActivity>
   )

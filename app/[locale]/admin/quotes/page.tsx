@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/Button"
 import { cn } from "@/lib/utils"
 import { Link } from "@/navigation"
+import { QuoteStatusBadge } from "@/components/portal/quotes/QuoteStatusBadge"
 
 export default function AdminQuotesPage() {
   const locale = useLocale()
@@ -29,19 +30,20 @@ export default function AdminQuotesPage() {
 
   const [quotes, setQuotes] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
 
   const fetchQuotes = async () => {
     setLoading(true)
+    setLoadError(false)
     try {
       const res = await fetch("/api/admin/quotes")
       const data = await res.json()
-      if (data.success && data.quotes) {
-        setQuotes(data.quotes)
-      }
-    } catch (err) {
-      console.error("Failed to load quotes:", err)
+      if (!res.ok || !data.success || !Array.isArray(data.quotes)) throw Error("Quotations unavailable")
+      setQuotes(data.quotes)
+    } catch {
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -124,14 +126,16 @@ export default function AdminQuotesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isAr ? "بحث برقم العرض، اسم العميل، أو رقم الطلب..." : "Search by quote #, client, or tracking #..."}
-              className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 py-2.5 pl-10 pr-4 text-xs font-medium text-secondary-900 shadow-inner transition focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pl-4 rtl:pr-10"
+              className="nl-control w-full py-2.5 ps-10 pe-4 text-sm"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex items-center rounded-xl bg-secondary-100 p-1 dark:bg-secondary-800">
+            <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: "all", labelAr: "الكل", labelEn: "All" },
+                { key: "draft", labelAr: "مسودة", labelEn: "Draft" },
+                { key: "partially_accepted", labelAr: "مقبول جزئيًا", labelEn: "Partially accepted" },
                 { key: "sent", labelAr: "مُرسل", labelEn: "Sent" },
                 { key: "accepted", labelAr: "معتمد", labelEn: "Accepted" },
                 { key: "rejected", labelAr: "مرفوض", labelEn: "Rejected" },
@@ -139,29 +143,27 @@ export default function AdminQuotesPage() {
                 <button
                   key={tab.key}
                   onClick={() => setStatusFilter(tab.key)}
-                  className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
-                    statusFilter === tab.key
-                      ? "bg-white text-secondary-900 shadow-xs dark:bg-secondary-700 dark:text-white"
-                      : "text-secondary-500 hover:text-secondary-900 dark:text-secondary-400"
-                  )}
+                  aria-pressed={statusFilter === tab.key}
+                  className="nl-filter px-3 text-xs font-bold"
                 >
                   {isAr ? tab.labelAr : tab.labelEn}
                 </button>
               ))}
             </div>
 
-            <Button onClick={fetchQuotes} variant="outline" size="sm" className="rounded-xl">
+            <Button aria-label={isAr ? "تحديث العروض" : "Refresh quotations"} disabled={loading} onClick={fetchQuotes} variant="outline" size="sm" className="rounded-xl">
               <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
             </Button>
           </div>
         </div>
 
+        {loadError && <p role="alert" className="nl-card p-3 text-sm">{isAr ? "تعذر تحميل عروض الأسعار. حاول التحديث." : "Could not load quotations. Try refreshing."}</p>}
+
         {/* Master Quotes Table */}
-        <div className="overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs rtl:text-right">
-              <thead className="border-b border-secondary-100 bg-secondary-50/75 text-[11px] font-bold text-secondary-600 uppercase tracking-wider dark:border-secondary-800 dark:bg-secondary-800/50 dark:text-secondary-400">
+        <div className="nl-table-panel min-w-0 overflow-hidden">
+          <div aria-busy={loading} className="overflow-x-auto" role="region" tabIndex={0} aria-label={isAr ? "عروض الأسعار" : "Quotations"}>
+            <table className="w-full min-w-[45rem] text-start text-xs">
+              <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-5 py-3.5">{isAr ? "رقم عرض السعر" : "Quote Number"}</th>
                   <th className="px-4 py-3.5">{isAr ? "العميل والشركة" : "Client / Company"}</th>
@@ -205,7 +207,7 @@ export default function AdminQuotesPage() {
                       <tr key={q._id} className="group hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40 transition-colors">
                         <td className="px-5 py-4">
                           <span className="font-mono font-black text-sm text-indigo-600 dark:text-indigo-400 block">
-                            {q.quoteNumber}
+                            <bdi dir="ltr">{q.quoteNumber}</bdi>
                           </span>
                           <span className="text-[10px] text-secondary-400">
                             {q.createdAt ? new Date(q.createdAt).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}
@@ -238,7 +240,7 @@ export default function AdminQuotesPage() {
 
                         <td className="px-4 py-4">
                           <span className="font-black text-sm text-secondary-900 dark:text-white">
-                            {q.totalAmount?.toLocaleString()} {q.currency || "USD"}
+                            <bdi>{q.totalAmount?.toLocaleString(locale, { maximumFractionDigits: 2 }) ?? "—"} {q.currency ?? ""}</bdi>
                           </span>
                         </td>
 
@@ -249,20 +251,7 @@ export default function AdminQuotesPage() {
                         </td>
 
                         <td className="px-4 py-4">
-                          <span className={cn(
-                            "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase",
-                            q.status === "accepted" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" :
-                            q.status === "rejected" ? "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400" :
-                            "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                          )}>
-                            {q.status === "accepted" ? (
-                              <><CheckCircle2 className="h-3 w-3" /> {isAr ? "معتمد" : "Accepted"}</>
-                            ) : q.status === "rejected" ? (
-                              <><XCircle className="h-3 w-3" /> {isAr ? "مرفوض" : "Rejected"}</>
-                            ) : (
-                              <><Clock className="h-3 w-3" /> {isAr ? "مُرسل" : "Sent"}</>
-                            )}
-                          </span>
+                          <QuoteStatusBadge status={q.status} />
                         </td>
 
                         <td className="px-5 py-4 text-right rtl:text-left">
@@ -274,11 +263,11 @@ export default function AdminQuotesPage() {
                               </Button>
                             </Link>
 
-                            <Link href={`/admin/requests/${reqId}/quote`}>
+                            {["draft", "sent", "rejected", "expired"].includes(q.status) && <Link href={`/admin/requests/${reqId}/quote`}>
                               <Button size="sm" className="h-8 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">
                                 {isAr ? "تعديل العرض" : "Edit Quote"}
                               </Button>
-                            </Link>
+                            </Link>}
                           </div>
                         </td>
                       </tr>

@@ -31,15 +31,20 @@ export default function AdminRequestsPage() {
 
   const [requests, setRequests] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("all")
   const [searchQuery, setSearchQuery] = useState("")
 
   const fetchRequests = async () => {
     setLoading(true)
+    setLoadError(false)
     try {
       const res = await fetch("/api/admin/requests")
       const data = await res.json()
-      if (data.requests) setRequests(data.requests)
+      if (!res.ok || !Array.isArray(data.requests)) throw Error("Requests unavailable")
+      setRequests(data.requests)
+    } catch {
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -338,11 +343,12 @@ export default function AdminRequestsPage() {
                     ? "بحث برقم التتبع، اسم الشركة، نوع الخدمة، أو الموضوع..."
                     : "Search by tracking #, company, service, or subject..."
                 }
-                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 py-2.5 pl-10 pr-4 text-xs font-medium text-secondary-900 shadow-inner transition focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pl-4 rtl:pr-10"
+                className="nl-control w-full py-2.5 ps-10 pe-4 text-sm"
               />
               {searchQuery && (
                 <button
                   type="button"
+                  aria-label={isAr ? "مسح البحث" : "Clear search"}
                   onClick={() => setSearchQuery("")}
                   className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200 rtl:right-auto rtl:left-3"
                 >
@@ -362,19 +368,15 @@ export default function AdminRequestsPage() {
                     key={cat.key}
                     type="button"
                     onClick={() => setActiveCategory(cat.key)}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
-                      isActive
-                        ? "bg-primary-600 text-white shadow-xs"
-                        : "bg-secondary-100 text-secondary-600 hover:bg-secondary-200 dark:bg-secondary-800 dark:text-secondary-300 dark:hover:bg-secondary-700"
-                    )}
+                    aria-pressed={isActive}
+                    className="nl-filter inline-flex items-center gap-1.5 whitespace-nowrap px-3 text-xs font-bold"
                   >
                     <span>{isAr ? cat.labelAr : cat.labelEn}</span>
                     <span
                       className={cn(
                         "rounded-md px-1.5 py-0.2 text-[10px] font-black",
                         isActive
-                          ? "bg-white/20 text-white"
+                          ? "bg-[var(--nl-surface)] text-[var(--nl-accent)]"
                           : "bg-white dark:bg-secondary-900 text-secondary-700 dark:text-secondary-300"
                       )}
                     >
@@ -412,10 +414,11 @@ export default function AdminRequestsPage() {
         </div>
 
         {/* ─── Requests Master Table ─── */}
-        <div className="overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs rtl:text-right">
-              <thead className="border-b border-secondary-100 bg-secondary-50/75 text-[11px] font-bold text-secondary-600 uppercase tracking-wider dark:border-secondary-800 dark:bg-secondary-800/50 dark:text-secondary-400">
+        {loadError && <p role="alert" className="nl-card p-3 text-sm">{isAr ? "تعذر تحميل الطلبات. حاول التحديث." : "Could not load requests. Try refreshing."}</p>}
+        <div className="nl-table-panel min-w-0 overflow-hidden">
+          <div aria-busy={loading} className="overflow-x-auto" role="region" tabIndex={0} aria-label={isAr ? "طلبات الخدمة" : "Service requests"}>
+            <table className="w-full min-w-[45rem] text-start text-xs">
+              <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
                 <tr>
                   <th className="px-5 py-3.5">{t("admin.requests.colCompany") || (isAr ? "العميل / الشركة" : "Client / Company")}</th>
                   <th className="px-4 py-3.5">{t("admin.requests.colTracking") || (isAr ? "رقم التتبع والموضوع" : "Tracking & Subject")}</th>

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl"
 import { QuoteStatusBadge } from "./QuoteStatusBadge"
 import { ChevronRight, FileText, Calendar, Inbox } from "lucide-react"
 import { format } from "date-fns"
+import { Link } from "@/navigation"
 
 interface QuotesTableProps {
   quotes: any[]
@@ -16,8 +17,8 @@ export function QuotesTable({ quotes, loading, onViewDetails }: QuotesTableProps
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+      <div className="flex flex-col items-center justify-center py-20" role="status">
+        <div className="h-8 w-8 motion-safe:animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
         <p className="mt-4 text-sm font-medium text-secondary-500">{t("portal.quotes.loading") || "Loading quotes..."}</p>
       </div>
     )
@@ -40,9 +41,9 @@ export function QuotesTable({ quotes, loading, onViewDetails }: QuotesTableProps
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm rtl:text-right">
-        <thead className="border-b border-secondary-200/80 bg-secondary-50/75 text-[11px] font-bold uppercase tracking-wider text-secondary-600 dark:border-secondary-800 dark:bg-secondary-900/50 dark:text-secondary-400">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("portal.sidebar.quotes")}>
+      <table className="w-full min-w-[640px] text-start text-sm">
+        <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
           <tr>
             <th className="px-5 py-4">{t("portal.quotes.table.quoteNumber") || "Quote #"}</th>
             <th className="px-4 py-4">{t("portal.quotes.table.requestNumber") || "Request #"}</th>
@@ -62,9 +63,9 @@ export function QuotesTable({ quotes, loading, onViewDetails }: QuotesTableProps
               <td className="px-5 py-4">
                 <div className="flex items-center gap-2">
                   <FileText className="h-4 w-4 text-secondary-400" />
-                  <span className="font-mono font-bold text-primary-600 dark:text-primary-400">
-                    {quote.quoteNumber}
-                  </span>
+                  <Link href={`/portal/quotes/${quote._id}`} onClick={event => event.stopPropagation()} className="font-mono font-bold text-[var(--nl-accent)] hover:underline">
+                    <bdi>{quote.quoteNumber}</bdi>
+                  </Link>
                 </div>
               </td>
               <td className="px-4 py-4 font-mono text-xs text-secondary-500">
@@ -92,7 +93,7 @@ export function QuotesTable({ quotes, loading, onViewDetails }: QuotesTableProps
                     e.stopPropagation()
                     onViewDetails(quote)
                   }}
-                  className="inline-flex items-center justify-center rounded-xl border border-secondary-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-700 shadow-sm transition-all hover:bg-secondary-100 hover:text-secondary-900 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300 dark:hover:bg-secondary-700 dark:hover:text-white"
+                  className="nl-control inline-flex items-center justify-center gap-1 px-3 text-xs font-semibold"
                 >
                   <span>{t("portal.quotes.table.view") || "View"}</span>
                   <ChevronRight className="ml-1 h-3.5 w-3.5 rtl:mr-1 rtl:ml-0 rtl:rotate-180" />

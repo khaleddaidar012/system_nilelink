@@ -1,3 +1,4 @@
+import { portalInvoiceTotals } from "@/lib/finance/portal-invoice-totals"
 import { NextRequest, NextResponse } from "next/server"
 import { connectDB } from "@/lib/mongodb"
 import { Invoice } from "@/lib/models"
@@ -43,20 +44,7 @@ export async function GET(req: NextRequest) {
       .sort({ createdAt: -1 })
       .lean()
       
-    // Calculate metrics
-    const metrics = invoices.reduce(
-      (acc, inv) => {
-        if (inv.status !== "cancelled" && inv.status !== "draft") {
-          acc.totalInvoicesValue += inv.totalAmount || 0
-          acc.totalPaid += inv.paidAmount || 0
-          acc.totalRemaining += inv.remainingAmount || 0
-        }
-        return acc
-      },
-      { totalInvoicesValue: 0, totalPaid: 0, totalRemaining: 0 }
-    )
-
-    return NextResponse.json({ success: true, invoices, metrics })
+    return NextResponse.json({ success: true, invoices, metrics: portalInvoiceTotals(invoices) })
   } catch (error) {
     console.error("Fetch financials error:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

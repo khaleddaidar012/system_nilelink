@@ -2,6 +2,7 @@ import {isAccountingInvoice} from "../shipments/invoice-kind"
 import { WorkflowStore, actorFor, fields, reject, requireCustomer, requireStaff, response } from "./runtime"
 import type { Actor, Data, WorkflowInput } from "./runtime"
 import { minorUnits } from "./finance"
+import { portalInvoiceTotals } from "../finance/portal-invoice-totals"
 import { invoiceDate, invoicePermission } from "./invoices"
 import { getDocumentTitle } from "../services/document-type-helper"
 import type { ICustomerStatement, ICustomerLedgerEntry } from "../../types/customer-statement"
@@ -76,18 +77,10 @@ export async function handleFinancialViews(store: WorkflowStore, actor: Actor, a
   if (args.action === "portal-financials") {
     const customer = requireCustomer(actor)
     const invoices = (await store.list("invoices", "customerId = ? AND status != 'draft' AND json_extract(data, '$.archivedAt') IS NULL", [customer.id], "createdAt DESC, id DESC")).map(row => row.data)
-    const byCurrency: Record<string, { totalInvoicesValue: number | null; totalPaid: number | null; totalRemaining: number | null; reconciliationRequired?: boolean }> = Object.create(null)
-    for (const invoice of invoices) if (invoice.status !== "cancelled") {
-      const group = byCurrency[invoice.currency || "UNKNOWN"] ??= { totalInvoicesValue: 0, totalPaid: 0, totalRemaining: 0 }
-      if (group.reconciliationRequired) continue
-      try {
-        group.totalInvoicesValue! += minorUnits(invoice.totalAmount); group.totalPaid! += minorUnits(invoice.paidAmount); group.totalRemaining! += minorUnits(invoice.remainingAmount)
-        if (![group.totalInvoicesValue, group.totalPaid, group.totalRemaining].every(Number.isSafeInteger)) reject(409, "Summary requires reconciliation")
-      } catch { Object.assign(group, { totalInvoicesValue: null, totalPaid: null, totalRemaining: null, reconciliationRequired: true }) }
-    }
-    for (const group of Object.values(byCurrency)) for (const key of ["totalInvoicesValue", "totalPaid", "totalRemaining"] as const) if (group[key] !== null) group[key]! /= 100
-    const groups = Object.values(byCurrency)
-    return financialJson({ success: true, invoices: invoices.map(invoice => clientInvoice(invoice, customer.data)), metrics: { ...(groups.length === 1 ? groups[0] : { totalInvoicesValue: groups.length ? null : 0, totalPaid: groups.length ? null : 0, totalRemaining: groups.length ? null : 0 }), byCurrency } })
+    const metrics = portalInvoiceTotals(invoices.map(({ status, currency, totalAmount, paidAmount, remainingAmount }) => ({
+      status, currency, totalAmount, paidAmount, remainingAmount,
+    })))
+    return financialJson({ success: true, invoices: invoices.map(invoice => clientInvoice(invoice, customer.data)), metrics })
   }
   if (args.action === "statement-view" || args.action === "statement-pdf") {
     invoicePermission(actor, args.action === "statement-pdf" ? "exportCustomerStatements" : "viewCustomerStatements")

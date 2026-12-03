@@ -20,9 +20,17 @@ export function FinancialsSummaryCards({ data, count, loading }: FinancialsSumma
   const isAr = useLocale() === "ar"
 
   const formatCurrency = (key: "totalInvoicesValue" | "totalPaid" | "totalRemaining") => {
-    if (data.byCurrency && Object.keys(data.byCurrency).length) return Object.entries(data.byCurrency).map(([currency, group]) =>
-      `${group[key] === null ? (isAr ? "يتطلب مراجعة" : "Review required") : group[key].toLocaleString(undefined, { maximumFractionDigits: 2 })} ${currency}`).join(" · ")
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EGP' }).format(data[key] || 0)
+    const groups = Object.entries(data.byCurrency ?? {})
+    const numberFormat = new Intl.NumberFormat(isAr ? "ar-EG" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const review = isAr ? "يتطلب مراجعة" : "Review required"
+    if (!groups.length) return data[key] === null ? review : numberFormat.format(data[key])
+
+    return groups.map(([currency, group]) => (
+      <span key={currency} className="block">
+        {group[key] === null ? review : <bdi>{numberFormat.format(group[key])}</bdi>}
+        {" "}<bdi>{currency === "UNKNOWN" ? (isAr ? "عملة غير محددة" : "Unspecified currency") : currency}</bdi>
+      </span>
+    ))
   }
 
   const cards = [
@@ -61,21 +69,21 @@ export function FinancialsSummaryCards({ data, count, loading }: FinancialsSumma
         <div 
           key={i} 
           className={cn(
-            "relative overflow-hidden rounded-2xl border bg-white p-5 sm:p-6 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md dark:bg-secondary-900",
+            "nl-card min-w-0 p-5 sm:p-6",
             card.border
           )}
         >
-          <div className="flex items-start justify-between">
-            <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-xs font-bold text-secondary-500 dark:text-secondary-400 uppercase tracking-wider mb-2">
                 {card.title}
               </p>
               {loading ? (
                 <div className="h-8 w-32 animate-pulse rounded bg-secondary-200 dark:bg-secondary-700 mb-1" />
               ) : (
-                <p className="text-2xl font-black text-secondary-900 dark:text-white sm:text-3xl mb-1 tracking-tight">
+                <div className="mb-1 text-lg font-semibold tabular-nums sm:text-xl">
                   {card.value}
-                </p>
+                </div>
               )}
               <p className="text-sm font-medium text-secondary-500 dark:text-secondary-500">
                 {card.subtitle}

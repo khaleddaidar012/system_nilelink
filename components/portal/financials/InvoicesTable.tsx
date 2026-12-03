@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl"
 import { formatInvoiceMoney } from "@/lib/shipments/money-display"
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge"
-import { ChevronRight, FileText, Calendar, Inbox } from "lucide-react"
+import { ChevronRight, FileText, Calendar, Inbox, Download } from "lucide-react"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
 
@@ -19,8 +19,8 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+      <div className="flex flex-col items-center justify-center py-20" role="status">
+        <div className="h-8 w-8 motion-safe:animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
         <p className="mt-4 text-sm font-medium text-secondary-500">{t("portal.financials.loading") || "Loading invoices..."}</p>
       </div>
     )
@@ -43,9 +43,9 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm rtl:text-right">
-        <thead className="border-b border-secondary-200/80 bg-secondary-50/75 text-[11px] font-bold uppercase tracking-wider text-secondary-600 dark:border-secondary-800 dark:bg-secondary-900/50 dark:text-secondary-400">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("portal.sidebar.financials")}>
+      <table className="w-full min-w-[640px] text-start text-sm">
+        <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
           <tr>
             <th className="px-5 py-4">{t("portal.financials.table.invoiceNumber") || "Invoice #"}</th>
             <th className="px-4 py-4">{t("portal.financials.table.date") || "Issue Date"}</th>
@@ -58,9 +58,11 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
         </thead>
         <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800/60">
           {invoices.map((inv) => {
-            const total = inv.totalAmount || 0
-            const paid = inv.paidAmount || 0
-            const percentage = total > 0 ? Math.round((paid / total) * 100) : 0
+            const total = inv.totalAmount
+            const paid = Number(inv.paidAmount)
+            const percentage = Number(total) > 0 && Number.isFinite(paid)
+              ? Math.max(0, Math.min(100, Math.round(paid / Number(total) * 100)))
+              : 0
             
             return (
               <tr 
@@ -91,7 +93,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                 </td>
                 <td className="px-4 py-4">
                   <span className="font-bold text-secondary-900 dark:text-white">
-                    <bdi>{formatInvoiceMoney(total,inv.currency,locale)}</bdi>
+                    <bdi>{total == null ? "—" : formatInvoiceMoney(total,inv.currency,locale)}</bdi>
                   </span>
                 </td>
                 <td className="px-4 py-4">
@@ -99,7 +101,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                     <div className="flex justify-between text-[10px] font-bold">
                       <span className="text-secondary-500">{percentage}% {t("portal.financials.metrics.paid") || "Paid"}</span>
                       <span className="text-secondary-700 dark:text-secondary-300">
-                        <bdi>{formatInvoiceMoney(inv.remainingAmount,inv.currency,locale)}</bdi> {t("portal.financials.metrics.remaining") || "Remaining"}
+                        <bdi>{inv.remainingAmount == null ? "—" : formatInvoiceMoney(inv.remainingAmount,inv.currency,locale)}</bdi> {t("portal.financials.metrics.remaining") || "Remaining"}
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary-100 dark:bg-secondary-800">
@@ -114,16 +116,22 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                   <InvoiceStatusBadge status={inv.status} />
                 </td>
                 <td className="px-5 py-4 text-right rtl:text-left">
-                  <button
+                  {inv.token && <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       onViewDetails(inv)
                     }}
-                    className="inline-flex items-center justify-center rounded-xl border border-secondary-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-700 shadow-sm transition-all hover:bg-secondary-100 hover:text-secondary-900 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300 dark:hover:bg-secondary-700 dark:hover:text-white"
+                    className="nl-control inline-flex items-center justify-center gap-1 px-3 text-xs font-semibold"
                   >
                     <span>{t("portal.financials.table.view") || "View"}</span>
                     <ChevronRight className="ml-1 h-3.5 w-3.5 rtl:mr-1 rtl:ml-0 rtl:rotate-180" />
-                  </button>
+                  </button>}
+                  {inv._id && <a href={`/api/portal/invoices/${encodeURIComponent(inv._id)}/pdf`} target="_blank" rel="noopener"
+                    onClick={event => event.stopPropagation()} className="nl-control ms-2 inline-flex items-center gap-1 px-3 text-xs font-semibold">
+                    <Download aria-hidden="true" className="h-3.5 w-3.5" />
+                    {t("portal.financials.actions.downloadPdf")}
+                  </a>}
                 </td>
               </tr>
             )

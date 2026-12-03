@@ -1,15 +1,13 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { FileText, Send, CheckCircle2, XCircle, Clock } from "lucide-react"
+import { FileText, CheckCircle2, Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface QuoteSummaryCardsProps {
   data: {
     total: number
-    sent: number
     accepted: number
-    rejected: number
     pending: number
   }
   loading: boolean
@@ -48,7 +46,7 @@ export function QuoteSummaryCards({ data, loading }: QuoteSummaryCardsProps) {
       {cards.map((card, i) => (
         <div 
           key={i} 
-          className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-4 sm:p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-secondary-800 dark:bg-secondary-900"
+          className="nl-card min-w-0 p-4 sm:p-5"
         >
           <div className="flex items-center gap-3 sm:gap-4">
             <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12", card.bg, card.color)}>

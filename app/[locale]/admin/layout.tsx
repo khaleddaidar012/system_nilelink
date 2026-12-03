@@ -48,6 +48,8 @@ export default async function AdminLayout({ children }: Props) {
     canManageCustomers: livePermissions?.canManageCustomers ?? session.staffPermissions?.canManageCustomers,
     createInvoice: livePermissions?.createInvoice ?? session.staffPermissions?.createInvoice,
     viewCustomerStatements: livePermissions?.viewCustomerStatements ?? session.staffPermissions?.viewCustomerStatements,
+    exportCustomerStatements: livePermissions?.exportCustomerStatements ?? session.staffPermissions?.exportCustomerStatements,
+    sendFinancialDocuments: livePermissions?.sendFinancialDocuments ?? session.staffPermissions?.sendFinancialDocuments,
   }
   const canManageBackups = session.role === "super_admin" || isDesigner || session.staffPermissions?.canManageBackups === true
 

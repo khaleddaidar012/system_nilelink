@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect } from "react"
 import { useLocale } from "next-intl"
 import {
   Calendar,
@@ -19,10 +19,10 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react"
+import { useAdminNavPermissions, useAdminRole } from "@/components/admin/AdminExperienceContext"
 import { Button } from "@/components/ui/Button"
 import { ICustomerStatement, ICustomerLedgerEntry } from "@/types/customer-statement"
 import { SendStatementDialog } from "./SendStatementDialog"
-import { toast } from "sonner"
 
 interface CustomerStatementTabProps {
   customerId: string
@@ -37,6 +37,10 @@ export function CustomerStatementTab({
 }: CustomerStatementTabProps) {
   const locale = useLocale()
   const isAr = locale === "ar"
+  const isAdmin = useAdminRole() === "super_admin"
+  const permissions = useAdminNavPermissions()
+  const canExport = isAdmin || permissions.exportCustomerStatements === true
+  const canSend = isAdmin || permissions.sendFinancialDocuments === true
 
   // Filter States
   const [fromDate, setFromDate] = useState("")
@@ -46,35 +50,31 @@ export function CustomerStatementTab({
   // Data States
   const [statement, setStatement] = useState<ICustomerStatement | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [refresh, setRefresh] = useState(0)
   const [isEmailOpen, setIsEmailOpen] = useState(false)
 
-  // Fetch statement data
-  const fetchStatement = useCallback(async () => {
-    setLoading(true)
-    try {
-      const params = new URLSearchParams()
-      if (fromDate) params.set("fromDate", fromDate)
-      if (toDate) params.set("toDate", toDate)
-      if (filterType !== "all") params.set("type", filterType)
-
-      const res = await fetch(`/api/admin/customers/${customerId}/statement?${params.toString()}`)
-      const data = await res.json()
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to load statement")
-      }
-
-      setStatement(data.statement)
-    } catch (err: any) {
-      toast.error(err.message || "Failed to load customer statement")
-    } finally {
-      setLoading(false)
-    }
-  }, [customerId, fromDate, toDate, filterType])
-
   useEffect(() => {
-    fetchStatement()
-  }, [fetchStatement])
+    const controller = new AbortController()
+    setLoading(true)
+    setLoadError(false)
+    setStatement(null)
+    const params = new URLSearchParams()
+    if (fromDate) params.set("fromDate", fromDate)
+    if (toDate) params.set("toDate", toDate)
+    if (filterType !== "all") params.set("type", filterType)
+
+    fetch("/api/admin/customers/" + customerId + "/statement?" + params, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw Error("Statement unavailable")
+        const data = await response.json()
+        if (!data.success || !data.statement) throw Error("Invalid statement")
+        if (!controller.signal.aborted) setStatement(data.statement)
+      })
+      .catch(() => { if (!controller.signal.aborted) setLoadError(true) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [customerId, fromDate, toDate, filterType, refresh])
 
   // Date Presets
   const applyPreset = (preset: "this_month" | "last_30" | "ytd" | "all") => {
@@ -133,7 +133,7 @@ export function CustomerStatementTab({
   return (
     <div className="space-y-6">
       {/* 1. Filter Toolbar */}
-      <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+      <div className="nl-card p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Date Range Inputs */}
           <div className="flex flex-wrap items-center gap-3">
@@ -143,7 +143,7 @@ export function CustomerStatementTab({
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="nl-control px-3 py-1.5 text-xs"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -152,7 +152,7 @@ export function CustomerStatementTab({
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="nl-control px-3 py-1.5 text-xs"
               />
             </div>
 
@@ -194,14 +194,14 @@ export function CustomerStatementTab({
             <Button
               size="sm"
               variant="outline"
-              onClick={fetchStatement}
+              onClick={() => setRefresh(value => value + 1)}
               disabled={loading}
               className="h-8.5 rounded-xl text-xs gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>{isAr ? "تحديث" : "Refresh"}</span>
             </Button>
-            <Button
+            {canExport && <Button
               size="sm"
               variant="outline"
               onClick={handlePrint}
@@ -210,8 +210,8 @@ export function CustomerStatementTab({
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{isAr ? "طباعة" : "Print"}</span>
-            </Button>
-            <Button
+            </Button>}
+            {canExport && <Button
               size="sm"
               variant="outline"
               onClick={handleExportPdf}
@@ -220,8 +220,8 @@ export function CustomerStatementTab({
             >
               <Download className="w-3.5 h-3.5" />
               <span>{isAr ? "تحميل PDF" : "Export PDF"}</span>
-            </Button>
-            <Button
+            </Button>}
+            {canSend && <Button
               size="sm"
               onClick={() => setIsEmailOpen(true)}
               disabled={loading || entries.length === 0}
@@ -229,7 +229,7 @@ export function CustomerStatementTab({
             >
               <Send className="w-3.5 h-3.5" />
               <span>{isAr ? "إرسال للعميل" : "Email Statement"}</span>
-            </Button>
+            </Button>}
           </div>
         </div>
 
@@ -260,9 +260,9 @@ export function CustomerStatementTab({
       </div>
 
       {/* 2. Financial Summary KPI Ribbon */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {statement && !loading && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Opening Balance */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="nl-card p-5">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
             {isAr ? "الرصيد الافتتاحي (قبل الفترة)" : "Opening Balance"}
           </span>
@@ -276,7 +276,7 @@ export function CustomerStatementTab({
         </div>
 
         {/* Total Charges / Debit */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="nl-card p-5">
           <span className="text-[11px] font-bold text-rose-500 dark:text-rose-400 uppercase tracking-wider block">
             {isAr ? "إجمالي المطالبات (مدين +)" : "Total Invoiced (Debit +)"}
           </span>
@@ -290,7 +290,7 @@ export function CustomerStatementTab({
         </div>
 
         {/* Total Payments / Credit */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="nl-card p-5">
           <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">
             {isAr ? "إجمالي السدادات (دائن -)" : "Total Payments (Credit -)"}
           </span>
@@ -342,7 +342,7 @@ export function CustomerStatementTab({
                   : "Account Balanced"}
           </p>
         </div>
-      </div>
+      </div>}
 
       {/* 3. Chronological Ledger Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
@@ -358,7 +358,9 @@ export function CustomerStatementTab({
           </div>
         </div>
 
-        {loading ? (
+        {loadError ? (
+          <p role="alert" className="p-6 text-sm">{isAr ? "تعذر تحميل كشف الحساب. أعد التحديث." : "Could not load the account statement. Try refreshing."}</p>
+        ) : loading ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
             <p className="text-xs font-semibold">{isAr ? "جاري احتساب كشف الحساب..." : "Computing ledger..."}</p>
@@ -378,7 +380,7 @@ export function CustomerStatementTab({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left rtl:text-right border-collapse text-xs">
-              <thead>
+              <thead className="nl-table-head">
                 <tr className="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold text-slate-400 border-b border-slate-100 dark:border-slate-800 uppercase tracking-wider">
                   <th className="py-3 px-5">{isAr ? "التاريخ" : "Date"}</th>
                   <th className="py-3 px-4">{isAr ? "النوع" : "Type"}</th>

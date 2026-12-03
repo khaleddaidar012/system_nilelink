@@ -31,6 +31,7 @@ import { ExpiryStatusBadge } from "@/components/shared/ExpiryStatusBadge"
 import { LiveDocumentViewerModal } from "@/components/shared/LiveDocumentViewerModal"
 import { DocumentReviewModal, ReviewDocumentItem } from "@/components/admin/review/DocumentReviewModal"
 import { CustomerInvoicesTab } from "@/components/admin/customers/CustomerInvoicesTab"
+import { useAdminNavPermissions, useAdminRole } from "@/components/admin/AdminExperienceContext"
 import { CustomerStatementTab } from "@/components/admin/customers/CustomerStatementTab"
 import { CustomerDealingStatementModal } from "@/components/admin/customers/CustomerDealingStatementModal"
 
@@ -94,7 +95,16 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
     documents: CustomerDocumentItem[]
   } | null>(null)
 
+  const role = useAdminRole()
+  const permissions = useAdminNavPermissions()
+  const isAdmin = role === "super_admin"
+  const canManage = isAdmin || permissions.canManageCustomers === true
+  const canReview = isAdmin || permissions.canReviewDocuments === true
+  const canViewStatement = isAdmin || permissions.viewCustomerStatements === true
+  const canViewInvoices = isAdmin || permissions.staffCategory !== "operations"
+
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [updatingStatus, setUpdatingStatus] = useState(false)
   const [selectedTab, setSelectedTab] = useState<"documents" | "profile" | "invoices" | "statements" | "governance">("documents")
   const [newStatus, setNewStatus] = useState<"active" | "warning" | "inactive" | "under_review">("active")
@@ -106,9 +116,11 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
 
   const fetchCustomerDetail = useCallback(async (id: string) => {
     setLoading(true)
+    setLoadError(false)
     try {
       const res = await fetch(`/api/admin/customers/${id}`)
-      if (res.ok) {
+      if (!res.ok) throw Error("Company unavailable")
+      {
         const json = (await res.json()) as any
         
         // Sort documents by newest first
@@ -123,7 +135,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
         setStatusReason(json.customer?.statusReason || "")
       }
     } catch {
-      // Ignore
+      setData(null)
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -225,7 +238,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
       
       {/* Header & Breadcrumb */}
       <div className="border-b border-secondary-200 bg-white px-6 py-4 dark:border-secondary-800 dark:bg-secondary-900">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <button
             onClick={() => router.push(`/admin/customers`)}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-secondary-200 bg-white text-secondary-500 hover:bg-secondary-50 hover:text-secondary-900 transition-colors dark:border-secondary-700 dark:bg-secondary-800 dark:hover:bg-secondary-700 dark:text-secondary-300 dark:hover:text-white"
@@ -269,7 +282,12 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
         </div>
       </div>
 
-      {loading || !data ? (
+      {loadError ? (
+        <div role="alert" className="nl-card m-4 space-y-3 p-5">
+          <p>{isEn ? "Could not load the company." : "تعذر تحميل بيانات الشركة."}</p>
+          <button type="button" className="nl-control px-3" onClick={() => void fetchCustomerDetail(customerId)}>{isEn ? "Retry" : "إعادة المحاولة"}</button>
+        </div>
+      ) : loading || !data ? (
         <div className="flex flex-1 items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-secondary-500">
             <Loader2 className="h-8 w-8 animate-spin text-primary-600" />
@@ -278,10 +296,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-6">
-          <div className="mx-auto max-w-5xl space-y-6">
+          <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-6">
             
             {/* Customer Summary Card */}
-            <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+            <div className="nl-card min-w-0 p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
                 <div className="flex items-start gap-4">
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
@@ -342,54 +360,39 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
             </div>
 
             {/* Navigation Tabs */}
-            <div className="flex gap-2 border-b border-secondary-200 dark:border-secondary-800 pb-1">
+            <div className="flex flex-wrap gap-2 border-b border-[var(--nl-border)] pb-2">
               <button
                 onClick={() => setSelectedTab("documents")}
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${
-                  selectedTab === "documents"
-                    ? "bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400"
-                    : "text-secondary-500 hover:text-secondary-900 hover:bg-secondary-50 dark:hover:bg-secondary-800 dark:hover:text-white"
-                }`}
+                aria-pressed={selectedTab === "documents"}
+                className="nl-filter px-4 text-sm font-semibold"
               >
                 {t("admin.customers.tabDocs") || (isEn ? "Documents Registry" : "سجل المستندات")} ({data.documents.length})
               </button>
-              <button
+              {canViewInvoices && <button
                 onClick={() => setSelectedTab("invoices")}
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${
-                  selectedTab === "invoices"
-                    ? "bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400"
-                    : "text-secondary-500 hover:text-secondary-900 hover:bg-secondary-50 dark:hover:bg-secondary-800 dark:hover:text-white"
-                }`}
+                aria-pressed={selectedTab === "invoices"}
+                className="nl-filter px-4 text-sm font-semibold"
               >
                 {isEn ? "Invoices & Billing" : "الفواتير والماليات"}
-              </button>
-              <button
+              </button>}
+              {canViewStatement && <button
                 onClick={() => setSelectedTab("statements")}
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${
-                  selectedTab === "statements"
-                    ? "bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400"
-                    : "text-secondary-500 hover:text-secondary-900 hover:bg-secondary-50 dark:hover:bg-secondary-800 dark:hover:text-white"
-                }`}
+                aria-pressed={selectedTab === "statements"}
+                className="nl-filter px-4 text-sm font-semibold"
               >
                 {isEn ? "Account Statement" : "كشف الحساب المالي"}
-              </button>
-              <button
+              </button>}
+              {canManage && <button
                 onClick={() => setSelectedTab("governance")}
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${
-                  selectedTab === "governance"
-                    ? "bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400"
-                    : "text-secondary-500 hover:text-secondary-900 hover:bg-secondary-50 dark:hover:bg-secondary-800 dark:hover:text-white"
-                }`}
+                aria-pressed={selectedTab === "governance"}
+                className="nl-filter px-4 text-sm font-semibold"
               >
                 {t("admin.customers.tabGovernance") || (isEn ? "Account Governance" : "إدارة الحساب")}
-              </button>
+              </button>}
               <button
                 onClick={() => setSelectedTab("profile")}
-                className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${
-                  selectedTab === "profile"
-                    ? "bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400"
-                    : "text-secondary-500 hover:text-secondary-900 hover:bg-secondary-50 dark:hover:bg-secondary-800 dark:hover:text-white"
-                }`}
+                aria-pressed={selectedTab === "profile"}
+                className="nl-filter px-4 text-sm font-semibold"
               >
                 {t("admin.customers.tabProfile") || (isEn ? "Company Contacts" : "جهات الاتصال")}
               </button>
@@ -481,14 +484,14 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                               </a>
                             )}
 
-                            <Button
+                            {canReview && <Button
                               size="sm"
                               onClick={() => handleReviewDocClick(doc)}
                               className="ml-2 h-7 rounded-lg text-xs rtl:mr-2 rtl:ml-0"
                             >
                               <FileCheck className="mr-1 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1" />
                               <span>{t("admin.customers.reviewAction") || (isEn ? "Review" : "مراجعة")}</span>
-                            </Button>
+                            </Button>}
                           </div>
                         </div>
                       ))}
@@ -497,9 +500,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                 </div>
               )}
 
-              {selectedTab === "governance" && (
+              {canManage && selectedTab === "governance" && (
                 <div className="space-y-6">
-                  <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+                  <div className="nl-card min-w-0 p-4 sm:p-6">
                     <h4 className="text-base font-bold text-secondary-900 dark:text-white">
                       {t("admin.customers.statusControlTitle") || (isEn ? "Account Status & Operational Access" : "حالة الحساب وصلاحيات العمليات")}
                     </h4>
@@ -570,7 +573,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
 
               {selectedTab === "profile" && (
                 <div className="space-y-6">
-                  <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+                  <div className="nl-card min-w-0 p-4 sm:p-6">
                     <h4 className="text-base font-bold text-secondary-900 dark:text-white mb-6">
                       {t("admin.customers.contactDetails") || (isEn ? "Company Location & Contacts" : "موقع الشركة وجهات الاتصال")}
                     </h4>
@@ -637,13 +640,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                   </div>
                 </div>
               )}
-              {selectedTab === "invoices" && (
+              {canViewInvoices && selectedTab === "invoices" && (
                 <CustomerInvoicesTab
                   customerId={data.customer.id}
                   customerName={data.customer.companyName}
                 />
               )}
-              {selectedTab === "statements" && (
+              {canViewStatement && selectedTab === "statements" && (
                 <CustomerStatementTab
                   customerId={data.customer.id}
                   customerName={data.customer.companyName}

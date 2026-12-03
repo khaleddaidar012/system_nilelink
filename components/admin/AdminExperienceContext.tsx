@@ -10,6 +10,8 @@ export interface AdminNavPermissions {
   canManageCustomers?: boolean
   createInvoice?: boolean
   viewCustomerStatements?: boolean
+  exportCustomerStatements?: boolean
+  sendFinancialDocuments?: boolean
 }
 
 const AdminExperienceContext = createContext<{

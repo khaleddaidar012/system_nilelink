@@ -75,7 +75,7 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
   return (
     <div className="space-y-6">
       {/* Top Action & Metrics Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 nl-card p-5">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -159,7 +159,7 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left rtl:text-right text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200 dark:border-slate-800">
+              <thead className="nl-table-head text-xs uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">{isAr ? "رقم الفاتورة" : "Invoice #"}</th>
                   <th className="px-4 py-3">{isAr ? "الشحنة المرتبطة" : "Linked Shipment"}</th>

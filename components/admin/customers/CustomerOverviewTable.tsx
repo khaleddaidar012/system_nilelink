@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   ChevronRight,
 } from "lucide-react"
+import { useAdminNavPermissions, useAdminRole } from "@/components/admin/AdminExperienceContext"
 import { Button } from "@/components/ui/Button"
 import { ManualWarningModal } from "@/components/admin/documents/ManualWarningModal"
 
@@ -28,7 +29,7 @@ export interface CustomerAdminItem {
   taxCardNumber: string
   contactEmail: string
   contactPhone: string
-  accountStatus: "active" | "warning" | "inactive"
+  accountStatus: "active" | "warning" | "inactive" | "under_review" | "unverified"
   statusReason?: string
   totalDocs: number
   expiringCount: number
@@ -42,34 +43,36 @@ export function CustomerOverviewTable() {
   const t = useTranslations()
   const locale = useLocale()
   const router = useRouter()
+  const role = useAdminRole()
+  const permissions = useAdminNavPermissions()
+  const canWarn = role === "super_admin" || permissions.canSendAlerts === true
   const [customers, setCustomers] = useState<CustomerAdminItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [refresh, setRefresh] = useState(0)
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [warningModalTarget, setWarningModalTarget] = useState<CustomerAdminItem | null>(null)
 
-  const fetchCustomers = async () => {
-    setLoading(true)
-    try {
-      const params = new URLSearchParams()
-      if (search) params.set("search", search)
-      if (statusFilter !== "all") params.set("status", statusFilter)
-
-      const res = await fetch(`/api/admin/customers?${params.toString()}`)
-      const data = await res.json()
-      if (data.customers) {
-        setCustomers(data.customers)
-      }
-    } catch {
-      // Error fetching
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    fetchCustomers()
-  }, [search, statusFilter])
+    const controller = new AbortController()
+    setLoading(true)
+    setLoadError(false)
+    const params = new URLSearchParams()
+    if (search.trim()) params.set("search", search.trim())
+    if (statusFilter !== "all") params.set("status", statusFilter)
+
+    fetch("/api/admin/customers?" + params, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw Error("Companies unavailable")
+        const data = await response.json()
+        if (!Array.isArray(data.customers)) throw Error("Invalid company list")
+        if (!controller.signal.aborted) setCustomers(data.customers)
+      })
+      .catch(() => { if (!controller.signal.aborted) setLoadError(true) })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [search, statusFilter, refresh])
 
   const handleRowClick = (customer: CustomerAdminItem) => {
     router.push(`/admin/customers/${customer.id}`)
@@ -83,6 +86,11 @@ export function CustomerOverviewTable() {
           <span>{t("admin.customers.statusActive") || "Active"}</span>
         </span>
       )
+    }
+    if (status === "under_review" || status === "unverified") {
+      return <span className="nl-chip inline-flex border border-[var(--nl-border)] px-2.5 py-0.5 font-semibold">
+        {status === "under_review" ? (locale === "ar" ? "قيد المراجعة" : "Under review") : (locale === "ar" ? "غير مؤكد" : "Unverified")}
+      </span>
     }
     if (status === "warning") {
       return (
@@ -110,25 +118,27 @@ export function CustomerOverviewTable() {
     <div className="space-y-4">
       {/* Search & Filters */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative min-w-0 flex-1 max-w-md">
           <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-secondary-400 rtl:right-3.5 rtl:left-auto" />
-          <input
+          <input aria-label={locale === "ar" ? "بحث عن شركة" : "Search companies"}
             type="text"
             placeholder={t("admin.customers.searchPlaceholder") || "Search by company name, CR number, or email..."}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-secondary-200 bg-white py-2.5 pr-4 pl-10 text-xs font-medium text-secondary-900 placeholder-secondary-400 shadow-sm transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-800 dark:bg-secondary-900 dark:text-white rtl:pr-10 rtl:pl-4"
+            className="nl-control w-full py-2.5 ps-10 pe-4 text-sm"
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <select
+          <select aria-label={locale === "ar" ? "حالة الحساب" : "Account status"}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-secondary-700 shadow-sm focus:border-primary-500 focus:outline-none dark:border-secondary-800 dark:bg-secondary-900 dark:text-secondary-300"
           >
             <option value="all">{t("admin.customers.filterAll") || "All Account Statuses"}</option>
             <option value="active">{t("admin.customers.filterActive") || "Active & Compliant"}</option>
+            <option value="under_review">{locale === "ar" ? "قيد المراجعة" : "Under review"}</option>
+            <option value="unverified">{locale === "ar" ? "غير مؤكد" : "Unverified"}</option>
             <option value="warning">{t("admin.customers.filterWarning") || "Warning / Action Required"}</option>
             <option value="inactive">{t("admin.customers.filterInactive") || "Inactive / Restricted"}</option>
           </select>
@@ -136,7 +146,7 @@ export function CustomerOverviewTable() {
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchCustomers}
+            onClick={() => setRefresh(value => value + 1)}
             className="border-secondary-200 bg-white hover:bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-900"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -145,10 +155,10 @@ export function CustomerOverviewTable() {
       </div>
 
       {/* Table Canvas */}
-      <div className="overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs rtl:text-right">
-            <thead className="border-b border-secondary-100 bg-secondary-50/75 text-[11px] font-bold text-secondary-600 uppercase tracking-wider dark:border-secondary-800 dark:bg-secondary-800/50 dark:text-secondary-400">
+      <div className="nl-table-panel min-w-0 overflow-hidden">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-busy={loading} aria-label={locale === "ar" ? "الشركات" : "Companies"}>
+          <table className="w-full min-w-[42rem] text-start text-xs">
+            <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
               <tr>
                 <th className="px-5 py-3.5">{t("admin.customerTable.client") || "Client / Company"}</th>
                 <th className="px-4 py-3.5">{t("admin.customerTable.totalDocs") || "Documents"}</th>
@@ -168,6 +178,8 @@ export function CustomerOverviewTable() {
                     </div>
                   </td>
                 </tr>
+              ) : loadError ? (
+                <tr><td colSpan={6} className="p-8 text-center"><p role="alert">{locale === "ar" ? "تعذر تحميل الشركات. حاول التحديث." : "Could not load companies. Try refreshing."}</p></td></tr>
               ) : customers.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-14 text-center text-secondary-400">
@@ -246,7 +258,7 @@ export function CustomerOverviewTable() {
                           <span>{t("admin.customerTable.inspect") || "Inspect"}</span>
                         </Button>
 
-                        {(cust.expiringCount > 0 || cust.expiredCount > 0) && (
+                        {canWarn && (cust.expiringCount > 0 || cust.expiredCount > 0) && (
                           <Button
                             size="sm"
                             onClick={() => setWarningModalTarget(cust)}
@@ -275,7 +287,7 @@ export function CustomerOverviewTable() {
           contactEmail={warningModalTarget.contactEmail}
           contactPhone={warningModalTarget.contactPhone}
           onClose={() => setWarningModalTarget(null)}
-          onSuccess={fetchCustomers}
+          onSuccess={() => setRefresh(value => value + 1)}
         />
       )}
     </div>

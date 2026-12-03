@@ -7,6 +7,7 @@ import { PortalGlobalLoader } from "@/components/portal/PortalGlobalLoader"
 import { ChatDeliveryObserver } from "@/components/chat/ChatDeliveryObserver"
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour"
 import { internalArabicFont } from "@/components/internal-brand/foundations"
+import "@/components/portal/customer-workspace.css"
 
 type Props = {
   children: React.ReactNode

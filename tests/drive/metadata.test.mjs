@@ -87,3 +87,35 @@ test('upload-only folder cannot list another employee files; folder cycles fail'
   assert.equal((await f.call('alice','POST',{action:'move',id:parent,revision:0,parentId:child})).status,409)
  }finally{f.close()}
 })
+
+test('Drive migration preserves existing schema and populated records for application rollback', () => {
+  const db = new DatabaseSync(':memory:')
+  try {
+    db.exec('PRAGMA foreign_keys=ON')
+    const directory = 'migrations/d1'
+    const migrations = readdirSync(directory).filter(name => name.endsWith('.sql')).sort()
+    for (const name of migrations.filter(name => name !== '0013_drive.sql')) {
+      db.exec(readFileSync(directory + '/' + name, 'utf8'))
+    }
+    const id = '111111111111111111111111'
+    const user = { _id: id, role: 'staff', status: 'active', email: 'rollback@test.invalid' }
+    db.prepare('INSERT INTO users(id,data,revision) VALUES(?,?,?)').run(id, JSON.stringify(user), 7)
+    const readUser = () => db.prepare('SELECT data,revision FROM users WHERE id=?').get(id)
+    const schema = () => db.prepare("SELECT name, sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY name").all()
+    const existing = schema()
+    const before = readUser()
+    db.exec('BEGIN')
+    db.exec(readFileSync(directory + '/0013_drive.sql', 'utf8'))
+    db.exec('COMMIT')
+
+    const added = schema()
+    const existingNames = new Set(existing.map(row => row.name))
+    assert.deepEqual(added.filter(row => existingNames.has(row.name)), existing)
+    assert.deepEqual(readUser(), before)
+    assert.equal(db.prepare("SELECT count(*) AS count FROM sqlite_schema WHERE type='table' AND name LIKE 'drive_%'").get().count, 14)
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
+    assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok')
+  } finally {
+    db.close()
+  }
+})

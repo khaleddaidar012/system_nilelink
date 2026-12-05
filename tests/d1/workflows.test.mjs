@@ -353,6 +353,16 @@ test('pricing and operations enforce staff access and route-specific rules take 
   for (const rule of [{ serviceKey: 'sea_freight', pricingType: 'fixed', defaultPrice: 20, currency: 'EUR' }, { serviceKey: 'sea_freight', pricingType: 'route_based', defaultPrice: 30, currency: 'EUR', routeInfo: { origin: 'CAIRO', destination: 'rome' } }]) assert.equal((await run('pricing-create', manager, rule)).status, 201)
   const prices = await run('admin-request-price', manager, undefined, initialRequest._id)
   assert.equal((await prices.json()).data[0].suggestedPrice, 30)
+  const list = await run('pricing-list', manager)
+  const routeRule = (await list.json()).data.find(rule => rule.pricingType === 'route_based')
+  assert.ok(routeRule?._id)
+  assert.equal((await run('pricing-update', a, { defaultPrice: 40 }, routeRule._id)).status, 403)
+  const updated = await run('pricing-update', manager, { defaultPrice: 40 }, routeRule._id)
+  assert.equal(updated.status, 200)
+  assert.equal((await updated.json()).data.defaultPrice, 40)
+  assert.equal((await run('pricing-delete', manager, undefined, routeRule._id)).status, 200)
+  const remaining = await run('pricing-list', manager)
+  assert.ok(!(await remaining.json()).data.some(rule => rule._id === routeRule._id))
 })
 
 test('all upload files are validated before any object or database metadata is written', async () => {

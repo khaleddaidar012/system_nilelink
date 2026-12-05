@@ -232,7 +232,7 @@ export function BackupsManager() {
           </div>
         )}
 
-        <div className="flex flex-col gap-3 rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:flex-row sm:items-center">
+        <div className="nl-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
           <input
             id="backup-reason"
             type="text"

@@ -1,4 +1,6 @@
 "use client"
+
+import "./chat-workspace.css"
 import { useCallback,useEffect,useRef,useState } from "react"
 import { useLocale } from "next-intl"
 import { MessageSquare,Search,Plus,Users,Send,Check,Reply,X,ArrowRight,Loader2,Settings,RefreshCw,UserRound } from "lucide-react"
@@ -113,7 +115,7 @@ export function ChatWorkspace({portal=false}:{portal?:boolean}){
   }
   const role=(person:Person)=>person.role==='super_admin'?t("أدمن","Admin"):person.role==='staff'?t("موظف","Staff"):t("عميل","Customer")
   const time=(date:string)=>new Intl.DateTimeFormat(ar?'ar-EG':'en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}).format(new Date(date))
-  return <div className={`flex ${portal?"nl-chat nl-table-panel overflow-hidden h-[calc(100dvh-10.5rem)] md:h-[calc(100dvh-7rem)]":"h-[calc(100dvh-4rem)]"} min-h-[350px] flex-col bg-white dark:bg-[#0b1120]`}>
+  return <div className={`nl-chat nl-table-panel flex ${portal?"h-[calc(100dvh-10.5rem)] md:h-[calc(100dvh-7rem)]":"h-[calc(100dvh-7rem)]"} min-h-[350px] min-w-0 flex-col overflow-hidden`}>
     {error&&<div role="status" className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300"><span>{error}</span><button onClick={()=>void refreshRooms().catch(()=>{})} aria-label={t("إعادة المحاولة","Retry")}><RefreshCw className="h-4 w-4"/></button></div>}
     <div className="flex min-h-0 flex-1">
       <aside className={`${selected?'hidden md:flex':'flex'} w-full shrink-0 flex-col border-e border-slate-200 md:w-80 lg:w-96 dark:border-slate-800`}>

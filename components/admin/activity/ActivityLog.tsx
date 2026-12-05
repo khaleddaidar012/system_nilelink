@@ -50,7 +50,7 @@ export function ActivityLog() {
       <div><h2 className="text-xl font-bold text-secondary-900 dark:text-white">{text("كل حركة، في مكان واحد", "Every action, in one place")}</h2><p className="mt-1 text-xs text-secondary-500 dark:text-slate-400">{text("مين عمل إيه وإمتى · التوقيت بتوقيت القاهرة", "Who did what and when · Cairo time")}</p></div>
       <button onClick={() => setRefresh(value=>value+1)} disabled={loading} className="flex shrink-0 items-center gap-2 rounded-xl border border-secondary-200 bg-white px-3 py-2.5 text-xs font-semibold text-secondary-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><RefreshCw className={`h-4 w-4 ${loading?"animate-spin":""}`} />{text("تحديث","Refresh")}</button>
     </div>
-    <div className="space-y-3 rounded-2xl border border-secondary-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+    <div className="nl-card space-y-3 p-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="relative sm:col-span-2"><span className="sr-only">{text("بحث بالاسم أو العنصر","Search by name or item")}</span><Search className="pointer-events-none absolute start-3 top-3 h-4 w-4 text-secondary-400"/><input value={filters.q} onChange={event=>change("q",event.target.value)} maxLength={120} placeholder={text("ابحث باسم الشخص، اليوزرنيم أو العنصر…","Search a person, username or item…")} className={`${inputClass} ps-9`}/></label>
         <label><span className="sr-only">{text("نوع الحركة","Action type")}</span><select value={filters.category} onChange={event=>change("category",event.target.value)} className={inputClass}><option value="">{text("كل الحركات","All actions")}</option>{Object.entries(categories).map(([value,label])=><option key={value} value={value}>{label[index]}</option>)}</select></label>
@@ -64,7 +64,7 @@ export function ActivityLog() {
       </div>
     </div>
     {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"><span>{text("تعذر تحديث السجل. البيانات الظاهرة قديمة.","Could not refresh the log. Displayed results may be out of date.")}</span><button onClick={()=>setRefresh(value=>value+1)} className="shrink-0 font-bold underline">{text("إعادة المحاولة","Retry")}</button></div>}
-    <div aria-busy={loading} className="overflow-hidden rounded-2xl border border-secondary-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+    <div aria-busy={loading} className="nl-card min-w-0 overflow-hidden">
       <div className="hidden grid-cols-[1.2fr_1.4fr_1.2fr_1fr] gap-4 border-b border-secondary-100 bg-secondary-50/60 px-5 py-3 text-[11px] font-semibold text-secondary-500 md:grid dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">{[text("الشخص","Person"),text("الحركة","Action"),text("العنصر","Item"),text("التوقيت","Time")].map(label=><span key={label}>{label}</span>)}</div>
       {!data && loading ? <div className="space-y-5 p-6">{[0,1,2,3].map(value=><div key={value} className="h-12 animate-pulse rounded-xl bg-secondary-100 dark:bg-slate-800"/>)}</div> : data?.events.length ? data.events.map(event=>{
         const Icon = icons[event.category as keyof typeof icons] || History

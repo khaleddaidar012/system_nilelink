@@ -299,7 +299,7 @@ export function ModuleComingSoonView({ moduleSlug }: ModuleComingSoonViewProps) 
             {(isAr ? moduleData.featuresAr : moduleData.featuresEn).map((feature, idx) => (
               <div
                 key={idx}
-                className="flex items-start gap-2.5 rounded-xl border border-secondary-200/70 bg-white/70 p-3.5 shadow-sm dark:border-secondary-800 dark:bg-secondary-900/60"
+                className="nl-card flex items-start gap-2.5 p-3.5"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 mt-0.5" />
                 <span className="text-xs font-bold text-secondary-800 dark:text-secondary-200">

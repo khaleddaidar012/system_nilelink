@@ -3,12 +3,21 @@ import { handleD1Workflow } from "@/lib/workflows/d1-handlers"
 import { NextRequest, NextResponse } from "next/server"
 import { PricingRule } from "@/lib/models/PricingRule"
 import { connectDB } from "@/lib/mongodb"
+import { getSessionFromRequest } from "@/lib/auth/token-service"
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     if (getDatabaseProvider() === "d1") {
       return handleD1Workflow({ action: "pricing-update", request: req, id: id })
+    }
+
+    const session = await getSessionFromRequest(req)
+    if (session?.role !== "super_admin" && session?.role !== "staff") {
+      return NextResponse.json({ error: "Staff access required" }, { status: 403 })
+    }
+    if (req.method !== "GET" && (session.staffPermissions?.readOnly || session.staffPermissions?.staffCategory === "designer")) {
+      return NextResponse.json({ error: "Read-only account" }, { status: 403 })
     }
 
     await connectDB()
@@ -29,6 +38,14 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const { id } = await params
     if (getDatabaseProvider() === "d1") {
       return handleD1Workflow({ action: "pricing-delete", request: req, id: id })
+    }
+
+    const session = await getSessionFromRequest(req)
+    if (session?.role !== "super_admin" && session?.role !== "staff") {
+      return NextResponse.json({ error: "Staff access required" }, { status: 403 })
+    }
+    if (req.method !== "GET" && (session.staffPermissions?.readOnly || session.staffPermissions?.staffCategory === "designer")) {
+      return NextResponse.json({ error: "Read-only account" }, { status: 403 })
     }
 
     await connectDB()

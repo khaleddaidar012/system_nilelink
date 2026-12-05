@@ -59,7 +59,7 @@ export function D1BackupsManager() {
       (ar ? "تعذر تأكيد النتيجة. استخدم متابعة نفس الطلب لتجنب إنشاء نسخة أخرى." : "The outcome could not be confirmed. Check the same request to avoid creating another backup.")
     }</p>}
     {error && <p role="alert" className="text-red-600">{ar ? "تعذر عرض النسخ. تحقق من الصلاحيات وإعداد اتصال النسخ الاحتياطية." : "Backups are unavailable. Check permissions and backup bindings."}</p>}
-    {data && <div className="overflow-x-auto rounded-xl border"><table className="w-full min-w-[700px] text-start text-sm"><thead><tr>
+    {data && <div className="nl-table-panel overflow-x-auto" role="region" tabIndex={0} aria-label="النسخ الاحتياطية / Backups"><table className="w-full min-w-[700px] text-start text-sm"><thead className="nl-table-head"><tr>
       {[ar ? "وقت التحقق" : "Verified at", ar ? "التشغيل" : "Trigger", ar ? "السجلات" : "Records", ar ? "الملفات" : "Files", ar ? "الحجم" : "Size", ar ? "الحالة" : "Status"].map(label => <th className="p-3 text-start" key={label}>{label}</th>)}
     </tr></thead><tbody>{data.items.map(item => <tr className="border-t" key={item.id}>
       <td className="p-3">{new Date(item.verifiedAt).toLocaleString(ar ? "ar-EG" : "en-GB", { timeZone: "Africa/Cairo" })}</td>

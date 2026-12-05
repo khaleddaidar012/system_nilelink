@@ -70,7 +70,7 @@ export function StaffTable() {
             placeholder={t("admin.staff.searchPlaceholder") || "Search staff by name, email, or phone..."}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-secondary-200 bg-white py-2.5 pr-4 pl-10 text-xs font-medium transition-all focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-800 dark:bg-secondary-900 dark:text-white rtl:pr-10 rtl:pl-4 shadow-sm"
+            className="nl-control w-full py-2.5 ps-10 pe-4 text-sm"
           />
         </div>
 
@@ -79,7 +79,7 @@ export function StaffTable() {
             variant="outline"
             size="sm"
             onClick={fetchStaff}
-            className="border-secondary-200 bg-white hover:bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-900"
+            className="nl-control"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             <span className="ml-1.5 hidden sm:inline rtl:mr-1.5 rtl:ml-0">{t("common.refresh") || "Refresh"}</span>
@@ -87,7 +87,7 @@ export function StaffTable() {
 
           <Button
             onClick={() => setIsCreateOpen(true)}
-            className="bg-primary-600 font-bold text-white shadow-md hover:bg-primary-700"
+            className="nl-action font-bold"
           >
             <UserPlus className="mr-1.5 h-4 w-4 rtl:mr-0 rtl:ml-1.5" />
             <span>{t("admin.staff.addEmployee") || "Add Employee"}</span>
@@ -96,10 +96,10 @@ export function StaffTable() {
       </div>
 
       {/* Staff Data Table */}
-      <div className="overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs rtl:text-right">
-            <thead className="border-b border-secondary-100 bg-secondary-50/75 text-[11px] font-bold text-secondary-600 uppercase tracking-wider dark:border-secondary-800 dark:bg-secondary-800/50 dark:text-secondary-400">
+      <div className="nl-table-panel min-w-0 overflow-hidden">
+        <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="الموظفون / Staff">
+          <table className="w-full min-w-[38rem] text-start text-xs">
+            <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
               <tr>
                 <th className="px-5 py-3.5">{t("admin.staff.colEmployee") || "Employee"}</th>
                 <th className="px-4 py-3.5">{t("admin.staff.colRole") || "Role"}</th>

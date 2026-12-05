@@ -115,6 +115,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
       label: isAr ? "عروض الأسعار" : "Quotations",
       icon: FileSpreadsheet,
     }] : []),
+    ...(canSeeQuotes ? [{ href: "/admin/pricing", label: isAr ? "قواعد التسعير" : "Pricing rules", icon: Receipt }] : []),
     ...(canSeeInvoices ? [{
       href: "/admin/invoices",
       label: isAr ? "إدارة الفواتير والماليات" : "Invoices & Billing",

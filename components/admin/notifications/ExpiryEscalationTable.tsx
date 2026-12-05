@@ -143,7 +143,7 @@ export function ExpiryEscalationTable() {
             variant="outline"
             size="sm"
             onClick={fetchEscalatingDocs}
-            className="border-secondary-200 bg-white hover:bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-900"
+            className="nl-control"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </Button>
@@ -152,7 +152,7 @@ export function ExpiryEscalationTable() {
         <Button
           onClick={handleRunCron}
           disabled={runningCron}
-          className="bg-primary-600 font-bold text-white shadow-md hover:bg-primary-700"
+          className="nl-action font-bold"
         >
           <Play className={`mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5 ${runningCron ? "animate-spin" : ""}`} />
           <span>{t("admin.notifications.runCron") || "Execute Automated 30/20/10/5-Day Radar Check"}</span>
@@ -160,10 +160,10 @@ export function ExpiryEscalationTable() {
       </div>
 
       {/* Radar Table */}
-      <div className="overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs rtl:text-right">
-            <thead className="border-b border-secondary-100 bg-secondary-50/75 text-[11px] font-bold text-secondary-600 uppercase tracking-wider dark:border-secondary-800 dark:bg-secondary-800/50 dark:text-secondary-400">
+      <div className="nl-table-panel min-w-0 overflow-hidden">
+        <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="تنبيهات الانتهاء / Expiry alerts">
+          <table className="w-full min-w-[38rem] text-start text-xs">
+            <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
               <tr>
                 <th className="px-5 py-3.5">{t("admin.notifications.colCompany") || "Client Company"}</th>
                 <th className="px-4 py-3.5">{t("admin.notifications.colDoc") || "Document Name"}</th>

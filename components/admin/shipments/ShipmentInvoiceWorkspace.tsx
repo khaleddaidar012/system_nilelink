@@ -20,10 +20,10 @@ import { TieredPricingEditor } from "./TieredPricingEditor"
 type Invoice = ReturnType<typeof accountingStaffView>
 type Permissions = { canCreate: boolean; canEdit: boolean; canPublish: boolean; viewSensitive: boolean; canUseTieredPricing?:boolean }
 type Audit = { _id: string; action: string; actorName: string; createdAt: string }
-const inputClass = "mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-const buttonClass = "inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-40 dark:border-slate-700"
-const primaryClass = buttonClass + " border-transparent bg-primary-600 text-white hover:bg-primary-700"
-const panelClass = "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+const inputClass = "nl-control mt-1 w-full min-w-0 p-2 text-sm"
+const buttonClass = "nl-control inline-flex items-center justify-center px-4 py-2 text-sm font-semibold"
+const primaryClass = "nl-action inline-flex items-center justify-center px-4 py-2 text-sm font-semibold"
+const panelClass = "nl-card min-w-0 p-4 sm:p-5"
 
 async function api(url: string, method = "GET", input?: unknown) {
   const result = await fetch(url, { method, cache: "no-store", headers: { "content-type": "application/json" },

@@ -58,9 +58,9 @@ export function AdminInvoicesTable({
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left rtl:text-right text-xs">
-        <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200 dark:border-slate-800">
+    <div className="nl-table-panel min-w-0 overflow-x-auto" role="region" tabIndex={0} aria-label={isAr ? "الفواتير" : "Invoices"}>
+      <table className="w-full min-w-[48rem] text-start text-xs">
+        <thead className="nl-table-head text-xs font-bold uppercase tracking-wider">
           <tr>
             <th className="px-4 py-3">{isAr ? "رقم الفاتورة" : "Invoice #"}</th>
             <th className="px-4 py-3">{isAr ? "العميل" : "Customer"}</th>

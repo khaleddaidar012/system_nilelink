@@ -61,7 +61,7 @@ export function Footer() {
     pathname?.includes("/portal") ||
     pathname?.includes("/admin")
 
-  if (isPortalOrAdmin || pathname === "/login" || pathname === "/register") {
+  if (isPortalOrAdmin || ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname)) {
     return null
   }
 

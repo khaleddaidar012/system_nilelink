@@ -1,12 +1,12 @@
 "use client"
 
 import { useEffect, useState, use } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { motion } from "framer-motion"
 import { CheckCircle2, XCircle, Loader2, ArrowRight } from "lucide-react"
 import { Link } from "@/navigation"
 import { Button } from "@/components/ui/Button"
-import { Container } from "@/components/ui/Container"
+import { PortalAccessLayout } from "@/components/auth/PortalAccessLayout"
 
 type Props = {
   searchParams: Promise<{ token?: string }>
@@ -14,6 +14,7 @@ type Props = {
 
 export default function VerifyEmailPage({ searchParams }: Props) {
   const t = useTranslations()
+  const locale = useLocale()
   const resolvedSearchParams = use(searchParams)
   const token = resolvedSearchParams.token
   const [loading, setLoading] = useState(true)
@@ -30,7 +31,7 @@ export default function VerifyEmailPage({ searchParams }: Props) {
 
     async function verify() {
       try {
-        const res = await fetch(`/api/auth/verify-email?token=${token}`)
+        const res = await fetch(`/api/auth/verify-email?token=${encodeURIComponent(token!)}`)
         const data = await res.json()
         if (res.ok && data.success) {
           setSuccess(true)
@@ -40,30 +41,24 @@ export default function VerifyEmailPage({ searchParams }: Props) {
         }
       } catch {
         setSuccess(false)
-        setMessage("A network error occurred. Please try again.")
+        setMessage(locale === "ar" ? "تعذر الاتصال. حاول مرة أخرى." : "Could not connect. Try again.")
       } finally {
         setLoading(false)
       }
     }
 
     verify()
-  }, [token, t])
+  }, [token, t, locale])
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-secondary-950 via-slate-900 to-secondary-950 px-4 pt-36 pb-20 md:pt-44 md:pb-28">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-20 right-1/4 h-96 w-96 rounded-full bg-primary-500/15 blur-3xl" />
-        <div className="absolute bottom-10 left-1/4 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl" />
-      </div>
-
-      <Container className="relative z-10 flex w-full items-center justify-center">
+    <PortalAccessLayout locale={locale}>
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-md rounded-2xl border border-secondary-200 bg-white p-8 text-center shadow-premium-xl dark:border-secondary-800 dark:bg-secondary-800"
+          className="nl-card w-full max-w-md p-6 text-center sm:p-8"
         >
           {loading ? (
-            <div className="py-8">
+            <div className="py-8" role="status">
               <Loader2 className="mx-auto h-12 w-12 animate-spin text-primary-600" />
               <h2 className="mt-4 text-lg font-bold text-secondary-900 dark:text-white">
                 {t("auth.verifyEmail.verifying") || "Verifying your email..."}
@@ -97,18 +92,17 @@ export default function VerifyEmailPage({ searchParams }: Props) {
               <h2 className="text-2xl font-bold text-secondary-900 dark:text-white">
                 {t("auth.verifyEmail.errorTitle") || "Verification Failed"}
               </h2>
-              <p className="mt-2 text-sm text-secondary-600 dark:text-secondary-400">{message}</p>
+              <p role="alert" className="mt-2 text-sm text-[var(--nl-text-muted)]">{message}</p>
               <div className="mt-6">
                 <Link href="/login">
                   <Button variant="outline" className="w-full">
-                    Return to Login
+                    {locale === "ar" ? "العودة لتسجيل الدخول" : "Return to login"}
                   </Button>
                 </Link>
               </div>
             </div>
           )}
         </motion.div>
-      </Container>
-    </div>
+    </PortalAccessLayout>
   )
 }

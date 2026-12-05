@@ -202,7 +202,7 @@ export function ForgotPasswordWizard() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="w-full max-w-lg rounded-2xl border border-secondary-200/80 bg-white/95 p-6 sm:p-8 shadow-premium-xl backdrop-blur-xl dark:border-secondary-800/80 dark:bg-secondary-900/95"
+      className="nl-card w-full max-w-lg p-6 sm:p-8"
     >
       {/* Brand Header */}
       <div className="mb-6 text-center">

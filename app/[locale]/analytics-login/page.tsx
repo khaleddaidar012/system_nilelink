@@ -1,11 +1,14 @@
 "use client"
 
 import { useState, FormEvent } from "react"
+import { internalArabicFont } from "@/components/internal-brand/foundations"
+import { useLocale } from "next-intl"
 import { useRouter } from "@/navigation"
 import { LogIn, Eye, EyeOff, AlertCircle, Loader2 } from "lucide-react"
 
 export default function AnalyticsLoginPage() {
   const router = useRouter()
+  const ar = useLocale() === "ar"
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -40,21 +43,21 @@ export default function AnalyticsLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-secondary-50 px-4 dark:bg-secondary-900">
+    <div className={`nl-internal ${internalArabicFont.variable} flex min-h-screen items-center justify-center bg-[var(--nl-surface)] px-4`}>
       <div className="w-full max-w-sm">
-        <div className="rounded-2xl border border-secondary-200 bg-white p-8 shadow-sm dark:border-secondary-700 dark:bg-secondary-800">
+        <div className="nl-card p-6 sm:p-8">
           <div className="mb-6 text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-100 dark:bg-primary-900/30">
               <LogIn className="h-6 w-6 text-primary-600 dark:text-primary-400" />
             </div>
-            <h1 className="text-lg font-bold text-secondary-900 dark:text-white">Analytics Dashboard</h1>
-            <p className="mt-1 text-sm text-secondary-500">Sign in to access analytics</p>
+            <h1 className="text-lg font-bold text-secondary-900 dark:text-white">{ar ? "لوحة التحليلات" : "Analytics dashboard"}</h1>
+            <p className="mt-1 text-sm text-secondary-500">{ar ? "سجّل الدخول لعرض التحليلات" : "Sign in to access analytics"}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-secondary-700 dark:text-secondary-300">
-                Username
+                {ar ? "اسم المستخدم" : "Username"}
               </label>
               <input
                 id="username"
@@ -71,7 +74,7 @@ export default function AnalyticsLoginPage() {
 
             <div>
               <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-secondary-700 dark:text-secondary-300">
-                Password
+                {ar ? "كلمة المرور" : "Password"}
               </label>
               <div className="relative">
                 <input

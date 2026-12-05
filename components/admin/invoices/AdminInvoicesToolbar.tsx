@@ -46,7 +46,7 @@ export function AdminInvoicesToolbar({
   ]
 
   return (
-    <div className="p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+    <div className="nl-card flex min-w-0 flex-col items-stretch justify-between gap-3 p-4 md:flex-row md:items-center">
       {/* Search Input */}
       <div className="relative flex-1 max-w-md">
         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 rtl:left-auto rtl:right-3" />
@@ -55,7 +55,7 @@ export function AdminInvoicesToolbar({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={isAr ? "بحث برقم الفاتورة، اسم العميل، رقم الشحنة..." : "Search by invoice #, customer name, tracking #..."}
-          className="w-full pl-9 pr-4 rtl:pl-4 rtl:pr-9 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+          className="nl-control w-full py-2 ps-9 pe-4 text-sm"
         />
       </div>
 
@@ -65,7 +65,7 @@ export function AdminInvoicesToolbar({
           <select
             value={documentTypeFilter}
             onChange={(e) => onDocumentTypeChange(e.target.value)}
-            className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-semibold focus:outline-none"
+            className="nl-control px-3 py-2 text-xs font-semibold"
           >
             {documentTypeOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -78,7 +78,7 @@ export function AdminInvoicesToolbar({
         <select
           value={statusFilter}
           onChange={(e) => onStatusChange(e.target.value)}
-          className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 font-semibold focus:outline-none"
+          className="nl-control px-3 py-2 text-xs font-semibold"
         >
           {statusOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>

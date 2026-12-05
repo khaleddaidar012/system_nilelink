@@ -1,4 +1,5 @@
-import { getTranslations } from "next-intl/server"
+import {PublicContactPage} from "@/components/public-brand/PublicPages"
+import { getLocale, getTranslations } from "next-intl/server"
 import { constructMetadata } from "@/lib/seo"
 import { ContactHero } from "@/components/sections/contact/ContactHero"
 import { ContactCards } from "@/components/sections/contact/ContactCards"
@@ -14,15 +15,18 @@ export async function generateMetadata({ params }: Props) {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: "contact" })
 
+  const meta = await getTranslations({locale, namespace: "metadata"})
   return constructMetadata({
     title: t("hero.title"),
-    description: t("hero.description"),
+    description: locale === "ar" || locale === "en" ? t("hero.description") : meta("description"),
     locale,
     path: "/contact",
   })
 }
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const locale = await getLocale()
+  if (locale === "ar" || locale === "en") return <PublicContactPage locale={locale}/>
   return (
     <>
       <ContactHero />

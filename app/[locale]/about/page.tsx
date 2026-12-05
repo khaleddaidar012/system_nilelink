@@ -1,4 +1,5 @@
-import { getTranslations } from "next-intl/server"
+import {PublicAboutPage} from "@/components/public-brand/PublicPages"
+import { getLocale, getTranslations } from "next-intl/server"
 import { constructMetadata } from "@/lib/seo"
 import { AboutHero } from "@/components/sections/about/AboutHero"
 import { WhoWeAre } from "@/components/sections/about/WhoWeAre"
@@ -14,15 +15,18 @@ export async function generateMetadata({ params }: Props) {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: "about" })
 
+  const meta = await getTranslations({locale, namespace: "metadata"})
   return constructMetadata({
     title: t("hero.title"),
-    description: t("hero.description"),
+    description: locale === "ar" || locale === "en" ? t("hero.description") : meta("description"),
     locale,
     path: "/about",
   })
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const locale = await getLocale()
+  if (locale === "ar" || locale === "en") return <PublicAboutPage locale={locale}/>
   return (
     <>
       <AboutHero />

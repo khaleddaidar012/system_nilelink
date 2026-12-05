@@ -54,7 +54,7 @@ try {
   })
   let inquiry, quote
   await check('customer creates a request and the other tenant cannot read it', async () => {
-    inquiry = (await json(await call('/api/portal/requests', { cookie: a, body: { services: [{ serviceKey: 'sea_freight', details: { origin: 'Cairo', destination: 'Rome' } }], operationType: 'none', subject: 'Synthetic E2E ' + runId, description: 'Synthetic shipment', priority: 'medium' } }), 201)).request
+    inquiry = (await json(await call('/api/portal/requests', { cookie: a, body: { services: [{ serviceKey: 'sea_freight', details: { origin: 'Cairo', destination: 'Rome' } }], operationType: 'import', subject: 'Synthetic E2E ' + runId, description: 'Synthetic shipment', priority: 'medium' } }), 201)).request
     assert.ok(inquiry._id)
     const other = await json(await call('/api/portal/requests', { cookie: b }))
     assert.equal(JSON.stringify(other).includes(inquiry._id), false)

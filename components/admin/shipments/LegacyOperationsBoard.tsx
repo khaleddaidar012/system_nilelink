@@ -124,7 +124,7 @@ export default function AdminOperationsPage() {
                   <p className="text-sm text-secondary-600 dark:text-secondary-400 mb-4">
                     Client: {service.requestId?.customerId?.companyName || "N/A"}
                   </p>
-                  
+
                   {service.details?.origin && service.details?.destination && (
                     <div className="text-xs text-secondary-500 bg-secondary-50 dark:bg-secondary-800/50 p-2 rounded-lg mb-4">
                       {service.details.origin} → {service.details.destination}
@@ -141,7 +141,7 @@ export default function AdminOperationsPage() {
                 </Button>
               </div>
             ))}
-            
+
             {services.length === 0 && (
               <div className="col-span-full p-12 text-center text-secondary-500 bg-white dark:bg-secondary-900 rounded-2xl border border-secondary-200 dark:border-secondary-800">
                 <Activity className="h-12 w-12 mx-auto mb-4 opacity-50" />

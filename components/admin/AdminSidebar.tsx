@@ -27,7 +27,7 @@ import {
   Menu,
 } from "lucide-react"
 import Image from "next/image"
-import logoImg from "@/public/images/logo.png"
+import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
 import { Link, usePathname, useRouter } from "@/navigation"
 import { isInternalRouteActive } from "@/components/internal-brand/navigation-state"
 import { cn } from "@/lib/utils"
@@ -201,27 +201,8 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
       className={cn("nl-sidebar admin-sidebar absolute inset-y-0 start-0 flex h-dvh shrink-0 flex-col transition-[width] motion-reduce:transition-none md:relative", collapsed ? "w-16 md:w-[72px]" : "w-56 max-w-[calc(100vw-2rem)] shadow-xl md:w-64 md:shadow-none")}
     >
       {/* Brand Header */}
-      <div className={cn("nl-sidebar-heading flex h-16 shrink-0 items-center border-b", collapsed ? "justify-center px-2" : "gap-1 px-2 md:gap-2.5 md:px-4")} dir="ltr">
-        <div className={cn("relative shrink-0", collapsed ? "h-[36px] w-[36px]" : "h-[34px] w-9 md:w-[60px]")}>
-          <Image
-            src={logoImg}
-            alt="NileLink"
-            fill
-            sizes={collapsed ? "36px" : "60px"}
-            className="object-contain"
-          />
-        </div>
-        {!collapsed && <div className="flex w-fit shrink-0 flex-col justify-center leading-none">
-          <span className="w-fit whitespace-nowrap text-sm font-black uppercase tracking-widest md:text-base">
-            NileLink
-          </span>
-          <span className="my-[3px] w-full rounded-full border-t-2 border-[var(--nl-ember)]" />
-          <span className="flex w-full justify-between nl-sidebar-muted text-[10px] font-bold uppercase">
-            {"LOGISTICS".split("").map((l, i) => (
-              <span key={i}>{l}</span>
-            ))}
-          </span>
-        </div>}
+      <div className={cn("nl-sidebar-heading flex h-16 shrink-0 items-center border-b", collapsed ? "justify-center px-2" : "px-3 md:px-4")} dir="ltr">
+        <NileLinkBrandLockup tone="on-dark" compact={collapsed} size="sm" />
       </div>
 
       <div data-sidebar-lock className={cn("nl-sidebar-heading flex shrink-0 items-center border-b py-1.5", collapsed ? "justify-center px-1" : "justify-end px-3")}>

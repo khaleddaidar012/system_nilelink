@@ -21,7 +21,7 @@ import {
   EyeOff,
 } from "lucide-react"
 import Image from "next/image"
-import logoImg from "@/public/images/logo.png"
+import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
 import { Link, useRouter } from "@/navigation"
 import { Button } from "@/components/ui/Button"
 import { cn } from "@/lib/utils"
@@ -164,26 +164,8 @@ export function RegisterForm() {
       className="w-full max-w-2xl rounded-2xl border border-secondary-200/80 bg-white/95 p-8 shadow-premium-xl backdrop-blur-xl dark:border-secondary-800/80 dark:bg-secondary-900/95"
     >
       <div className="mb-6 text-center">
-        <div className="mb-3 inline-flex items-center gap-3">
-          <div className="relative h-[58px] w-[58px] shrink-0">
-            <Image
-              src={logoImg}
-              alt="NileLink Logistics"
-              fill
-              sizes="60px"
-              priority
-              className="object-contain"
-            />
-          </div>
-          <span className="flex flex-col text-left rtl:text-right leading-none">
-            <span className="text-xl font-bold tracking-wide text-secondary-900 dark:text-white">
-              Nile Link
-            </span>
-            <span className="my-0.5 border-t border-primary-500" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.38em] text-secondary-500 dark:text-secondary-400">
-              Logistics
-            </span>
-          </span>
+        <div className="mb-3 inline-flex items-center justify-center">
+          <NileLinkBrandLockup tone="on-light" size="md" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-white">
           {t("auth.register.title") || "Create Enterprise Account"}

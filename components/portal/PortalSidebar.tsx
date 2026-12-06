@@ -23,7 +23,7 @@ import {
   MessageSquare,
 } from "lucide-react"
 import Image from "next/image"
-import logoImg from "@/public/images/logo.png"
+import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
 import { Link, usePathname } from "@/navigation"
 import { usePortal } from "./PortalContext"
 import { cn } from "@/lib/utils"
@@ -124,39 +124,14 @@ export function PortalSidebar() {
       {/* Brand Header */}
       <div className={cn("nl-sidebar-heading flex shrink-0 items-center justify-between border-b", collapsed ? "flex-col gap-1 px-2 py-2" : "h-16 px-4")}>
         {!collapsed && (
-          <Link href="/portal" className="flex items-center gap-2.5" dir="ltr">
-            <div className="relative h-[55px] w-[55px] shrink-0 translate-y-[2px]">
-              <Image
-                src={logoImg}
-                alt="NileLink"
-                fill
-                sizes="55px"
-                className="object-contain"
-              />
-            </div>
-            <div className="flex flex-col justify-center leading-none">
-              <span className="text-base font-black tracking-widest uppercase">
-                NileLink
-              </span>
-              <span className="my-[3px] border-t-2 border-[var(--nl-ember)] w-full rounded-full" />
-              <span className="flex w-full justify-between nl-sidebar-muted text-[10px] font-bold uppercase">
-                {"LOGISTICS".split("").map((l, i) => (
-                  <span key={i}>{l}</span>
-                ))}
-              </span>
-            </div>
+          <Link href="/portal" className="flex items-center" dir="ltr">
+            <NileLinkBrandLockup tone="on-dark" size="sm" />
           </Link>
         )}
         {collapsed && (
-          <div className="relative mx-auto h-[51px] w-[51px] translate-y-[2px]">
-            <Image
-              src={logoImg}
-              alt="NileLink"
-              fill
-              sizes="51px"
-              className="object-contain"
-            />
-          </div>
+          <Link href="/portal" className="mx-auto flex items-center justify-center" dir="ltr">
+            <NileLinkBrandLockup tone="on-dark" compact size="sm" />
+          </Link>
         )}
         <button
           type="button"

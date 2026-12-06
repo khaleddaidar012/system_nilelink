@@ -2,7 +2,7 @@
 
 import { usePortal } from "./PortalContext"
 import Image from "next/image"
-import logoImg from "@/public/images/logo.png"
+import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { useEffect, useState } from "react"
@@ -43,17 +43,9 @@ export function PortalGlobalLoader() {
               initial={{ scale: 0.9, opacity: 0, y: 10 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
-              className="relative h-28 w-[137px] drop-shadow-2xl translate-y-[50px] -translate-x-[10px]"
+              className="drop-shadow-2xl"
             >
-              <Image
-                src={logoImg}
-                alt="NileLink Loading"
-                fill
-                sizes="137px"
-                className="object-contain animate-bounce"
-                style={{ animationDuration: '2s' }}
-                priority
-              />
+              <NileLinkBrandLockup tone="on-dark" size="lg" />
             </motion.div>
 
             {/* Text & Progress */}

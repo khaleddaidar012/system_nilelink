@@ -7,8 +7,7 @@ import { GlobalCoverage } from "@/components/sections/GlobalCoverage"
 import { FAQ } from "@/components/sections/FAQ"
 import { CTASection } from "@/components/sections/CTASection"
 import {getLocale, getTranslations} from "next-intl/server"
-import {PublicHowItWorks} from "@/components/sections/PublicHowItWorks"
-import {PublicQuickQuote} from "@/components/sections/PublicQuickQuote"
+import {FigmaPublicHome} from "@/components/public-brand/FigmaPublicHome"
 
 export async function generateMetadata({params}: {params: Promise<{locale: string}>}) {
   const {locale} = await params
@@ -18,15 +17,18 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
 
 export default async function HomePage() {
   const locale = await getLocale()
-  const branded = locale === "ar" || locale === "en"
+  if (locale === "ar" || locale === "en") {
+    return <FigmaPublicHome locale={locale} />
+  }
   return (
     <>
       <HeroSection />
-      {!branded && <AboutPreview />}
+      <AboutPreview />
       <ServicesPreview />
-      {branded && <PublicHowItWorks locale={locale}/>}
-      {branded && <PublicQuickQuote locale={locale}/>}
-      {!branded && <><WhyChooseUs /><GlobalCoverage /><FAQ /><CTASection /></>}
+      <WhyChooseUs />
+      <GlobalCoverage />
+      <FAQ />
+      <CTASection />
     </>
   )
 }

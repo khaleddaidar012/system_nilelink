@@ -50,6 +50,15 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
   const [mode, setMode] = useState<"auto" | "open" | "closed">("auto")
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileToggle = useRef<HTMLButtonElement>(null)
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const scheduleHover = (next: boolean) => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+    hoverTimerRef.current = setTimeout(() => {
+      setHovered(next)
+      hoverTimerRef.current = null
+    }, next ? 90 : 180)
+  }
+  useEffect(() => () => { if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current) }, [])
   const desktop = useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false)
   const expanded = desktop ? mode === "open" || (mode === "auto" && (hovered || focused)) : mobileExpanded
   const storageKey = `nilelink:admin-sidebar-lock:${userId || "default"}`
@@ -184,9 +193,16 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
   }
 
   const collapsed = !expanded
+  const floatingExpand = !collapsed && (!desktop || mode === "auto")
 
   return (
-    <div className={cn("sticky top-0 h-dvh w-16 shrink-0 md:w-auto", mobileExpanded && "max-md:z-40")}>
+    <div
+      className={cn(
+        "sticky top-0 z-30 h-dvh shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+        mode === "open" ? "w-16 md:w-64" : "w-16 md:w-[72px]",
+        mobileExpanded && "max-md:z-40"
+      )}
+    >
     <aside
       onKeyDown={event => {
         if (event.key === "Escape" && !desktop && mobileExpanded) {
@@ -194,18 +210,26 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
           mobileToggle.current?.focus()
         }
       }}
-      onPointerOver={event => { if (event.pointerType === "mouse" && !(event.target as Element).closest("[data-sidebar-lock]")) setHovered(true) }}
-      onPointerLeave={() => setHovered(false)}
+      onPointerOver={event => {
+        if (event.pointerType === "mouse" && !(event.target as Element).closest("[data-sidebar-lock]")) {
+          scheduleHover(true)
+        }
+      }}
+      onPointerLeave={() => scheduleHover(false)}
       onFocusCapture={event => { if (!(event.target as Element).closest("[data-sidebar-lock]")) setFocused((event.target as Element).matches(":focus-visible")) }}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false) }}
-      className={cn("nl-sidebar admin-sidebar absolute inset-y-0 start-0 flex h-dvh shrink-0 flex-col transition-[width] motion-reduce:transition-none md:relative", collapsed ? "w-16 md:w-[72px]" : "w-56 max-w-[calc(100vw-2rem)] shadow-xl md:w-64 md:shadow-none")}
+      className={cn(
+        "nl-sidebar admin-sidebar absolute inset-y-0 start-0 z-30 flex h-dvh shrink-0 flex-col overflow-x-hidden transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] motion-reduce:transition-none",
+        collapsed ? "w-16 md:w-[72px]" : "w-56 max-w-[calc(100vw-2rem)] md:w-64",
+        floatingExpand && "shadow-2xl shadow-black/25"
+      )}
     >
       {/* Brand Header */}
-      <div className={cn("nl-sidebar-heading flex h-16 shrink-0 items-center border-b", collapsed ? "justify-center px-2" : "px-3 md:px-4")} dir="ltr">
+      <div className="nl-sidebar-heading flex h-16 shrink-0 items-center overflow-hidden border-b px-3.5 md:px-4" dir="ltr">
         <NileLinkBrandLockup tone="on-dark" compact={collapsed} size="sm" />
       </div>
 
-      <div data-sidebar-lock className={cn("nl-sidebar-heading flex shrink-0 items-center border-b py-1.5", collapsed ? "justify-center px-1" : "justify-end px-3")}>
+      <div data-sidebar-lock className={cn("nl-sidebar-heading flex shrink-0 items-center border-b py-1.5 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", collapsed ? "justify-center px-1" : "justify-end px-3")}>
         <button
           type="button"
           ref={mobileToggle}
@@ -232,12 +256,18 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
         if (!desktop && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a[href]")) {
           setMobileExpanded(false)
         }
-      }} id="admin-primary-navigation" aria-label={isAr ? "تنقل الإدارة" : "Admin navigation"} className={cn("admin-sidebar-scroll flex-1 space-y-6 py-4 overflow-y-auto", collapsed ? "px-2" : "px-3")}>
+      }} id="admin-primary-navigation" aria-label={isAr ? "تنقل الإدارة" : "Admin navigation"} className="admin-sidebar-scroll flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-2.5 py-4">
         {/* Core Group */}
         <div>
-          {!collapsed && <span className="px-3 nl-sidebar-muted text-[10px] font-bold uppercase tracking-wider">
+          <span
+            aria-hidden={collapsed}
+            className={cn(
+              "block overflow-hidden whitespace-nowrap px-3 nl-sidebar-muted text-[10px] font-bold uppercase tracking-wider transition-[opacity,max-height] duration-200 ease-out motion-reduce:transition-none",
+              collapsed ? "max-h-0 opacity-0" : "max-h-6 opacity-100 delay-75"
+            )}
+          >
             {isAr ? "العمليات الأساسية" : "Core Operations"}
-          </span>}
+          </span>
           <div className="mt-1.5 space-y-1">
             {coreNavItems.map((item) => {
               const isActive = isInternalRouteActive(pathname, item.href, "/admin")
@@ -245,7 +275,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
               if (item.href === "/admin/mailbox") return (
                 <div key={item.href} data-active={isActive} className="nl-nav-link flex items-center text-xs font-semibold transition-colors">
                   {collapsed ? <MailboxUnreadBadge ar={isAr} /> : <>
-                    <Link href={item.href} aria-current={isActive ? "location" : undefined} className="nl-nav-link flex min-w-0 flex-1 items-center gap-3 py-2 ps-3 pe-1">
+                    <Link href={item.href} aria-current={isActive ? "location" : undefined} className="nl-nav-link flex min-w-0 flex-1 items-center gap-3 py-2 ps-3.5 pe-1">
                       <item.icon className="h-4 w-4 shrink-0" /><span className="truncate">{item.label}</span>
                     </Link>
                     <MailboxUnreadBadge ar={isAr} />
@@ -260,14 +290,18 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
                   aria-label={collapsed ? item.label : undefined}
                   aria-current={isActive ? "location" : undefined}
                   data-active={isActive}
-                  className={cn(
-                    "nl-nav-link relative flex items-center py-2 text-xs font-semibold transition-colors",
-                    collapsed ? "justify-center px-2" : "gap-3 px-3"
-                  )}
+                  className="nl-nav-link relative flex items-center gap-3 px-3.5 py-2 text-xs font-semibold transition-colors"
                 >
                   <item.icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                  {(counts[item.href.replace("/admin/","")]??0)>0&&<span className={cn("inline-flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white",collapsed?"absolute -end-1 -top-1":"ms-auto")}>{counts[item.href.replace("/admin/","")]>99?"99+":counts[item.href.replace("/admin/","")]}</span>}
+                  <span
+                    className={cn(
+                      "truncate whitespace-nowrap transition-opacity duration-200 ease-out motion-reduce:transition-none",
+                      collapsed ? "pointer-events-none w-0 opacity-0" : "opacity-100 delay-75"
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                  {(counts[item.href.replace("/admin/","")]??0)>0&&<span className={cn("inline-flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white transition-all duration-200",collapsed?"absolute end-1 top-0.5 scale-90":"ms-auto")}>{counts[item.href.replace("/admin/","")]>99?"99+":counts[item.href.replace("/admin/","")]}</span>}
                 </Link>
               )
             })}
@@ -276,14 +310,20 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
 
         {/* Logistics Industry Roadmap Group ("Coming Soon" / "قريباً") */}
         <div>
-          {!collapsed && <div className="flex items-center justify-between px-3">
+          <div
+            aria-hidden={collapsed}
+            className={cn(
+              "flex items-center justify-between overflow-hidden whitespace-nowrap px-3 transition-[opacity,max-height] duration-200 ease-out motion-reduce:transition-none",
+              collapsed ? "max-h-0 opacity-0" : "max-h-6 opacity-100 delay-75"
+            )}
+          >
             <span className="text-[10px] font-bold uppercase tracking-wider text-secondary-400 dark:text-slate-500">
               {isAr ? "منظومة الشحن المتكاملة" : "Enterprise Logistics"}
             </span>
             <span className="inline-flex items-center rounded-full bg-purple-50 px-1.5 py-0.2 text-[9px] font-bold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
               {isAr ? "قريباً" : "Soon"}
             </span>
-          </div>}
+          </div>
 
           <div className="mt-1.5 space-y-1">
             {upcomingLogisticsModules.map((item) => {
@@ -297,18 +337,27 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
                   aria-label={collapsed ? item.label : undefined}
                   aria-current={isActive ? "page" : undefined}
                   data-active={isActive}
-                  className={cn(
-                    "nl-nav-link group flex items-center justify-between rounded-xl py-2 text-xs font-medium transition-colors",
-                    collapsed ? "justify-center px-2" : "px-3"
-                  )}
+                  className="nl-nav-link group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-colors"
                 >
-                  <div className={cn("flex min-w-0 items-center truncate", collapsed ? "justify-center" : "gap-2.5")}>
+                  <div className="flex min-w-0 items-center gap-3">
                     <item.icon className="h-4 w-4 shrink-0 text-secondary-400 group-hover:text-purple-600 dark:text-slate-500 dark:group-hover:text-purple-400 transition-colors" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    <span
+                      className={cn(
+                        "truncate whitespace-nowrap transition-opacity duration-200 ease-out motion-reduce:transition-none",
+                        collapsed ? "pointer-events-none w-0 opacity-0" : "opacity-100 delay-75"
+                      )}
+                    >
+                      {item.label}
+                    </span>
                   </div>
-                  {!collapsed && <span className="shrink-0 rounded bg-secondary-100 px-1.5 py-0.5 text-[9px] font-bold text-secondary-600 group-hover:bg-purple-100 group-hover:text-purple-700 dark:bg-secondary-800 dark:text-secondary-400 dark:group-hover:bg-purple-950 dark:group-hover:text-purple-300">
+                  <span
+                    className={cn(
+                      "shrink-0 rounded bg-secondary-100 px-1.5 py-0.5 text-[9px] font-bold text-secondary-600 group-hover:bg-purple-100 group-hover:text-purple-700 dark:bg-secondary-800 dark:text-secondary-400 dark:group-hover:bg-purple-950 dark:group-hover:text-purple-300 transition-opacity duration-200",
+                      collapsed ? "pointer-events-none w-0 overflow-hidden px-0 opacity-0" : "opacity-100 delay-75"
+                    )}
+                  >
                     {isAr ? "قريباً" : "Soon"}
-                  </span>}
+                  </span>
                 </Link>
               )
             })}
@@ -317,15 +366,22 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
       </nav>
 
       {/* Bottom Logout */}
-      <div className={cn("nl-sidebar-heading border-t", collapsed ? "p-2" : "p-3")}>
+      <div className="nl-sidebar-heading border-t p-2.5">
         <button
           onClick={handleLogout}
           aria-label={collapsed ? (t("common.logout") || "Sign Out") : undefined}
           title={collapsed ? (t("common.logout") || "Sign Out") : undefined}
-          className={cn("flex w-full items-center rounded-xl py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition-colors", collapsed ? "justify-center" : "gap-3 px-3.5")}
+          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition-colors"
         >
-          <LogOut className="h-4 w-4 rtl:rotate-180" />
-          {!collapsed && <span>{t("common.logout") || "Sign Out"}</span>}
+          <LogOut className="h-4 w-4 shrink-0 rtl:rotate-180" />
+          <span
+            className={cn(
+              "truncate whitespace-nowrap transition-opacity duration-200 ease-out motion-reduce:transition-none",
+              collapsed ? "pointer-events-none w-0 opacity-0" : "opacity-100 delay-75"
+            )}
+          >
+            {t("common.logout") || "Sign Out"}
+          </span>
         </button>
       </div>
     </aside>

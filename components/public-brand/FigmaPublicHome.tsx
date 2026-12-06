@@ -315,8 +315,8 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
     } catch {
       setFormError(
         ar
-          ? "تعذر إرسال الطلب حاليًا. تواصل معنا مباشرة عبر واتساب 0100 001 8549."
-          : "Could not send right now. Please message us on WhatsApp at 0100 001 8549."
+          ? "تعذر إرسال الطلب حاليًا. تواصل معنا مباشرة عبر واتساب."
+          : "Could not send right now. Please message us directly on WhatsApp."
       )
     } finally {
       setSubmitting(false)
@@ -467,8 +467,12 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
               <span>{ar ? "اطلب عرض سعر" : "Request a quote"}</span>
               <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </a>
-            <p className="text-center text-xs text-white/50" dir="ltr">
-              0100 001 8549 · info@nilelinklogistics.com
+            <p className="text-center text-xs text-white/50">
+              <a href={CONTACT.WHATSAPP} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">
+                {ar ? "واتساب" : "WhatsApp"}
+              </a>
+              {" · "}
+              <span dir="ltr">info@nilelinklogistics.com</span>
             </p>
           </div>
         </div>
@@ -998,9 +1002,9 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
               {ar ? "أسئلة قبل ما تشحن." : "Questions before you ship."}
             </h2>
             <p className="mt-4 text-sm text-[#141413]/65">
-              {ar ? "لسه عندك استفسار؟ راسلنا على واتساب — " : "Still unsure? Message us on WhatsApp — "}
-              <a href={CONTACT.WHATSAPP} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#141413] underline" dir="ltr">
-                0100 001 8549
+              {ar ? "لسه عندك استفسار؟ " : "Still unsure? "}
+              <a href={CONTACT.WHATSAPP} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#C2522B] underline hover:text-[#141413]">
+                {ar ? "تواصل معنا على واتساب" : "Chat with us on WhatsApp"}
               </a>
             </p>
           </div>
@@ -1057,8 +1061,12 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
               >
                 <MessageCircle className="h-4 w-4 shrink-0 text-[#E07A47]" />
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/45">WHATSAPP</p>
-                  <p className="text-sm font-medium" dir="ltr">0100 001 8549</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-white/45">
+                    {ar ? "واتساب" : "WHATSAPP"}
+                  </p>
+                  <p className="text-sm font-medium underline decoration-white/30 underline-offset-4">
+                    {ar ? "ابدأ محادثة واتساب ←" : "Start WhatsApp chat →"}
+                  </p>
                 </div>
               </a>
               <a
@@ -1273,10 +1281,14 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E07A47]">
                   {ar ? "التواصل" : "CONTACT"}
                 </p>
-                <ul className="mt-4 space-y-2.5 text-sm text-white/75" dir="ltr">
-                  <li><a href={CONTACT.WHATSAPP} target="_blank" rel="noopener noreferrer" className="hover:text-white">0100 001 8549</a></li>
-                  <li><a href={`mailto:${CONTACT.EMAIL}`} className="hover:text-white">info@nilelinklogistics.com</a></li>
-                  <li><a href="https://nilelinklogistics.com" className="hover:text-white">nilelinklogistics.com</a></li>
+                <ul className="mt-4 space-y-2.5 text-sm text-white/75">
+                  <li>
+                    <a href={CONTACT.WHATSAPP} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+                      {ar ? "واتساب" : "WhatsApp"}
+                    </a>
+                  </li>
+                  <li dir="ltr"><a href={`mailto:${CONTACT.EMAIL}`} className="hover:text-white">info@nilelinklogistics.com</a></li>
+                  <li dir="ltr"><a href="https://nilelinklogistics.com" className="hover:text-white">nilelinklogistics.com</a></li>
                 </ul>
               </div>
             </div>

@@ -50,6 +50,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
   // Quick Quote form state
   const [mode, setMode] = useState<TravelMode>("sea")
   const [fullName, setFullName] = useState("")
+  const [email, setEmail] = useState("")
   const [whatsapp, setWhatsapp] = useState("")
   const [origin, setOrigin] = useState("")
   const [destination, setDestination] = useState("")
@@ -285,15 +286,6 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
     }
     setSubmitting(true)
     try {
-      const summary = [
-        modeLabels[mode].en,
-        fullName.trim(),
-        cargo.trim(),
-      ]
-        .filter(Boolean)
-        .join(" — ")
-        .slice(0, 100)
-
       const res = await fetch("/api/quick-quote", {
         method: "POST",
         headers: {
@@ -301,10 +293,13 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
           "Idempotency-Key": crypto.randomUUID(),
         },
         body: JSON.stringify({
+          fullName: fullName.trim(),
+          email: email.trim(),
           from: origin.trim() || "Egypt",
           to: destination.trim() || "International",
-          shipmentType: summary,
+          shipmentType: modeLabels[mode].en,
           phone: whatsapp.trim(),
+          cargo: cargo.trim(),
         }),
       })
       if (!res.ok) {
@@ -1109,6 +1104,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
                     onClick={() => {
                       setSubmitted(false)
                       setFullName("")
+                      setEmail("")
                       setWhatsapp("")
                       setOrigin("")
                       setDestination("")
@@ -1178,6 +1174,22 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
                       />
                     </label>
                   </div>
+
+                  <label className="block">
+                    <span className="flex items-center justify-between text-xs font-semibold text-[#141413]">
+                      <span>{ar ? "البريد الإلكتروني" : "Email address"}</span>
+                      <span className="text-[10px] font-normal text-[#141413]/45">{ar ? "مطلوب" : "Required"}</span>
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      dir="ltr"
+                      className="mt-1.5 w-full rounded-xl border border-[#141413]/15 bg-white px-3.5 py-2.5 text-sm text-[#141413] placeholder:text-[#141413]/35 focus:border-[#C2522B] focus:outline-none"
+                    />
+                  </label>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block">

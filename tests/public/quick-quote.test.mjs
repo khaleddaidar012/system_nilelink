@@ -17,8 +17,17 @@ test('accepts four real fields, waits for receiver and sends no invented identit
 })
 test('rejects missing, whitespace, oversized, unexpected fields and invalid phone without dispatch',async()=>{
  let sends=0;const handler=createQuickQuoteHandler(async()=>{sends++;return 'receipt'})
- for(const body of [{...data,to:''},{...data,from:'  '},{...data,shipmentType:'x'.repeat(101)},{...data,phone:'abc1234567'},{...data,email:'invented@example.test'},{from:'x'}])assert.equal((await handler(request(body))).status,400)
+ for(const body of [{...data,to:''},{...data,from:'  '},{...data,shipmentType:'x'.repeat(101)},{...data,phone:'abc1234567'},{...data,email:'not-an-email'},{...data,unexpectedField:'bad'},{from:'x'}])assert.equal((await handler(request(body))).status,400)
  assert.equal(sends,0)
+})
+test('includes customer fullName, email, and cargo in Outlook-safe HTML table when submitted',async()=>{
+ let captured;const handler=createQuickQuoteHandler(async message=>{captured=message;return 'receipt'})
+ const res=await handler(request({...data,fullName:'Ahmed Ali',email:'ahmed@example.com',cargo:'2x 40HC Furniture'}))
+ assert.equal(res.status,200)
+ assert.match(captured.text,/Full Name: Ahmed Ali/)
+ assert.match(captured.text,/Email: ahmed@example\.com/)
+ assert.match(captured.text,/Cargo Details: 2x 40HC Furniture/)
+ assert.match(captured.html,/<table[^>]*>[\s\S]*ahmed@example\.com[\s\S]*<\/table>/)
 })
 test('rejects malformed JSON, oversized body and invalid idempotency key',async()=>{
  const handler=createQuickQuoteHandler(async()=>{throw Error('must not dispatch')})

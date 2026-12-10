@@ -1,0 +1,28 @@
+# Task 06 — Add Signature to Outbound Product Email
+
+**Status:** pending
+
+**Priority:** high
+
+**Dependencies:** [05 — Company signature](./05-company-email-signature.md)
+
+## Objective
+
+Ensure customer-facing email sent by the application includes the official company signature once.
+
+## Scope
+
+- Centralize signature composition in the shared outbound email rendering path.
+- Cover system notifications and transactional messages, invoices/statements, quotations, service-request updates, and messages composed or replied to by staff where the product sends the email.
+- Select Arabic or English signature from the message locale, not from sender-machine preferences.
+- Preserve existing message content, attachments, threading, and reply-to behavior.
+- Detect already-rendered signatures and quoted replies so retries, forwarded content, or multi-step templates do not append duplicate signatures.
+- Provide a documented path for an operator to configure/replace approved company contact details and logo URL without changing each email template.
+
+## Acceptance Criteria
+
+- Each supported outbound email has one signature at the end of the new message body and before any quoted thread content.
+- Both HTML and plain-text email include a usable signature.
+- Existing PDFs and other attachments are unaffected; the signature itself is not sent as a separate attachment.
+- Email provider retries do not duplicate the body or signature.
+- Automated and staff-sent emails retain the correct customer language and sender identity.

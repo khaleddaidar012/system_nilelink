@@ -6,6 +6,10 @@
 
 This directory contains the codebase analysis, requirement mappings, and step-by-step implementation plans for the end-to-end Shipping and Customs Clearance Workflow.
 
+## New Product Design Package — Dark Mode, Email Signature & Printing
+
+The design update and follow-up requirements are broken into an independent implementation plan in [dark-mode-email-print/README.md](./dark-mode-email-print/README.md). It covers the shared dark theme across the public site, customer portal, and operations admin; the company email signature; and print/PDF workflows for staff and customers.
+
 ## Table of Contents
 
 1. [00 Codebase Analysis & Architecture Summar](./00_Codebase_Analysis.md)

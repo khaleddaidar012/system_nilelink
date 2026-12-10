@@ -40,7 +40,7 @@ export function CountryPortPicker({ id, value, catalogue, ar, inputClass, onChan
     const selected = catalogue?.countries.find(item => item.code === code)
     onChange(selected ? formatCountry(selected, selectedMode) : "")
   }
-  return <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:col-span-2 sm:grid-cols-2 dark:border-slate-700">
+  return <div className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:col-span-2 sm:grid-cols-2 dark:border-app-border-strong">
     <label className="space-y-1 text-sm sm:col-span-2" htmlFor={id + "-mode"}><span>{modeLabel}</span>
       <select id={id + "-mode"} className={inputClass} disabled={!catalogue} value={mode} onChange={event => {
         const next = event.target.value as TransportMode; setMode(next); setLocationCountry(country, next)

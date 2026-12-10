@@ -59,8 +59,8 @@ export default async function AdminLayout({ children }: Props) {
       <ChatDeliveryObserver />
       {/* Ambient Dark Mode Radial Lighting & Depth Effects */}
       <div className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block">
-        <div className="absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full bg-primary-500/10 blur-[130px]" />
-        <div className="absolute top-1/2 -right-40 h-[500px] w-[500px] rounded-full bg-indigo-500/8 blur-[140px]" />
+        <div className="absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full bg-app-accent/10 blur-[130px]" />
+        <div className="absolute top-1/2 -right-40 h-[500px] w-[500px] rounded-full bg-app-accent/8 blur-[140px]" />
       </div>
 
       <AdminSidebar

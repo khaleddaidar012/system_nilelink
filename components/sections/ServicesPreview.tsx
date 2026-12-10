@@ -53,9 +53,9 @@ function LegacyServicesPreview() {
   const t = useTranslations("services")
 
   return (
-    <Section className="bg-secondary-50 dark:bg-site-dark/50">
+    <Section className="bg-secondary-50 dark:bg-app-canvas">
       <SectionTitle title={t("title")} subtitle={t("subtitle")} />
-      <p className="mx-auto mb-12 max-w-2xl text-center text-lg text-secondary-600 dark:text-secondary-400">
+      <p className="mx-auto mb-12 max-w-2xl text-center text-lg text-secondary-600 dark:text-app-text-secondary">
         {t("description")}
       </p>
 
@@ -69,7 +69,7 @@ function LegacyServicesPreview() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-30px" }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="group relative overflow-hidden rounded-2xl bg-white shadow-premium transition-all duration-500 hover:shadow-premium-xl dark:bg-secondary-800"
+              className="group relative overflow-hidden rounded-2xl bg-white shadow-premium transition-all duration-500 hover:shadow-premium-xl dark:bg-app-card"
             >
               <div className="relative h-48 overflow-hidden">
                 <Image
@@ -80,15 +80,15 @@ function LegacyServicesPreview() {
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                <div className="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/90 text-primary-600 backdrop-blur-sm dark:bg-secondary-800/90 dark:text-primary-400">
+                <div className="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/90 text-primary-600 backdrop-blur-sm dark:bg-app-card/90 dark:text-app-accent">
                   <Icon className="h-6 w-6" />
                 </div>
               </div>
               <div className="p-6">
-                <h3 className="text-xl font-bold text-secondary-900 dark:text-white">
+                <h3 className="text-xl font-bold text-secondary-900 dark:text-app-text">
                   {t(`${service.key}.title`)}
                 </h3>
-                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-secondary-600 dark:text-secondary-400">
+                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-secondary-600 dark:text-app-text-secondary">
                   {t(`${service.key}.description`)}
                 </p>
                 <Link

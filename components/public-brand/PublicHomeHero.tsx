@@ -6,6 +6,7 @@ import {Link,useRouter,usePathname} from "@/navigation"
 import {routing} from "@/i18n"
 import {CONTACT} from "@/constants/contact"
 import {BrandContainer,BrandScope,BrandSection,publicBrandStyles} from "./index"
+import {ThemeModeSelect} from "@/components/layout/ThemeModeSelect"
 import styles from "./public-hero.module.css"
 
 type AccountRole="customer"|"customer_admin"|"staff"|"super_admin"
@@ -22,6 +23,7 @@ function PublicHeader({locale}:{locale:"ar"|"en"}) {
       <Link href="/#how-we-work" className={styles.navLink}>{t("howWeWork")}</Link>
       <Link href="/#quick-quote" className={styles.navLink}>{t("quote")}</Link>
       <label className={styles.language}><span className={styles.srOnly}>{t("language")}</span><select value={locale} onChange={event=>{const value=event.target.value as typeof routing.locales[number];if(routing.locales.includes(value))router.replace(`${pathname}${window.location.search}${window.location.hash}`,{locale:value})}} aria-label={t("language")}>{routing.locales.map(code=><option key={code} value={code}>{languageNames[code]}</option>)}</select></label>
+      <ThemeModeSelect />
     </nav>
     <Link href={accountHref} className={styles.account}>{role?(staff?t("staffAccount"):t("customerAccount")):t("login")}</Link>
   </div></BrandContainer></header>

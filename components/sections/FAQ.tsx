@@ -15,7 +15,7 @@ export function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(null)
 
   return (
-    <Section className="bg-secondary-50 dark:bg-site-dark/50">
+    <Section className="bg-secondary-50 dark:bg-app-canvas">
       <FAQSchema items={items} />
       <SectionTitle title={t("title")} subtitle={t("subtitle")} />
       <div className="mx-auto max-w-3xl">
@@ -27,7 +27,7 @@ export function FAQ() {
             viewport={{ once: true }}
             transition={{ duration: 0.3, delay: index * 0.05 }}
             className={cn(
-              "border-b border-secondary-200 dark:border-secondary-700",
+              "border-b border-secondary-200 dark:border-app-border-strong",
               index === 0 && "border-t"
             )}
           >
@@ -35,10 +35,10 @@ export function FAQ() {
               onClick={() =>
                 setOpenIndex(openIndex === index ? null : index)
               }
-              className="flex w-full items-center justify-between py-5 text-left transition-colors hover:text-primary-600 dark:hover:text-primary-400"
+              className="flex w-full items-center justify-between py-5 text-left transition-colors hover:text-primary-600 dark:hover:text-app-accent"
               aria-expanded={openIndex === index}
             >
-              <span className="text-base font-medium text-secondary-900 dark:text-white">
+              <span className="text-base font-medium text-secondary-900 dark:text-app-text">
                 {item.question}
               </span>
               <span className="ml-4 shrink-0">
@@ -58,7 +58,7 @@ export function FAQ() {
                   transition={{ duration: 0.3 }}
                   className="overflow-hidden"
                 >
-                  <p className="pb-5 text-sm leading-relaxed text-secondary-600 dark:text-secondary-400">
+                  <p className="pb-5 text-sm leading-relaxed text-secondary-600 dark:text-app-text-secondary">
                     {item.answer}
                   </p>
                 </motion.div>

@@ -153,10 +153,10 @@ export function UpcomingFeaturesDropdown() {
             transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
             className="overflow-hidden"
           >
-            <div className="mt-2 overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-xl shadow-secondary-900/5 dark:border-secondary-800 dark:bg-secondary-900">
+            <div className="mt-2 overflow-hidden rounded-2xl border border-secondary-200/80 bg-white shadow-xl shadow-secondary-900/5 dark:border-app-border-strong dark:bg-app-card">
               {/* Panel Header */}
-              <div className="border-b border-secondary-100 px-5 py-3 dark:border-secondary-800">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-secondary-500 dark:text-secondary-400">
+              <div className="border-b border-secondary-100 px-5 py-3 dark:border-app-border-strong">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-secondary-500 dark:text-app-text-secondary">
                   {isAr
                     ? "الوحدات المجدولة للإطلاق — اضغط لمعاينة التفاصيل"
                     : "Scheduled Modules — Click any to preview details"}
@@ -173,11 +173,11 @@ export function UpcomingFeaturesDropdown() {
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: idx * 0.045, duration: 0.22 }}
-                      className="border-b border-secondary-100 last:border-b-0 sm:odd:border-r sm:rtl:odd:border-r-0 sm:rtl:even:border-r dark:border-secondary-800"
+                      className="border-b border-secondary-100 last:border-b-0 sm:odd:border-r sm:rtl:odd:border-r-0 sm:rtl:even:border-r dark:border-app-border-strong"
                     >
                       <Link
                         href={`/admin/coming-soon/${feature.slug}` as any}
-                        className="group flex items-center gap-3.5 px-5 py-4 transition-all hover:bg-secondary-50/80 dark:hover:bg-secondary-800/40"
+                        className="group flex items-center gap-3.5 px-5 py-4 transition-all hover:bg-secondary-50/80 dark:hover:bg-app-subtle/40"
                       >
                         {/* Gradient Icon */}
                         <div
@@ -188,7 +188,7 @@ export function UpcomingFeaturesDropdown() {
 
                         {/* Name + Quarter */}
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold text-secondary-900 dark:text-white">
+                          <p className="truncate text-xs font-bold text-secondary-900 dark:text-app-text">
                             {isAr ? feature.nameAr : feature.nameEn}
                           </p>
                           <span
@@ -208,8 +208,8 @@ export function UpcomingFeaturesDropdown() {
               </div>
 
               {/* Panel Footer */}
-              <div className="border-t border-secondary-100 bg-secondary-50/60 px-5 py-2.5 dark:border-secondary-800 dark:bg-secondary-800/30">
-                <p className="text-center text-[11px] text-secondary-400 dark:text-secondary-500">
+              <div className="border-t border-secondary-100 bg-secondary-50/60 px-5 py-2.5 dark:border-app-border-strong dark:bg-app-subtle/30">
+                <p className="text-center text-[11px] text-secondary-400 dark:text-app-text-secondary">
                   {isAr
                     ? "🚀 قيد التطوير النشط — اضغط على أي وحدة لمعاينة قدراتها المخطط لها"
                     : "🚀 In active development — Click any module to preview its planned capabilities"}

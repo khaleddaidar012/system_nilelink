@@ -68,14 +68,14 @@ export function InvoiceDetailsModal({ isOpen, onClose, invoiceToken }: InvoiceDe
                 <div className="absolute right-4 top-4 z-10 rtl:right-auto rtl:left-4">
                   <button
                     type="button"
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-900/10 text-secondary-500 hover:bg-secondary-900/20 focus:outline-none dark:bg-black/40 dark:text-secondary-400 dark:hover:bg-black/60 backdrop-blur-md"
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-900/10 text-secondary-500 hover:bg-secondary-900/20 focus:outline-none dark:bg-black/40 dark:text-app-text-secondary dark:hover:bg-black/60 backdrop-blur-md"
                     onClick={onClose}
                   >
                     <X className="h-5 w-5" />
                   </button>
                 </div>
 
-                <div className="bg-slate-50/50 p-4 sm:p-8 md:p-12 dark:bg-secondary-950 max-h-[90vh] overflow-y-auto">
+                <div className="bg-slate-50/50 p-4 sm:p-8 md:p-12 dark:bg-app-canvas max-h-[90vh] overflow-y-auto">
                   {loading ? (
                     <div className="flex flex-col items-center justify-center py-40">
                       <RefreshCw className="h-8 w-8 animate-spin text-primary-500 mb-4" />

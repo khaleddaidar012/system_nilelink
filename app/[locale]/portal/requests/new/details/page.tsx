@@ -151,7 +151,7 @@ export default function RequestDetailsPage() {
                     name="subject"
                   value={formData.subject}
                   onChange={handleGlobalChange}
-                  className="w-full min-w-0 p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                  className="w-full min-w-0 p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                   placeholder={t("portal.requests.details.subject_placeholder") || "Brief title for your request"}
                 />
               </div>
@@ -164,7 +164,7 @@ export default function RequestDetailsPage() {
                   value={formData.description}
                   onChange={handleGlobalChange}
                   rows={4}
-                  className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                  className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                   placeholder={t("portal.requests.details.description_placeholder") || "Detailed description of your overall requirements..."}
                 />
               </div>
@@ -176,7 +176,7 @@ export default function RequestDetailsPage() {
                     name="origin"
                     value={formData.origin}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                     placeholder={t("portal.requests.details.origin_placeholder") || "E.g., Shanghai Port, CN"}
                   />
                 </div>
@@ -187,7 +187,7 @@ export default function RequestDetailsPage() {
                     name="destination"
                     value={formData.destination}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                     placeholder={t("portal.requests.details.destination_placeholder") || "E.g., Alexandria, EG"}
                   />
                 </div>
@@ -201,7 +201,7 @@ export default function RequestDetailsPage() {
                     required
                     value={formData.operationType}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                   >
                     <option value="" disabled>{t("portal.requests.details.options.choose_operation")}</option>
                     <option value="import">{t("portal.requests.details.options.import") || "Import"}</option>
@@ -216,7 +216,7 @@ export default function RequestDetailsPage() {
                     name="containerType"
                     value={formData.containerType}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                   >
                     <option value="">{t("portal.requests.details.select_container_type")}</option>
                     {CONTAINER_TYPES.map(type => <option key={type} value={type}>{t(`portal.requests.details.container_types.${type}`)}</option>)}
@@ -232,7 +232,7 @@ export default function RequestDetailsPage() {
                     name="weight"
                     value={formData.weight}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                   />
                 </div>
                 <div>
@@ -242,7 +242,7 @@ export default function RequestDetailsPage() {
                     name="containerSize"
                     value={formData.containerSize}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                   >
                     <option value="">{t("portal.requests.details.select_container_size")}</option>
                     {CONTAINER_SIZES.map(size => <option key={size} value={size}>{t(`portal.requests.details.container_sizes.${size}`)}</option>)}
@@ -267,7 +267,7 @@ export default function RequestDetailsPage() {
                     value={serviceDetails[serviceId]?.notes || ""}
                     onChange={(e) => handleServiceChange(serviceId, "notes", e.target.value)}
                     rows={2}
-                    className="w-full p-3 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700 focus:ring-2 focus:ring-primary-500"
+                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
                     placeholder={t("portal.requests.details.notes_placeholder") || "Specific requirements for this service..."}
                   />
                 </div>

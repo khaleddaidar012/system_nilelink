@@ -209,10 +209,10 @@ export function ForgotPasswordWizard() {
         <div className="mb-3 inline-flex items-center justify-center">
           <NileLinkBrandLockup tone="on-light" size="md" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-app-text">
           {t("auth.forgotPassword.title") || "Reset Your Password"}
         </h1>
-        <p className="mt-1 text-xs text-secondary-600 dark:text-secondary-400">
+        <p className="mt-1 text-xs text-secondary-600 dark:text-app-text-secondary">
           {t("auth.forgotPassword.subtitle") ||
             "Recover your NileLink account via Email or WhatsApp verification"}
         </p>
@@ -235,7 +235,7 @@ export function ForgotPasswordWizard() {
                       ? "bg-primary-600 text-white ring-4 ring-primary-500/20"
                       : isCompleted
                       ? "bg-emerald-500 text-white"
-                      : "bg-secondary-100 text-secondary-400 dark:bg-secondary-800"
+                      : "bg-secondary-100 text-secondary-400 dark:bg-app-subtle"
                   )}
                 >
                   {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
@@ -244,7 +244,7 @@ export function ForgotPasswordWizard() {
                   <div
                     className={cn(
                       "h-0.5 w-8 transition-colors",
-                      isCompleted ? "bg-emerald-500" : "bg-secondary-200 dark:bg-secondary-800"
+                      isCompleted ? "bg-emerald-500" : "bg-secondary-200 dark:bg-app-subtle"
                     )}
                   />
                 )}
@@ -278,7 +278,7 @@ export function ForgotPasswordWizard() {
             className="space-y-4"
           >
             <div>
-              <label className="mb-2 block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+              <label className="mb-2 block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-app-text-secondary">
                 {t("auth.forgotPassword.chooseChannel") || "Choose Recovery Channel"}
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -293,7 +293,7 @@ export function ForgotPasswordWizard() {
                     "flex flex-col items-center gap-2 rounded-xl border p-3.5 text-center transition-all",
                     channel === "email"
                       ? "border-primary-500 bg-primary-50/50 text-primary-900 ring-2 ring-primary-500/20 dark:bg-primary-950/30 dark:text-primary-200"
-                      : "border-secondary-200 bg-secondary-50/50 text-secondary-600 hover:border-secondary-300 dark:border-secondary-700 dark:bg-secondary-800/40 dark:text-secondary-400"
+                      : "border-secondary-200 bg-secondary-50/50 text-secondary-600 hover:border-secondary-300 dark:border-app-border-strong dark:bg-app-subtle/40 dark:text-app-text-secondary"
                   )}
                 >
                   <Mail
@@ -323,7 +323,7 @@ export function ForgotPasswordWizard() {
                     "flex flex-col items-center gap-2 rounded-xl border p-3.5 text-center transition-all",
                     channel === "whatsapp"
                       ? "border-emerald-500 bg-emerald-50/50 text-emerald-900 ring-2 ring-emerald-500/20 dark:bg-emerald-950/30 dark:text-emerald-200"
-                      : "border-secondary-200 bg-secondary-50/50 text-secondary-600 hover:border-secondary-300 dark:border-secondary-700 dark:bg-secondary-800/40 dark:text-secondary-400"
+                      : "border-secondary-200 bg-secondary-50/50 text-secondary-600 hover:border-secondary-300 dark:border-app-border-strong dark:bg-app-subtle/40 dark:text-app-text-secondary"
                   )}
                 >
                   <MessageSquare
@@ -345,7 +345,7 @@ export function ForgotPasswordWizard() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1.5 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {channel === "email"
                   ? t("auth.forgotPassword.email") || "Email Address"
                   : t("auth.forgotPassword.phone") || "WhatsApp Mobile Number"}
@@ -366,7 +366,7 @@ export function ForgotPasswordWizard() {
                       : t("auth.forgotPassword.phonePlaceholder") || "+20 10 0000 0000"
                   }
                   required
-                  className="w-full rounded-xl border border-secondary-200 bg-secondary-50/80 pr-4 pl-10 py-2.5 text-xs font-medium text-secondary-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800/90 dark:text-white rtl:pr-10 rtl:pl-4"
+                  className="w-full rounded-xl border border-secondary-200 bg-secondary-50/80 pr-4 pl-10 py-2.5 text-xs font-medium text-secondary-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle/90 dark:text-app-text rtl:pr-10 rtl:pl-4"
                 />
               </div>
             </div>
@@ -405,7 +405,7 @@ export function ForgotPasswordWizard() {
               <div className="font-semibold">
                 {t("auth.forgotPassword.otpSubtitle") || "We have sent a verification code to"}:
               </div>
-              <div className="mt-0.5 font-bold tracking-wide text-primary-900 dark:text-white">
+              <div className="mt-0.5 font-bold tracking-wide text-primary-900 dark:text-app-text">
                 {identifier}
               </div>
             </div>
@@ -425,7 +425,7 @@ export function ForgotPasswordWizard() {
             )}
 
             <div>
-              <label className="mb-1.5 block text-center text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+              <label className="mb-1.5 block text-center text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-app-text-secondary">
                 {t("auth.forgotPassword.otpTitle") || "Enter 6-Digit Security Code"}
               </label>
               <input
@@ -435,7 +435,7 @@ export function ForgotPasswordWizard() {
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
                 placeholder="123456"
                 autoFocus
-                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/80 py-3 text-center font-mono text-2xl font-bold tracking-[0.5em] text-secondary-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800/90 dark:text-white"
+                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/80 py-3 text-center font-mono text-2xl font-bold tracking-[0.5em] text-secondary-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle/90 dark:text-app-text"
               />
             </div>
 
@@ -443,7 +443,7 @@ export function ForgotPasswordWizard() {
               <button
                 type="button"
                 onClick={() => setStep("channel")}
-                className="flex items-center gap-1 font-semibold text-secondary-600 hover:text-secondary-900 dark:text-secondary-400 dark:hover:text-white"
+                className="flex items-center gap-1 font-semibold text-secondary-600 hover:text-secondary-900 dark:text-app-text-secondary dark:hover:text-white"
               >
                 <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
                 <span>Change identifier</span>
@@ -490,7 +490,7 @@ export function ForgotPasswordWizard() {
             className="space-y-4"
           >
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1.5 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.forgotPassword.newPassword") || "New Password"} *
               </label>
               <div className="relative">
@@ -501,12 +501,12 @@ export function ForgotPasswordWizard() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full rounded-xl border border-secondary-200 bg-secondary-50/80 pr-10 pl-10 py-2.5 text-xs font-medium text-secondary-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800/90 dark:text-white rtl:pr-10 rtl:pl-10"
+                  className="w-full rounded-xl border border-secondary-200 bg-secondary-50/80 pr-10 pl-10 py-2.5 text-xs font-medium text-secondary-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle/90 dark:text-app-text rtl:pr-10 rtl:pl-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPassword(!showNewPassword)}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200 rtl:right-auto rtl:left-3"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-app-text-secondary rtl:right-auto rtl:left-3"
                   aria-label="Toggle new password visibility"
                 >
                   {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -516,7 +516,7 @@ export function ForgotPasswordWizard() {
 
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label className="block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                <label className="block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                   {t("auth.forgotPassword.confirmPassword") || "Confirm New Password"} *
                 </label>
                 {confirmPassword.length > 0 && (
@@ -539,10 +539,10 @@ export function ForgotPasswordWizard() {
                   placeholder="••••••••"
                   required
                   className={cn(
-                    "w-full rounded-xl border bg-secondary-50/80 pr-16 pl-10 py-2.5 text-xs font-medium text-secondary-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/90 dark:text-white rtl:pr-10 rtl:pl-16",
+                    "w-full rounded-xl border bg-secondary-50/80 pr-16 pl-10 py-2.5 text-xs font-medium text-secondary-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/90 dark:text-app-text rtl:pr-10 rtl:pl-16",
                     passwordsMatch
                       ? "border-emerald-500"
-                      : "border-secondary-200 dark:border-secondary-700"
+                      : "border-secondary-200 dark:border-app-border-strong"
                   )}
                 />
                 <div className="absolute top-1/2 right-3 -translate-y-1/2 flex items-center gap-1.5 rtl:right-auto rtl:left-3">
@@ -552,7 +552,7 @@ export function ForgotPasswordWizard() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200"
+                    className="text-secondary-400 hover:text-secondary-600 dark:hover:text-app-text-secondary"
                     aria-label="Toggle confirm new password visibility"
                   >
                     {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -594,10 +594,10 @@ export function ForgotPasswordWizard() {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
               <CheckCircle2 className="h-9 w-9" />
             </div>
-            <h2 className="text-xl font-bold text-secondary-900 dark:text-white">
+            <h2 className="text-xl font-bold text-secondary-900 dark:text-app-text">
               {t("auth.forgotPassword.successTitle") || "Password Reset Successfully!"}
             </h2>
-            <p className="mt-2 text-xs text-secondary-600 dark:text-secondary-400">
+            <p className="mt-2 text-xs text-secondary-600 dark:text-app-text-secondary">
               {t("auth.forgotPassword.successDesc") ||
                 "Your account password has been securely updated. You can now sign in with your new credentials."}
             </p>
@@ -617,7 +617,7 @@ export function ForgotPasswordWizard() {
         )}
       </AnimatePresence>
 
-      <div className="mt-6 border-t border-secondary-200 pt-4 text-center text-xs text-secondary-600 dark:border-secondary-800 dark:text-secondary-400">
+      <div className="mt-6 border-t border-secondary-200 pt-4 text-center text-xs text-secondary-600 dark:border-app-border-strong dark:text-app-text-secondary">
         <Link
           href="/login"
           className="font-semibold text-primary-600 hover:underline dark:text-primary-400"

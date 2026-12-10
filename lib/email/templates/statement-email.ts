@@ -86,10 +86,6 @@ export function getStatementEmailTemplate(options: StatementEmailTemplateOptions
         📌 <strong>ملاحظة هامة:</strong> يرجى الاطلاع على ملف PDF المرفق بهذا البريد لمراجعة جدول حركات الحساب التفصيلي.
       </div>
     </div>
-    <div class="footer">
-      <p style="margin: 0 0 4px 0;"><strong>نايل لينك للخدمات اللوجستية ش.م.م</strong></p>
-      <p style="margin: 0;">هاتف: 01000018549 | بريد إلكتروني: info@nilelinklogistics.com | مصر</p>
-    </div>
   </div>
 </body>
 </html>

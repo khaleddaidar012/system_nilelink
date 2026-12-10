@@ -89,7 +89,7 @@ export function TieredPricingEditor({
         </label>
 
         {cost.isTiered && (
-          <label className="flex items-center gap-2 rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-xs font-bold text-sky-900 dark:border-sky-800 dark:bg-slate-900 dark:text-sky-200">
+          <label className="flex items-center gap-2 rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-xs font-bold text-sky-900 dark:border-sky-800 dark:bg-app-card dark:text-sky-200">
             <input
               type="checkbox"
               checked={useQuantity}

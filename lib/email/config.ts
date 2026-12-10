@@ -29,6 +29,16 @@ export function getEmailConfig(): EmailConfig {
     smtpUser: env.SMTP_USER || env.EMAIL_SERVER_USER,
     smtpPass: env.SMTP_PASS || env.EMAIL_SERVER_PASSWORD,
     smtpSecure: env.SMTP_SECURE === "true",
+    signatureProfile: {
+      websiteUrl: env.EMAIL_SIGNATURE_WEBSITE_URL,
+      emailAddress: env.EMAIL_SIGNATURE_EMAIL,
+      whatsappUrl: env.EMAIL_SIGNATURE_WHATSAPP_URL,
+      whatsappLabel: env.EMAIL_SIGNATURE_WHATSAPP_LABEL,
+      logoUrlAr: env.EMAIL_SIGNATURE_LOGO_AR_URL,
+      logoUrlEn: env.EMAIL_SIGNATURE_LOGO_EN_URL,
+      quoteUrlAr: env.EMAIL_SIGNATURE_QUOTE_AR_URL,
+      quoteUrlEn: env.EMAIL_SIGNATURE_QUOTE_EN_URL,
+    },
   }
 }
 

@@ -61,7 +61,7 @@ export function DashboardServiceCards() {
   return (
     <div className="mb-6">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-bold text-secondary-900 dark:text-white">{t("portal.requests.new.title") || "Select a Service"}</h2>
+        <h2 className="text-base font-bold text-secondary-900 dark:text-app-text">{t("portal.requests.new.title") || "Select a Service"}</h2>
         <Link href="/portal/requests/new" className="text-xs font-bold text-primary-600 hover:text-primary-700 dark:text-primary-400">View all ➔</Link>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
@@ -69,12 +69,12 @@ export function DashboardServiceCards() {
           <Link
             key={service.id}
             href={service.href}
-            className={`group flex flex-col items-center justify-center rounded-2xl border border-secondary-200/60 bg-white p-4 text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-md dark:border-secondary-800 dark:bg-secondary-900 ${service.border}`}
+            className={`group flex flex-col items-center justify-center rounded-2xl border border-secondary-200/60 bg-white p-4 text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-md dark:border-app-border-strong dark:bg-app-card ${service.border}`}
           >
             <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl transition-transform group-hover:scale-110 ${service.color}`}>
               <service.icon className="h-5 w-5" />
             </div>
-            <span className="text-[11px] font-bold text-secondary-700 dark:text-secondary-300 leading-tight">
+            <span className="text-[11px] font-bold text-secondary-700 dark:text-app-text-secondary leading-tight">
               {service.title}
             </span>
           </Link>

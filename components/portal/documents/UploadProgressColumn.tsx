@@ -73,15 +73,15 @@ export function UploadProgressColumn({
   return (
     <div className="space-y-6">
       {/* Top Controls Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/80 pb-4 dark:border-slate-800">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200/80 pb-4 dark:border-app-border-strong">
         <div>
-          <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h4 className="text-base font-bold text-slate-900 dark:text-app-text flex items-center gap-2">
             <span>{isAr ? "قائمة المستندات المحددة للرفع" : "Selected Documents for Upload"}</span>
             <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
               {attachedCount} / {items.length} {isAr ? "ملفات مرفقة" : "files ready"}
             </span>
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-app-text-secondary mt-0.5">
             {isAr
               ? "قم بإرفاق ملف لكل نوع مستند تم اختياره، ثم اضغط على بدء الرفع ليتم رفعها تباعاً"
               : "Attach the corresponding file for each selected category, then click Start Upload to process sequentially"}
@@ -172,10 +172,10 @@ export function UploadProgressColumn({
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div>
-              <h5 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h5 className="text-sm font-bold text-slate-900 dark:text-app-text">
                 {isAr ? "تم رفع جميع المستندات بنجاح!" : "All Selected Documents Uploaded Successfully!"}
               </h5>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-app-text-secondary mt-0.5">
                 {isAr
                   ? `تم حفظ ${successCount} مستند في سجل الشركة وإشعار فريق العمل لمراجعتها واعتمادها.`
                   : `${successCount} documents were added to your company registry and staff was notified for review.`}
@@ -268,8 +268,8 @@ function UploadRowItem({
           : isDragOver
           ? "border-primary-500 bg-primary-50/20 dark:border-primary-500 dark:bg-primary-950/20"
           : item.file
-          ? "border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900/80"
-          : "border-dashed border-slate-300 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-900/30"
+          ? "border-slate-300 bg-white dark:border-app-border-strong dark:bg-app-card/80"
+          : "border-dashed border-slate-300 bg-slate-50/60 dark:border-app-border-strong dark:bg-app-card/30"
       )}
     >
       <input
@@ -296,7 +296,7 @@ function UploadRowItem({
               ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
               : item.status === "error"
               ? "bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400"
-              : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              : "bg-slate-100 text-slate-700 dark:bg-app-subtle dark:text-app-text-secondary"
           )}
         >
           {item.status === "uploading" ? (
@@ -313,10 +313,10 @@ function UploadRowItem({
         {/* Text & File Details */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-bold text-slate-900 dark:text-white">
+            <span className="text-sm font-bold text-slate-900 dark:text-app-text">
               {primaryName}
             </span>
-            <span className="text-xs text-slate-400 dark:text-slate-500">
+            <span className="text-xs text-slate-400 dark:text-app-text-secondary">
               ({secondaryName})
             </span>
             {item.isMandatory && (
@@ -346,7 +346,7 @@ function UploadRowItem({
               )}
             </div>
           ) : (
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+            <p className="text-xs text-slate-400 dark:text-app-text-secondary mt-1">
               {isAr ? "لم يتم إرفاق ملف بعد (اسحب الملف هنا أو اضغط إرفاق)" : "No file attached yet (drop file here or click attach)"}
             </p>
           )}

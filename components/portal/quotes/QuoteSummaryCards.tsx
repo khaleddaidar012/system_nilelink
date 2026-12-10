@@ -21,8 +21,8 @@ export function QuoteSummaryCards({ data, loading }: QuoteSummaryCardsProps) {
       title: t("portal.quotes.metrics.total") || "Total Quotes",
       value: data.total,
       icon: FileText,
-      color: "text-secondary-600 dark:text-secondary-400",
-      bg: "bg-secondary-100 dark:bg-secondary-800",
+      color: "text-secondary-600 dark:text-app-text-secondary",
+      bg: "bg-secondary-100 dark:bg-app-subtle",
     },
     {
       title: t("portal.quotes.metrics.pending") || "Pending",
@@ -53,13 +53,13 @@ export function QuoteSummaryCards({ data, loading }: QuoteSummaryCardsProps) {
               <card.icon className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
-              <p className="text-xs font-bold text-secondary-500 dark:text-secondary-400 uppercase tracking-wider mb-1">
+              <p className="text-xs font-bold text-secondary-500 dark:text-app-text-secondary uppercase tracking-wider mb-1">
                 {card.title}
               </p>
               {loading ? (
-                <div className="h-7 w-16 animate-pulse rounded bg-secondary-200 dark:bg-secondary-700" />
+                <div className="h-7 w-16 animate-pulse rounded bg-secondary-200 dark:bg-app-muted" />
               ) : (
-                <p className="text-xl font-bold text-secondary-900 dark:text-white sm:text-2xl">
+                <p className="text-xl font-bold text-secondary-900 dark:text-app-text sm:text-2xl">
                   {card.value}
                 </p>
               )}

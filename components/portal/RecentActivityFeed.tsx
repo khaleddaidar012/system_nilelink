@@ -125,7 +125,7 @@ export function RecentActivityFeed() {
   return (
     <div className="nl-card p-6">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+        <h3 className="text-sm font-bold text-slate-900 dark:text-app-text">
           {t("portal.dashboard.recentActivity") || "Recent Activity Timeline"}
         </h3>
         <Clock className="h-4 w-4 text-slate-400" />
@@ -135,10 +135,10 @@ export function RecentActivityFeed() {
         <div className="space-y-4 py-2">
           {[1, 2, 3].map((i) => (
             <div key={i} className="flex items-start gap-3 pl-8 rtl:pr-8 rtl:pl-0 animate-pulse">
-              <div className="h-4 w-4 rounded-full bg-slate-200 dark:bg-slate-800" />
+              <div className="h-4 w-4 rounded-full bg-slate-200 dark:bg-app-subtle" />
               <div className="flex-1 space-y-1.5">
-                <div className="h-3.5 w-1/3 rounded bg-slate-200 dark:bg-slate-800" />
-                <div className="h-3 w-3/4 rounded bg-slate-100 dark:bg-slate-800/60" />
+                <div className="h-3.5 w-1/3 rounded bg-slate-200 dark:bg-app-subtle" />
+                <div className="h-3 w-3/4 rounded bg-slate-100 dark:bg-app-subtle/60" />
               </div>
             </div>
           ))}
@@ -148,14 +148,14 @@ export function RecentActivityFeed() {
           {t("portal.dashboard.noActivity") || "No recent activity recorded."}
         </div>
       ) : (
-        <div className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-3.5 before:w-0.5 before:bg-secondary-200 dark:before:bg-secondary-800 rtl:before:right-3.5 rtl:before:left-auto">
+        <div className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-3.5 before:w-0.5 before:bg-secondary-200 dark:before:bg-app-subtle rtl:before:right-3.5 rtl:before:left-auto">
           {activities.map((act) => (
             <div key={act.id} className="relative flex items-start gap-3 pl-8 rtl:pr-8 rtl:pl-0">
-              <div className="absolute top-0.5 left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white ring-4 ring-white dark:bg-secondary-900 dark:ring-secondary-900 rtl:right-1.5 rtl:left-auto">
+              <div className="absolute top-0.5 left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white ring-4 ring-white dark:bg-app-card dark:ring-secondary-900 rtl:right-1.5 rtl:left-auto">
                 {getIcon(act.type)}
               </div>
               <div className="flex-1">
-                <p className="text-xs font-semibold text-secondary-900 dark:text-white">
+                <p className="text-xs font-semibold text-secondary-900 dark:text-app-text">
                   {getLocalizedTitle(act)}
                 </p>
                 <p className="mt-0.5 text-[11px] text-secondary-500 line-clamp-2">

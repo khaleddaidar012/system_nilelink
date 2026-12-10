@@ -255,7 +255,7 @@ export function ModuleComingSoonView({ moduleSlug }: ModuleComingSoonViewProps) 
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl border border-secondary-200 bg-gradient-to-br from-white via-secondary-50 to-primary-50/40 p-8 shadow-xl dark:border-secondary-800 dark:from-secondary-900 dark:via-secondary-950 dark:to-primary-950/20"
+        className="relative overflow-hidden rounded-3xl border border-secondary-200 bg-gradient-to-br from-white via-secondary-50 to-primary-50/40 p-8 shadow-xl dark:border-app-border-strong dark:from-app-card dark:via-app-card dark:to-primary-950/20"
       >
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-5">
@@ -265,14 +265,14 @@ export function ModuleComingSoonView({ moduleSlug }: ModuleComingSoonViewProps) 
 
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl font-black tracking-tight text-secondary-900 dark:text-white">
+                <h1 className="text-2xl font-black tracking-tight text-secondary-900 dark:text-app-text">
                   {isAr ? moduleData.nameAr : moduleData.nameEn}
                 </h1>
                 <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-purple-500/20 to-primary-500/20 px-3 py-1 text-xs font-bold text-purple-700 dark:text-purple-300 border border-purple-500/30">
                   <Sparkles className="h-3 w-3" />
                   <span>{isAr ? "قيد التطوير - قريباً" : "In Active Development — Coming Soon"}</span>
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-secondary-100 px-2.5 py-0.5 text-[11px] font-semibold text-secondary-600 dark:bg-secondary-800 dark:text-secondary-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-secondary-100 px-2.5 py-0.5 text-[11px] font-semibold text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary">
                   <Clock className="h-3 w-3" />
                   <span>{moduleData.expectedQuarter}</span>
                 </span>
@@ -282,7 +282,7 @@ export function ModuleComingSoonView({ moduleSlug }: ModuleComingSoonViewProps) 
                 {isAr ? moduleData.taglineAr : moduleData.taglineEn}
               </p>
 
-              <p className="mt-3 text-xs leading-relaxed text-secondary-600 dark:text-secondary-300 max-w-2xl">
+              <p className="mt-3 text-xs leading-relaxed text-secondary-600 dark:text-app-text-secondary max-w-2xl">
                 {isAr ? moduleData.descriptionAr : moduleData.descriptionEn}
               </p>
             </div>
@@ -290,8 +290,8 @@ export function ModuleComingSoonView({ moduleSlug }: ModuleComingSoonViewProps) 
         </div>
 
         {/* Planned Features List */}
-        <div className="mt-8 border-t border-secondary-200/80 pt-6 dark:border-secondary-800">
-          <h3 className="text-xs font-bold text-secondary-900 uppercase tracking-wider dark:text-white">
+        <div className="mt-8 border-t border-secondary-200/80 pt-6 dark:border-app-border-strong">
+          <h3 className="text-xs font-bold text-secondary-900 uppercase tracking-wider dark:text-app-text">
             {isAr ? "القدرات والوظائف المخطط إطلاقها في هذا الموديول" : "Planned Enterprise Capabilities"}
           </h3>
 
@@ -302,7 +302,7 @@ export function ModuleComingSoonView({ moduleSlug }: ModuleComingSoonViewProps) 
                 className="nl-card flex items-start gap-2.5 p-3.5"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 mt-0.5" />
-                <span className="text-xs font-bold text-secondary-800 dark:text-secondary-200">
+                <span className="text-xs font-bold text-secondary-800 dark:text-app-text-secondary">
                   {feature}
                 </span>
               </div>

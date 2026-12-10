@@ -98,7 +98,7 @@ export function ExpiringDocumentsList({ documents, loading }: ExpiringDocumentsL
       }
     }
     return {
-      cardBorder: "border-secondary-200/80 bg-white dark:border-secondary-800 dark:bg-secondary-900",
+      cardBorder: "border-secondary-200/80 bg-white dark:border-app-border-strong dark:bg-app-card",
       badge: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
       icon: ShieldCheck,
       iconColor: "text-emerald-600 dark:text-emerald-400",
@@ -107,7 +107,7 @@ export function ExpiringDocumentsList({ documents, loading }: ExpiringDocumentsL
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-secondary-200 bg-white p-8 text-center dark:border-secondary-800 dark:bg-secondary-900">
+      <div className="rounded-2xl border border-secondary-200 bg-white p-8 text-center dark:border-app-border-strong dark:bg-app-card">
         <Clock className="mx-auto h-6 w-6 animate-spin text-primary-500" />
         <p className="mt-2 text-xs font-semibold text-secondary-500">
           Loading document compliance status...
@@ -138,10 +138,10 @@ export function ExpiringDocumentsList({ documents, loading }: ExpiringDocumentsL
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
+          <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
             {locale === "ar" ? "مستندات قاربت على الانتهاء" : "Expiring Soon Documents"}
           </h3>
-          <p className="text-xs text-secondary-500 dark:text-secondary-400">
+          <p className="text-xs text-secondary-500 dark:text-app-text-secondary">
             {locale === "ar"
               ? "مرتبة حسب الأقرب انتهاءً (الأولوية العاجلة بالأعلى)"
               : "Sorted in strict ascending order of urgency (closest expiry first)"}
@@ -175,7 +175,7 @@ export function ExpiringDocumentsList({ documents, loading }: ExpiringDocumentsL
               <div className="flex items-center gap-3">
                 <div
                   className={cn(
-                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary-100 dark:bg-secondary-800 shadow-sm",
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary-100 dark:bg-app-subtle shadow-sm",
                     style.iconColor
                   )}
                 >
@@ -183,14 +183,14 @@ export function ExpiringDocumentsList({ documents, loading }: ExpiringDocumentsL
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="text-sm font-bold text-secondary-900 dark:text-white line-clamp-1">
+                    <h4 className="text-sm font-bold text-secondary-900 dark:text-app-text line-clamp-1">
                       {doc.title}
                     </h4>
-                    <span className="rounded-md bg-secondary-100 px-2 py-0.5 text-[10px] font-semibold text-secondary-700 uppercase dark:bg-secondary-800 dark:text-secondary-300">
+                    <span className="rounded-md bg-secondary-100 px-2 py-0.5 text-[10px] font-semibold text-secondary-700 uppercase dark:bg-app-subtle dark:text-app-text-secondary">
                       {doc.category.replace("_", " ")}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center gap-3 text-xs text-secondary-500 dark:text-secondary-400">
+                  <div className="mt-1 flex items-center gap-3 text-xs text-secondary-500 dark:text-app-text-secondary">
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3.5 w-3.5" />
                       <span>

@@ -345,7 +345,7 @@ export default function AdminGenerateQuotePage() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-8">
         <AlertCircle className="h-12 w-12 text-rose-500" />
-        <p className="text-lg font-bold text-secondary-900 dark:text-white">
+        <p className="text-lg font-bold text-secondary-900 dark:text-app-text">
           {isAr ? "لم يتم العثور على الطلب" : "Request not found"}
         </p>
         <Link href="/admin/requests">
@@ -391,7 +391,7 @@ export default function AdminGenerateQuotePage() {
             <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
               <CheckCircle2 className="h-14 w-14 text-emerald-500" />
             </div>
-            <h2 className="text-2xl font-black text-secondary-900 dark:text-white">
+            <h2 className="text-2xl font-black text-secondary-900 dark:text-app-text">
               {isAr ? "تم الإرسال!" : "Quote Sent!"}
             </h2>
             <p className="mt-2 text-secondary-500">
@@ -402,7 +402,7 @@ export default function AdminGenerateQuotePage() {
 
             <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-800/50 dark:bg-emerald-900/20">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-secondary-700 dark:text-secondary-300">
+                <span className="text-sm font-bold text-secondary-700 dark:text-app-text-secondary">
                   {isAr ? "رقم العرض" : "Quote No."}
                 </span>
                 <span className="font-mono font-black text-emerald-700 dark:text-emerald-400">
@@ -410,7 +410,7 @@ export default function AdminGenerateQuotePage() {
                 </span>
               </div>
               <div className="mt-2 flex items-center justify-between">
-                <span className="text-sm font-bold text-secondary-700 dark:text-secondary-300">
+                <span className="text-sm font-bold text-secondary-700 dark:text-app-text-secondary">
                   {isAr ? "الإجمالي" : "Total"}
                 </span>
                 <span className="text-xl font-black text-primary-600 dark:text-primary-400">
@@ -484,19 +484,19 @@ export default function AdminGenerateQuotePage() {
                       ? "bg-primary-600 text-white shadow-md shadow-primary-500/20"
                       : step > s.num
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
-                      : "bg-secondary-100 text-secondary-400 dark:bg-secondary-800"
+                      : "bg-secondary-100 text-secondary-400 dark:bg-app-subtle"
                   )}
                 >
                   <span className={cn(
                     "flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black",
-                    step === s.num ? "bg-white/20" : step > s.num ? "bg-emerald-200 dark:bg-emerald-800" : "bg-secondary-200 dark:bg-secondary-700"
+                    step === s.num ? "bg-white/20" : step > s.num ? "bg-emerald-200 dark:bg-emerald-800" : "bg-secondary-200 dark:bg-app-muted"
                   )}>
                     {step > s.num ? <CheckCircle2 className="h-3.5 w-3.5" /> : s.num}
                   </span>
                   <span className="hidden sm:inline">{isAr ? s.labelAr : s.labelEn}</span>
                 </button>
                 {idx < steps.length - 1 && (
-                  <div className={cn("mx-2 h-0.5 flex-1 rounded", step > s.num ? "bg-emerald-300 dark:bg-emerald-700" : "bg-secondary-200 dark:bg-secondary-800")} />
+                  <div className={cn("mx-2 h-0.5 flex-1 rounded", step > s.num ? "bg-emerald-300 dark:bg-emerald-700" : "bg-secondary-200 dark:bg-app-subtle")} />
                 )}
               </div>
             ))}
@@ -517,7 +517,7 @@ export default function AdminGenerateQuotePage() {
                     <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-lg bg-indigo-200 text-indigo-900 dark:bg-indigo-900 dark:text-indigo-200">
                       {existingQuote.quoteNumber}
                     </span>
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-white/80 dark:bg-secondary-800 text-secondary-700 dark:text-secondary-300">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-white/80 dark:bg-app-subtle text-secondary-700 dark:text-app-text-secondary">
                       {existingQuote.status === "accepted" ? (isAr ? "معتمد" : "Accepted") :
                        existingQuote.status === "rejected" ? (isAr ? "مرفوض" : "Rejected") :
                        (isAr ? "مُرسل للعميل" : "Sent")}
@@ -548,7 +548,7 @@ export default function AdminGenerateQuotePage() {
                 <div className="space-y-4 lg:col-span-2">
                   {/* Quote Settings Card */}
                   <div className="nl-card min-w-0 p-4 sm:p-6">
-                    <h2 className="mb-5 flex items-center gap-2 text-sm font-black text-secondary-900 dark:text-white">
+                    <h2 className="mb-5 flex items-center gap-2 text-sm font-black text-secondary-900 dark:text-app-text">
                       <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary-100 dark:bg-primary-900/60">
                         <FileText className="h-4 w-4 text-primary-600 dark:text-primary-400" />
                       </span>
@@ -558,14 +558,14 @@ export default function AdminGenerateQuotePage() {
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       {/* Currency */}
                       <div>
-                        <label className="mb-1.5 block text-xs font-bold text-secondary-600 dark:text-secondary-400">
+                        <label className="mb-1.5 block text-xs font-bold text-secondary-600 dark:text-app-text-secondary">
                           {isAr ? "العملة" : "Currency"}
                         </label>
                         <div className="relative">
                           <select
                             value={currency}
                             onChange={(e) => setCurrency(e.target.value)}
-                            className="w-full appearance-none rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-semibold text-secondary-900 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pl-9 rtl:pr-3.5"
+                            className="w-full appearance-none rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-semibold text-secondary-900 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pl-9 rtl:pr-3.5"
                           >
                             <option value="USD">🇺🇸 USD — دولار</option>
                             <option value="EUR">🇪🇺 EUR — يورو</option>
@@ -578,7 +578,7 @@ export default function AdminGenerateQuotePage() {
 
                       {/* Valid Until */}
                       <div>
-                        <label className="mb-1.5 block text-xs font-bold text-secondary-600 dark:text-secondary-400">
+                        <label className="mb-1.5 block text-xs font-bold text-secondary-600 dark:text-app-text-secondary">
                           {isAr ? "صالح حتى *" : "Valid Until *"}
                         </label>
                         <div className="relative">
@@ -588,7 +588,7 @@ export default function AdminGenerateQuotePage() {
                             required
                             value={validUntil}
                             onChange={(e) => setValidUntil(e.target.value)}
-                            className="w-full rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 pl-10 text-sm font-semibold text-secondary-900 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pl-3.5 rtl:pr-10"
+                            className="w-full rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 pl-10 text-sm font-semibold text-secondary-900 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pl-3.5 rtl:pr-10"
                           />
                         </div>
                       </div>
@@ -596,7 +596,7 @@ export default function AdminGenerateQuotePage() {
                       <label className="flex gap-2 rounded-xl bg-sky-50 p-3 text-sm sm:col-span-2 dark:bg-sky-950"><input type="checkbox" checked={reusableAgreement} onChange={event=>setReusableAgreement(event.target.checked)} />{isAr?"اتفاق قابل لإعادة الاستخدام لنفس الخدمات والمسار والكميات حتى نهاية الصلاحية؛ يجب أن يوافق العميل على الشروط.":"Reusable agreement for the same services, route and quantities until expiry; the customer must accept these terms."}</label>
                       {/* Notes */}
                       <div className="sm:col-span-2">
-                        <label className="mb-1.5 block text-xs font-bold text-secondary-600 dark:text-secondary-400">
+                        <label className="mb-1.5 block text-xs font-bold text-secondary-600 dark:text-app-text-secondary">
                           {isAr ? "ملاحظات للعميل" : "Notes to Customer"}
                         </label>
                         <textarea
@@ -604,7 +604,7 @@ export default function AdminGenerateQuotePage() {
                           onChange={(e) => setNotes(e.target.value)}
                           rows={3}
                           placeholder={isAr ? "أي شروط أو أحكام خاصة بهذا العرض..." : "Any special terms or conditions for this quote..."}
-                          className="w-full resize-none rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 text-sm text-secondary-900 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                          className="w-full resize-none rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 text-sm text-secondary-900 shadow-sm transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                         />
                       </div>
                     </div>
@@ -612,7 +612,7 @@ export default function AdminGenerateQuotePage() {
 
                   {/* Service Line Items */}
                   <div className="nl-card min-w-0 p-4 sm:p-6">
-                    <h2 className="mb-5 flex items-center gap-2 text-sm font-black text-secondary-900 dark:text-white">
+                    <h2 className="mb-5 flex items-center gap-2 text-sm font-black text-secondary-900 dark:text-app-text">
                       <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900/60">
                         <DollarSign className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
                       </span>
@@ -637,14 +637,14 @@ export default function AdminGenerateQuotePage() {
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: idx * 0.07 }}
-                            className="overflow-hidden rounded-2xl border border-secondary-200/80 dark:border-secondary-800"
+                            className="overflow-hidden rounded-2xl border border-secondary-200/80 dark:border-app-border-strong"
                           >
                             {/* Service header */}
-                            <div className="flex items-center gap-3 border-b border-secondary-100 bg-secondary-50/60 px-4 py-3 dark:border-secondary-800 dark:bg-secondary-800/40">
+                            <div className="flex items-center gap-3 border-b border-secondary-100 bg-secondary-50/60 px-4 py-3 dark:border-app-border-strong dark:bg-app-subtle/40">
                               <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm", colors[idx % colors.length])}>
                                 <IconComp className="h-4 w-4" />
                               </div>
-                              <span className="font-bold text-secondary-900 capitalize dark:text-white">
+                              <span className="font-bold text-secondary-900 capitalize dark:text-app-text">
                                 {isAr ? item.serviceLabelAr : item.serviceLabelEn}
                               </span>
                               <span className={cn(
@@ -658,7 +658,7 @@ export default function AdminGenerateQuotePage() {
                             {/* Breakdown pricing legs */}
                             <div className="space-y-3 p-4">
                               {item.breakdown.map((leg, legIdx) => (
-                                <div key={leg.id} className="relative rounded-xl border border-secondary-100 bg-secondary-50/50 p-3 pb-4 pt-4 dark:border-secondary-800 dark:bg-secondary-900/50">
+                                <div key={leg.id} className="relative rounded-xl border border-secondary-100 bg-secondary-50/50 p-3 pb-4 pt-4 dark:border-app-border-strong dark:bg-app-card/50">
                                   {/* Delete leg button */}
                                   {item.breakdown.length > 1 && (
                                     <button
@@ -681,7 +681,7 @@ export default function AdminGenerateQuotePage() {
                                         value={leg.description}
                                         onChange={(e) => handleBreakdownChange(service._id, leg.id, "description", e.target.value)}
                                         placeholder={isAr ? "مثال: من المصنع للميناء" : "e.g., Factory to Port"}
-                                        className="w-full rounded-xl border border-secondary-200 bg-white py-2 px-3 text-sm font-semibold text-secondary-900 transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                                        className="w-full rounded-xl border border-secondary-200 bg-white py-2 px-3 text-sm font-semibold text-secondary-900 transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                                       />
                                     </div>
                                     
@@ -701,7 +701,7 @@ export default function AdminGenerateQuotePage() {
                                           disabled={!!leg.progressivePricing}
                                           value={leg.basePrice}
                                           onChange={(e) => handleBreakdownChange(service._id, leg.id, "basePrice", e.target.value === "" ? "" : Number(e.target.value))}
-                                          className="w-full rounded-xl border border-secondary-200 bg-white py-2 pl-7 pr-3 text-sm font-semibold text-secondary-900 transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pl-3 rtl:pr-7"
+                                          className="w-full rounded-xl border border-secondary-200 bg-white py-2 pl-7 pr-3 text-sm font-semibold text-secondary-900 transition focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pl-3 rtl:pr-7"
                                         />
                                       </div>
                                     </div>
@@ -722,7 +722,7 @@ export default function AdminGenerateQuotePage() {
                                           placeholder="0"
                                           value={leg.additionalCharges}
                                           onChange={(e) => handleBreakdownChange(service._id, leg.id, "additionalCharges", e.target.value === "" ? "" : Number(e.target.value))}
-                                          className="w-full rounded-xl border border-emerald-200 bg-emerald-50/50 py-2 pl-7 pr-3 text-sm font-semibold text-secondary-900 transition focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-emerald-800/50 dark:bg-emerald-950/20 dark:text-white rtl:pl-3 rtl:pr-7"
+                                          className="w-full rounded-xl border border-emerald-200 bg-emerald-50/50 py-2 pl-7 pr-3 text-sm font-semibold text-secondary-900 transition focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-emerald-800/50 dark:bg-emerald-950/20 dark:text-app-text rtl:pl-3 rtl:pr-7"
                                         />
                                       </div>
                                     </div>
@@ -755,13 +755,13 @@ export default function AdminGenerateQuotePage() {
                             </div>
 
                             {/* Note per service */}
-                            <div className="border-t border-secondary-100 px-4 pb-4 dark:border-secondary-800">
+                            <div className="border-t border-secondary-100 px-4 pb-4 dark:border-app-border-strong">
                               <input
                                 type="text"
                                 value={item.note}
                                 onChange={(e) => handleItemNoteChange(service._id, e.target.value)}
                                 placeholder={isAr ? "ملاحظة خاصة بهذه الخدمة (اختياري)..." : "Note specific to this service (optional)..."}
-                                className="mt-3 w-full rounded-xl border border-secondary-200 bg-secondary-50 px-3.5 py-2 text-xs text-secondary-700 transition focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800/60 dark:text-secondary-300"
+                                className="mt-3 w-full rounded-xl border border-secondary-200 bg-secondary-50 px-3.5 py-2 text-xs text-secondary-700 transition focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-subtle/60 dark:text-app-text-secondary"
                               />
                             </div>
                           </motion.div>
@@ -775,7 +775,7 @@ export default function AdminGenerateQuotePage() {
                 <div className="space-y-4">
                   {/* Client info */}
                   <div className="nl-card min-w-0 p-5">
-                    <h3 className="mb-4 text-xs font-black uppercase tracking-wider text-secondary-500 dark:text-secondary-400">
+                    <h3 className="mb-4 text-xs font-black uppercase tracking-wider text-secondary-500 dark:text-app-text-secondary">
                       {isAr ? "معلومات العميل" : "Client Info"}
                     </h3>
                     <div className="space-y-3">
@@ -785,13 +785,13 @@ export default function AdminGenerateQuotePage() {
                         </div>
                         <div>
                           <p className="text-[10px] text-secondary-400">{isAr ? "الشركة" : "Company"}</p>
-                          <p className="font-bold text-secondary-900 dark:text-white">
+                          <p className="font-bold text-secondary-900 dark:text-app-text">
                             {request.customerId?.companyName || "—"}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-100 dark:bg-secondary-800">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-100 dark:bg-app-subtle">
                           <Mail className="h-4 w-4 text-secondary-500" />
                         </div>
                         <div>
@@ -803,12 +803,12 @@ export default function AdminGenerateQuotePage() {
                       </div>
                       {request.customerId?.contactPhone && (
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-100 dark:bg-secondary-800">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-100 dark:bg-app-subtle">
                             <Phone className="h-4 w-4 text-secondary-500" />
                           </div>
                           <div>
                             <p className="text-[10px] text-secondary-400">{isAr ? "الهاتف" : "Phone"}</p>
-                            <p className="text-xs font-semibold text-secondary-900 dark:text-white">
+                            <p className="text-xs font-semibold text-secondary-900 dark:text-app-text">
                               {request.customerId.contactPhone}
                             </p>
                           </div>
@@ -827,10 +827,10 @@ export default function AdminGenerateQuotePage() {
                     <div className="space-y-2.5">
                       {Object.values(quoteItems).map((item) => (
                         <div key={item.requestServiceId} className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-semibold capitalize text-secondary-600 dark:text-secondary-400">
+                          <span className="truncate text-xs font-semibold capitalize text-secondary-600 dark:text-app-text-secondary">
                             {isAr ? item.serviceLabelAr : item.serviceLabelEn}
                           </span>
-                          <span className="shrink-0 text-xs font-black text-secondary-900 dark:text-white">
+                          <span className="shrink-0 text-xs font-black text-secondary-900 dark:text-app-text">
                             {currSym} {item.finalPrice.toLocaleString()}
                           </span>
                         </div>
@@ -878,7 +878,7 @@ export default function AdminGenerateQuotePage() {
                 className="space-y-6"
               >
                 {/* Quote Preview Card — styled like a real quote document */}
-                <div className="overflow-hidden rounded-3xl border border-secondary-200 bg-white shadow-xl dark:border-secondary-800 dark:bg-secondary-900">
+                <div className="overflow-hidden rounded-3xl border border-secondary-200 bg-white shadow-xl dark:border-app-border-strong dark:bg-app-card">
                   {/* Document Header */}
                   <div className="bg-gradient-to-r from-primary-700 via-primary-600 to-indigo-600 px-8 py-8 text-white">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -911,7 +911,7 @@ export default function AdminGenerateQuotePage() {
                         <p className="mb-2 text-[10px] font-black uppercase tracking-wider text-secondary-500">
                           {isAr ? "مقدم إلى" : "Prepared For"}
                         </p>
-                        <p className="text-lg font-black text-secondary-900 dark:text-white">
+                        <p className="text-lg font-black text-secondary-900 dark:text-app-text">
                           {request.customerId?.companyName}
                         </p>
                         <p className="text-xs text-secondary-500">{request.customerId?.contactEmail}</p>
@@ -926,7 +926,7 @@ export default function AdminGenerateQuotePage() {
                         <p className="font-mono text-sm font-bold text-primary-600 dark:text-primary-400">
                           <bdi dir="ltr">{request.trackingNumber}</bdi>
                         </p>
-                        <p className="text-sm font-semibold text-secondary-700 dark:text-secondary-300">
+                        <p className="text-sm font-semibold text-secondary-700 dark:text-app-text-secondary">
                           {request.subject}
                         </p>
                         <div className="mt-1 flex items-center gap-1.5 text-xs text-secondary-500">
@@ -937,14 +937,14 @@ export default function AdminGenerateQuotePage() {
                     </div>
 
                     {/* Line items table */}
-                    <div className="overflow-hidden rounded-2xl border border-secondary-200 dark:border-secondary-800">
+                    <div className="overflow-hidden rounded-2xl border border-secondary-200 dark:border-app-border-strong">
                       <table className="w-full text-start text-xs">
-                        <thead className="border-b border-secondary-200 bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-800/50">
+                        <thead className="border-b border-secondary-200 bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle/50">
                           <tr>
-                            <th className="px-4 py-3 font-black uppercase tracking-wider text-secondary-600 dark:text-secondary-400">
+                            <th className="px-4 py-3 font-black uppercase tracking-wider text-secondary-600 dark:text-app-text-secondary">
                               {isAr ? "الخدمة" : "Service"}
                             </th>
-                            <th className="px-4 py-3 text-center font-black uppercase tracking-wider text-secondary-600 dark:text-secondary-400">
+                            <th className="px-4 py-3 text-center font-black uppercase tracking-wider text-secondary-600 dark:text-app-text-secondary">
                               {isAr ? "أساسي" : "Base"}
                             </th>
                             <th className="px-4 py-3 text-center font-black uppercase tracking-wider text-emerald-600">
@@ -955,16 +955,16 @@ export default function AdminGenerateQuotePage() {
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+                        <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
                           {Object.values(quoteItems).map((item, idx) => {
                             const IconComp = getServiceIcon(item.serviceKey)
                             return (
-                              <tr key={item.requestServiceId} className="hover:bg-secondary-50/60 dark:hover:bg-secondary-800/30">
+                              <tr key={item.requestServiceId} className="hover:bg-secondary-50/60 dark:hover:bg-app-subtle/30">
                                 <td className="px-4 py-3.5">
                                   <div className="flex items-center gap-2.5">
                                     <IconComp className="h-4 w-4 text-primary-500" />
                                     <div>
-                                      <p className="font-bold capitalize text-secondary-900 dark:text-white">
+                                      <p className="font-bold capitalize text-secondary-900 dark:text-app-text">
                                         {isAr ? item.serviceLabelAr : item.serviceLabelEn}
                                       </p>
                                       {item.note && (
@@ -973,7 +973,7 @@ export default function AdminGenerateQuotePage() {
                                     </div>
                                   </div>
                                 </td>
-                                <td className="px-4 py-3.5 text-center font-semibold text-secondary-700 dark:text-secondary-300">
+                                <td className="px-4 py-3.5 text-center font-semibold text-secondary-700 dark:text-app-text-secondary">
                                   {currSym} {item.basePrice.toLocaleString()}
                                 </td>
                                 <td className="px-4 py-3.5 text-center font-semibold text-emerald-600">
@@ -989,8 +989,8 @@ export default function AdminGenerateQuotePage() {
                           })}
                         </tbody>
                         <tfoot>
-                          <tr className="border-t-2 border-secondary-200 bg-secondary-50/60 dark:border-secondary-700 dark:bg-secondary-800/30">
-                            <td colSpan={3} className="px-4 py-4 font-black text-secondary-900 dark:text-white">
+                          <tr className="border-t-2 border-secondary-200 bg-secondary-50/60 dark:border-app-border-strong dark:bg-app-subtle/30">
+                            <td colSpan={3} className="px-4 py-4 font-black text-secondary-900 dark:text-app-text">
                               {isAr ? "إجمالي عرض السعر" : "Total Quote Amount"}
                             </td>
                             <td className="px-4 py-4 text-right rtl:text-left">
@@ -1005,14 +1005,14 @@ export default function AdminGenerateQuotePage() {
 
                     {/* Notes */}
                     {notes && (
-                      <div className="mt-6 rounded-2xl border border-secondary-200 bg-secondary-50 p-4 dark:border-secondary-800 dark:bg-secondary-800/30">
+                      <div className="mt-6 rounded-2xl border border-secondary-200 bg-secondary-50 p-4 dark:border-app-border-strong dark:bg-app-subtle/30">
                         <div className="flex items-start gap-2">
                           <Info className="mt-0.5 h-4 w-4 shrink-0 text-secondary-400" />
                           <div>
                             <p className="text-[10px] font-bold uppercase tracking-wider text-secondary-500">
                               {isAr ? "ملاحظات" : "Notes"}
                             </p>
-                            <p className="mt-1 text-xs leading-relaxed text-secondary-600 dark:text-secondary-400">{notes}</p>
+                            <p className="mt-1 text-xs leading-relaxed text-secondary-600 dark:text-app-text-secondary">{notes}</p>
                           </div>
                         </div>
                       </div>

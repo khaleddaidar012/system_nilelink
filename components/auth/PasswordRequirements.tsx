@@ -50,8 +50,8 @@ export function PasswordRequirements({ password = "", className }: PasswordRequi
     if (criteria.strengthScore === 0) {
       return {
         label: t("auth.passwordRules.empty") || "Empty",
-        color: "bg-slate-300 dark:bg-slate-700",
-        badge: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
+        color: "bg-slate-300 dark:bg-app-muted",
+        badge: "bg-slate-100 text-slate-600 dark:bg-app-subtle dark:text-app-text-secondary",
       }
     }
     if (criteria.strengthScore < 50) {
@@ -80,13 +80,13 @@ export function PasswordRequirements({ password = "", className }: PasswordRequi
   return (
     <div
       className={cn(
-        "mt-2.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3 text-xs backdrop-blur-sm dark:border-secondary-800 dark:bg-secondary-900/60 transition-all",
+        "mt-2.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3 text-xs backdrop-blur-sm dark:border-app-border-strong dark:bg-app-card/60 transition-all",
         className
       )}
     >
       {/* Strength Bar */}
       <div className="mb-2.5 flex items-center justify-between">
-        <div className="flex items-center gap-1.5 font-bold text-secondary-700 dark:text-secondary-300 text-[11px] uppercase tracking-wider">
+        <div className="flex items-center gap-1.5 font-bold text-secondary-700 dark:text-app-text-secondary text-[11px] uppercase tracking-wider">
           {criteria.isValid ? (
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
           ) : (
@@ -107,7 +107,7 @@ export function PasswordRequirements({ password = "", className }: PasswordRequi
       </div>
 
       {/* Visual meter */}
-      <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary-200/80 dark:bg-secondary-800">
+      <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary-200/80 dark:bg-app-subtle">
         <motion.div
           initial={{ width: 0 }}
           animate={{ width: `${criteria.strengthScore}%` }}
@@ -125,7 +125,7 @@ export function PasswordRequirements({ password = "", className }: PasswordRequi
               "flex items-center gap-1.5 text-[11px] font-medium transition-colors",
               req.met
                 ? "text-emerald-700 dark:text-emerald-400 font-semibold"
-                : "text-secondary-500 dark:text-secondary-400"
+                : "text-secondary-500 dark:text-app-text-secondary"
             )}
           >
             <AnimatePresence mode="wait">
@@ -145,7 +145,7 @@ export function PasswordRequirements({ password = "", className }: PasswordRequi
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.5, opacity: 0 }}
                 >
-                  <XCircle className="h-3.5 w-3.5 shrink-0 text-secondary-400 dark:text-secondary-600" />
+                  <XCircle className="h-3.5 w-3.5 shrink-0 text-secondary-400 dark:text-app-text-tertiary" />
                 </motion.div>
               )}
             </AnimatePresence>

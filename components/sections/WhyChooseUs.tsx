@@ -29,15 +29,15 @@ export function WhyChooseUs() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-30px" }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="group rounded-2xl border border-secondary-200 bg-white p-8 transition-all duration-300 hover:border-primary-200 hover:shadow-premium-lg dark:border-secondary-700 dark:bg-secondary-800 dark:hover:border-primary-700"
+              className="group rounded-2xl border border-secondary-200 bg-white p-8 transition-all duration-300 hover:border-primary-200 hover:shadow-premium-lg dark:border-app-border-strong dark:bg-app-card dark:hover:border-primary-700"
             >
               <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 transition-colors group-hover:bg-primary-500 group-hover:text-white dark:bg-primary-900/30 dark:text-primary-400 dark:group-hover:bg-primary-600">
                 <Icon className="h-7 w-7" />
               </div>
-              <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
+              <h3 className="text-lg font-bold text-secondary-900 dark:text-app-text">
                 {t(`${feature.key}.title`)}
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-secondary-600 dark:text-secondary-400">
+              <p className="mt-3 text-sm leading-relaxed text-secondary-600 dark:text-app-text-secondary">
                 {t(`${feature.key}.description`)}
               </p>
             </motion.div>

@@ -283,7 +283,7 @@ export default function PortalProfilePage() {
         <ShipmentServicesSummary operations={operations} />
 
         {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-secondary-200/80 pb-3 dark:border-secondary-800">
+        <div className="flex flex-wrap items-center gap-2 border-b border-secondary-200/80 pb-3 dark:border-app-border-strong">
           <button
             type="button"
             aria-pressed={activeTab === "corporate"}
@@ -374,12 +374,12 @@ export default function PortalProfilePage() {
               onSubmit={handleSaveCorporateProfile}
               className="nl-card nl-profile-form p-4 sm:p-6"
             >
-              <div className="mb-6 flex items-center justify-between border-b border-secondary-100 pb-4 dark:border-secondary-800">
+              <div className="mb-6 flex items-center justify-between border-b border-secondary-100 pb-4 dark:border-app-border-strong">
                 <div>
-                  <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
+                  <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
                     {locale === "ar" ? "بيانات السجل التجاري والضرائب" : "Official Commercial Registry & Tax Data"}
                   </h3>
-                  <p className="mt-0.5 text-xs text-secondary-500 dark:text-secondary-400">
+                  <p className="mt-0.5 text-xs text-secondary-500 dark:text-app-text-secondary">
                     {locale === "ar"
                       ? "المعلومات القانونية المعتمدة لدى مصلحة الجمارك والموانئ المصرية"
                       : "Verified corporate identity registered with Egyptian maritime authorities"}
@@ -392,7 +392,7 @@ export default function PortalProfilePage() {
 
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "اسم الشركة التجاري *" : "Company Legal Name *"}
                   </label>
                   <input
@@ -400,36 +400,36 @@ export default function PortalProfilePage() {
                     required
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "رقم السجل التجاري (مغلق)" : "Commercial Register No. (Locked)"}
                   </label>
                   <input
                     type="text"
                     disabled
                     value={commercialRegisterNumber || "—"}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-100/60 p-2.5 text-xs font-semibold text-secondary-500 dark:border-secondary-800 dark:bg-secondary-800/40"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-100/60 p-2.5 text-xs font-semibold text-secondary-500 dark:border-app-border-strong dark:bg-app-subtle/40"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "رقم البطاقة الضريبية (مغلق)" : "Tax Card No. (Locked)"}
                   </label>
                   <input
                     type="text"
                     disabled
                     value={taxCardNumber || "—"}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-100/60 p-2.5 text-xs font-semibold text-secondary-500 dark:border-secondary-800 dark:bg-secondary-800/40"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-100/60 p-2.5 text-xs font-semibold text-secondary-500 dark:border-app-border-strong dark:bg-app-subtle/40"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "قطاع النشاط والصناعة" : "Industry & Sector"}
                   </label>
                   <input
@@ -437,24 +437,24 @@ export default function PortalProfilePage() {
                     value={industry}
                     onChange={(e) => setIndustry(e.target.value)}
                     placeholder="e.g. Export & Import, Manufacturing"
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "المدينة / المحافظة" : "City / Governorate"}
                   </label>
                   <input
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "العنوان المسجل للشركة" : "Registered Office / Facility Address"}
                   </label>
                   <input
@@ -462,7 +462,7 @@ export default function PortalProfilePage() {
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="e.g. 14 El-Horreya Avenue, Alexandria"
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 </div>
               </div>
@@ -492,7 +492,7 @@ export default function PortalProfilePage() {
           <div className="space-y-6">
             {/* Status Summary Banner */}
             {isChannelsLoading ? (
-              <div className="h-20 animate-pulse rounded-2xl bg-secondary-100 dark:bg-secondary-800/50" />
+              <div className="h-20 animate-pulse rounded-2xl bg-secondary-100 dark:bg-app-subtle/50" />
             ) : effectiveEmailVerified && effectiveWhatsappVerified ? (
               <div className="flex items-center gap-3.5 rounded-2xl border border-emerald-500/30 bg-emerald-50/80 p-5 text-emerald-900 shadow-sm dark:bg-emerald-950/30 dark:text-emerald-200">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow">
@@ -546,8 +546,8 @@ export default function PortalProfilePage() {
             {/* Channels Grid */}
             {isChannelsLoading ? (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                <div className="h-56 animate-pulse rounded-2xl bg-secondary-100 dark:bg-secondary-800/50" />
-                <div className="h-56 animate-pulse rounded-2xl bg-secondary-100 dark:bg-secondary-800/50" />
+                <div className="h-56 animate-pulse rounded-2xl bg-secondary-100 dark:bg-app-subtle/50" />
+                <div className="h-56 animate-pulse rounded-2xl bg-secondary-100 dark:bg-app-subtle/50" />
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -560,10 +560,10 @@ export default function PortalProfilePage() {
                           <Mail className="h-5 w-5" />
                         </div>
                         <div>
-                          <h4 className="text-sm font-bold text-secondary-900 dark:text-white">
+                          <h4 className="text-sm font-bold text-secondary-900 dark:text-app-text">
                             {t("portal.channels.email") || (locale === "ar" ? "البريد الإلكتروني للعمل" : "Corporate Work Email")}
                           </h4>
-                          <p className="text-xs font-mono font-semibold text-secondary-600 dark:text-secondary-300 mt-0.5">
+                          <p className="text-xs font-mono font-semibold text-secondary-600 dark:text-app-text-secondary mt-0.5">
                             {effectiveEmail || "—"}
                           </p>
                         </div>
@@ -591,14 +591,14 @@ export default function PortalProfilePage() {
                       </span>
                     </div>
 
-                    <p className="mt-4 text-xs text-secondary-500 dark:text-secondary-400 leading-relaxed">
+                    <p className="mt-4 text-xs text-secondary-500 dark:text-app-text-secondary leading-relaxed">
                       {locale === "ar"
                         ? "يُستخدم لاستلام الفواتير الرسمية، عروض الأسعار المعتمدة، وتنبيهات الأمان وإشعارات تسجيل الدخول."
                         : "Used for official quotation approvals, tax invoice receipts, document audit trails, and secure login alerts."}
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-secondary-100 dark:border-secondary-800 flex items-center justify-between">
+                  <div className="mt-6 pt-4 border-t border-secondary-100 dark:border-app-border-strong flex items-center justify-between">
                     <span className="text-[11px] text-secondary-400 font-medium">
                       {effectiveEmailVerified ? (locale === "ar" ? "القناة نشطة وجاهزة" : "Channel active") : (locale === "ar" ? "يتطلب تأكيد الرابط" : "Requires verification link")}
                     </span>
@@ -631,10 +631,10 @@ export default function PortalProfilePage() {
                           <MessageSquare className="h-5 w-5" />
                         </div>
                         <div>
-                          <h4 className="text-sm font-bold text-secondary-900 dark:text-white">
+                          <h4 className="text-sm font-bold text-secondary-900 dark:text-app-text">
                             {t("portal.channels.whatsapp") || (locale === "ar" ? "واتساب للأعمال (WhatsApp)" : "WhatsApp Business Notifications")}
                           </h4>
-                          <p className="text-xs font-mono font-semibold text-secondary-600 dark:text-secondary-300 mt-0.5">
+                          <p className="text-xs font-mono font-semibold text-secondary-600 dark:text-app-text-secondary mt-0.5">
                             {effectivePhone || "—"}
                           </p>
                         </div>
@@ -645,7 +645,7 @@ export default function PortalProfilePage() {
                           "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold border",
                           effectiveWhatsappVerified
                             ? "border-emerald-500/30 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                            : "border-secondary-200 bg-secondary-50 text-secondary-600 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-400"
+                            : "border-secondary-200 bg-secondary-50 text-secondary-600 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
                         )}
                       >
                         {effectiveWhatsappVerified ? (
@@ -662,14 +662,14 @@ export default function PortalProfilePage() {
                       </span>
                     </div>
 
-                    <p className="mt-4 text-xs text-secondary-500 dark:text-secondary-400 leading-relaxed">
+                    <p className="mt-4 text-xs text-secondary-500 dark:text-app-text-secondary leading-relaxed">
                       {locale === "ar"
                         ? "يُستخدم لإرسال تنبيهات وصول الحاويات، تحديثات الإفراج الجمركي اللحظية، وإشعارات الشحن السريعة."
                         : "Used for live container tracking alerts, customs milestone notifications, and direct logistics communications."}
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-secondary-100 dark:border-secondary-800 flex items-center justify-between">
+                  <div className="mt-6 pt-4 border-t border-secondary-100 dark:border-app-border-strong flex items-center justify-between">
                     <span className="text-[11px] text-secondary-400 font-medium">
                       {effectiveWhatsappVerified ? (locale === "ar" ? "القناة نشطة وجاهزة" : "Channel active") : (locale === "ar" ? "يتطلب تأكيد رقم الهاتف" : "Requires WhatsApp confirmation")}
                     </span>
@@ -705,11 +705,11 @@ export default function PortalProfilePage() {
               onSubmit={handleSaveCorporateProfile}
               className="nl-card nl-profile-form p-4 sm:p-6"
             >
-              <div className="mb-5 border-b border-secondary-100 pb-3 dark:border-secondary-800">
-                <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
+              <div className="mb-5 border-b border-secondary-100 pb-3 dark:border-app-border-strong">
+                <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
                   {locale === "ar" ? "اسم المستخدم والمسؤول المعتمد" : "Authorized Manager & Username"}
                 </h3>
-                <p className="mt-0.5 text-xs text-secondary-500 dark:text-secondary-400">
+                <p className="mt-0.5 text-xs text-secondary-500 dark:text-app-text-secondary">
                   {locale === "ar"
                     ? "اسم المستخدم المعتمد لتسجيل الدخول ومعلومات الاتصال"
                     : "Login username identifier and primary authorized contact"}
@@ -719,7 +719,7 @@ export default function PortalProfilePage() {
               <div className="space-y-4">
                 {/* Username Input */}
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "اسم المستخدم (Username) *" : "Login Username *"}
                   </label>
                   <div className="relative">
@@ -730,7 +730,7 @@ export default function PortalProfilePage() {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder="e.g. mohamed_alex"
-                      className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 py-2.5 pr-4 pl-9 text-xs font-bold text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pr-9 rtl:pl-4"
+                      className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 py-2.5 pr-4 pl-9 text-xs font-bold text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pr-9 rtl:pl-4"
                     />
                   </div>
                   <p className="mt-1 text-[11px] text-secondary-500">
@@ -742,32 +742,32 @@ export default function PortalProfilePage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                    <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                       {locale === "ar" ? "الاسم الأول" : "First Name"}
                     </label>
                     <input
                       type="text"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                      className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                    <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                       {locale === "ar" ? "اسم العائلة" : "Last Name"}
                     </label>
                     <input
                       type="text"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
-                      className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                      className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "بريد العمل (مغلق)" : "Business Email (Verified)"}
                   </label>
                   <div className="flex items-center gap-2">
@@ -775,7 +775,7 @@ export default function PortalProfilePage() {
                       type="email"
                       disabled
                       value={email}
-                      className="w-full rounded-xl border border-secondary-200 bg-secondary-100/60 p-2.5 text-xs font-semibold text-secondary-500 dark:border-secondary-800 dark:bg-secondary-800/40"
+                      className="w-full rounded-xl border border-secondary-200 bg-secondary-100/60 p-2.5 text-xs font-semibold text-secondary-500 dark:border-app-border-strong dark:bg-app-subtle/40"
                     />
                     <span
                       className={cn(
@@ -791,7 +791,7 @@ export default function PortalProfilePage() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "رقم الهاتف / WhatsApp" : "Mobile Phone / WhatsApp"}
                   </label>
                   <div className="flex items-center gap-2">
@@ -799,7 +799,7 @@ export default function PortalProfilePage() {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                      className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                     <span
                       className={cn(
@@ -831,11 +831,11 @@ export default function PortalProfilePage() {
               onSubmit={handleChangePassword}
               className="nl-card nl-profile-form p-4 sm:p-6"
             >
-              <div className="mb-5 border-b border-secondary-100 pb-3 dark:border-secondary-800">
-                <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
+              <div className="mb-5 border-b border-secondary-100 pb-3 dark:border-app-border-strong">
+                <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
                   {locale === "ar" ? "تحديث كلمة المرور" : "Change Password"}
                 </h3>
-                <p className="mt-0.5 text-xs text-secondary-500 dark:text-secondary-400">
+                <p className="mt-0.5 text-xs text-secondary-500 dark:text-app-text-secondary">
                   {locale === "ar"
                     ? "اختر كلمة مرور قوية لحماية حساب الشحن والتخليص الجمركي"
                     : "Set a secure password adhering to enterprise compliance rules"}
@@ -858,7 +858,7 @@ export default function PortalProfilePage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "كلمة المرور الحالية *" : "Current Password *"}
                   </label>
                   <input
@@ -866,12 +866,12 @@ export default function PortalProfilePage() {
                     required
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "كلمة المرور الجديدة *" : "New Password *"}
                   </label>
                   <input
@@ -879,19 +879,19 @@ export default function PortalProfilePage() {
                     required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 </div>
 
                 {/* Real-Time Password Complexity Checklist */}
                 {newPassword && (
-                  <div className="rounded-xl border border-secondary-200/80 bg-secondary-50/50 p-3.5 dark:border-secondary-800 dark:bg-secondary-800/40">
+                  <div className="rounded-xl border border-secondary-200/80 bg-secondary-50/50 p-3.5 dark:border-app-border-strong dark:bg-app-subtle/40">
                     <PasswordRequirements password={newPassword} />
                   </div>
                 )}
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {locale === "ar" ? "تأكيد كلمة المرور الجديدة *" : "Confirm New Password *"}
                   </label>
                   <input
@@ -899,7 +899,7 @@ export default function PortalProfilePage() {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                    className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 text-xs font-medium text-secondary-900 transition-all focus:border-primary-500 focus:bg-white focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 </div>
 

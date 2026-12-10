@@ -319,20 +319,20 @@ export function EditPermissionsModal({
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-secondary-200 bg-white shadow-2xl dark:border-secondary-800 dark:bg-secondary-900"
+          className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-secondary-200 bg-white shadow-2xl dark:border-app-border-strong dark:bg-app-card"
         >
           {/* Fixed Header */}
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-secondary-100 px-5 py-4 dark:border-secondary-800">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-secondary-100 px-5 py-4 dark:border-app-border-strong">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
                 <Shield className="h-5 w-5" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-bold text-secondary-900 dark:text-white">
+                  <h3 className="text-base font-bold text-secondary-900 dark:text-app-text">
                     {isAr ? "تعديل صلاحيات الموظف" : (t("admin.staff.editTitle") || "Edit Staff Permissions")}
                   </h3>
-                  <span className="rounded-full bg-secondary-100 px-2 py-0.5 text-[10px] font-bold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
+                  <span className="rounded-full bg-secondary-100 px-2 py-0.5 text-[10px] font-bold text-secondary-700 dark:bg-app-subtle dark:text-app-text-secondary">
                     {categoryBadge}
                   </span>
                 </div>
@@ -345,7 +345,7 @@ export function EditPermissionsModal({
               type="button"
               onClick={onClose}
               aria-label={isAr ? "إغلاق" : "Close"}
-              className="shrink-0 rounded-lg p-1.5 text-secondary-400 transition-colors hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-secondary-800"
+              className="shrink-0 rounded-lg p-1.5 text-secondary-400 transition-colors hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-app-subtle"
             >
               <X className="h-4 w-4" />
             </button>
@@ -362,7 +362,7 @@ export function EditPermissionsModal({
 
               {/* Account Status Toggle */}
               <div>
-                <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                   {isAr ? "حالة حساب الموظف" : "Employee Account Status"}
                 </label>
                 <div className="mt-2 flex gap-2">
@@ -371,7 +371,7 @@ export function EditPermissionsModal({
                     onClick={() => setStatus("active")}
                     className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-all ${status === "active"
                       ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                      : "border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:text-secondary-400"
+                      : "border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:text-app-text-secondary"
                       }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -382,7 +382,7 @@ export function EditPermissionsModal({
                     onClick={() => setStatus("suspended")}
                     className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-all ${status === "suspended"
                       ? "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
-                      : "border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:text-secondary-400"
+                      : "border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:text-app-text-secondary"
                       }`}
                   >
                     <Ban className="h-3.5 w-3.5" />
@@ -412,8 +412,8 @@ export function EditPermissionsModal({
               </label>
 
               {/* Operational Permissions Group */}
-              <div className="space-y-1.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3.5 dark:border-secondary-800 dark:bg-secondary-800/40">
-                <p className="mb-2 text-xs font-bold text-secondary-900 dark:text-white">
+              <div className="space-y-1.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3.5 dark:border-app-border-strong dark:bg-app-subtle/40">
+                <p className="mb-2 text-xs font-bold text-secondary-900 dark:text-app-text">
                   {isAr ? "الصلاحيات التشغيلية" : "Operational Permissions"}
                 </p>
                 {operationalPermissions.map((perm) => {
@@ -421,7 +421,7 @@ export function EditPermissionsModal({
                   return (
                     <label
                       key={perm.id}
-                      className="flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-white dark:hover:bg-secondary-800"
+                      className="flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 transition-colors hover:bg-white dark:hover:bg-app-subtle"
                     >
                       <input
                         type="checkbox"
@@ -430,11 +430,11 @@ export function EditPermissionsModal({
                         className="mt-0.5 h-4 w-4 shrink-0 rounded text-primary-600 focus:ring-primary-500"
                       />
                       <div className="min-w-0 text-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-secondary-900 dark:text-white">
+                        <div className="flex items-center gap-1.5 font-bold text-secondary-900 dark:text-app-text">
                           <Icon className={`h-3.5 w-3.5 shrink-0 ${perm.iconTone}`} />
                           <span>{perm.title}</span>
                         </div>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-secondary-500 dark:text-secondary-400">
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-secondary-500 dark:text-app-text-secondary">
                           {perm.description}
                         </p>
                       </div>
@@ -445,8 +445,8 @@ export function EditPermissionsModal({
 
               {/* Financial Permissions Group (Hidden for Operations) */}
               {!isOperations && (
-                <div className="space-y-1.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3.5 dark:border-secondary-800 dark:bg-secondary-800/40">
-                  <p className="mb-2 text-xs font-bold text-secondary-900 dark:text-white">
+                <div className="space-y-1.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3.5 dark:border-app-border-strong dark:bg-app-subtle/40">
+                  <p className="mb-2 text-xs font-bold text-secondary-900 dark:text-app-text">
                     {isAr ? "الصلاحيات المالية والحسابات" : "Financial & Accounts Permissions"}
                   </p>
                   {financialPermissions.map((perm) => {
@@ -454,7 +454,7 @@ export function EditPermissionsModal({
                     return (
                       <label
                         key={perm.id}
-                        className={`flex items-start gap-2.5 rounded-xl p-2.5 transition-colors ${perm.disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:bg-white dark:hover:bg-secondary-800"
+                        className={`flex items-start gap-2.5 rounded-xl p-2.5 transition-colors ${perm.disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:bg-white dark:hover:bg-app-subtle"
                           } ${perm.highlight
                             ? "border border-emerald-200/70 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/20"
                             : ""
@@ -472,7 +472,7 @@ export function EditPermissionsModal({
                           <div
                             className={`flex items-center gap-1.5 font-bold ${perm.highlight
                               ? "text-emerald-800 dark:text-emerald-300"
-                              : "text-secondary-900 dark:text-white"
+                              : "text-secondary-900 dark:text-app-text"
                               }`}
                           >
                             <Icon className={`h-3.5 w-3.5 shrink-0 ${perm.iconTone}`} />
@@ -481,7 +481,7 @@ export function EditPermissionsModal({
                           <p
                             className={`mt-0.5 text-[11px] leading-relaxed ${perm.highlight
                               ? "text-emerald-700/80 dark:text-emerald-400/80"
-                              : "text-secondary-500 dark:text-secondary-400"
+                              : "text-secondary-500 dark:text-app-text-secondary"
                               }`}
                           >
                             {perm.description}
@@ -496,7 +496,7 @@ export function EditPermissionsModal({
 
             <div className="px-5 pb-4"><DrivePermissionsEditor value={driveGrants} onChange={setDriveGrants} disabled={isDesignerMode}/></div>
             {/* Fixed Footer */}
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-secondary-100 bg-white px-5 py-3.5 dark:border-secondary-800 dark:bg-secondary-900">
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-secondary-100 bg-white px-5 py-3.5 dark:border-app-border-strong dark:bg-app-card">
               <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
                 {isAr ? "إلغاء" : "Cancel"}
               </Button>

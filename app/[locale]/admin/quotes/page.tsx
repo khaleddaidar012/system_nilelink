@@ -84,12 +84,12 @@ export default function AdminQuotesPage() {
       <div className="space-y-6 p-6 sm:p-8">
         {/* KPI Summary Cards */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-xs dark:border-secondary-800 dark:bg-secondary-900">
+          <div className="rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-xs dark:border-app-border-strong dark:bg-app-card">
             <div className="flex items-center justify-between text-secondary-500 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider">{isAr ? "إجمالي العروض" : "Total Quotes"}</span>
               <FileSpreadsheet className="h-4 w-4" />
             </div>
-            <p className="text-2xl font-black text-secondary-900 dark:text-white">{stats.total}</p>
+            <p className="text-2xl font-black text-secondary-900 dark:text-app-text">{stats.total}</p>
           </div>
 
           <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-5 shadow-xs dark:border-indigo-900/40 dark:bg-indigo-950/20">
@@ -118,7 +118,7 @@ export default function AdminQuotesPage() {
         </div>
 
         {/* Filter and Search Bar */}
-        <div className="flex flex-col gap-4 rounded-2xl border border-secondary-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-secondary-800 dark:bg-secondary-900">
+        <div className="flex flex-col gap-4 rounded-2xl border border-secondary-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-app-border-strong dark:bg-app-card">
           <div className="relative flex-1 max-w-md">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-secondary-400 rtl:left-auto rtl:right-3.5" />
             <input
@@ -174,7 +174,7 @@ export default function AdminQuotesPage() {
                   <th className="px-5 py-3.5 text-right rtl:text-left">{isAr ? "الإجراءات" : "Actions"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+              <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
                 {loading ? (
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-secondary-400">
@@ -187,10 +187,10 @@ export default function AdminQuotesPage() {
                 ) : filteredQuotes.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-14 text-center">
-                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-secondary-800 dark:text-secondary-500">
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-app-subtle dark:text-app-text-secondary">
                         <Receipt className="h-7 w-7" />
                       </div>
-                      <p className="mt-3 text-sm font-bold text-secondary-900 dark:text-white">
+                      <p className="mt-3 text-sm font-bold text-secondary-900 dark:text-app-text">
                         {isAr ? "لم يتم العثور على أي عروض أسعار" : "No quotations found"}
                       </p>
                       <p className="text-xs text-secondary-500 mt-1">
@@ -204,7 +204,7 @@ export default function AdminQuotesPage() {
                   filteredQuotes.map((q) => {
                     const reqId = q.requestId?._id || q.requestId
                     return (
-                      <tr key={q._id} className="group hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40 transition-colors">
+                      <tr key={q._id} className="group hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40 transition-colors">
                         <td className="px-5 py-4">
                           <span className="font-mono font-black text-sm text-indigo-600 dark:text-indigo-400 block">
                             <bdi dir="ltr">{q.quoteNumber}</bdi>
@@ -215,7 +215,7 @@ export default function AdminQuotesPage() {
                         </td>
 
                         <td className="px-4 py-4">
-                          <span className="font-bold text-secondary-900 dark:text-white block text-sm">
+                          <span className="font-bold text-secondary-900 dark:text-app-text block text-sm">
                             {q.customerId?.companyName || "N/A"}
                           </span>
                           <span className="text-[11px] text-secondary-500">
@@ -239,13 +239,13 @@ export default function AdminQuotesPage() {
                         </td>
 
                         <td className="px-4 py-4">
-                          <span className="font-black text-sm text-secondary-900 dark:text-white">
+                          <span className="font-black text-sm text-secondary-900 dark:text-app-text">
                             <bdi>{q.totalAmount?.toLocaleString(locale, { maximumFractionDigits: 2 }) ?? "—"} {q.currency ?? ""}</bdi>
                           </span>
                         </td>
 
                         <td className="px-4 py-4">
-                          <span className="font-semibold text-secondary-700 dark:text-secondary-300 text-xs">
+                          <span className="font-semibold text-secondary-700 dark:text-app-text-secondary text-xs">
                             {q.validUntil ? new Date(q.validUntil).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}
                           </span>
                         </td>
@@ -257,7 +257,7 @@ export default function AdminQuotesPage() {
                         <td className="px-5 py-4 text-right rtl:text-left">
                           <div className="flex items-center justify-end gap-1.5 rtl:justify-start">
                             <Link href={`/admin/requests/${reqId}`}>
-                              <Button variant="ghost" size="sm" className="h-8 rounded-lg text-secondary-700 dark:text-secondary-300">
+                              <Button variant="ghost" size="sm" className="h-8 rounded-lg text-secondary-700 dark:text-app-text-secondary">
                                 <Eye className="h-3.5 w-3.5 mr-1 rtl:mr-0 rtl:ml-1" />
                                 {isAr ? "الطلب" : "Request"}
                               </Button>

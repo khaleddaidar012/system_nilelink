@@ -19,9 +19,9 @@ export function GlobalCoverage() {
   const t = useTranslations("globalCoverage")
 
   return (
-    <Section className="bg-secondary-50 dark:bg-site-dark/50">
+    <Section className="bg-secondary-50 dark:bg-app-canvas">
       <SectionTitle title={t("title")} subtitle={t("subtitle")} />
-      <p className="mx-auto mb-12 max-w-2xl text-center text-lg text-secondary-600 dark:text-secondary-400">
+      <p className="mx-auto mb-12 max-w-2xl text-center text-lg text-secondary-600 dark:text-app-text-secondary">
         {t("description")}
       </p>
 
@@ -46,7 +46,7 @@ export function GlobalCoverage() {
         {regions.map((region) => (
           <div
             key={region.name}
-            className="inline-flex items-center gap-2 rounded-full border border-secondary-200 bg-white px-5 py-2.5 text-sm font-medium text-secondary-700 shadow-sm dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+            className="inline-flex items-center gap-2 rounded-full border border-secondary-200 bg-white px-5 py-2.5 text-sm font-medium text-secondary-700 shadow-sm dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
           >
             <span>{region.flag}</span>
             {region.name}

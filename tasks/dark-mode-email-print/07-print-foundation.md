@@ -1,6 +1,6 @@
 # Task 07 — Shared Print Preview and PDF Foundation
 
-**Status:** pending
+**Status:** in progress — foundation ready for review
 
 **Priority:** high
 
@@ -27,3 +27,11 @@ Provide a reusable, professional print page and document rendering foundation fo
 - Pagination, repeated headers, page numbers, margins, and totals remain correct across multiple pages.
 - No dark-mode background, clipped column, blank overflow page, or screen-only control appears in print.
 - Print routes cannot be used to bypass role permissions or customer ownership checks.
+
+## Implementation Notes
+
+- Added `components/shared/ProfessionalPrintPage.tsx` as a reusable branded print-preview shell. Authorized source pages pass their data and filter context as props; the shell does not fetch records from arbitrary IDs or query payloads.
+- Added scoped shared print styles in `app/globals.css`: A4 portrait/landscape page rules, clean white output independent of dark mode, grayscale-safe text, repeatable table headers, keep-together blocks, print-only controls, a repeated footer, and page counters.
+- The toolbar offers Print and Save as PDF through the browser print dialog; choosing a PDF destination uses the report title as the suggested filename. PDF attachments and browser layout options remain caller/browser controlled.
+- The shell localizes direction, date formatting, context labels, logo, title, and footer for Arabic and English. Caller pages remain responsible for server-side authorization and the exact visible dataset.
+- Actual browser print-dialog pagination and page-counter behavior still needs review in the supported browsers.

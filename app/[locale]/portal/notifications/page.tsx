@@ -99,8 +99,8 @@ export default function PortalNotificationsPage() {
               <div role="status" className="nl-state py-12 text-center text-sm">{ar ? "جارٍ تحميل الإشعارات…" : "Loading notifications…"}</div>
             ) : visibleNotifications.length === 0 ? !loadError && (
               <div className="py-12 text-center text-xs text-secondary-400">
-                <Bell className="mx-auto h-8 w-8 text-secondary-300 dark:text-secondary-700" />
-                <p className="mt-2 text-sm font-semibold text-secondary-700 dark:text-secondary-300">{ar ? "لا توجد إشعارات لعرضها" : "No notifications to show"}</p>
+                <Bell className="mx-auto h-8 w-8 text-secondary-300 dark:text-app-text-tertiary" />
+                <p className="mt-2 text-sm font-semibold text-secondary-700 dark:text-app-text-secondary">{ar ? "لا توجد إشعارات لعرضها" : "No notifications to show"}</p>
               </div>
             ) : (
               visibleNotifications.map((n, index) => {
@@ -120,13 +120,13 @@ export default function PortalNotificationsPage() {
                   } ${
                     !n.isRead
                       ? "border-primary-200 bg-primary-50/40 dark:border-primary-900/40 dark:bg-primary-950/20"
-                      : "border-secondary-200/60 bg-white dark:border-secondary-800 dark:bg-secondary-900"
+                      : "border-secondary-200/60 bg-white dark:border-app-border-strong dark:bg-app-card"
                   }`}
                 >
                   <div className="mt-0.5">{getSeverityIcon(n.severity)}</div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-xs font-bold text-secondary-900 dark:text-white">
+                      <h4 className="text-xs font-bold text-secondary-900 dark:text-app-text">
                         {n.type&&!n.type.startsWith("invoice_")&&n.type!=="request_update"&&t.has(`portal.notifications.${n.type}.title`) ? t(`portal.notifications.${n.type}.title`) : n.title}
                       </h4>
                       <span className="text-[10px] text-secondary-400">
@@ -137,7 +137,7 @@ export default function PortalNotificationsPage() {
                         })}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-secondary-600 dark:text-secondary-400">
+                    <p className="mt-1 text-xs text-secondary-600 dark:text-app-text-secondary">
                       {n.type&&!n.type.startsWith("invoice_")&&n.type!=="request_update"&&t.has(`portal.notifications.${n.type}.message`) ? t(`portal.notifications.${n.type}.message`) : n.message}
                     </p>
                   </div>

@@ -36,7 +36,7 @@ export function RequestQRCode({ requestId, trackingNumber }: RequestQRCodeProps)
               leaveTo="transform scale-95 opacity-0"
             >
               <Popover.Panel 
-                className="absolute z-50 mt-2 w-48 p-4 bg-white dark:bg-secondary-900 rounded-xl shadow-xl border border-secondary-200 dark:border-secondary-800 right-0 origin-top-right rtl:right-auto rtl:left-0 rtl:origin-top-left"
+                className="absolute z-50 mt-2 w-48 p-4 bg-white dark:bg-app-card rounded-xl shadow-xl border border-secondary-200 dark:border-app-border-strong right-0 origin-top-right rtl:right-auto rtl:left-0 rtl:origin-top-left"
               >
                 <div className="flex flex-col items-center justify-center space-y-3">
                   <span className="text-xs font-bold text-secondary-500">{trackingNumber}</span>

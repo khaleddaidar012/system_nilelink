@@ -241,7 +241,7 @@ export function BackupsManager() {
             disabled={jobRunning || starting}
             onChange={(e) => setReason(e.target.value)}
             placeholder={L("Optional reason (e.g. before release)", "سبب اختياري (مثال: قبل التحديث)")}
-            className="h-11 flex-1 rounded-xl border border-secondary-200 bg-white px-4 text-sm outline-none focus:border-primary-500 dark:border-slate-700 dark:bg-slate-900"
+            className="h-11 flex-1 rounded-xl border border-secondary-200 bg-white px-4 text-sm outline-none focus:border-primary-500 dark:border-app-border-strong dark:bg-app-card"
           />
           <button
             id="create-backup-button"
@@ -259,14 +259,14 @@ export function BackupsManager() {
             type="button"
             onClick={() => void refresh()}
             title={L("Refresh", "تحديث")}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-secondary-200 text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:text-app-text-secondary dark:hover:bg-app-card"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
         </div>
 
         {!online && !loading && (
-          <p className="text-xs text-secondary-500 dark:text-slate-400">
+          <p className="text-xs text-secondary-500 dark:text-app-text-secondary">
             {L("Create is disabled while the agent is offline.", "إنشاء النسخ معطل أثناء عدم اتصال الخادم.")}
           </p>
         )}

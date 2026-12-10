@@ -70,25 +70,25 @@ export default function WarehousingPage() {
 
   const renderStepIndicator = () => (
     <div className="mb-8 flex items-center justify-between relative">
-      <div className="absolute left-0 top-1/2 w-full h-0.5 bg-secondary-100 dark:bg-secondary-800 -z-10 -translate-y-1/2 rounded"></div>
+      <div className="absolute left-0 top-1/2 w-full h-0.5 bg-secondary-100 dark:bg-app-subtle -z-10 -translate-y-1/2 rounded"></div>
       
       {[
         { num: 1, label: t("portal.requests.new.warehousing_form.step1") || "Requirements", icon: MapPin },
         { num: 2, label: t("portal.requests.new.sea_freight_form.step2") || "Cargo", icon: Package },
         { num: 3, label: t("portal.requests.new.sea_freight_form.step3") || "Review", icon: CheckCircle2 }
       ].map((s) => (
-        <div key={s.num} className="flex flex-col items-center gap-2 bg-white dark:bg-secondary-900 px-2">
+        <div key={s.num} className="flex flex-col items-center gap-2 bg-white dark:bg-app-card px-2">
           <div className={cn(
             "flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors",
             step > s.num ? "border-primary-600 bg-primary-600 text-white" :
-            step === s.num ? "border-primary-600 bg-white text-primary-600 dark:bg-secondary-900" :
-            "border-secondary-200 bg-secondary-50 text-secondary-400 dark:border-secondary-700 dark:bg-secondary-800"
+            step === s.num ? "border-primary-600 bg-white text-primary-600 dark:bg-app-card" :
+            "border-secondary-200 bg-secondary-50 text-secondary-400 dark:border-app-border-strong dark:bg-app-subtle"
           )}>
             {step > s.num ? <CheckCircle2 className="h-4 w-4" /> : s.num}
           </div>
           <span className={cn(
             "text-xs font-bold",
-            step >= s.num ? "text-secondary-900 dark:text-white" : "text-secondary-400"
+            step >= s.num ? "text-secondary-900 dark:text-app-text" : "text-secondary-400"
           )}>{s.label}</span>
         </div>
       ))}
@@ -105,12 +105,12 @@ export default function WarehousingPage() {
       <div className="p-6 sm:p-8 max-w-3xl mx-auto w-full">
         <form onSubmit={handleSubmit} className="nl-request-form nl-card p-5 sm:p-8">
           
-          <div className="flex items-center gap-3 border-b border-secondary-100 pb-4 mb-6 dark:border-secondary-800">
+          <div className="flex items-center gap-3 border-b border-secondary-100 pb-4 mb-6 dark:border-app-border-strong">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-900/20 dark:text-indigo-400">
               <Warehouse className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-secondary-900 dark:text-white">{t("portal.requests.new.warehousing_form.title") || "New Warehousing Request"}</h2>
+              <h2 className="text-lg font-bold text-secondary-900 dark:text-app-text">{t("portal.requests.new.warehousing_form.title") || "New Warehousing Request"}</h2>
               <p className="text-xs text-secondary-500">{t("portal.requests.new.sea_freight_form.subtitle") || "Fill in the storage details below."}</p>
             </div>
           </div>
@@ -127,13 +127,13 @@ export default function WarehousingPage() {
             {step === 1 && (
               <div className="grid gap-4 sm:grid-cols-2 animate-in fade-in slide-in-from-right-4 duration-300">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">{t("portal.requests.new.warehousing_form.location") || "Preferred Location"}</label>
-                  <input type="text" required placeholder={t("portal.requests.new.warehousing_form.location_placeholder") || "e.g. Alexandria, Cairo"} value={location} onChange={(e) => setLocation(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none" />
+                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">{t("portal.requests.new.warehousing_form.location") || "Preferred Location"}</label>
+                  <input type="text" required placeholder={t("portal.requests.new.warehousing_form.location_placeholder") || "e.g. Alexandria, Cairo"} value={location} onChange={(e) => setLocation(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none" />
                 </div>
                 
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">{t("portal.requests.new.warehousing_form.storage_type") || "Storage Type"}</label>
-                  <select value={storageType} onChange={(e) => setStorageType(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none">
+                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">{t("portal.requests.new.warehousing_form.storage_type") || "Storage Type"}</label>
+                  <select value={storageType} onChange={(e) => setStorageType(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none">
                     <option value="general">General Cargo Storage</option>
                     <option value="bonded">Bonded Warehouse</option>
                     <option value="temperature">Temperature Controlled</option>
@@ -142,8 +142,8 @@ export default function WarehousingPage() {
                 </div>
                 
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">{t("portal.requests.new.warehousing_form.duration") || "Estimated Storage Duration"}</label>
-                  <select value={duration} onChange={(e) => setDuration(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none">
+                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">{t("portal.requests.new.warehousing_form.duration") || "Estimated Storage Duration"}</label>
+                  <select value={duration} onChange={(e) => setDuration(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none">
                     <option value="less_than_1_month">Less than 1 Month</option>
                     <option value="1_to_3_months">1 - 3 Months</option>
                     <option value="3_to_6_months">3 - 6 Months</option>
@@ -156,36 +156,36 @@ export default function WarehousingPage() {
             {step === 2 && (
               <div className="grid gap-4 sm:grid-cols-2 animate-in fade-in slide-in-from-right-4 duration-300">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">{t("portal.requests.new.sea_freight_form.commodity") || "Commodity Description"}</label>
-                  <input type="text" required placeholder={t("portal.requests.new.sea_freight_form.commodity_placeholder") || "e.g. Spare Parts"} value={commodity} onChange={(e) => setCommodity(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none" />
+                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">{t("portal.requests.new.sea_freight_form.commodity") || "Commodity Description"}</label>
+                  <input type="text" required placeholder={t("portal.requests.new.sea_freight_form.commodity_placeholder") || "e.g. Spare Parts"} value={commodity} onChange={(e) => setCommodity(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none" />
                 </div>
                 
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">{t("portal.requests.new.warehousing_form.volume") || "Estimated Area/Volume (sqm or cbm)"}</label>
-                  <input type="number" required placeholder="e.g. 150" value={volume} onChange={(e) => setVolume(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none" />
+                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">{t("portal.requests.new.warehousing_form.volume") || "Estimated Area/Volume (sqm or cbm)"}</label>
+                  <input type="number" required placeholder="e.g. 150" value={volume} onChange={(e) => setVolume(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none" />
                 </div>
               </div>
             )}
 
             {step === 3 && (
               <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-                <div className="rounded-xl bg-secondary-50 p-4 dark:bg-secondary-800/50">
-                  <h3 className="mb-4 text-sm font-bold text-secondary-900 dark:text-white">{t("portal.requests.new.sea_freight_form.review_title") || "Review your Booking"}</h3>
+                <div className="rounded-xl bg-secondary-50 p-4 dark:bg-app-subtle/50">
+                  <h3 className="mb-4 text-sm font-bold text-secondary-900 dark:text-app-text">{t("portal.requests.new.sea_freight_form.review_title") || "Review your Booking"}</h3>
                   <div className="grid grid-cols-2 gap-y-3 text-sm">
                     <div className="text-secondary-500">{t("portal.requests.new.warehousing_form.location") || "Location"}</div>
-                    <div className="font-bold text-secondary-900 dark:text-white">{location}</div>
+                    <div className="font-bold text-secondary-900 dark:text-app-text">{location}</div>
                     
                     <div className="text-secondary-500">{t("portal.requests.new.warehousing_form.storage_type") || "Storage Type"}</div>
-                    <div className="font-bold text-secondary-900 dark:text-white capitalize">{storageType.replace("_", " ")}</div>
+                    <div className="font-bold text-secondary-900 dark:text-app-text capitalize">{storageType.replace("_", " ")}</div>
                     
                     <div className="text-secondary-500">{t("portal.requests.new.sea_freight_form.commodity") || "Commodity"}</div>
-                    <div className="font-bold text-secondary-900 dark:text-white">{commodity} ({volume} units)</div>
+                    <div className="font-bold text-secondary-900 dark:text-app-text">{commodity} ({volume} units)</div>
                   </div>
                 </div>
                 
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">{t("portal.requests.new.sea_freight_form.priority") || "Priority"}</label>
-                  <select value={priority} onChange={(e) => setPriority(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none">
+                  <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">{t("portal.requests.new.sea_freight_form.priority") || "Priority"}</label>
+                  <select value={priority} onChange={(e) => setPriority(e.target.value)} className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none">
                     <option value="low">{t("portal.requests.priority_low") || "Low"}</option>
                     <option value="medium">{t("portal.requests.priority_medium") || "Medium"}</option>
                     <option value="high">{t("portal.requests.priority_high") || "High"}</option>
@@ -196,7 +196,7 @@ export default function WarehousingPage() {
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-secondary-100 pt-6 mt-6 dark:border-secondary-800">
+          <div className="flex items-center justify-between border-t border-secondary-100 pt-6 mt-6 dark:border-app-border-strong">
             {step === 1 ? (
               <Link href="/portal/requests/new">
                 <Button type="button" variant="ghost" className="text-secondary-500 hover:text-secondary-900 dark:hover:text-white">

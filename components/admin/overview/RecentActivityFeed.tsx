@@ -15,7 +15,7 @@ export function RecentActivityFeed({ activities, locale }: Props) {
 
   if (activities.length === 0) {
     return (
-      <div className="rounded-2xl border border-secondary-200 bg-white p-8 text-center text-secondary-500 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
+      <div className="rounded-2xl border border-secondary-200 bg-white p-8 text-center text-secondary-500 shadow-sm dark:border-app-border-strong dark:bg-app-card/80 dark:text-app-text-secondary">
         <Activity className="mx-auto h-8 w-8 text-secondary-400 opacity-60" />
         <p className="mt-2 text-xs font-medium">
           {isAr ? "لا توجد أنشطة مسجلة حديثاً في سجل التدقيق" : "No recent activity recorded in system audit log"}
@@ -58,11 +58,11 @@ export function RecentActivityFeed({ activities, locale }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-      <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-slate-800">
+    <div className="rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm dark:border-app-border-strong dark:bg-app-card/80">
+      <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-app-border-strong">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-primary-600 dark:text-primary-400" />
-          <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
+          <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
             {isAr ? "الأنشطة وسجل التدقيق الأخير" : "Recent System Activity & Audit"}
           </h3>
         </div>
@@ -71,7 +71,7 @@ export function RecentActivityFeed({ activities, locale }: Props) {
         </span>
       </div>
 
-      <div className="mt-3 divide-y divide-secondary-100 dark:divide-slate-800/60">
+      <div className="mt-3 divide-y divide-secondary-100 dark:divide-app-border-strong/60">
         {activities.map((item) => {
           const { icon: EventIcon, color } = getActivityIcon(item.event, item.result)
           const title = isAr ? item.titleAr : item.titleEn
@@ -85,14 +85,14 @@ export function RecentActivityFeed({ activities, locale }: Props) {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-secondary-900 dark:text-white truncate">{title}</h4>
+                    <h4 className="font-bold text-secondary-900 dark:text-app-text truncate">{title}</h4>
                     {item.actorName && (
-                      <span className="shrink-0 rounded-md bg-secondary-100 px-1.5 py-0.2 text-[10px] text-secondary-600 dark:bg-slate-800 dark:text-slate-400">
+                      <span className="shrink-0 rounded-md bg-secondary-100 px-1.5 py-0.2 text-[10px] text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary">
                         {item.actorName}
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-secondary-500 dark:text-slate-400 text-[11px] leading-relaxed truncate">
+                  <p className="mt-0.5 text-secondary-500 dark:text-app-text-secondary text-[11px] leading-relaxed truncate">
                     {summary}
                   </p>
                 </div>

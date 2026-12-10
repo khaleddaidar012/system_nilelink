@@ -382,7 +382,7 @@ export function VerificationFlow() {
       <div role="status" className="flex min-h-[60vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-9 w-9 animate-spin text-primary-600 dark:text-primary-400" />
-          <p className="text-sm font-bold text-slate-600 dark:text-slate-400">
+          <p className="text-sm font-bold text-slate-600 dark:text-app-text-secondary">
             جاري التحقق من حالة توثيق الحساب...
           </p>
         </div>
@@ -401,10 +401,10 @@ export function VerificationFlow() {
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-[var(--nl-radius-md)] bg-[var(--nl-surface-alt)] text-[var(--nl-accent)]">
           <ShieldCheck className="h-7 w-7" />
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-app-text tracking-tight">
           {userStatus.emailVerified ? userStatus.whatsappVerified ? "قنوات الاتصال موثّقة" : "توثيق واتساب الآن" : "توثيق البريد الإلكتروني للعمل"}
         </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
+        <p className="mt-2 text-sm text-slate-600 dark:text-app-text-secondary max-w-lg mx-auto leading-relaxed">
           {userStatus.emailVerified ? userStatus.whatsappVerified ? "تم توثيق البريد الإلكتروني ورقم واتساب بنجاح." : "تم توثيق بريدك الإلكتروني. أكمل توثيق رقم واتساب لاستلام تحديثات الشحن والتنبيهات." : "خطوة واحدة إجبارية لاستكمال إعداد حسابك في منصة نيل لينك واستلام التنبيهات والفواتير الجمركية الرسمية"}
         </p>
       </motion.div>
@@ -424,11 +424,11 @@ export function VerificationFlow() {
           "relative overflow-hidden rounded-3xl border p-6 sm:p-8 backdrop-blur-2xl shadow-2xl transition-all duration-300",
           userStatus.emailVerified
             ? "border-emerald-500/50 bg-gradient-to-b from-emerald-500/10 via-emerald-500/5 to-transparent dark:bg-emerald-950/20"
-            : "border-slate-200/90 bg-white/95 dark:border-slate-800/90 dark:bg-slate-900/95"
+            : "border-slate-200/90 bg-white/95 dark:border-app-border-strong/90 dark:bg-app-card/95"
         )}
       >
         {/* Card Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-slate-800/80">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-app-border-strong/80">
           <div className="flex items-center gap-4">
             <div
               className={cn(
@@ -442,7 +442,7 @@ export function VerificationFlow() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                <h2 className="text-lg font-black text-slate-900 dark:text-app-text">
                   بريد العمل الرسمي
                 </h2>
                 <span
@@ -457,7 +457,7 @@ export function VerificationFlow() {
                 </span>
               </div>
               <div className="mt-1 flex items-center gap-2">
-                <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 dir-ltr">
+                <span className="font-mono text-xs font-semibold text-slate-600 dark:text-app-text-secondary dir-ltr">
                   {userStatus.email || "name@company.com"}
                 </span>
                 {!userStatus.emailVerified && !isEditingEmail && (
@@ -509,7 +509,7 @@ export function VerificationFlow() {
                   value={editEmailValue}
                   onChange={(e) => setEditEmailValue(e.target.value)}
                   placeholder="manager@company.com"
-                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                 />
                 <Button
                   type="button"
@@ -568,7 +568,7 @@ export function VerificationFlow() {
                 <button
                   type="button"
                   onClick={handleTriggerWhatsappFlow}
-                  className="inline-flex items-center justify-center rounded-xl border border-emerald-500/30 bg-white px-6 py-2 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-400 dark:border-emerald-900 w-full sm:w-auto transition-all"
+                  className="inline-flex items-center justify-center rounded-xl border border-emerald-500/30 bg-white px-6 py-2 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-app-card dark:text-emerald-400 dark:border-emerald-900 w-full sm:w-auto transition-all"
                 >
                   <Phone className="mr-2 h-4 w-4 text-emerald-500 rtl:mr-0 rtl:ml-2" />
                   <span>الخطوة القادمة توثيق الواتس</span>
@@ -614,11 +614,11 @@ export function VerificationFlow() {
             {/* Segmented 6-Digit OTP Boxes */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <label className="block text-xs font-extrabold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                <label className="block text-xs font-extrabold text-slate-800 dark:text-app-text-secondary uppercase tracking-wider">
                   أدخل رمز التفعيل المكون من 6 أرقام
                 </label>
                 {emailCooldown > 0 && (
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-app-text-secondary">
                     يمكن إعادة الإرسال بعد {emailCooldown} ثانية
                   </span>
                 )}
@@ -638,7 +638,7 @@ export function VerificationFlow() {
                     onChange={(e) => handleOtpChange("email", idx, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown("email", idx, e)}
                     onPaste={(e) => handleOtpPaste("email", e)}
-                    className="h-14 w-11 sm:w-13 rounded-2xl border border-slate-300 bg-white text-center text-xl font-black text-slate-900 shadow-sm transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="h-14 w-11 sm:w-13 rounded-2xl border border-slate-300 bg-white text-center text-xl font-black text-slate-900 shadow-sm transition-all duration-200 focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-500/15 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 ))}
               </div>
@@ -651,7 +651,7 @@ export function VerificationFlow() {
                 variant="outline"
                 disabled={isSendingEmailOtp || emailCooldown > 0}
                 onClick={() => handleSendOtp("email")}
-                className="rounded-2xl border-slate-300 px-5 py-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-2xl border-slate-300 px-5 py-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-app-border-strong dark:text-app-text-secondary dark:hover:bg-app-subtle"
               >
                 {isSendingEmailOtp ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -699,7 +699,7 @@ export function VerificationFlow() {
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
-        className={cn("rounded-3xl border bg-white/90 p-6 backdrop-blur-md dark:bg-slate-900/90", userStatus.emailVerified ? "border-emerald-300 p-6 shadow-xl shadow-emerald-500/10 sm:p-8 dark:border-emerald-800" : "mt-8 border-slate-200/80 shadow-sm dark:border-slate-800/80")}
+        className={cn("rounded-3xl border bg-white/90 p-6 backdrop-blur-md dark:bg-app-card/90", userStatus.emailVerified ? "border-emerald-300 p-6 shadow-xl shadow-emerald-500/10 sm:p-8 dark:border-emerald-800" : "mt-8 border-slate-200/80 shadow-sm dark:border-app-border-strong/80")}
       >
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
@@ -708,15 +708,15 @@ export function VerificationFlow() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className={cn("font-black text-slate-900 dark:text-white", userStatus.emailVerified ? "text-xl sm:text-2xl" : "text-sm")}>
+                <h3 className={cn("font-black text-slate-900 dark:text-app-text", userStatus.emailVerified ? "text-xl sm:text-2xl" : "text-sm")}>
                   {userStatus.whatsappVerified ? "رقم واتساب موثّق" : "توثيق واتساب الآن"}
                 </h3>
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                   إجراء هام
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm leading-relaxed">
-                يرجى توثيق رقمك <span className="font-mono dir-ltr text-slate-700 dark:text-slate-300">{userStatus.phone || "+20 100 000 0000"}</span> لضمان استلام إشعارات التخليص الجمركي وتحديثات الشحن الفورية.
+              <p className="text-xs text-slate-500 dark:text-app-text-secondary mt-1 max-w-sm leading-relaxed">
+                يرجى توثيق رقمك <span className="font-mono dir-ltr text-slate-700 dark:text-app-text-secondary">{userStatus.phone || "+20 100 000 0000"}</span> لضمان استلام إشعارات التخليص الجمركي وتحديثات الشحن الفورية.
               </p>
             </div>
           </div>
@@ -733,7 +733,7 @@ export function VerificationFlow() {
                 size="sm"
                 onClick={() => void enterPortal()}
                 disabled={isEnteringPortal}
-                className="h-8 rounded-lg px-2.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800"
+                className="h-8 rounded-lg px-2.5 text-[11px] font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-app-text-secondary dark:hover:text-white dark:hover:bg-app-subtle"
               >
                 <span>تخطي الآن</span>
                 <ChevronRight className="h-3 w-3 rtl:rotate-180 ml-1 rtl:ml-0 rtl:mr-1" />
@@ -757,7 +757,7 @@ export function VerificationFlow() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="mt-6 border-t border-slate-200/50 pt-6 dark:border-slate-800/50"
+              className="mt-6 border-t border-slate-200/50 pt-6 dark:border-app-border-strong/50"
             >
               {whatsappError && (
                 <div className="mb-4 flex items-center gap-2 rounded-2xl bg-rose-50 p-3 text-xs font-bold text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:border-rose-900 dark:text-rose-300">
@@ -774,13 +774,13 @@ export function VerificationFlow() {
               )}
 
               {/* Status and Countdown Banner */}
-              <div className="mb-6 flex flex-col items-center justify-center rounded-2xl bg-slate-50/80 p-5 border border-slate-200/80 dark:bg-slate-800/40 dark:border-slate-700/80 text-center">
-                <div className="flex items-center gap-2 mb-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+              <div className="mb-6 flex flex-col items-center justify-center rounded-2xl bg-slate-50/80 p-5 border border-slate-200/80 dark:bg-app-subtle/40 dark:border-app-border-strong/80 text-center">
+                <div className="flex items-center gap-2 mb-1.5 text-xs font-bold text-slate-800 dark:text-app-text-secondary">
                   <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-ping" />
                   <span>اطلب رمز التفعيل لرقم واتساب:</span>
                   <span className="font-mono text-emerald-600 dark:text-emerald-400" dir="ltr">{userStatus.phone}</span>
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 max-w-md leading-relaxed">
+                <p className="text-[11px] text-slate-600 dark:text-app-text-secondary max-w-md leading-relaxed">
                   اطلب كود التوثيق اليدوي من موظف الشركة عبر واتساب، ثم أدخله بالأسفل (6 أرقام). لا يتم إرسال رسالة تلقائيًا.
                 </p>
 
@@ -794,7 +794,7 @@ export function VerificationFlow() {
                     <button
                       type="button"
                       onClick={handleTriggerWhatsappFlow}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-white px-3.5 py-1.5 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-white px-3.5 py-1.5 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-app-card dark:text-emerald-300 transition-colors"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       <span>إعادة فتح الواتساب وطلب الكود</span>
@@ -818,7 +818,7 @@ export function VerificationFlow() {
                       onChange={(e) => handleOtpChange("whatsapp", idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown("whatsapp", idx, e)}
                       onPaste={(e) => handleOtpPaste("whatsapp", e)}
-                      className="h-10 w-9 sm:h-12 sm:w-11 rounded-xl border border-slate-300 bg-white text-center text-lg font-black text-slate-900 shadow-sm transition-all focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      className="h-10 w-9 sm:h-12 sm:w-11 rounded-xl border border-slate-300 bg-white text-center text-lg font-black text-slate-900 shadow-sm transition-all focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                   ))}
                 </div>
@@ -837,7 +837,7 @@ export function VerificationFlow() {
                     variant="ghost"
                     onClick={() => void enterPortal()}
                     disabled={isEnteringPortal}
-                    className="rounded-xl px-3 py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800"
+                    className="rounded-xl px-3 py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-app-text-secondary dark:hover:text-white dark:hover:bg-app-subtle"
                   >
                     تخطي الآن
                   </Button>

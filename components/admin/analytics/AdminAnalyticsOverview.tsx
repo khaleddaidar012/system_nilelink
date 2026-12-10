@@ -86,7 +86,7 @@ export function AdminAnalyticsOverview() {
               <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-secondary-900 dark:text-white">
+              <h4 className="text-xs font-bold text-secondary-900 dark:text-app-text">
                 {isAr
                   ? `تنبيه تشغيلي عاجل: ${m.pendingReviewDocs} مستند بانتظار المراجعة و ${m.expiringSoonDocs} مستند قارب على الانتهاء`
                   : `Action Required: ${m.pendingReviewDocs} files awaiting review and ${m.expiringSoonDocs} documents approaching expiry`}
@@ -112,7 +112,7 @@ export function AdminAnalyticsOverview() {
       {/* 4 Hero KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Total Customers */}
-        <div className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-secondary-800 dark:bg-secondary-900">
+        <div className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-app-border-strong dark:bg-app-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-secondary-500">
               {isAr ? "إجمالي الشركات المسجلة" : "Corporate Accounts"}
@@ -121,7 +121,7 @@ export function AdminAnalyticsOverview() {
               <Building2 className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-secondary-900 dark:text-white">
+          <p className="mt-2 text-2xl font-black text-secondary-900 dark:text-app-text">
             {loading ? "..." : m.totalCustomers}
           </p>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -133,7 +133,7 @@ export function AdminAnalyticsOverview() {
         </div>
 
         {/* Pending Review Queue */}
-        <div className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-secondary-800 dark:bg-secondary-900">
+        <div className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-app-border-strong dark:bg-app-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-secondary-500">
               {isAr ? "بانتظار المراجعة والاعتماد" : "Pending Review Queue"}
@@ -142,7 +142,7 @@ export function AdminAnalyticsOverview() {
               <FileCheck className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-secondary-900 dark:text-white">
+          <p className="mt-2 text-2xl font-black text-secondary-900 dark:text-app-text">
             {loading ? "..." : m.pendingReviewDocs}
           </p>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-primary-600 dark:text-primary-400 font-semibold">
@@ -153,7 +153,7 @@ export function AdminAnalyticsOverview() {
 
         {/* Service Requests */}
         <Link href="/admin/requests" className="group">
-          <div className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-secondary-800 dark:bg-secondary-900 group-hover:border-primary-500/50">
+          <div className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-app-border-strong dark:bg-app-card group-hover:border-primary-500/50">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-secondary-500">
                 {isAr ? "طلبات خدمات العملاء" : "Service Requests"}
@@ -175,7 +175,7 @@ export function AdminAnalyticsOverview() {
         </Link>
 
         {/* Notifications Sent */}
-        <div className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-secondary-800 dark:bg-secondary-900">
+        <div className="relative overflow-hidden rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-app-border-strong dark:bg-app-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-secondary-500">
               {isAr ? "الإشعارات المرسلة للشركات" : "Dispatched Alerts"}
@@ -184,7 +184,7 @@ export function AdminAnalyticsOverview() {
               <Bell className="h-4 w-4" />
             </div>
           </div>
-          <p className="mt-2 text-2xl font-black text-secondary-900 dark:text-white">
+          <p className="mt-2 text-2xl font-black text-secondary-900 dark:text-app-text">
             {loading ? "..." : m.totalNotificationsSent}
           </p>
           <div className="mt-2 flex items-center gap-1.5 text-[11px] text-purple-600 dark:text-purple-400 font-semibold">
@@ -195,52 +195,52 @@ export function AdminAnalyticsOverview() {
       </div>
 
       {/* Quick Action Shortcuts */}
-      <div className="rounded-2xl border border-secondary-200/80 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900">
+      <div className="rounded-2xl border border-secondary-200/80 bg-white p-6 shadow-sm dark:border-app-border-strong dark:bg-app-card">
         <h3 className="text-xs font-bold uppercase tracking-wider text-secondary-500">
           {isAr ? "روابط وإجراءات الوصول السريع" : "Operations Fast Actions"}
         </h3>
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Link href="/admin/documents/review">
-            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-secondary-800 dark:bg-secondary-800/40 dark:hover:border-primary-500">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-app-border-strong dark:bg-app-subtle/40 dark:hover:border-primary-500">
               <FileCheck className="h-5 w-5 text-primary-600 dark:text-primary-400" />
-              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-white">
+              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-app-text">
                 {isAr ? "مراجعة المستندات" : "Review Queue"}
               </span>
             </div>
           </Link>
 
           <Link href="/admin/customers">
-            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-secondary-800 dark:bg-secondary-800/40 dark:hover:border-primary-500">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-app-border-strong dark:bg-app-subtle/40 dark:hover:border-primary-500">
               <Building2 className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-white">
+              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-app-text">
                 {isAr ? "دليل حسابات الشركات" : "Customer Accounts"}
               </span>
             </div>
           </Link>
 
           <Link href="/admin/notifications">
-            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-secondary-800 dark:bg-secondary-800/40 dark:hover:border-primary-500">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-app-border-strong dark:bg-app-subtle/40 dark:hover:border-primary-500">
               <Bell className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-white">
+              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-app-text">
                 {isAr ? "رادار تصعيد التنبيهات" : "Expiry Radar (30/20/10/5d)"}
               </span>
             </div>
           </Link>
 
           <Link href="/admin/staff">
-            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-secondary-800 dark:bg-secondary-800/40 dark:hover:border-primary-500">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-app-border-strong dark:bg-app-subtle/40 dark:hover:border-primary-500">
               <Users className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-white">
+              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-app-text">
                 {isAr ? "إدارة الموظفين والصلاحيات" : "Staff & RBAC"}
               </span>
             </div>
           </Link>
 
           <Link href="/admin/settings">
-            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-secondary-800 dark:bg-secondary-800/40 dark:hover:border-primary-500">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-secondary-200/70 bg-secondary-50/50 p-4 text-center transition-all hover:border-primary-500 hover:bg-primary-50/40 dark:border-app-border-strong dark:bg-app-subtle/40 dark:hover:border-primary-500">
               <Sliders className="h-5 w-5 text-teal-600 dark:text-teal-400" />
-              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-white">
+              <span className="mt-2 text-xs font-bold text-secondary-900 dark:text-app-text">
                 {isAr ? "إعدادات النظام والتصنيفات" : "System Categories"}
               </span>
             </div>

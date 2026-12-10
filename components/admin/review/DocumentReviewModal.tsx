@@ -198,7 +198,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
           className="nl-dialog flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden shadow-2xl"
         >
           {/* Modal Header */}
-          <div className="flex items-center justify-between border-b border-secondary-100 bg-secondary-50/90 px-6 py-3.5 dark:border-secondary-800 dark:bg-secondary-950/90">
+          <div className="flex items-center justify-between border-b border-secondary-100 bg-secondary-50/90 px-6 py-3.5 dark:border-app-border-strong dark:bg-app-canvas/90">
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-white shadow">
                 <FileText className="h-5 w-5" />
@@ -207,7 +207,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                 <h3 id={titleId} className="text-sm font-bold sm:text-base">
                   {t("admin.review.modalTitle") || "Review & Live Edit Document"}
                 </h3>
-                <p className="text-xs text-secondary-500 dark:text-secondary-400">
+                <p className="text-xs text-secondary-500 dark:text-app-text-secondary">
                   {document.companyName} • {document.fileName}
                 </p>
               </div>
@@ -217,7 +217,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
               aria-label={t("common.cancel")}
               disabled={isSubmitting}
               onClick={onClose}
-              className="rounded-xl p-2 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-secondary-800 dark:hover:text-white transition-colors"
+              className="rounded-xl p-2 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-app-subtle dark:hover:text-white transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
@@ -226,14 +226,14 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
           {/* Modal Split Body */}
           <div className="grid flex-1 grid-cols-1 overflow-y-auto md:grid-cols-12">
             {/* Left Panel: Embedded Live Document Viewer */}
-            <div className="flex flex-col border-b border-secondary-100 bg-secondary-50/40 p-4 sm:p-5 md:col-span-6 md:border-r md:border-b-0 dark:border-secondary-800 dark:bg-secondary-950/40">
+            <div className="flex flex-col border-b border-secondary-100 bg-secondary-50/40 p-4 sm:p-5 md:col-span-6 md:border-r md:border-b-0 dark:border-app-border-strong dark:bg-app-canvas/40">
               {/* Viewer Control Bar */}
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-secondary-600 uppercase tracking-wider dark:text-secondary-300">
+                  <span className="text-xs font-bold text-secondary-600 uppercase tracking-wider dark:text-app-text-secondary">
                     {t("admin.review.filePreview") || "Live Document Inspection"}
                   </span>
-                  <span className="rounded-md bg-secondary-200/70 px-1.5 py-0.5 text-[10px] font-bold text-secondary-700 uppercase dark:bg-secondary-800 dark:text-secondary-300">
+                  <span className="rounded-md bg-secondary-200/70 px-1.5 py-0.5 text-[10px] font-bold text-secondary-700 uppercase dark:bg-app-subtle dark:text-app-text-secondary">
                     {isPdf ? "PDF Document" : isImage ? "Image Certificate" : "File"}
                   </span>
                 </div>
@@ -242,7 +242,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                   <button
                     type="button"
                     onClick={() => setIsFullscreenOpen(true)}
-                    className="flex items-center gap-1 rounded-lg border border-secondary-200 bg-white px-2 py-1 text-[11px] font-semibold text-secondary-700 shadow-sm hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-200 dark:hover:bg-secondary-700 transition-colors"
+                    className="flex items-center gap-1 rounded-lg border border-secondary-200 bg-white px-2 py-1 text-[11px] font-semibold text-secondary-700 shadow-sm hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary dark:hover:bg-app-muted transition-colors"
                     title={t("documents.previewModal.openFullScreen") || "Fullscreen"}
                   >
                     <Maximize2 className="h-3 w-3 text-primary-500" />
@@ -253,7 +253,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                     href={document.fileUrl || `/api/portal/documents/${document.id}/download`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-1 rounded-lg border border-secondary-200 bg-white px-2 py-1 text-[11px] font-semibold text-secondary-700 shadow-sm hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-200 dark:hover:bg-secondary-700 transition-colors"
+                    className="flex items-center gap-1 rounded-lg border border-secondary-200 bg-white px-2 py-1 text-[11px] font-semibold text-secondary-700 shadow-sm hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary dark:hover:bg-app-muted transition-colors"
                     download={document.fileName}
                     title={t("common.download") || "Download"}
                   >
@@ -264,11 +264,11 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
               </div>
 
               {/* Embedded Live Viewer Container */}
-              <div className="relative flex flex-1 min-h-[380px] max-h-[480px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-secondary-200/90 bg-slate-900/5 shadow-inner dark:border-secondary-800 dark:bg-slate-950/60">
+              <div className="relative flex flex-1 min-h-[380px] max-h-[480px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-secondary-200/90 bg-slate-900/5 shadow-inner dark:border-app-border-strong dark:bg-app-canvas/60">
                 {previewLoading && (
-                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/90 dark:bg-secondary-900/90 backdrop-blur-xs">
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/90 dark:bg-app-card/90 backdrop-blur-xs">
                     <Loader2 className="h-7 w-7 animate-spin text-primary-500" />
-                    <span className="mt-2 text-xs font-semibold text-secondary-600 dark:text-secondary-300">
+                    <span className="mt-2 text-xs font-semibold text-secondary-600 dark:text-app-text-secondary">
                       {t("documents.previewModal.loading") || "Rendering live preview..."}
                     </span>
                   </div>
@@ -279,7 +279,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                     src={`${document.fileUrl}?view=inline#toolbar=1&navpanes=0`}
                     title={document.fileName}
                     onLoad={() => setPreviewLoading(false)}
-                    className="h-full w-full rounded-2xl border-0 bg-white dark:bg-secondary-900"
+                    className="h-full w-full rounded-2xl border-0 bg-white dark:bg-app-card"
                   />
                 ) : isImage ? (
                   <div className="flex h-full w-full items-center justify-center p-3">
@@ -296,17 +296,17 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                     src={`${document.fileUrl}?view=inline`}
                     title={document.fileName}
                     onLoad={() => setPreviewLoading(false)}
-                    className="h-full w-full rounded-2xl border-0 bg-white dark:bg-secondary-900"
+                    className="h-full w-full rounded-2xl border-0 bg-white dark:bg-app-card"
                   />
                 )}
               </div>
 
               {/* Company & Uploader Meta Card */}
-              <div className="mt-3.5 space-y-1.5 rounded-xl border border-secondary-200 bg-white p-3 text-xs text-secondary-600 dark:border-secondary-800 dark:bg-secondary-900/60 dark:text-secondary-400">
+              <div className="mt-3.5 space-y-1.5 rounded-xl border border-secondary-200 bg-white p-3 text-xs text-secondary-600 dark:border-app-border-strong dark:bg-app-card/60 dark:text-app-text-secondary">
                 <div className="flex items-center justify-between">
                   <p className="flex items-center gap-1.5">
                     <Building2 className="h-3.5 w-3.5 text-primary-500 shrink-0" />
-                    <span className="font-semibold text-secondary-900 dark:text-secondary-300">CR Number:</span>{" "}
+                    <span className="font-semibold text-secondary-900 dark:text-app-text-secondary">CR Number:</span>{" "}
                     <span className="font-mono">{document.commercialRegisterNumber}</span>
                   </p>
                   <span className="text-[11px] text-secondary-400 font-mono">
@@ -315,14 +315,14 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                 </div>
                 <p className="flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
-                  <span className="font-semibold text-secondary-900 dark:text-secondary-300">Uploaded By:</span>{" "}
+                  <span className="font-semibold text-secondary-900 dark:text-app-text-secondary">Uploaded By:</span>{" "}
                   {document.uploadedByName} ({document.uploadedByEmail})
                 </p>
               </div>
             </div>
 
             {/* Right Panel: Live Editable Metadata, Dates & Verification Decision */}
-            <div className="space-y-4 p-5 sm:p-6 md:col-span-6 bg-white dark:bg-secondary-900">
+            <div className="space-y-4 p-5 sm:p-6 md:col-span-6 bg-white dark:bg-app-card">
               {error && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
                   {error}
@@ -331,7 +331,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
 
               {/* Internal File Name (Staff Reference Name displayed to customer) */}
               <div className="rounded-xl border border-primary-100 bg-primary-50/40 p-3.5 dark:border-primary-900/40 dark:bg-primary-950/20">
-                <label className="mb-1 flex items-center justify-between text-xs font-bold text-secondary-800 dark:text-secondary-200">
+                <label className="mb-1 flex items-center justify-between text-xs font-bold text-secondary-800 dark:text-app-text-secondary">
                   <span className="flex items-center gap-1.5">
                     <Edit3 className="h-3.5 w-3.5 text-primary-500" />
                     <span>
@@ -353,24 +353,24 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                   }}
                   placeholder={t("admin.review.internalFileNamePlaceholder") || "e.g. Commercial Registration Certificate 2026"}
                   className={cn(
-                    "w-full rounded-xl border bg-white px-3.5 py-2 text-xs font-semibold text-secondary-900 shadow-sm transition-all focus:outline-none focus:ring-2 dark:bg-secondary-800 dark:text-white",
+                    "w-full rounded-xl border bg-white px-3.5 py-2 text-xs font-semibold text-secondary-900 shadow-sm transition-all focus:outline-none focus:ring-2 dark:bg-app-subtle dark:text-app-text",
                     status === "approved" && !editableTitle.trim()
                       ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-700"
-                      : "border-secondary-200 focus:border-primary-500 focus:ring-primary-500/20 dark:border-secondary-700"
+                      : "border-secondary-200 focus:border-primary-500 focus:ring-primary-500/20 dark:border-app-border-strong"
                   )}
                 />
               </div>
 
               {/* Category Selector */}
               <div>
-                <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                   <Tag className="h-3.5 w-3.5 text-primary-500" />
                   <span>{t("admin.review.docCategory") || "Document Category & Type"} *</span>
                 </label>
                 <select
                   value={editableCategory}
                   onChange={(e) => handleCategoryChange(e.target.value)}
-                  className="w-full rounded-xl border border-secondary-200 bg-white px-3.5 py-2 text-xs font-semibold text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                  className="w-full rounded-xl border border-secondary-200 bg-white px-3.5 py-2 text-xs font-semibold text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                 >
                   {categories.length > 0 ? (
                     categories.map((c) => (
@@ -393,7 +393,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
 
               {/* Decision Selector Buttons (Approve vs Reject) */}
               <div>
-                <label className="mb-2 block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+                <label className="mb-2 block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-app-text-secondary">
                   {t("admin.review.decision") || "Verification Decision"} *
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -407,7 +407,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                       "flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-bold transition-all",
                       status === "approved"
                         ? "border-emerald-500 bg-emerald-50 text-emerald-700 ring-2 ring-emerald-500/20 shadow-sm dark:bg-emerald-950/40 dark:text-emerald-300"
-                        : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-800/40 dark:text-secondary-400 dark:hover:bg-secondary-800"
+                        : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle/40 dark:text-app-text-secondary dark:hover:bg-app-subtle"
                     )}
                   >
                     <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
@@ -424,7 +424,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                       "flex items-center justify-center gap-2 rounded-xl border p-3 text-xs font-bold transition-all",
                       status === "rejected"
                         ? "border-rose-500 bg-rose-50 text-rose-700 ring-2 ring-rose-500/20 shadow-sm dark:bg-rose-950/40 dark:text-rose-300"
-                        : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-800/40 dark:text-secondary-400 dark:hover:bg-secondary-800"
+                        : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle/40 dark:text-app-text-secondary dark:hover:bg-app-subtle"
                     )}
                   >
                     <XCircle className="h-4 w-4 text-rose-600 dark:text-rose-400" />
@@ -455,7 +455,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                         type="date"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
-                        className="w-full rounded-xl border border-secondary-200 bg-white px-2.5 py-1.5 text-xs font-medium text-secondary-900 focus:border-emerald-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-950 dark:text-white"
+                        className="w-full rounded-xl border border-secondary-200 bg-white px-2.5 py-1.5 text-xs font-medium text-secondary-900 focus:border-emerald-500 focus:outline-none dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text"
                       />
                     </div>
 
@@ -467,7 +467,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                         type="date"
                         value={expiryDate}
                         onChange={(e) => setExpiryDate(e.target.value)}
-                        className="w-full rounded-xl border border-secondary-200 bg-white px-2.5 py-1.5 text-xs font-medium text-secondary-900 focus:border-emerald-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-950 dark:text-white"
+                        className="w-full rounded-xl border border-secondary-200 bg-white px-2.5 py-1.5 text-xs font-medium text-secondary-900 focus:border-emerald-500 focus:outline-none dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text"
                       />
                     </div>
                   </div>
@@ -483,7 +483,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                   <select
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-1.5 text-xs font-medium text-secondary-900 focus:border-rose-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-950 dark:text-white"
+                    className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-1.5 text-xs font-medium text-secondary-900 focus:border-rose-500 focus:outline-none dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text"
                   >
                     <option value="illegible_copy">{t("rejectionReasons.illegible_copy") || "Illegible or Low Quality Copy"}</option>
                     <option value="expired_date">{t("rejectionReasons.expired_date") || "Document Expired or Invalid Date"}</option>
@@ -497,7 +497,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
 
               {/* Reviewer Remarks */}
               <div>
-                <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                   {t("admin.review.notes") || "Reviewer Notes & Feedback (Optional)"}
                 </label>
                 <textarea
@@ -505,20 +505,20 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                   placeholder="Add feedback for customer or internal audit notes..."
                   value={reviewNotes}
                   onChange={(e) => setReviewNotes(e.target.value)}
-                  className="w-full rounded-xl border border-secondary-200 bg-white p-2.5 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                  className="w-full rounded-xl border border-secondary-200 bg-white p-2.5 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                 />
               </div>
             </div>
           </div>
 
           {/* Modal Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-secondary-100 bg-secondary-50/80 px-4 py-3.5 dark:border-secondary-800 dark:bg-secondary-950">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-secondary-100 bg-secondary-50/80 px-4 py-3.5 dark:border-app-border-strong dark:bg-app-canvas">
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setIsFullscreenOpen(true)}
-                className="rounded-xl border-secondary-200 bg-white text-xs font-semibold text-secondary-700 hover:bg-secondary-100 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-200"
+                className="rounded-xl border-secondary-200 bg-white text-xs font-semibold text-secondary-700 hover:bg-secondary-100 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
               >
                 <Maximize2 className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5 text-primary-500" />
                 <span>{t("documents.previewModal.openFullScreen") || "Inspect Fullscreen"}</span>
@@ -561,7 +561,7 @@ export function DocumentReviewModal({ document, onClose, onSuccess }: DocumentRe
                 variant="outline"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="rounded-xl border-secondary-200 bg-white text-xs dark:border-secondary-700 dark:bg-secondary-800"
+                className="rounded-xl border-secondary-200 bg-white text-xs dark:border-app-border-strong dark:bg-app-subtle"
               >
                 {t("common.cancel") || "Cancel"}
               </Button>

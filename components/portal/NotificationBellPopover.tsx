@@ -137,9 +137,9 @@ export function NotificationBellPopover() {
             transition={{ duration: 0.15 }}
             className="nl-card absolute inset-x-3 top-full z-50 mt-2 p-4 shadow-premium-xl sm:start-auto sm:end-0 sm:w-96"
           >
-            <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-secondary-800">
+            <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-app-border-strong">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-secondary-900 dark:text-white">
+                <span className="text-sm font-bold text-secondary-900 dark:text-app-text">
                   {t("portal.header.notifications") || "Notifications"}
                 </span>
                 {unreadCount > 0 && (
@@ -179,16 +179,16 @@ export function NotificationBellPopover() {
                       if (!item.isRead) void fetch("/api/portal/notifications/mark-read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ notificationId: item._id }) }).then(response => { if (!response.ok) throw new Error("Read failed"); return refreshData() }).catch(() => setReadError(true))
                     }}
                     className={cn(
-                      "flex gap-3 rounded-xl p-2.5 text-xs transition-colors hover:bg-secondary-50 dark:hover:bg-secondary-800",
+                      "flex gap-3 rounded-xl p-2.5 text-xs transition-colors hover:bg-secondary-50 dark:hover:bg-app-subtle",
                       !item.isRead ? "bg-primary-50/60 dark:bg-primary-950/20" : ""
                     )}
                   >
                     <div className="mt-0.5 shrink-0">{getSeverityIcon(item.severity)}</div>
                     <div className="flex-1">
-                      <p className="font-semibold text-secondary-900 dark:text-white">
+                      <p className="font-semibold text-secondary-900 dark:text-app-text">
                         {item.type&&!item.type.startsWith("invoice_")&&item.type!=="request_update"&&t.has(`portal.notifications.${item.type}.title`) ? t(`portal.notifications.${item.type}.title`) : item.title}
                       </p>
-                      <p className="mt-0.5 text-secondary-600 line-clamp-2 dark:text-secondary-400">
+                      <p className="mt-0.5 text-secondary-600 line-clamp-2 dark:text-app-text-secondary">
                         {item.type&&!item.type.startsWith("invoice_")&&item.type!=="request_update"&&t.has(`portal.notifications.${item.type}.message`) ? t(`portal.notifications.${item.type}.message`) : item.message}
                       </p>
                     </div>
@@ -197,7 +197,7 @@ export function NotificationBellPopover() {
               )}
             </div>
 
-            <div className="border-t border-secondary-100 pt-2 text-center dark:border-secondary-800">
+            <div className="border-t border-secondary-100 pt-2 text-center dark:border-app-border-strong">
               <Link
                 href="/portal/notifications"
                 onClick={() => setIsOpen(false)}

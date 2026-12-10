@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import Image from "next/image"
 import { Link } from "@/navigation"
 import { InternalLanguageSelect } from "@/components/internal-brand/InternalLanguageSelect"
+import { ThemeModeSelect } from "@/components/layout/ThemeModeSelect"
 import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
 import { internalArabicFont } from "@/components/internal-brand/foundations"
 import "./portal-access.css"
@@ -28,7 +29,10 @@ export function PortalAccessLayout({ locale, children }: { locale: string; child
           <Link href="/" className="lg:hidden" aria-label={ar ? "موقع نايل لينك" : "NileLink website"}>
             <NileLinkBrandLockup tone="on-light" size="sm" />
           </Link>
-          <InternalLanguageSelect />
+          <div className="flex items-center gap-2">
+            <InternalLanguageSelect />
+            <ThemeModeSelect />
+          </div>
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-center py-8 sm:py-10">
           {children}

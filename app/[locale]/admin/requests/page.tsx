@@ -213,7 +213,7 @@ export default function AdminRequestsPage() {
       default:
         return {
           label: status?.replace(/_/g, " ") || "—",
-          className: "bg-secondary-100 text-secondary-800 border-secondary-200 dark:bg-secondary-800 dark:text-secondary-300",
+          className: "bg-secondary-100 text-secondary-800 border-secondary-200 dark:bg-app-subtle dark:text-app-text-secondary",
           icon: Clock,
         }
     }
@@ -254,9 +254,9 @@ export default function AdminRequestsPage() {
 
       <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-5 p-3 sm:p-8">
         {/* Top Header & Refresh */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-secondary-800 dark:bg-secondary-900">
+        <div className="flex flex-col gap-3 rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-app-border-strong dark:bg-app-card">
           <div>
-            <h2 className="text-base font-bold text-secondary-900 dark:text-white">
+            <h2 className="text-base font-bold text-secondary-900 dark:text-app-text">
               {isAr ? "قائمة طلبات الخدمات" : "Master Requests Queue"}
             </h2>
             <p className="text-xs text-secondary-500">
@@ -291,7 +291,7 @@ export default function AdminRequestsPage() {
                   "group relative flex flex-col justify-between rounded-2xl border p-4 text-start transition-all cursor-pointer",
                   isActive
                     ? "border-primary-500 bg-primary-50/80 shadow-md ring-2 ring-primary-500/20 dark:bg-primary-950/40 dark:border-primary-500"
-                    : "border-secondary-200/80 bg-white hover:border-secondary-300 hover:shadow-xs dark:border-secondary-800 dark:bg-secondary-900 dark:hover:border-secondary-700"
+                    : "border-secondary-200/80 bg-white hover:border-secondary-300 hover:shadow-xs dark:border-app-border-strong dark:bg-app-card dark:hover:border-app-border-strong"
                 )}
               >
                 <div className="flex items-center justify-between mb-3">
@@ -300,7 +300,7 @@ export default function AdminRequestsPage() {
                       "flex h-9 w-9 items-center justify-center rounded-xl transition-colors",
                       isActive
                         ? "bg-primary-600 text-white"
-                        : cat.iconBg || "bg-secondary-100 text-secondary-600 dark:bg-secondary-800 dark:text-secondary-400"
+                        : cat.iconBg || "bg-secondary-100 text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary"
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -310,7 +310,7 @@ export default function AdminRequestsPage() {
                       "rounded-lg px-2 py-0.5 text-xs font-black",
                       isActive
                         ? "bg-primary-600 text-white"
-                        : "bg-secondary-100 text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+                        : "bg-secondary-100 text-secondary-700 dark:bg-app-subtle dark:text-app-text-secondary"
                     )}
                   >
                     {count}
@@ -322,7 +322,7 @@ export default function AdminRequestsPage() {
                       "block text-xs font-bold leading-tight",
                       isActive
                         ? "text-primary-900 dark:text-primary-100"
-                        : "text-secondary-700 dark:text-secondary-300"
+                        : "text-secondary-700 dark:text-app-text-secondary"
                     )}
                   >
                     {isAr ? cat.labelAr : cat.labelEn}
@@ -337,7 +337,7 @@ export default function AdminRequestsPage() {
         </div>
 
         {/* ─── Search Bar & Filter Chips ─── */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-secondary-200/80 bg-white p-4 shadow-xs dark:border-secondary-800 dark:bg-secondary-900">
+        <div className="flex flex-col gap-3 rounded-2xl border border-secondary-200/80 bg-white p-4 shadow-xs dark:border-app-border-strong dark:bg-app-card">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             {/* Search Input */}
             <div className="relative flex-1 max-w-md">
@@ -358,7 +358,7 @@ export default function AdminRequestsPage() {
                   type="button"
                   aria-label={isAr ? "مسح البحث" : "Clear search"}
                   onClick={() => setSearchQuery("")}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200 rtl:right-auto rtl:left-3"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-secondary-400 hover:text-secondary-600 dark:hover:text-app-text-secondary rtl:right-auto rtl:left-3"
                 >
                   ✕
                 </button>
@@ -385,7 +385,7 @@ export default function AdminRequestsPage() {
                         "rounded-md px-1.5 py-0.2 text-[10px] font-black",
                         isActive
                           ? "bg-[var(--nl-surface)] text-[var(--nl-accent)]"
-                          : "bg-white dark:bg-secondary-900 text-secondary-700 dark:text-secondary-300"
+                          : "bg-white dark:bg-app-card text-secondary-700 dark:text-app-text-secondary"
                       )}
                     >
                       {count}
@@ -398,12 +398,12 @@ export default function AdminRequestsPage() {
 
           {/* Active Filter Notice if filtered */}
           {(activeCategory !== "all" || searchQuery) && (
-            <div className="flex items-center justify-between pt-2 border-t border-secondary-100 dark:border-secondary-800 text-xs text-secondary-500">
+            <div className="flex items-center justify-between pt-2 border-t border-secondary-100 dark:border-app-border-strong text-xs text-secondary-500">
               <div className="flex items-center gap-2">
                 <Filter className="h-3.5 w-3.5 text-primary-500" />
                 <span>
                   {isAr ? "النتائج المعروضة:" : "Filtered results:"}{" "}
-                  <strong className="text-secondary-900 dark:text-white">{filteredRequests.length}</strong>{" "}
+                  <strong className="text-secondary-900 dark:text-app-text">{filteredRequests.length}</strong>{" "}
                   {isAr ? "من إجمالي" : "of"} {requests.length} {isAr ? "طلب" : "requests"}
                 </span>
               </div>
@@ -435,7 +435,7 @@ export default function AdminRequestsPage() {
                   <th role="columnheader" scope="col" className="px-5 py-3.5 text-right rtl:text-left">{columns[4]}</th>
                 </tr>
               </thead>
-              <tbody role="rowgroup" className="divide-y divide-secondary-100 dark:divide-secondary-800">
+              <tbody role="rowgroup" className="divide-y divide-secondary-100 dark:divide-app-border-strong">
                 {loading ? (
                   <tr role="row">
                     <td role="cell" colSpan={5} className="py-12 text-center text-secondary-400">
@@ -448,10 +448,10 @@ export default function AdminRequestsPage() {
                 ) : filteredRequests.length === 0 ? (
                   <tr role="row">
                     <td role="cell" colSpan={5} className="py-14 text-center">
-                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-secondary-800 dark:text-secondary-500">
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-app-subtle dark:text-app-text-secondary">
                         <Layers className="h-7 w-7" />
                       </div>
-                      <p className="mt-3 text-sm font-bold text-secondary-900 dark:text-white">
+                      <p className="mt-3 text-sm font-bold text-secondary-900 dark:text-app-text">
                         {isAr ? "لا توجد طلبات تطابق هذا التصنيف" : "No requests found for this classification"}
                       </p>
                       <p className="text-xs text-secondary-500 mt-1">
@@ -480,11 +480,11 @@ export default function AdminRequestsPage() {
                     const BadgeIcon = badge.icon
 
                     return (
-                      <tr role="row" key={req._id} className="group hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40 transition-colors">
+                      <tr role="row" key={req._id} className="group hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40 transition-colors">
                         <td role="cell" className="px-5 py-4">
                           <span aria-hidden="true" className="nl-admin-request-label">{columns[0]}</span>
                           <div className="min-w-0">
-                            <span className="block font-bold text-secondary-900 dark:text-white text-sm">
+                            <span className="block font-bold text-secondary-900 dark:text-app-text text-sm">
                               {req.customerId?.companyName || (isAr ? "غير محدد" : "Unknown")}
                             </span>
                             <span className="text-[11px] text-secondary-500">
@@ -502,7 +502,7 @@ export default function AdminRequestsPage() {
                               </span>
                               <RequestQRCode requestId={req._id} trackingNumber={req.trackingNumber} />
                             </div>
-                            <span className="block font-medium text-secondary-700 dark:text-secondary-300">
+                            <span className="block font-medium text-secondary-700 dark:text-app-text-secondary">
                               <bdi>{req.subject}</bdi>
                             </span>
                           </div>
@@ -529,7 +529,7 @@ export default function AdminRequestsPage() {
                               // ② Single serviceType
                               if (req.serviceType) {
                                 return (
-                                  <span className="inline-block rounded-md bg-secondary-100 px-2 py-0.5 text-[10px] font-bold text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300">
+                                  <span className="inline-block rounded-md bg-secondary-100 px-2 py-0.5 text-[10px] font-bold text-secondary-700 dark:bg-app-subtle dark:text-app-text-secondary">
                                     {SERVICE_LABELS[req.serviceType] || req.serviceType.replace(/_/g, " ")}
                                   </span>
                                 )

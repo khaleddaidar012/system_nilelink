@@ -56,7 +56,7 @@ export function InvoiceLineItemsEditor({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+        <h4 className="text-sm font-bold text-slate-900 dark:text-app-text uppercase tracking-wider">
           {isAr ? "بنود الفاتورة والخدمات" : "Line Items & Services"}
         </h4>
         <button
@@ -78,13 +78,13 @@ export function InvoiceLineItemsEditor({
           return (
             <div
               key={idx}
-              className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700/80 space-y-3"
+              className="p-3.5 bg-slate-50 dark:bg-app-subtle/60 rounded-2xl border border-slate-200 dark:border-app-border-strong/80 space-y-3"
             >
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                 {/* Description & Preset selector */}
                 <div className="md:col-span-6 space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <label className="text-xs font-semibold text-slate-600 dark:text-app-text-secondary">
                       {isAr ? `البند #${idx + 1} — الوصف` : `Item #${idx + 1} — Description`}
                     </label>
                     {/* Logistics Quick Template Dropdown */}
@@ -97,13 +97,13 @@ export function InvoiceLineItemsEditor({
                         <Sparkles className="w-3 h-3" />
                         <span>{isAr ? "قالب سريع" : "Template"}</span>
                       </button>
-                      <div className="hidden group-hover:block absolute right-0 top-full mt-1 w-64 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-20 py-1 text-xs">
+                      <div className="hidden group-hover:block absolute right-0 top-full mt-1 w-64 bg-white dark:bg-app-subtle border border-slate-200 dark:border-app-border-strong rounded-xl shadow-xl z-20 py-1 text-xs">
                         {presets.map((p, pIdx) => (
                           <button
                             key={pIdx}
                             type="button"
                             onClick={() => handleApplyPreset(idx, isAr ? p.ar : p.en)}
-                            className="w-full text-left rtl:text-right px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-700/60 text-slate-700 dark:text-slate-200 truncate"
+                            className="w-full text-left rtl:text-right px-3 py-1.5 hover:bg-slate-100 dark:hover:bg-app-muted/60 text-slate-700 dark:text-app-text-secondary truncate"
                           >
                             {isAr ? p.ar : p.en}
                           </button>
@@ -117,13 +117,13 @@ export function InvoiceLineItemsEditor({
                     value={item.description}
                     onChange={(e) => handleItemChange(idx, "description", e.target.value)}
                     placeholder={isAr ? "مثال: شحن بحري حاوية 40 قدم مع التخليص" : "e.g. Ocean Freight 40ft HC with Clearance"}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
                   />
                 </div>
 
                 {/* Quantity */}
                 <div className="md:col-span-2 space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <label className="text-xs font-semibold text-slate-600 dark:text-app-text-secondary">
                     {isAr ? "الكمية" : "Quantity"}
                   </label>
                   <input
@@ -133,13 +133,13 @@ export function InvoiceLineItemsEditor({
                     required
                     value={item.quantity}
                     onChange={(e) => handleItemChange(idx, "quantity", e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
                   />
                 </div>
 
                 {/* Unit Price */}
                 <div className="md:col-span-2 space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <label className="text-xs font-semibold text-slate-600 dark:text-app-text-secondary">
                     {isAr ? `السعر (${currency})` : `Unit Price (${currency})`}
                   </label>
                   <input
@@ -149,7 +149,7 @@ export function InvoiceLineItemsEditor({
                     required
                     value={item.unitPrice}
                     onChange={(e) => handleItemChange(idx, "unitPrice", e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
                   />
                 </div>
 
@@ -157,7 +157,7 @@ export function InvoiceLineItemsEditor({
                 <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2 pt-1 md:pt-6">
                   <div className="text-right rtl:text-left">
                     <span className="text-xs text-slate-400 block md:hidden">{isAr ? "الإجمالي" : "Total"}</span>
-                    <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">
+                    <span className="text-sm font-bold text-slate-900 dark:text-app-text font-mono">
                       {rowTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </span>
                   </div>

@@ -65,16 +65,16 @@ export function AdminInvoiceKpis({ metrics }: AdminInvoiceKpisProps) {
         return (
           <div
             key={i}
-            className={`p-4 rounded-2xl bg-white dark:bg-slate-900 border ${c.border} shadow-xs flex items-center gap-3.5`}
+            className={`p-4 rounded-2xl bg-white dark:bg-app-card border ${c.border} shadow-xs flex items-center gap-3.5`}
           >
             <div className={`p-2.5 rounded-xl ${c.color} shrink-0`}>
               <Icon className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+              <span className="text-xs font-semibold text-slate-500 dark:text-app-text-secondary block">
                 {c.label}
               </span>
-              <span className="text-lg font-black font-mono text-slate-900 dark:text-white">
+              <span className="text-lg font-black font-mono text-slate-900 dark:text-app-text">
                 {c.value}
               </span>
             </div>

@@ -53,7 +53,7 @@ export function RejectionReasonModal({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="w-full max-w-md overflow-hidden rounded-2xl border border-rose-500/30 bg-white p-6 shadow-2xl dark:border-rose-900/50 dark:bg-secondary-900"
+          className="w-full max-w-md overflow-hidden rounded-2xl border border-rose-500/30 bg-white p-6 shadow-2xl dark:border-rose-900/50 dark:bg-app-card"
         >
           <div className="flex items-start justify-between border-b border-rose-100 pb-4 dark:border-rose-950">
             <div className="flex items-center gap-3">
@@ -69,7 +69,7 @@ export function RejectionReasonModal({
             </div>
             <button
               onClick={onClose}
-              className="rounded-lg p-1 text-secondary-400 hover:bg-secondary-100 dark:hover:bg-secondary-800"
+              className="rounded-lg p-1 text-secondary-400 hover:bg-secondary-100 dark:hover:bg-app-subtle"
             >
               <X className="h-5 w-5" />
             </button>
@@ -86,17 +86,17 @@ export function RejectionReasonModal({
             </div>
 
             {reviewNotes && (
-              <div className="rounded-xl border border-secondary-200 bg-secondary-50 p-4 dark:border-secondary-800 dark:bg-secondary-800/40">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-secondary-500 dark:text-secondary-400">
+              <div className="rounded-xl border border-secondary-200 bg-secondary-50 p-4 dark:border-app-border-strong dark:bg-app-subtle/40">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-secondary-500 dark:text-app-text-secondary">
                   {t("documents.rejectionModal.notesLabel") || "Review Team Notes:"}
                 </span>
-                <p className="mt-1 text-xs text-secondary-800 dark:text-secondary-200 leading-relaxed">
+                <p className="mt-1 text-xs text-secondary-800 dark:text-app-text-secondary leading-relaxed">
                   {reviewNotes}
                 </p>
               </div>
             )}
 
-            <p className="text-xs text-secondary-500 dark:text-secondary-400 leading-relaxed">
+            <p className="text-xs text-secondary-500 dark:text-app-text-secondary leading-relaxed">
               {t("documents.rejectionModal.notice") ||
                 "Please re-upload a valid and clear copy of the document to complete verification."}
             </p>

@@ -129,7 +129,7 @@ export function ExpiryEscalationTable() {
           <select
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value)}
-            className="rounded-xl border border-secondary-200 bg-white px-3.5 py-2 text-xs font-semibold text-secondary-700 shadow-sm focus:border-primary-500 focus:outline-none dark:border-secondary-800 dark:bg-secondary-900 dark:text-secondary-300"
+            className="rounded-xl border border-secondary-200 bg-white px-3.5 py-2 text-xs font-semibold text-secondary-700 shadow-sm focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
           >
             <option value="all">{t("admin.notifications.allTiers") || "All Escalation Tiers (≤30 Days)"}</option>
             <option value="5d">{t("admin.notifications.tier5") || "≤ 5 Days (Final Freeze Warning)"}</option>
@@ -173,7 +173,7 @@ export function ExpiryEscalationTable() {
                 <th className="px-5 py-3.5 text-right rtl:text-left">{t("common.actions") || "Actions"}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+            <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-secondary-400">
@@ -187,7 +187,7 @@ export function ExpiryEscalationTable() {
                 <tr>
                   <td colSpan={6} className="py-14 text-center text-secondary-400">
                     <ShieldCheck className="mx-auto h-8 w-8 text-emerald-500" />
-                    <p className="mt-2 text-sm font-bold text-secondary-900 dark:text-white">
+                    <p className="mt-2 text-sm font-bold text-secondary-900 dark:text-app-text">
                       {t("admin.notifications.noExpiring") || "All compliance files are currently valid and healthy."}
                     </p>
                     <p className="text-xs text-secondary-500">
@@ -199,7 +199,7 @@ export function ExpiryEscalationTable() {
                 filteredDocs.map((doc) => (
                   <tr
                     key={doc.id}
-                    className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40"
+                    className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40"
                   >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
@@ -207,7 +207,7 @@ export function ExpiryEscalationTable() {
                           <Building2 className="h-4 w-4" />
                         </div>
                         <div>
-                          <p className="font-bold text-secondary-900 dark:text-white">
+                          <p className="font-bold text-secondary-900 dark:text-app-text">
                             {doc.companyName}
                           </p>
                           <p className="text-[11px] text-secondary-500">{doc.contactEmail}</p>
@@ -219,14 +219,14 @@ export function ExpiryEscalationTable() {
                       <div className="flex items-center gap-2">
                         <FileText className="h-3.5 w-3.5 text-secondary-400" />
                         <div>
-                          <p className="font-bold text-secondary-900 dark:text-white">{doc.title}</p>
+                          <p className="font-bold text-secondary-900 dark:text-app-text">{doc.title}</p>
                           <p className="text-[11px] text-secondary-500">{doc.fileName}</p>
                         </div>
                       </div>
                     </td>
 
                     <td className="px-4 py-4">
-                      <div className="flex items-center gap-1.5 text-secondary-700 dark:text-secondary-300">
+                      <div className="flex items-center gap-1.5 text-secondary-700 dark:text-app-text-secondary">
                         <Calendar className="h-3.5 w-3.5 text-secondary-400" />
                         <span>{new Date(doc.expiryDate).toLocaleDateString()}</span>
                       </div>
@@ -247,7 +247,7 @@ export function ExpiryEscalationTable() {
                             href={doc.fileUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="rounded-lg p-1.5 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-secondary-800"
+                            className="rounded-lg p-1.5 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-app-subtle"
                             title="Inspect File"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />

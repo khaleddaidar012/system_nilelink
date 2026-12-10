@@ -61,10 +61,10 @@ export function AccountsReadinessBar({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900" dir={ar ? "rtl" : "ltr"}>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-app-border-strong dark:bg-app-card" dir={ar ? "rtl" : "ltr"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-sm font-bold text-slate-900 dark:text-white">{label("حالة الجاهزية للحسابات", "Ready for Accounts Status")}</p>
+          <p className="text-sm font-bold text-slate-900 dark:text-app-text">{label("حالة الجاهزية للحسابات", "Ready for Accounts Status")}</p>
           {!readiness && <p className="text-xs text-slate-500">{label("يمكن للتشغيل تحويل الشحنة إلى «جاهزة للحسابات» ليراجعها الأدمن ثم تظهر لفريق الحسابات.", "Operations can flag this shipment as ready for accounts for admin approval.")}</p>}
           {readiness?.state === "pending_admin" && <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300"><Clock className="h-4 w-4" />{label("تم الإرسال — بانتظار موافقة الأدمن", "Submitted — awaiting admin approval")} ({readiness.markedByName})</p>}
           {readiness?.state === "approved" && <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" />{label("معتمدة وظاهرة لفريق الحسابات", "Approved and visible to Accounts")}{readiness.decidedByName ? ` · ${readiness.decidedByName}` : ""}</p>}

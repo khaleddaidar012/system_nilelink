@@ -15,7 +15,7 @@ export function BackupStatusCard({ health, loading, locale }: Props) {
   const L = (en: string, ar: string) => (isAr ? ar : en)
 
   if (loading && !health) {
-    return <div id="backup-status-card" className="h-28 animate-pulse rounded-2xl bg-secondary-100 dark:bg-slate-900" />
+    return <div id="backup-status-card" className="h-28 animate-pulse rounded-2xl bg-secondary-100 dark:bg-app-card" />
   }
 
   if (!health || !health.online) {
@@ -61,26 +61,26 @@ export function BackupStatusCard({ health, loading, locale }: Props) {
     },
     {
       icon: HardDrive,
-      tone: health.agent?.diskLow ? "text-rose-600 dark:text-rose-400" : "text-secondary-600 dark:text-slate-300",
+      tone: health.agent?.diskLow ? "text-rose-600 dark:text-rose-400" : "text-secondary-600 dark:text-app-text-secondary",
       label: L("Free disk", "المساحة الحرة"),
       value: free !== undefined ? formatBytes(free) : "-",
     },
     {
       icon: Server,
-      tone: "text-secondary-600 dark:text-slate-300",
+      tone: "text-secondary-600 dark:text-app-text-secondary",
       label: L("Tools / backups", "الأدوات / النسخ"),
       value: `mongodump ${health.tools?.mongodump ?? "?"} · ${health.stats?.totalBackups ?? 0}`,
     },
   ]
 
   return (
-    <div id="backup-status-card" className="grid gap-3 rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-2 lg:grid-cols-4">
+    <div id="backup-status-card" className="grid gap-3 rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm dark:border-app-border-strong dark:bg-app-canvas sm:grid-cols-2 lg:grid-cols-4">
       {items.map((it) => (
-        <div key={it.label} className="flex items-start gap-3 rounded-xl bg-secondary-50 p-3 dark:bg-slate-900">
+        <div key={it.label} className="flex items-start gap-3 rounded-xl bg-secondary-50 p-3 dark:bg-app-card">
           <it.icon className={cn("mt-0.5 h-5 w-5 shrink-0", it.tone)} />
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary-500 dark:text-slate-500">{it.label}</p>
-            <p className="mt-0.5 truncate text-sm font-bold text-secondary-900 dark:text-white" dir="ltr">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary-500 dark:text-app-text-secondary">{it.label}</p>
+            <p className="mt-0.5 truncate text-sm font-bold text-secondary-900 dark:text-app-text" dir="ltr">
               {it.value}
             </p>
           </div>

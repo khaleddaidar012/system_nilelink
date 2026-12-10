@@ -31,10 +31,10 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
   if (invoices.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center px-4">
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary-100/50 text-secondary-400 dark:bg-secondary-800/50 dark:text-secondary-500">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary-100/50 text-secondary-400 dark:bg-app-subtle/50 dark:text-app-text-secondary">
           <Inbox className="h-8 w-8" />
         </div>
-        <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
+        <h3 className="text-lg font-bold text-secondary-900 dark:text-app-text">
           {t("portal.financials.empty.title") || "No Invoices Found"}
         </h3>
         <p className="mt-1 text-sm text-secondary-500 max-w-sm">
@@ -69,7 +69,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
             return (
               <tr role="row"
                 key={inv._id}
-                className="group cursor-pointer transition-colors hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40"
+                className="group cursor-pointer transition-colors hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40"
                 onClick={() => onViewDetails(inv)}
               >
                 <td role="cell" className="px-5 py-4">
@@ -84,7 +84,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                     {inv.shipmentRecordId && <p className="mt-1 text-xs text-secondary-500"><bdi>{inv.shipmentSnapshot?.trackingNumber} · v{inv.publishedVersion}</bdi></p>}
                   </div>
                 </td>
-                <td role="cell" className="px-4 py-4 text-secondary-600 dark:text-secondary-400">
+                <td role="cell" className="px-4 py-4 text-secondary-600 dark:text-app-text-secondary">
                   <span aria-hidden="true" className="nl-portal-record-label">{t("portal.financials.table.date")}</span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-xs">
@@ -93,7 +93,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                     </div>
                   </div>
                 </td>
-                <td role="cell" className="px-4 py-4 text-secondary-600 dark:text-secondary-400">
+                <td role="cell" className="px-4 py-4 text-secondary-600 dark:text-app-text-secondary">
                   <span aria-hidden="true" className="nl-portal-record-label">{t("portal.financials.table.dueDate")}</span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-xs">
@@ -105,7 +105,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                 <td role="cell" className="px-4 py-4">
                   <span aria-hidden="true" className="nl-portal-record-label">{t("portal.financials.table.total")}</span>
                   <div className="min-w-0">
-                    <span className="font-bold text-secondary-900 dark:text-white">
+                    <span className="font-bold text-secondary-900 dark:text-app-text">
                       <bdi>{total == null ? "—" : formatInvoiceMoney(total,inv.currency,locale)}</bdi>
                     </span>
                   </div>
@@ -116,11 +116,11 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                     <div className="flex flex-col gap-1.5">
                       <div className="flex flex-wrap justify-between gap-x-2 text-[10px] font-bold">
                         <span className="text-secondary-500"><bdi>{percentage}%</bdi> {t("portal.financials.metrics.paid") || "Paid"}</span>
-                        <span className="text-secondary-700 dark:text-secondary-300">
+                        <span className="text-secondary-700 dark:text-app-text-secondary">
                           <bdi>{inv.remainingAmount == null ? "—" : formatInvoiceMoney(inv.remainingAmount,inv.currency,locale)}</bdi> {t("portal.financials.metrics.remaining") || "Remaining"}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary-100 dark:bg-secondary-800">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary-100 dark:bg-app-subtle">
                         <div
                           className={cn("h-full rounded-full transition-all", percentage === 100 ? "bg-emerald-500" : percentage > 0 ? "bg-blue-500" : "bg-transparent")}
                           style={{ width: `${percentage}%` }}

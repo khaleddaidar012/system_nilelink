@@ -81,7 +81,7 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
               {isAr ? "إجمالي الفواتير" : "Total Invoiced"}
             </span>
-            <span className="text-base font-black font-mono text-slate-900 dark:text-white">
+            <span className="text-base font-black font-mono text-slate-900 dark:text-app-text">
               {(metrics.totalInvoicedAmount || 0).toLocaleString()} EGP
             </span>
           </div>
@@ -122,15 +122,15 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
       </div>
 
       {/* Invoices List Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+      <div className="bg-white dark:bg-app-card rounded-2xl border border-slate-200 dark:border-app-border-strong shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-app-border-strong flex items-center justify-between">
+          <h4 className="text-sm font-bold text-slate-900 dark:text-app-text">
             {isAr ? "سجل فواتير العميل" : "Customer Commercial Invoices"}
           </h4>
           <button
             type="button"
             onClick={fetchCustomerInvoices}
-            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 dark:hover:bg-app-subtle"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-primary-500" : ""}`} />
           </button>
@@ -139,7 +139,7 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
         {loading ? (
           <div className="p-8 space-y-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-12 bg-slate-100 dark:bg-slate-800/60 rounded-xl animate-pulse" />
+              <div key={i} className="h-12 bg-slate-100 dark:bg-app-subtle/60 rounded-xl animate-pulse" />
             ))}
           </div>
         ) : invoices.length === 0 ? (
@@ -169,7 +169,7 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
                   <th className="px-4 py-3 text-right rtl:text-left">{isAr ? "الإجراءات" : "Actions"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-app-border-strong">
                 {invoices.map((inv) => {
                   const isDraft = inv.status === "draft"
                   const tracking = inv.shipmentSnapshot?.trackingNumber || inv.relatedRequestId?.trackingNumber
@@ -178,9 +178,9 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
                     <tr
                       key={inv._id}
                       onClick={() => setSelectedInvoice(inv)}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
+                      className="hover:bg-slate-50/80 dark:hover:bg-app-subtle/40 transition-colors cursor-pointer"
                     >
-                      <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-app-text">
                         <div>{inv.invoiceNumber}</div>
                         <div className="mt-1">
                           <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${getDocumentTypeMeta(inv.documentType).badgeBg} ${getDocumentTypeMeta(inv.documentType).badgeText}`}>
@@ -200,7 +200,7 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
                         )}
                       </td>
 
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                      <td className="px-4 py-3 text-slate-600 dark:text-app-text-secondary">
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3 h-3 text-slate-400" />
                           <span>{inv.issueDate ? new Date(inv.issueDate).toLocaleDateString() : "-"}</span>
@@ -211,7 +211,7 @@ export function CustomerInvoicesTab({ customerId, customerName }: CustomerInvoic
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 text-right rtl:text-left font-mono font-bold text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 text-right rtl:text-left font-mono font-bold text-slate-900 dark:text-app-text">
                         {inv.totalAmount?.toLocaleString(undefined, { minimumFractionDigits: 2 })} {inv.currency}
                       </td>
 

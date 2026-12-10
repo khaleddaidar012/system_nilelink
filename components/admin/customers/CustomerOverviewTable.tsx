@@ -133,7 +133,7 @@ export function CustomerOverviewTable() {
           <select aria-label={locale === "ar" ? "حالة الحساب" : "Account status"}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-secondary-700 shadow-sm focus:border-primary-500 focus:outline-none dark:border-secondary-800 dark:bg-secondary-900 dark:text-secondary-300"
+            className="rounded-xl border border-secondary-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-secondary-700 shadow-sm focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
           >
             <option value="all">{t("admin.customers.filterAll") || "All Account Statuses"}</option>
             <option value="active">{t("admin.customers.filterActive") || "Active & Compliant"}</option>
@@ -147,7 +147,7 @@ export function CustomerOverviewTable() {
             variant="outline"
             size="sm"
             onClick={() => setRefresh(value => value + 1)}
-            className="border-secondary-200 bg-white hover:bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-900"
+            className="border-secondary-200 bg-white hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-card"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </Button>
@@ -168,7 +168,7 @@ export function CustomerOverviewTable() {
                 <th className="px-5 py-3.5 text-right rtl:text-left">{t("admin.customerTable.actions") || "Actions"}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+            <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-secondary-400">
@@ -183,8 +183,8 @@ export function CustomerOverviewTable() {
               ) : customers.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-14 text-center text-secondary-400">
-                    <Building2 className="mx-auto h-8 w-8 text-secondary-300 dark:text-secondary-600" />
-                    <p className="mt-2 text-sm font-bold text-secondary-700 dark:text-secondary-300">
+                    <Building2 className="mx-auto h-8 w-8 text-secondary-300 dark:text-app-text-tertiary" />
+                    <p className="mt-2 text-sm font-bold text-secondary-700 dark:text-app-text-secondary">
                       {t("admin.customers.noCustomers") || "No customers found"}
                     </p>
                   </td>
@@ -194,7 +194,7 @@ export function CustomerOverviewTable() {
                   <tr
                     key={cust.id}
                     onClick={() => handleRowClick(cust)}
-                    className="group cursor-pointer transition-colors hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40"
+                    className="group cursor-pointer transition-colors hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40"
                   >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
@@ -202,7 +202,7 @@ export function CustomerOverviewTable() {
                           <Building2 className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="font-bold text-secondary-900 dark:text-white text-sm">
+                          <p className="font-bold text-secondary-900 dark:text-app-text text-sm">
                             {cust.companyName}
                             {cust.customerCode && <bdi dir="ltr" className="block text-xs font-mono text-primary-600 dark:text-primary-300">{cust.customerCode}</bdi>}
                           </p>
@@ -214,7 +214,7 @@ export function CustomerOverviewTable() {
                     </td>
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-secondary-900 dark:text-white">
+                        <span className="font-bold text-sm text-secondary-900 dark:text-app-text">
                           {cust.totalDocs}
                         </span>
                         <span className="text-secondary-400 text-xs">/ {cust.maxAllowed}</span>
@@ -252,7 +252,7 @@ export function CustomerOverviewTable() {
                           size="sm"
                           variant="outline"
                           onClick={() => handleRowClick(cust)}
-                          className="rounded-xl border-secondary-200 bg-white font-semibold text-secondary-700 hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+                          className="rounded-xl border-secondary-200 bg-white font-semibold text-secondary-700 hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
                         >
                           <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5" />
                           <span>{t("admin.customerTable.inspect") || "Inspect"}</span>

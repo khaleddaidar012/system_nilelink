@@ -133,7 +133,7 @@ export function AdminOverviewDashboard() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-black tracking-tight text-secondary-900 dark:text-white">
+            <h2 className="text-xl font-black tracking-tight text-secondary-900 dark:text-app-text">
               {isAr ? "نظرة عامة على المنظومة" : "System Overview"}
             </h2>
             <span
@@ -147,7 +147,7 @@ export function AdminOverviewDashboard() {
               <span>{overallBadge.label}</span>
             </span>
           </div>
-          <p className="mt-1 text-xs text-secondary-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-secondary-500 dark:text-app-text-secondary">
             {isAr
               ? "حالة الخدمات المفعّلة والنسخ الاحتياطي وفريق العمل"
               : "Enabled services, backups, and staff status"}
@@ -158,7 +158,7 @@ export function AdminOverviewDashboard() {
         <div className="flex items-center gap-2.5 self-start sm:self-center">
           <div
             title={lastUpdated ? (isAr ? `توقيت التحديث: ${lastUpdated.toLocaleTimeString("ar-EG")}` : `Updated at: ${lastUpdated.toLocaleTimeString("en-US")}`) : undefined}
-            className="flex items-center gap-1.5 rounded-xl border border-secondary-200 bg-white px-3 py-1.5 text-xs text-secondary-500 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+            className="flex items-center gap-1.5 rounded-xl border border-secondary-200 bg-white px-3 py-1.5 text-xs text-secondary-500 shadow-xs dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
           >
             <Clock className="h-3.5 w-3.5 text-secondary-400" />
             <span className="font-mono text-[11px]">
@@ -170,7 +170,7 @@ export function AdminOverviewDashboard() {
             type="button"
             onClick={() => fetchData(true)}
             disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-xl border border-secondary-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-secondary-700 shadow-xs hover:bg-secondary-50 disabled:opacity-60 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-secondary-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-secondary-700 shadow-xs hover:bg-secondary-50 disabled:opacity-60 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary dark:hover:bg-app-subtle transition-colors"
             title={isAr ? "تحديث يدوي الآن" : "Manual Refresh Now"}
           >
             <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin text-primary-600")} />
@@ -205,8 +205,8 @@ export function AdminOverviewDashboard() {
           <div className="space-y-6">
             {/* Recently Added Staff */}
             <div className="nl-card p-5">
-              <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-slate-800">
-                <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
+              <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-app-border-strong">
+                <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
                   {isAr ? "أحدث الموظفين المسجلين" : "Recently Added Staff"}
                 </h3>
                 <span className="text-[11px] text-secondary-400">
@@ -227,7 +227,7 @@ export function AdminOverviewDashboard() {
                           {member.name.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold text-secondary-900 dark:text-white truncate">
+                          <p className="font-semibold text-secondary-900 dark:text-app-text truncate">
                             {member.name}
                           </p>
                           <p className="text-[10px] text-secondary-400 truncate">
@@ -241,7 +241,7 @@ export function AdminOverviewDashboard() {
                           "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold",
                           member.role === "super_admin"
                             ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
-                            : "bg-secondary-100 text-secondary-600 dark:bg-slate-800 dark:text-slate-300"
+                            : "bg-secondary-100 text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary"
                         )}
                       >
                         {member.role === "super_admin" ? (isAr ? "مشرف" : "Super") : isAr ? "موظف" : "Staff"}
@@ -254,31 +254,31 @@ export function AdminOverviewDashboard() {
 
             {/* Infrastructure & Security Info */}
             <div className="nl-card p-5 text-xs">
-              <h3 className="text-sm font-bold text-secondary-900 dark:text-white flex items-center gap-2 border-b border-secondary-100 pb-3 dark:border-slate-800">
+              <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text flex items-center gap-2 border-b border-secondary-100 pb-3 dark:border-app-border-strong">
                 <Server className="h-4 w-4 text-primary-600 dark:text-primary-400" />
                 <span>{isAr ? "بيئة التشغيل والحماية" : "Environment & Security"}</span>
               </h3>
 
-              <div className="mt-3 space-y-2.5 text-secondary-600 dark:text-slate-400">
+              <div className="mt-3 space-y-2.5 text-secondary-600 dark:text-app-text-secondary">
                 <div className="flex justify-between">
                   <span>{isAr ? "نفق الحماية:" : "Tunnel Security:"}</span>
-                  <span className="font-medium text-secondary-900 dark:text-white">{data.databaseProvider === "d1" ? (data.previewOnly ? (isAr ? "بوابة مراجعة مؤقتة" : "Protected review gate") : (isAr ? "دخول بالحساب والصلاحيات" : "Account-based access")) : "Cloudflare Access (Service Auth)"}</span>
+                  <span className="font-medium text-secondary-900 dark:text-app-text">{data.databaseProvider === "d1" ? (data.previewOnly ? (isAr ? "بوابة مراجعة مؤقتة" : "Protected review gate") : (isAr ? "دخول بالحساب والصلاحيات" : "Account-based access")) : "Cloudflare Access (Service Auth)"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>{isAr ? "مصادقة العميل:" : "Agent Auth:"}</span>
-                  <span className="font-medium text-secondary-900 dark:text-white">{data.databaseProvider === "d1" ? (data.previewOnly ? (isAr ? "جلسة حساب وبوابة موقعة" : "Account session + signed review gate") : (isAr ? "جلسة حساب موقعة" : "Signed account session")) : "HMAC-SHA256 Signed"}</span>
+                  <span className="font-medium text-secondary-900 dark:text-app-text">{data.databaseProvider === "d1" ? (data.previewOnly ? (isAr ? "جلسة حساب وبوابة موقعة" : "Account session + signed review gate") : (isAr ? "جلسة حساب موقعة" : "Signed account session")) : "HMAC-SHA256 Signed"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>{isAr ? "خادم البريد:" : "Mail Server:"}</span>
-                  <span className="font-medium text-secondary-900 dark:text-white">{data.email.deferred ? (isAr ? "اختيار المزود مؤجل" : "Provider not selected") : "MailEnable (Windows Server)"}</span>
+                  <span className="font-medium text-secondary-900 dark:text-app-text">{data.email.deferred ? (isAr ? "اختيار المزود مؤجل" : "Provider not selected") : "MailEnable (Windows Server)"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>{isAr ? "النطاق الزمني:" : "System Timezone:"}</span>
-                  <span className="font-medium text-secondary-900 dark:text-white">Africa/Cairo (UTC+2 / UTC+3)</span>
+                  <span className="font-medium text-secondary-900 dark:text-app-text">Africa/Cairo (UTC+2 / UTC+3)</span>
                 </div>
                 <div className="flex justify-between">
                   <span>{isAr ? "قاعدة البيانات:" : "Database Cluster:"}</span>
-                  <span className="font-medium text-secondary-900 dark:text-white">{data.databaseProvider === "d1" ? "Cloudflare D1 · R2" : "MongoDB Atlas Production"}</span>
+                  <span className="font-medium text-secondary-900 dark:text-app-text">{data.databaseProvider === "d1" ? "Cloudflare D1 · R2" : "MongoDB Atlas Production"}</span>
                 </div>
               </div>
             </div>

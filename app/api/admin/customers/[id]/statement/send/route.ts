@@ -83,6 +83,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       to: targetEmail,
       subject: `كشف حساب مالي — ${statement.customer.companyName} — نايل لينك اللوجستية`,
       html: emailHtml,
+      locale: "ar",
       attachments: [
         {
           filename: `Statement-${statement.customer.companyName}.pdf`,

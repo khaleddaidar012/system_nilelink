@@ -8,10 +8,10 @@ export function InvoiceStatusBadge({ status }: { status: string }) {
   const ar=useLocale()==="ar"
   const labels:Record<string,[string,string]>={draft:["مسودة","Draft"],confirmed:["منشورة","Published"],sent:["مرسلة","Sent"],partially_paid:["مسددة جزئيًا","Partially paid"],paid:["مسددة","Paid"],overdue:["متأخرة","Overdue"],cancelled:["ملغاة","Cancelled"]}
   
-  let styles = "bg-secondary-100 text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+  let styles = "bg-secondary-100 text-secondary-700 dark:bg-app-subtle dark:text-app-text-secondary"
   
   if (status === "draft") {
-    styles = "bg-secondary-100 text-secondary-700 border-secondary-200 dark:bg-secondary-800 dark:text-secondary-400"
+    styles = "bg-secondary-100 text-secondary-700 border-secondary-200 dark:bg-app-subtle dark:text-app-text-secondary"
   } else if (status === "sent" || status === "confirmed") {
     styles = "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800/50"
   } else if (status === "partially_paid") {

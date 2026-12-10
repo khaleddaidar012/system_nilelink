@@ -141,15 +141,15 @@ export function RegisterForm() {
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.2 }}
-        className="w-full max-w-md rounded-2xl border border-secondary-200/80 bg-white/95 p-8 text-center shadow-premium-xl backdrop-blur-xl dark:border-secondary-800/80 dark:bg-secondary-900/95"
+        className="w-full max-w-md rounded-2xl border border-secondary-200/80 bg-white/95 p-8 text-center shadow-premium-xl backdrop-blur-xl dark:border-app-border-strong/80 dark:bg-app-card/95"
       >
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-        <h2 className="text-xl font-bold text-secondary-900 dark:text-white">
+        <h2 className="text-xl font-bold text-secondary-900 dark:text-app-text">
           {t("portal.verification.title") || "Security Verification"}
         </h2>
-        <p className="mt-2 text-xs text-secondary-500 dark:text-secondary-400">
+        <p className="mt-2 text-xs text-secondary-500 dark:text-app-text-secondary">
           {t("auth.register.redirectingToVerification") || "Redirecting to channel verification..."}
         </p>
       </motion.div>
@@ -161,16 +161,16 @@ export function RegisterForm() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="w-full max-w-2xl rounded-2xl border border-secondary-200/80 bg-white/95 p-8 shadow-premium-xl backdrop-blur-xl dark:border-secondary-800/80 dark:bg-secondary-900/95"
+      className="w-full max-w-2xl rounded-2xl border border-secondary-200/80 bg-white/95 p-8 shadow-premium-xl backdrop-blur-xl dark:border-app-border-strong/80 dark:bg-app-card/95"
     >
       <div className="mb-6 text-center">
         <div className="mb-3 inline-flex items-center justify-center">
           <NileLinkBrandLockup tone="on-light" size="md" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-app-text">
           {t("auth.register.title") || "Create Enterprise Account"}
         </h1>
-        <p className="mt-1 text-sm text-secondary-600 dark:text-secondary-400">
+        <p className="mt-1 text-sm text-secondary-600 dark:text-app-text-secondary">
           {t("auth.register.subtitle") || "Register your company for NileLink digital freight & document services"}
         </p>
       </div>
@@ -195,7 +195,7 @@ export function RegisterForm() {
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.companyName") || "Legal Company Name"} *
               </label>
               <input
@@ -203,15 +203,15 @@ export function RegisterForm() {
                 placeholder={t("auth.register.companyNamePlaceholder") || "e.g. Nile Logistics International S.A.E."}
                 {...register("companyName")}
                 className={cn(
-                  "w-full rounded-xl border bg-secondary-50/50 px-3.5 py-2.5 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white",
-                  errors.companyName ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                  "w-full rounded-xl border bg-secondary-50/50 px-3.5 py-2.5 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text",
+                  errors.companyName ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                 )}
               />
               {errors.companyName && <p className="mt-1 text-xs text-red-500">{errors.companyName.message}</p>}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.crNumber") || "Commercial Register (CR) No."} *
               </label>
               <div className="relative">
@@ -221,8 +221,8 @@ export function RegisterForm() {
                   placeholder="CR-12345"
                   {...register("commercialRegisterNumber")}
                   className={cn(
-                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-3.5",
-                    errors.commercialRegisterNumber ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-3.5",
+                    errors.commercialRegisterNumber ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                   )}
                 />
               </div>
@@ -230,7 +230,7 @@ export function RegisterForm() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.taxNumber") || "Tax Card Number"} *
               </label>
               <div className="relative">
@@ -240,8 +240,8 @@ export function RegisterForm() {
                   placeholder="TAX-98765"
                   {...register("taxCardNumber")}
                   className={cn(
-                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-3.5",
-                    errors.taxCardNumber ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-3.5",
+                    errors.taxCardNumber ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                   )}
                 />
               </div>
@@ -251,14 +251,14 @@ export function RegisterForm() {
         </div>
 
         {/* Account Administrator Section */}
-        <div className="border-t border-secondary-200 pt-4 dark:border-secondary-800">
+        <div className="border-t border-secondary-200 pt-4 dark:border-app-border-strong">
           <h2 className="mb-3 flex items-center gap-2 text-xs font-bold text-primary-600 uppercase tracking-wider dark:text-primary-400">
             <User className="h-4 w-4" />
             <span>{t("auth.register.personalSection") || "Account Administrator"}</span>
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.firstName") || "First Name"} *
               </label>
               <input
@@ -266,15 +266,15 @@ export function RegisterForm() {
                 placeholder="Ahmed"
                 {...register("firstName")}
                 className={cn(
-                  "w-full rounded-xl border bg-secondary-50/50 px-3.5 py-2.5 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white",
-                  errors.firstName ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                  "w-full rounded-xl border bg-secondary-50/50 px-3.5 py-2.5 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text",
+                  errors.firstName ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                 )}
               />
               {errors.firstName && <p className="mt-1 text-xs text-red-500">{errors.firstName.message}</p>}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.lastName") || "Last Name"} *
               </label>
               <input
@@ -282,15 +282,15 @@ export function RegisterForm() {
                 placeholder="Hassan"
                 {...register("lastName")}
                 className={cn(
-                  "w-full rounded-xl border bg-secondary-50/50 px-3.5 py-2.5 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white",
-                  errors.lastName ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                  "w-full rounded-xl border bg-secondary-50/50 px-3.5 py-2.5 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text",
+                  errors.lastName ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                 )}
               />
               {errors.lastName && <p className="mt-1 text-xs text-red-500">{errors.lastName.message}</p>}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.email") || "Work Email"} *
               </label>
               <div className="relative">
@@ -300,8 +300,8 @@ export function RegisterForm() {
                   placeholder="admin@company.com"
                   {...register("email")}
                   className={cn(
-                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-3.5",
-                    errors.email ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-3.5",
+                    errors.email ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                   )}
                 />
               </div>
@@ -309,7 +309,7 @@ export function RegisterForm() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.phone") || "Mobile Phone (WhatsApp Enabled)"} *
               </label>
               <div className="relative">
@@ -319,8 +319,8 @@ export function RegisterForm() {
                   placeholder="+20 10 0000 0000"
                   {...register("phone")}
                   className={cn(
-                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-3.5",
-                    errors.phone ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-3.5",
+                    errors.phone ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                   )}
                 />
               </div>
@@ -328,7 +328,7 @@ export function RegisterForm() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.username") || "Username (Optional)"}
               </label>
               <div className="relative">
@@ -338,8 +338,8 @@ export function RegisterForm() {
                   placeholder={t("auth.register.usernamePlaceholder") || "e.g. ahmed_cairo"}
                   {...register("username")}
                   className={cn(
-                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-3.5",
-                    errors.username ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                    "w-full rounded-xl border bg-secondary-50/50 pr-3.5 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-3.5",
+                    errors.username ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                   )}
                 />
               </div>
@@ -353,7 +353,7 @@ export function RegisterForm() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+              <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {t("auth.register.password") || "Password"} *
               </label>
               <div className="relative">
@@ -363,14 +363,14 @@ export function RegisterForm() {
                   placeholder="••••••••"
                   {...register("password")}
                   className={cn(
-                    "w-full rounded-xl border bg-secondary-50/50 pr-10 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-10",
-                    errors.password ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                    "w-full rounded-xl border bg-secondary-50/50 pr-10 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-10",
+                    errors.password ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
                   )}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200 rtl:right-auto rtl:left-3"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-app-text-secondary rtl:right-auto rtl:left-3"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -381,7 +381,7 @@ export function RegisterForm() {
 
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label className="block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                <label className="block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                   {t("auth.register.confirmPassword") || "Confirm Password"} *
                 </label>
                 {registerConfirmPassword.length > 0 && (
@@ -404,12 +404,12 @@ export function RegisterForm() {
                   placeholder={t("auth.register.confirmPasswordPlaceholder") || "Re-enter password"}
                   {...register("confirmPassword")}
                   className={cn(
-                    "w-full rounded-xl border bg-secondary-50/50 pr-16 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-16",
+                    "w-full rounded-xl border bg-secondary-50/50 pr-16 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-16",
                     errors.confirmPassword
                       ? "border-red-500 focus:border-red-500"
                       : passwordsMatch
                         ? "border-emerald-500 focus:border-emerald-500"
-                        : "border-secondary-200 dark:border-secondary-700"
+                        : "border-secondary-200 dark:border-app-border-strong"
                   )}
                 />
                 <div className="absolute top-1/2 right-3 -translate-y-1/2 flex items-center gap-1.5 rtl:right-auto rtl:left-3">
@@ -419,7 +419,7 @@ export function RegisterForm() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200"
+                    className="text-secondary-400 hover:text-secondary-600 dark:hover:text-app-text-secondary"
                     aria-label="Toggle confirm password visibility"
                   >
                     {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -444,7 +444,7 @@ export function RegisterForm() {
             {...register("terms")}
             className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
           />
-          <label htmlFor="terms-register" className="ml-2 block text-xs text-secondary-600 dark:text-secondary-400 rtl:mr-2 rtl:ml-0">
+          <label htmlFor="terms-register" className="ml-2 block text-xs text-secondary-600 dark:text-app-text-secondary rtl:mr-2 rtl:ml-0">
             {t("auth.register.terms") || "I agree to the Terms of Service and Privacy Policy"}
           </label>
         </div>
@@ -469,7 +469,7 @@ export function RegisterForm() {
         </Button>
       </form>
 
-      <div className="mt-6 border-t border-secondary-200 pt-4 text-center text-xs text-secondary-600 dark:border-secondary-800 dark:text-secondary-400">
+      <div className="mt-6 border-t border-secondary-200 pt-4 text-center text-xs text-secondary-600 dark:border-app-border-strong dark:text-app-text-secondary">
         {t("auth.register.hasAccount") || "Already registered?"}{" "}
         <Link
           href="/login"

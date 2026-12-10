@@ -212,16 +212,16 @@ export default function AdminInvoicesPage() {
         </div>
 
         {/* Professional Company + Month / Date Range Search Bar (Task 39) */}
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-app-border-strong dark:bg-app-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+            <h2 className="text-sm font-extrabold text-slate-900 dark:text-app-text">
               {label("بحث واحتساب الإجمالي حسب الشركة والشهر أو الفترة", "Search & Calculate Totals by Company and Month / Period")}
             </h2>
             {hasPeriodOrCompanyFilter && (
               <button
                 type="button"
                 onClick={clearPeriodAndCompany}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-app-border-strong dark:text-app-text-secondary"
               >
                 <X className="h-3.5 w-3.5" />
                 {label("مسح الفلاتر", "Clear filters")}
@@ -230,7 +230,7 @@ export default function AdminInvoicesPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-app-text-secondary">
               <span className="flex items-center gap-1">
                 <Building2 className="h-3.5 w-3.5" />
                 {label("الشركة / العميل", "Company / Customer")}
@@ -241,7 +241,7 @@ export default function AdminInvoicesPage() {
                   setCustomerIdFilter(e.target.value)
                   setPagination(p => ({ ...p, page: 1 }))
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text"
               >
                 <option value="all">{label("كل الشركات", "All companies")}</option>
                 {allCustomers.map(c => (
@@ -250,7 +250,7 @@ export default function AdminInvoicesPage() {
               </select>
             </label>
 
-            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-app-text-secondary">
               <span className="flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" />
                 {label("شهر محدد", "Specific month")}
@@ -265,11 +265,11 @@ export default function AdminInvoicesPage() {
                   setActivePreset("all")
                   setPagination(p => ({ ...p, page: 1 }))
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text"
               />
             </label>
 
-            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-app-text-secondary">
               <span>{label("أو من تاريخ", "Or from date")}</span>
               <input
                 type="date"
@@ -280,11 +280,11 @@ export default function AdminInvoicesPage() {
                   setActivePreset("all")
                   setPagination(p => ({ ...p, page: 1 }))
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text"
               />
             </label>
 
-            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-app-text-secondary">
               <span>{label("إلى تاريخ", "To date")}</span>
               <input
                 type="date"
@@ -295,7 +295,7 @@ export default function AdminInvoicesPage() {
                   setActivePreset("all")
                   setPagination(p => ({ ...p, page: 1 }))
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text"
               />
             </label>
           </div>
@@ -309,7 +309,7 @@ export default function AdminInvoicesPage() {
                 className={`rounded-full border px-3 py-1 text-xs font-bold transition ${
                   activePreset === p.key && (p.key !== "all" || (!monthFilter && !startDateFilter && !endDateFilter))
                     ? "border-primary-600 bg-primary-600 text-white"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text-secondary"
                 }`}
               >
                 {label(p.ar, p.en)}
@@ -322,7 +322,7 @@ export default function AdminInvoicesPage() {
         {metrics && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-app-text">
                 {metrics.scope === "company"
                   ? label(
                       `إجمالي فواتير شركة: ${selectedCompanyName}${monthFilter ? ` (${monthFilter})` : ""}`,
@@ -346,24 +346,24 @@ export default function AdminInvoicesPage() {
 
         {/* Per-Company Totals Breakdown (Visible to Accounts & Super Admin) */}
         {companyTotals.length > 0 && (
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-app-border-strong dark:bg-app-card">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-app-border-strong">
               <div>
-                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-app-text">
                   {label("إجمالي الفواتير لكل شركة", "Invoice Totals per Company")}
                 </h3>
                 <p className="text-xs text-slate-500">
                   {label("اضغط على أي شركة لتصفية فواتيرها واحتساب إجماليها", "Click any company to filter its invoices and period totals")}
                 </p>
               </div>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-app-subtle dark:text-app-text-secondary">
                 <bdi dir="ltr">{companyTotals.length}</bdi> {label("شركة", "companies")}
               </span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-start text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950/60">
+                  <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500 dark:border-app-border-strong dark:bg-app-canvas/60">
                     <th className="px-4 py-2.5 text-start">{label("الشركة", "Company")}</th>
                     <th className="px-4 py-2.5 text-start">{label("عدد الفواتير", "Invoices")}</th>
                     <th className="px-4 py-2.5 text-start">{label("إجمالي الفواتير", "Total Invoiced")}</th>
@@ -376,13 +376,13 @@ export default function AdminInvoicesPage() {
                   {companyTotals.map((row, idx) => (
                     <tr
                       key={`${row.customerId || row.companyName}-${row.currency}-${idx}`}
-                      className={`border-b border-slate-100 last:border-0 dark:border-slate-800/80 ${
+                      className={`border-b border-slate-100 last:border-0 dark:border-app-border-strong/80 ${
                         row.customerId && customerIdFilter === row.customerId
                           ? "bg-primary-50/50 dark:bg-primary-950/30"
                           : ""
                       }`}
                     >
-                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{row.companyName}</td>
+                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-app-text">{row.companyName}</td>
                       <td className="px-4 py-3 tabular-nums">
                         <bdi dir="ltr">{row.invoiceCount}</bdi>
                         {row.draftCount > 0 && (
@@ -391,7 +391,7 @@ export default function AdminInvoicesPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-bold tabular-nums text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 font-bold tabular-nums text-slate-900 dark:text-app-text">
                         <bdi dir="ltr">{row.totalInvoicedAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {row.currency}</bdi>
                       </td>
                       <td className="px-4 py-3 font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
@@ -423,7 +423,7 @@ export default function AdminInvoicesPage() {
         )}
 
         {/* Master Invoices Table */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-app-border-strong dark:bg-app-card">
           <AdminInvoicesToolbar
             searchQuery={searchQuery}
             onSearchChange={q => {
@@ -454,7 +454,7 @@ export default function AdminInvoicesPage() {
           />
 
           {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 p-4 text-xs text-slate-500 dark:border-slate-800">
+            <div className="flex items-center justify-between border-t border-slate-100 p-4 text-xs text-slate-500 dark:border-app-border-strong">
               <span>
                 {isAr
                   ? `صفحة ${pagination.page} من ${pagination.totalPages} (${pagination.total} فاتورة)`
@@ -465,7 +465,7 @@ export default function AdminInvoicesPage() {
                   type="button"
                   disabled={pagination.page <= 1}
                   onClick={() => setPagination(p => ({ ...p, page: p.page - 1 }))}
-                  className="rounded-lg border border-slate-200 p-1.5 disabled:opacity-40 dark:border-slate-700"
+                  className="rounded-lg border border-slate-200 p-1.5 disabled:opacity-40 dark:border-app-border-strong"
                 >
                   <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
                 </button>
@@ -473,7 +473,7 @@ export default function AdminInvoicesPage() {
                   type="button"
                   disabled={pagination.page >= pagination.totalPages}
                   onClick={() => setPagination(p => ({ ...p, page: p.page + 1 }))}
-                  className="rounded-lg border border-slate-200 p-1.5 disabled:opacity-40 dark:border-slate-700"
+                  className="rounded-lg border border-slate-200 p-1.5 disabled:opacity-40 dark:border-app-border-strong"
                 >
                   <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                 </button>

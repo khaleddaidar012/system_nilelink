@@ -91,11 +91,11 @@ export function SendInvoiceDialog({
               leaveFrom="opacity-100 translate-y-0 sm:scale-100"
               leaveTo="opacity-0 translate-y-4 sm:scale-95"
             >
-              <Dialog.Panel className="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-md dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white my-8 p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <Dialog.Panel className="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-md dark:bg-app-card border border-slate-200 dark:border-app-border-strong text-slate-900 dark:text-app-text my-8 p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-app-border-strong pb-3">
                   <div className="flex items-center gap-2 text-primary-600">
                     <Mail className="w-5 h-5" />
-                    <Dialog.Title as="h3" className="text-base font-bold text-slate-900 dark:text-white">
+                    <Dialog.Title as="h3" className="text-base font-bold text-slate-900 dark:text-app-text">
                       {isAr ? "إرسال الفاتورة للعميل" : "Send Invoice Directly"}
                     </Dialog.Title>
                   </div>
@@ -104,24 +104,24 @@ export function SendInvoiceDialog({
                   </button>
                 </div>
 
-                <div className="space-y-3 text-xs text-slate-600 dark:text-slate-400">
+                <div className="space-y-3 text-xs text-slate-600 dark:text-app-text-secondary">
                   <p>
                     {isAr
                       ? "سيقوم النظام بتوليد ملف PDF الرسمي وإرساله تلقائياً في مرفق بالبريد الإلكتروني إلى العميل:"
                       : "The system will generate the official commercial A4 PDF and attach it to an email sent directly to:"}
                   </p>
 
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60 space-y-1">
-                    <div className="flex justify-between font-bold text-slate-900 dark:text-white">
+                  <div className="p-3 bg-slate-50 dark:bg-app-subtle/60 rounded-xl border border-slate-200 dark:border-app-border-strong/60 space-y-1">
+                    <div className="flex justify-between font-bold text-slate-900 dark:text-app-text">
                       <span>{customer?.companyName}</span>
                       <span className="font-mono text-primary-600">{invoice.invoiceNumber}</span>
                     </div>
-                    <div className="font-mono text-slate-700 dark:text-slate-300">
+                    <div className="font-mono text-slate-700 dark:text-app-text-secondary">
                       {recipientEmail || (isAr ? "(لا يوجد بريد مسجل)" : "(No email registered)")}
                     </div>
-                    <div className="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-700 text-[11px]">
+                    <div className="flex justify-between pt-1 border-t border-slate-200 dark:border-app-border-strong text-[11px]">
                       <span>{isAr ? "المبلغ الإجمالي:" : "Total Amount:"}</span>
-                      <span className="font-bold text-slate-900 dark:text-white font-mono">
+                      <span className="font-bold text-slate-900 dark:text-app-text font-mono">
                         {invoice.totalAmount?.toLocaleString()} {invoice.currency}
                       </span>
                     </div>
@@ -137,12 +137,12 @@ export function SendInvoiceDialog({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-app-border-strong">
                   <button
                     type="button"
                     onClick={onClose}
                     disabled={sending}
-                    className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+                    className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-app-text-secondary hover:bg-slate-100 dark:hover:bg-app-subtle rounded-xl"
                   >
                     {isAr ? "إلغاء" : "Cancel"}
                   </button>

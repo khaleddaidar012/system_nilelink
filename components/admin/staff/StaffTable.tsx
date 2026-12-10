@@ -108,7 +108,7 @@ export function StaffTable() {
                 <th className="px-5 py-3.5 text-right rtl:text-left">{t("common.actions") || "Actions"}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+            <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
               {loading ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-secondary-400">
@@ -121,10 +121,10 @@ export function StaffTable() {
               ) : filteredStaff.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-secondary-800">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-app-subtle">
                       <Users className="h-6 w-6" />
                     </div>
-                    <p className="mt-3 text-sm font-bold text-secondary-900 dark:text-white">
+                    <p className="mt-3 text-sm font-bold text-secondary-900 dark:text-app-text">
                       {t("admin.staff.noStaffFound") || "No employee records found"}
                     </p>
                     <p className="mt-1 text-xs text-secondary-500">
@@ -136,7 +136,7 @@ export function StaffTable() {
                 filteredStaff.map((staff) => (
                   <tr
                     key={staff.id}
-                    className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40"
+                    className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40"
                   >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
@@ -144,7 +144,7 @@ export function StaffTable() {
                           {staff.firstName[0]}
                         </div>
                         <div>
-                          <p className="font-bold text-secondary-900 dark:text-white">
+                          <p className="font-bold text-secondary-900 dark:text-app-text">
                             {staff.firstName} {staff.lastName}
                           </p>
                           {staff.jobTitle && (
@@ -254,7 +254,7 @@ export function StaffTable() {
                           setSelectedStaff(staff)
                           setIsEditOpen(true)
                         }}
-                        className="rounded-xl border-secondary-200 bg-white font-semibold text-secondary-700 shadow-sm hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+                        className="rounded-xl border-secondary-200 bg-white font-semibold text-secondary-700 shadow-sm hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
                       >
                         <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5" />
                         <span>{t("admin.staff.manage") || "Permissions"}</span>

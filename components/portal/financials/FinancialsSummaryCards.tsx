@@ -75,17 +75,17 @@ export function FinancialsSummaryCards({ data, count, loading }: FinancialsSumma
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-bold text-secondary-500 dark:text-secondary-400 uppercase tracking-wider mb-2">
+              <p className="text-xs font-bold text-secondary-500 dark:text-app-text-secondary uppercase tracking-wider mb-2">
                 {card.title}
               </p>
               {loading ? (
-                <div className="h-8 w-32 animate-pulse rounded bg-secondary-200 dark:bg-secondary-700 mb-1" />
+                <div className="h-8 w-32 animate-pulse rounded bg-secondary-200 dark:bg-app-muted mb-1" />
               ) : (
                 <div className="mb-1 text-lg font-semibold tabular-nums sm:text-xl">
                   {card.value}
                 </div>
               )}
-              <p className="text-sm font-medium text-secondary-500 dark:text-secondary-500">
+              <p className="text-sm font-medium text-secondary-500 dark:text-app-text-secondary">
                 {card.subtitle}
               </p>
             </div>

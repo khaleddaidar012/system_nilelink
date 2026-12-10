@@ -40,7 +40,7 @@ export function ServiceLockoutGuard({ children }: ServiceLockoutGuardProps) {
 
   return (
     <div className="flex min-h-[500px] w-full items-center justify-center p-4 sm:p-8">
-      <div className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-secondary-200/80 bg-white/95 p-8 text-center shadow-premium-lg backdrop-blur-md dark:border-secondary-800 dark:bg-slate-900/95 sm:p-10">
+      <div className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-secondary-200/80 bg-white/95 p-8 text-center shadow-premium-lg backdrop-blur-md dark:border-app-border-strong dark:bg-app-card/95 sm:p-10">
         {/* Glow ambient decoration */}
         <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-primary-500/15 blur-3xl" />
 
@@ -68,12 +68,12 @@ export function ServiceLockoutGuard({ children }: ServiceLockoutGuardProps) {
         </div>
 
         {/* Title */}
-        <h2 className="text-xl font-black text-secondary-900 dark:text-white sm:text-2xl">
+        <h2 className="text-xl font-black text-secondary-900 dark:text-app-text sm:text-2xl">
           {t("portal.serviceLockout.title") || "الرجاء توثيق الحساب أولاً لاستخدام خدماتنا"}
         </h2>
 
         {/* Description */}
-        <p className="mt-3 text-sm font-medium leading-relaxed text-secondary-600 dark:text-secondary-400">
+        <p className="mt-3 text-sm font-medium leading-relaxed text-secondary-600 dark:text-app-text-secondary">
           {isUnderReview
             ? t("portal.serviceLockout.underReviewDesc") ||
               "تم رفع مستندات شركتك وجاري مراجعتها حالياً من قبل الإدارة. ستفتح جميع خدمات الشحن والتخليص الجمركي تلقائياً فور اعتماد الحساب."
@@ -101,7 +101,7 @@ export function ServiceLockoutGuard({ children }: ServiceLockoutGuardProps) {
             <Button
               variant="outline"
               size="lg"
-              className="w-full rounded-2xl border-secondary-300 font-bold text-secondary-700 hover:bg-secondary-100 dark:border-secondary-700 dark:text-secondary-300 dark:hover:bg-secondary-800 sm:w-auto"
+              className="w-full rounded-2xl border-secondary-300 font-bold text-secondary-700 hover:bg-secondary-100 dark:border-app-border-strong dark:text-app-text-secondary dark:hover:bg-app-subtle sm:w-auto"
             >
               <span>{t("portal.serviceLockout.backToDashboard") || "العودة للوحة التحكم"}</span>
             </Button>

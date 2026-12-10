@@ -323,7 +323,7 @@ export function AccountsReadyQueue() {
               onClick={() => void load()}
               disabled={loading}
               aria-busy={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               {label("تحديث", "Refresh")}
@@ -353,7 +353,7 @@ export function AccountsReadyQueue() {
             <div className="overflow-x-auto" role="region" tabIndex={0} aria-label={label("طابور الاعتمادات", "Approval queue")}>
               <table className="w-full min-w-[45rem] text-start text-sm">
                 <thead className="nl-table-head">
-                  <tr className="border-b border-slate-200 text-xs dark:border-slate-800">
+                  <tr className="border-b border-slate-200 text-xs dark:border-app-border-strong">
                     <th className="p-3 text-start">{label("الشحنة / المرجع", "Shipment / Ref")}</th>
                     <th className="p-3 text-start">{label("العميل", "Customer")}</th>
                     <th className="p-3 text-start">{label("نوع الطلب", "Request Type")}</th>
@@ -372,7 +372,7 @@ export function AccountsReadyQueue() {
                           : `/admin/coming-soon/shipments`
 
                     return (
-                      <tr key={item.uid} className="border-b border-slate-100 dark:border-slate-800/80">
+                      <tr key={item.uid} className="border-b border-slate-100 dark:border-app-border-strong/80">
                         <td className="p-3">
                           <Link
                             href={inspectHref}
@@ -385,8 +385,8 @@ export function AccountsReadyQueue() {
                         </td>
                         <td className="p-3 font-medium">{item.customerName || "—"}</td>
                         <td className="p-3">{typeBadge(item.requestType)}</td>
-                        <td className="p-3 text-xs text-slate-600 dark:text-slate-400">
-                          <p className="font-semibold text-slate-900 dark:text-slate-100">{item.requestedByName}</p>
+                        <td className="p-3 text-xs text-slate-600 dark:text-app-text-secondary">
+                          <p className="font-semibold text-slate-900 dark:text-app-text">{item.requestedByName}</p>
                           <p>
                             {deptLabel(item.sourceDept)} ← {deptLabel(item.targetDept)}
                           </p>

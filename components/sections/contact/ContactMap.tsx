@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Container"
 
 export function ContactMap() {
   return (
-    <section className="section-padding-sm bg-secondary-50 dark:bg-site-dark/50">
+    <section className="section-padding-sm bg-secondary-50 dark:bg-app-canvas">
       <Container>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -14,7 +14,7 @@ export function ContactMap() {
           transition={{ duration: 0.5 }}
           className="overflow-hidden rounded-2xl shadow-premium-lg"
         >
-          <div className="aspect-[2/1] w-full bg-secondary-200 dark:bg-secondary-700">
+          <div className="aspect-[2/1] w-full bg-secondary-200 dark:bg-app-subtle">
             <iframe
               src="https://maps.google.com/maps?q=31.4038182,31.8101459&z=17&hl=en&output=embed"
               width="100%"

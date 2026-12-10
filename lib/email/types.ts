@@ -10,6 +10,7 @@ export interface EmailConfig {
   smtpUser?: string
   smtpPass?: string
   smtpSecure?: boolean
+  signatureProfile?: import("./templates/company-signature").CompanyEmailSignatureProfile
 }
 
 export interface EmailAttachment {
@@ -26,6 +27,8 @@ export interface SendEmailOptions {
   replyTo?: string
   attachments?: EmailAttachment[]
   idempotencyKey?: string
+  /** Language of the message content, independent of the sending host's locale. */
+  locale?: "ar" | "en"
 }
 
 export interface SendEmailResult {

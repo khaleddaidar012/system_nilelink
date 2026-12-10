@@ -270,16 +270,16 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-secondary-200 bg-white shadow-2xl dark:border-secondary-800 dark:bg-secondary-900"
+          className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-secondary-200 bg-white shadow-2xl dark:border-app-border-strong dark:bg-app-card"
         >
           {/* Fixed Header */}
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-secondary-100 px-5 py-4 dark:border-secondary-800">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-secondary-100 px-5 py-4 dark:border-app-border-strong">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
                 <UserPlus className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-secondary-900 dark:text-white">
+                <h3 className="text-base font-bold text-secondary-900 dark:text-app-text">
                   {isAr ? "إضافة موظف جديد" : (t("admin.staff.createTitle") || "Add New Employee")}
                 </h3>
                 <p className="truncate text-xs text-secondary-500">
@@ -291,7 +291,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
               type="button"
               onClick={onClose}
               aria-label={isAr ? "إغلاق" : "Close"}
-              className="shrink-0 rounded-lg p-1.5 text-secondary-400 transition-colors hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-secondary-800"
+              className="shrink-0 rounded-lg p-1.5 text-secondary-400 transition-colors hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-app-subtle"
             >
               <X className="h-4 w-4" />
             </button>
@@ -308,7 +308,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {isAr ? "الاسم الأول" : "First Name"}
                   </label>
                   <div className="relative mt-1">
@@ -319,13 +319,13 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       placeholder={isAr ? "كريم" : "Karim"}
-                      className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pr-8 rtl:pl-3"
+                      className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pr-8 rtl:pl-3"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {isAr ? "اسم العائلة" : "Last Name"}
                   </label>
                   <div className="relative mt-1">
@@ -336,14 +336,14 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       placeholder={isAr ? "ناصر" : "Nasser"}
-                      className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pr-8 rtl:pl-3"
+                      className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pr-8 rtl:pl-3"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                   {t("admin.staff.emailOptional")}
                 </label>
                 <div className="relative mt-1">
@@ -354,14 +354,14 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@nilelinklogistics.com"
                     dir="ltr"
-                    className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pr-8 rtl:pl-3"
+                    className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pr-8 rtl:pl-3"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {isAr ? "رقم الموبايل / واتساب" : "WhatsApp / Mobile"}
                   </label>
                   <div className="relative mt-1">
@@ -372,13 +372,13 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+201000000000"
                       dir="ltr"
-                      className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pr-8 rtl:pl-3"
+                      className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pr-8 rtl:pl-3"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {isAr ? "كلمة المرور الأولية" : "Initial Password"}
                   </label>
                   <div className="relative mt-1">
@@ -389,14 +389,14 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pr-8 rtl:pl-3"
+                      className="w-full rounded-xl border border-secondary-200 bg-white py-2 pr-3 pl-8 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pr-8 rtl:pl-3"
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="staff-username" className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                <label htmlFor="staff-username" className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                   {t("admin.staff.username")}
                 </label>
                 <input
@@ -411,13 +411,13 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                   onChange={e => setUsername(e.target.value)}
                   placeholder="username"
                   dir="ltr"
-                  className="mt-1 w-full rounded-xl border border-secondary-200 bg-white p-2.5 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                  className="mt-1 w-full rounded-xl border border-secondary-200 bg-white p-2.5 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                 />
               </div>
 
               {/* ROLES SELECTOR */}
               <div>
-                <label className="mb-1.5 flex items-center justify-between text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                <label className="mb-1.5 flex items-center justify-between text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                   <span>{isAr ? "التصنيف الوظيفي والصلاحيات" : "Job Category & Permissions"}</span>
                   <button
                     type="button"
@@ -436,7 +436,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                       value={newRoleTitle}
                       onChange={(e) => setNewRoleTitle(e.target.value)}
                       placeholder={isAr ? "مثال: مراجع مالي" : "e.g. Finance Auditor"}
-                      className="w-full rounded-lg border border-secondary-200 bg-white px-3 py-1.5 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                      className="w-full rounded-lg border border-secondary-200 bg-white px-3 py-1.5 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                     <div className="mt-2.5 flex flex-wrap gap-3 text-[11px]">
                       <label className="flex items-center gap-1.5">
@@ -464,7 +464,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                     value={selectedRoleId}
                     onChange={(e) => setSelectedRoleId(e.target.value)}
                     disabled={loadingRoles}
-                    className="w-full rounded-xl border border-secondary-200 bg-white p-2.5 pl-9 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white rtl:pl-2.5 rtl:pr-9"
+                    className="w-full rounded-xl border border-secondary-200 bg-white p-2.5 pl-9 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text rtl:pl-2.5 rtl:pr-9"
                   >
                     <option value="staff">{isAr ? "موظف عام" : "Staff"}</option>
                     <option value="operations">{isAr ? "التشغيل — شحنات وطلبات و UCR" : "Operations — Shipments, Requests & UCR"}</option>
@@ -478,7 +478,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                 </div>
 
                 {selectedRoleId !== "operations" && (
-                  <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3 text-xs dark:border-secondary-800 dark:bg-secondary-800/40">
+                  <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3 text-xs dark:border-app-border-strong dark:bg-app-subtle/40">
                     <input
                       type="checkbox"
                       checked={selectedRoleId === "super_admin" || selectedRoleId === "accounts" || canAccessAccounts}
@@ -487,7 +487,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
                       className="mt-0.5 h-4 w-4 shrink-0 rounded text-primary-600 focus:ring-primary-500"
                     />
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 font-bold text-secondary-900 dark:text-white">
+                      <div className="flex items-center gap-1.5 font-bold text-secondary-900 dark:text-app-text">
                         <Wallet className="h-3.5 w-3.5 text-emerald-600" />
                         <span>{isAr ? "الوصول إلى قسم الحسابات" : "Access Accounts Workspace"}</span>
                       </div>
@@ -501,11 +501,11 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
 
               <DrivePermissionsEditor value={driveGrants} onChange={setDriveGrants} disabled={selectedRoleId === "designer"}/>
               {/* Readonly Permissions Summary */}
-              <div className="rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3.5 dark:border-secondary-800 dark:bg-secondary-800/40">
-                <span className="text-xs font-bold text-secondary-900 dark:text-white">
+              <div className="rounded-xl border border-secondary-200/80 bg-secondary-50/70 p-3.5 dark:border-app-border-strong dark:bg-app-subtle/40">
+                <span className="text-xs font-bold text-secondary-900 dark:text-app-text">
                   {isAr ? "ملخص الصلاحيات الافتراضية لهذا التصنيف" : "Default Permissions for Selected Role"}
                 </span>
-                <div className="mt-2 space-y-1.5 text-[11px] text-secondary-600 dark:text-secondary-400">
+                <div className="mt-2 space-y-1.5 text-[11px] text-secondary-600 dark:text-app-text-secondary">
                   <div className="flex items-center justify-between">
                     <span>{isAr ? "إرسال التنبيهات والإشعارات" : "Send Alerts & Broadcasts"}</span>
                     {currentPermissions.canSendAlerts ? <span className="font-bold text-emerald-600">✔</span> : <span className="text-secondary-300">✖</span>}
@@ -531,7 +531,7 @@ export function CreateStaffModal({ isOpen, onClose, onSuccess }: CreateStaffModa
             </div>
 
             {/* Fixed Footer */}
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-secondary-100 bg-white px-5 py-3.5 dark:border-secondary-800 dark:bg-secondary-900">
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-secondary-100 bg-white px-5 py-3.5 dark:border-app-border-strong dark:bg-app-card">
               <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
                 {isAr ? "إلغاء" : "Cancel"}
               </Button>

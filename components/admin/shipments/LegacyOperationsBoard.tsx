@@ -96,7 +96,7 @@ export default function AdminOperationsPage() {
             {services.map((service) => (
               <div
                 key={service._id}
-                className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-secondary-800 dark:bg-secondary-900 flex flex-col justify-between"
+                className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-sm dark:border-app-border-strong dark:bg-app-card flex flex-col justify-between"
               >
                 <div>
                   <div className="flex justify-between items-start mb-4">
@@ -118,15 +118,15 @@ export default function AdminOperationsPage() {
                     </Link>
                   </div>
 
-                  <h3 className="font-bold text-lg capitalize mb-2 dark:text-white">
+                  <h3 className="font-bold text-lg capitalize mb-2 dark:text-app-text">
                     {service.serviceKey.replace("_", " ")}
                   </h3>
-                  <p className="text-sm text-secondary-600 dark:text-secondary-400 mb-4">
+                  <p className="text-sm text-secondary-600 dark:text-app-text-secondary mb-4">
                     Client: {service.requestId?.customerId?.companyName || "N/A"}
                   </p>
                   
                   {service.details?.origin && service.details?.destination && (
-                    <div className="text-xs text-secondary-500 bg-secondary-50 dark:bg-secondary-800/50 p-2 rounded-lg mb-4">
+                    <div className="text-xs text-secondary-500 bg-secondary-50 dark:bg-app-subtle/50 p-2 rounded-lg mb-4">
                       {service.details.origin} → {service.details.destination}
                     </div>
                   )}
@@ -143,7 +143,7 @@ export default function AdminOperationsPage() {
             ))}
             
             {services.length === 0 && (
-              <div className="col-span-full p-12 text-center text-secondary-500 bg-white dark:bg-secondary-900 rounded-2xl border border-secondary-200 dark:border-secondary-800">
+              <div className="col-span-full p-12 text-center text-secondary-500 bg-white dark:bg-app-card rounded-2xl border border-secondary-200 dark:border-app-border-strong">
                 <Activity className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>No active operations found.</p>
               </div>
@@ -155,7 +155,7 @@ export default function AdminOperationsPage() {
       {/* Update Modal */}
       {selectedService && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl dark:border-secondary-800 dark:bg-secondary-900">
+          <div className="w-full max-w-md rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl dark:border-app-border-strong dark:bg-app-card">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold">Update Service Status</h3>
               <button onClick={() => setSelectedService(null)} className="text-secondary-500 hover:text-secondary-900 dark:hover:text-white">
@@ -170,7 +170,7 @@ export default function AdminOperationsPage() {
                   required
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value)}
-                  className="w-full p-2.5 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700"
+                  className="w-full p-2.5 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong"
                 >
                   <option value="pending">Pending</option>
                   <option value="active">Active</option>
@@ -189,7 +189,7 @@ export default function AdminOperationsPage() {
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g., Vessel Departed"
-                  className="w-full p-2.5 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700"
+                  className="w-full p-2.5 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong"
                 />
               </div>
 
@@ -200,7 +200,7 @@ export default function AdminOperationsPage() {
                   onChange={(e) => setNewComment(e.target.value)}
                   rows={3}
                   placeholder="Additional details..."
-                  className="w-full p-2.5 border rounded-lg dark:bg-secondary-800 dark:border-secondary-700"
+                  className="w-full p-2.5 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong"
                 />
               </div>
 

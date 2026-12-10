@@ -46,13 +46,81 @@
   --color-border-dark: #334155;
 }
 
+/* Shared semantic theme tokens from the approved Nile Link design system. */
+:root,
+.light {
+  color-scheme: light;
+  --nl-bg-canvas: #fbf9f5;
+  --nl-bg-surface: #f2eee6;
+  --nl-bg-card: #ffffff;
+  --nl-bg-subtle: #e8e2d7;
+  --nl-bg-muted: #d8d0c3;
+  --nl-border-default: #e6e0d5;
+  --nl-border-strong: #d8d0c3;
+  --nl-border-contrast: #161616;
+  --nl-text-primary: #161616;
+  --nl-text-secondary: #4a4540;
+  --nl-text-tertiary: #8a847c;
+  --nl-text-disabled: #d8d0c3;
+  --nl-accent-default: #a4492a;
+  --nl-accent-soft: #f2e2d9;
+  --nl-status-positive: #2f6b45;
+  --nl-status-warning: #9a6412;
+  --nl-status-danger: #9e2b25;
+  --nl-status-info: #35587a;
+}
+
+.dark {
+  color-scheme: dark;
+  --nl-bg-canvas: #121110;
+  --nl-bg-surface: #161616;
+  --nl-bg-card: #1e1c1a;
+  --nl-bg-subtle: #262320;
+  --nl-bg-muted: #2e2a26;
+  --nl-border-default: #2c2825;
+  --nl-border-strong: #3d3732;
+  --nl-border-contrast: #f2eee6;
+  --nl-text-primary: #f2eee6;
+  --nl-text-secondary: #c7bfb3;
+  --nl-text-tertiary: #8f887f;
+  --nl-text-disabled: #5e5751;
+  --nl-accent-default: #df7b4f;
+  --nl-accent-soft: #3a2419;
+  --nl-status-positive: #7fc79a;
+  --nl-status-warning: #e3ad55;
+  --nl-status-danger: #e8877d;
+  --nl-status-info: #93b4d4;
+  --color-site-dark: #121110;
+}
+
+@theme inline {
+  --color-app-canvas: var(--nl-bg-canvas);
+  --color-app-surface: var(--nl-bg-surface);
+  --color-app-card: var(--nl-bg-card);
+  --color-app-subtle: var(--nl-bg-subtle);
+  --color-app-muted: var(--nl-bg-muted);
+  --color-app-border: var(--nl-border-default);
+  --color-app-border-strong: var(--nl-border-strong);
+  --color-app-border-contrast: var(--nl-border-contrast);
+  --color-app-text: var(--nl-text-primary);
+  --color-app-text-secondary: var(--nl-text-secondary);
+  --color-app-text-tertiary: var(--nl-text-tertiary);
+  --color-app-text-disabled: var(--nl-text-disabled);
+  --color-app-accent: var(--nl-accent-default);
+  --color-app-accent-soft: var(--nl-accent-soft);
+  --color-app-positive: var(--nl-status-positive);
+  --color-app-warning: var(--nl-status-warning);
+  --color-app-danger: var(--nl-status-danger);
+  --color-app-info: var(--nl-status-info);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-white text-secondary-900 dark:bg-site-dark dark:text-secondary-100;
+    @apply bg-app-canvas text-app-text;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -61,7 +129,7 @@
   }
 
   * {
-    @apply border-secondary-200 dark:border-secondary-700;
+    @apply border-app-border dark:border-app-border-strong;
   }
 }
 
@@ -181,11 +249,38 @@
 .dark input:-webkit-autofill:active,
 .dark textarea:-webkit-autofill,
 .dark select:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #1e293b inset !important;
-  -webkit-text-fill-color: #ffffff !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--nl-bg-card) inset !important;
+  -webkit-text-fill-color: var(--nl-text-primary) !important;
   transition: background-color 5000s ease-in-out 0s;
-  caret-color: #38bdf8 !important;
+  caret-color: var(--nl-accent-default) !important;
 }
+
+/* Figma-based marketing home: override its light-only canvas and copy when dark mode is active. */
+.dark .nl-public-home {
+  background-color: var(--nl-bg-canvas) !important;
+  color: var(--nl-text-primary) !important;
+}
+
+.dark .nl-public-home [class*="bg-[#F4F1EA]"] { background-color: var(--nl-bg-canvas) !important; }
+.dark .nl-public-home [class*="bg-[#FBF9F5]"],
+.dark .nl-public-home [class*="bg-[#F9F7F2]"],
+.dark .nl-public-home [class~="bg-white"],
+.dark .nl-public-home [class~="bg-white/80"],
+.dark .nl-public-home [class~="bg-white/70"] { background-color: var(--nl-bg-card) !important; }
+.dark .nl-public-home [class*="bg-[#EBE6DC]"] { background-color: var(--nl-bg-surface) !important; }
+.dark .nl-public-home [class*="bg-[#141413]"] { background-color: var(--nl-bg-subtle) !important; }
+.dark .nl-public-home [class*="bg-[#C2522B]"],
+.dark .nl-public-home [class*="bg-[#B54B27]"],
+.dark .nl-public-home [class*="bg-[#A94422]"],
+.dark .nl-public-home [class*="bg-[#9C3E1E]"],
+.dark .nl-public-home [class*="bg-[#D96B38]"],
+.dark .nl-public-home [class*="bg-[#E07A47]"] { background-color: #a4492a !important; }
+.dark .nl-public-home [class*="text-[#141413]"] { color: var(--nl-text-primary) !important; }
+.dark .nl-public-home [class*="text-[#141413]/"] { color: var(--nl-text-secondary) !important; }
+.dark .nl-public-home [class*="text-[#C2522B]"],
+.dark .nl-public-home [class*="text-[#D96B38]"] { color: var(--nl-accent-default) !important; }
+.dark .nl-public-home [class*="border-[#141413]"] { border-color: var(--nl-border-strong) !important; }
+.dark .nl-public-home .nl-public-home-logo > span img { filter: brightness(0) invert(1); }
 
 @keyframes shine-sweep {
   0% {
@@ -260,7 +355,7 @@
 
 /* Service identity only: Corten brand palette, scoped away from global UI. */
 .service-skin { min-width: 0; max-width: 100%; --service-color: var(--service-tone); --service-surface: #fff; --service-border: #e2e8f0; --service-text: #334155; }
-.dark .service-skin { --service-color: var(--service-light); --service-surface: #0f172a; --service-border: #334155; --service-text: #e2e8f0; }
+.dark .service-skin { --service-color: var(--service-light); --service-surface: var(--nl-bg-card); --service-border: var(--nl-border-strong); --service-text: var(--nl-text-primary); }
 .service-panel { color: var(--service-text); background: var(--service-surface); border-color: var(--service-border); }
 .service-accent { color: inherit; }
 .service-fill, .service-dot-completed { background: var(--service-color); }
@@ -278,5 +373,48 @@
 .service-choice[aria-pressed="true"] { outline: 2px solid var(--service-text); outline-offset: 2px; }
 .service-choice:focus-visible { outline: 2px solid var(--service-text); outline-offset: 3px; }
 
-.ucr-waiting { color: #923F24; background: #FBE9DE; border-color: #DF7B4F; }
-.dark .ucr-waiting { color: #F3B89A; background: #3B2A22; border-color: #DF7B4F; }
+.ucr-waiting { color: var(--nl-status-warning); background: var(--nl-accent-soft); border-color: var(--nl-accent-default); }
+.dark .ucr-waiting { color: var(--nl-status-warning); background: var(--nl-accent-soft); border-color: var(--nl-accent-default); }
+
+.nl-print-page { min-height: 100vh; padding: 24px; background: #f2f0eb; color: #161616; font-family: Arial, Helvetica, sans-serif; }
+.nl-print-sheet { width: 100%; max-width: 210mm; min-height: 250mm; margin: 24px auto; padding: 16mm; background: #fff; box-shadow: 0 8px 30px rgb(22 22 22 / 12%); }
+.nl-print-landscape .nl-print-sheet { max-width: 297mm; }
+.nl-print-actions { display: flex; justify-content: flex-end; gap: 10px; max-width: 210mm; margin: 0 auto; }
+.nl-print-landscape .nl-print-actions { max-width: 297mm; }
+.nl-print-actions button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; border: 1px solid #a4492a; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.nl-print-action-primary { background: #a4492a; color: #fff; }
+.nl-print-action-secondary { background: #fff; color: #572917; }
+.nl-print-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; border-bottom: 2px solid #a4492a; padding-bottom: 14px; }
+.nl-print-brand { display: grid; gap: 5px; color: #625b55; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.nl-print-brand img { display: block; width: 220px; max-width: 100%; height: auto; }
+.nl-print-document-heading { text-align: end; }
+.nl-print-document-heading h1 { margin: 0; color: #161616; font-size: 24px; line-height: 1.25; }
+.nl-print-document-heading p { margin: 5px 0 0; color: #625b55; font-size: 13px; }
+.nl-print-context { display: flex; flex-wrap: wrap; gap: 8px 20px; border-bottom: 1px solid #ded8d0; padding: 12px 0; }
+.nl-print-context > div { display: grid; gap: 3px; min-width: 110px; }
+.nl-print-context span { color: #625b55; font-size: 10px; }
+.nl-print-context strong { color: #161616; font-size: 12px; }
+.nl-print-content { padding: 16px 0; }
+.nl-print-content table { width: 100%; border-collapse: collapse; color: #161616; font-size: 11px; }
+.nl-print-content thead { display: table-header-group; }
+.nl-print-content tfoot { display: table-footer-group; }
+.nl-print-content tr, .nl-print-keep-together { break-inside: avoid; page-break-inside: avoid; }
+.nl-print-content th { background: #e9e5dc; color: #161616; font-weight: 700; text-align: start; }
+.nl-print-content th, .nl-print-content td { border: 1px solid #d8d2c9; padding: 7px 8px; vertical-align: top; overflow-wrap: anywhere; }
+.nl-print-content .nl-print-total { font-weight: 800; }
+.nl-print-footer { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid #ded8d0; padding-top: 10px; color: #625b55; font-size: 9px; }
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm 12mm 20mm; }
+  @page nl-print-landscape { size: A4 landscape; margin: 10mm 10mm 18mm; }
+  .nl-print-page { min-height: 0; padding: 0; background: #fff !important; color: #161616 !important; }
+  .nl-print-page.nl-print-landscape { page: nl-print-landscape; }
+  .nl-print-sheet, .nl-print-landscape .nl-print-sheet { width: auto; max-width: none; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .nl-print-actions, .nl-no-print, .nilelink-no-print { display: none !important; }
+  .nl-print-header, .nl-print-context { break-inside: avoid; page-break-inside: avoid; }
+  .nl-print-footer { position: fixed; inset-inline: 12mm; bottom: 0; display: flex; break-inside: avoid; page-break-inside: avoid; }
+  .nl-print-footer::after { content: " · Page " counter(page); white-space: nowrap; }
+  .nl-print-page[lang="ar"] .nl-print-footer::after { content: " · صفحة " counter(page); }
+  .nl-print-content, .nl-print-content * { color: #161616 !important; background-color: transparent !important; box-shadow: none !important; }
+  .nl-print-content th { background: #e9e5dc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

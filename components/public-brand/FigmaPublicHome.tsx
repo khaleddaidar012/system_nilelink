@@ -22,6 +22,7 @@ import { routing } from "@/i18n"
 import { CONTACT } from "@/constants/contact"
 import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
 import { internalArabicFont } from "@/components/internal-brand/foundations"
+import { ThemeModeSelect } from "@/components/layout/ThemeModeSelect"
 
 type AccountRole = "customer" | "customer_admin" | "staff" | "super_admin"
 type TravelMode = "sea" | "air" | "land" | "unsure"
@@ -321,14 +322,14 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
   return (
     <div
       dir={ar ? "rtl" : "ltr"}
-      className={`${internalArabicFont.variable} min-h-screen bg-[#F4F1EA] text-[#141413] antialiased selection:bg-[#C2522B] selection:text-white`}
+      className={`nl-public-home ${internalArabicFont.variable} min-h-screen bg-[#F4F1EA] text-[#141413] antialiased selection:bg-[#C2522B] selection:text-white`}
       style={{ fontFamily: ar ? "var(--font-nl-ar), sans-serif" : "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}
     >
       {/* Top Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-[#141413]/10 bg-[#F4F1EA]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-8">
           <Link href="/" className="shrink-0" aria-label={ar ? "الرئيسية — نايل لينك" : "NileLink Home"}>
-            <NileLinkBrandLockup tone="on-light" size="sm" />
+            <NileLinkBrandLockup tone="on-light" size="sm" className="nl-public-home-logo" />
           </Link>
 
           <nav className="hidden items-center gap-7 lg:flex" aria-label={ar ? "التنقل الرئيسي" : "Main navigation"}>
@@ -344,6 +345,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeModeSelect className="w-[4.5rem] px-1 text-[10px] sm:w-24 sm:px-2 sm:text-xs" />
             {/* Language Switcher */}
             <div className="relative">
               <button

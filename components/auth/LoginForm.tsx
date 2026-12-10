@@ -213,15 +213,15 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.2 }}
-        className="w-full max-w-md rounded-2xl border border-secondary-200/80 bg-white/95 p-8 text-center shadow-premium-xl backdrop-blur-xl dark:border-secondary-800/80 dark:bg-secondary-900/95"
+        className="w-full max-w-md rounded-2xl border border-secondary-200/80 bg-white/95 p-8 text-center shadow-premium-xl backdrop-blur-xl dark:border-app-border-strong/80 dark:bg-app-card/95"
       >
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
           <Loader2 className="h-8 w-8 animate-spin" />
         </div>
-        <h2 className="text-xl font-bold text-secondary-900 dark:text-white">
+        <h2 className="text-xl font-bold text-secondary-900 dark:text-app-text">
           {t("portal.verification.title") || "Security Verification"}
         </h2>
-        <p className="mt-2 text-xs text-secondary-500 dark:text-secondary-400">
+        <p className="mt-2 text-xs text-secondary-500 dark:text-app-text-secondary">
           {t("auth.register.redirectingToVerification") || "Redirecting to channel verification..."}
         </p>
       </motion.div>
@@ -239,14 +239,14 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
       )}
     >
       <div className="mb-6 text-start">
-        <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-app-text">
           {registerSuccess
             ? (t("auth.register.title") || "Register New Company Account")
             : mode === "login"
             ? (ar ? "سجّل الدخول إلى حساب شركتك" : locale === "en" ? "Sign in to your company account" : t("auth.login.title"))
             : (t("auth.register.title") || "Register New Company Account")}
         </h1>
-        <p className="mt-1.5 text-xs text-secondary-600 dark:text-secondary-400">
+        <p className="mt-1.5 text-xs text-secondary-600 dark:text-app-text-secondary">
           {registerSuccess
             ? (t("auth.register.redirectingToVerification") || "Redirecting to channel verification...")
             : mode === "login"
@@ -269,8 +269,8 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
               className={cn(
                 "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
                 mode === "login"
-                  ? "bg-white text-primary-600 shadow-sm dark:bg-secondary-900 dark:text-white"
-                  : "text-secondary-600 hover:text-secondary-900 dark:text-secondary-400 dark:hover:text-white"
+                  ? "bg-white text-primary-600 shadow-sm dark:bg-app-card dark:text-app-text"
+                  : "text-secondary-600 hover:text-secondary-900 dark:text-app-text-secondary dark:hover:text-white"
               )}
             >
               <LogIn className="h-4 w-4" />
@@ -287,8 +287,8 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
               className={cn(
                 "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
                 mode === "register"
-                  ? "bg-white text-primary-600 shadow-sm dark:bg-secondary-900 dark:text-white"
-                  : "text-secondary-600 hover:text-secondary-900 dark:text-secondary-400 dark:hover:text-white"
+                  ? "bg-white text-primary-600 shadow-sm dark:bg-app-card dark:text-app-text"
+                  : "text-secondary-600 hover:text-secondary-900 dark:text-app-text-secondary dark:hover:text-white"
               )}
             >
               <UserPlus className="h-4 w-4" />
@@ -321,7 +321,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
             <CheckCircle2 className="h-7 w-7" />
           </div>
-          <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
+          <h3 className="text-lg font-bold text-secondary-900 dark:text-app-text">
             {t("auth.register.successTitle") || "Company Registered Successfully!"}
           </h3>
           <p className="mt-1 text-xs text-secondary-500">
@@ -343,7 +343,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
             >
               <form onSubmit={handleLoginSubmit(onLoginSubmit)} className="space-y-4">
                 <div>
-                  <label htmlFor="login-identifier" className="mb-1.5 block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+                  <label htmlFor="login-identifier" className="mb-1.5 block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-app-text-secondary">
                     {t("auth.login.identifier") || "Email or Username"}
                   </label>
                   <div className="relative">
@@ -360,7 +360,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                         "nl-control w-full py-2.5 ps-10 pe-4 text-sm font-medium",
                         loginErrors.identifier
                           ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                          : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                          : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                       )}
                     />
                   </div>
@@ -371,7 +371,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between">
-                    <label htmlFor="login-password" className="block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+                    <label htmlFor="login-password" className="block text-xs font-bold text-secondary-700 uppercase tracking-wider dark:text-app-text-secondary">
                       {t("auth.login.password") || "Password"}
                     </label>
                     <Link
@@ -395,13 +395,13 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                         "nl-control w-full px-10 py-2.5 text-sm font-medium",
                         loginErrors.password
                           ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                          : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                          : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                       )}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-300 rtl:right-auto rtl:left-3"
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-app-text-secondary rtl:right-auto rtl:left-3"
                       aria-label={showPassword ? (ar ? "إخفاء كلمة المرور" : "Hide password") : (ar ? "إظهار كلمة المرور" : "Show password")}
                       aria-pressed={showPassword}
                     >
@@ -418,9 +418,9 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                     id="remember-me"
                     type="checkbox"
                     {...registerLogin("rememberMe")}
-                    className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500 dark:border-secondary-700"
+                    className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500 dark:border-app-border-strong"
                   />
-                  <label htmlFor="remember-me" className="ml-2 block text-xs font-medium text-secondary-600 dark:text-secondary-400 rtl:mr-2 rtl:ml-0">
+                  <label htmlFor="remember-me" className="ml-2 block text-xs font-medium text-secondary-600 dark:text-app-text-secondary rtl:mr-2 rtl:ml-0">
                     {t("auth.login.rememberMe") || "Remember this device"}
                   </label>
                 </div>
@@ -463,7 +463,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                   </h3>
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.companyName") || "Legal Company Name"} *
                       </label>
                       <input
@@ -471,17 +471,17 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                         placeholder={t("auth.register.companyNamePlaceholder") || "e.g. Nile Logistics International S.A.E."}
                         {...registerRegister("companyName")}
                         className={cn(
-                          "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20",
+                          "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20",
                           regErrors.companyName
                             ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                            : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                            : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                         )}
                       />
                       {regErrors.companyName && <p className="mt-1 text-xs text-red-500">{regErrors.companyName.message}</p>}
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.crNumber") || "Commercial Register (CR) No."} *
                       </label>
                       <div className="relative">
@@ -491,10 +491,10 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                           placeholder="CR-12345"
                           {...registerRegister("commercialRegisterNumber")}
                           className={cn(
-                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
+                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
                             regErrors.commercialRegisterNumber
                               ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                              : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                              : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                           )}
                         />
                       </div>
@@ -502,7 +502,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.taxNumber") || "Tax Card Number"} *
                       </label>
                       <div className="relative">
@@ -512,10 +512,10 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                           placeholder="TAX-98765"
                           {...registerRegister("taxCardNumber")}
                           className={cn(
-                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
+                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
                             regErrors.taxCardNumber
                               ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                              : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                              : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                           )}
                         />
                       </div>
@@ -525,14 +525,14 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                 </div>
 
                 {/* Administrator Section */}
-                <div className="border-t border-secondary-200 pt-3.5 dark:border-secondary-800">
+                <div className="border-t border-secondary-200 pt-3.5 dark:border-app-border-strong">
                   <h3 className="mb-3 flex items-center gap-2 text-xs font-bold text-primary-600 uppercase tracking-wider dark:text-primary-400">
                     <User className="h-4 w-4" />
                     <span>{t("auth.register.personalSection") || "Account Administrator"}</span>
                   </h3>
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.firstName") || "First Name"} *
                       </label>
                       <input
@@ -540,17 +540,17 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                         placeholder="Ahmed"
                         {...registerRegister("firstName")}
                         className={cn(
-                          "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 px-3.5 py-2.5 text-xs font-medium transition-all",
+                          "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 px-3.5 py-2.5 text-xs font-medium transition-all",
                           regErrors.firstName
                             ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                            : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                            : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                         )}
                       />
                       {regErrors.firstName && <p className="mt-1 text-xs text-red-500">{regErrors.firstName.message}</p>}
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.lastName") || "Last Name"} *
                       </label>
                       <input
@@ -558,17 +558,17 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                         placeholder="Hassan"
                         {...registerRegister("lastName")}
                         className={cn(
-                          "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 px-3.5 py-2.5 text-xs font-medium transition-all",
+                          "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 px-3.5 py-2.5 text-xs font-medium transition-all",
                           regErrors.lastName
                             ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                            : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                            : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                         )}
                       />
                       {regErrors.lastName && <p className="mt-1 text-xs text-red-500">{regErrors.lastName.message}</p>}
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.email") || "Work Email"} *
                       </label>
                       <div className="relative">
@@ -578,10 +578,10 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                           placeholder="admin@company.com"
                           {...registerRegister("email")}
                           className={cn(
-                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
+                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
                             regErrors.email
                               ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                              : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                              : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                           )}
                         />
                       </div>
@@ -589,7 +589,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.phone") || "Mobile Phone (WhatsApp Enabled)"} *
                       </label>
                       <div className="relative">
@@ -599,10 +599,10 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                           placeholder="+20 10 0000 0000"
                           {...registerRegister("phone")}
                           className={cn(
-                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
+                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
                             regErrors.phone
                               ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                              : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                              : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                           )}
                         />
                       </div>
@@ -610,7 +610,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.username") || "Username (Optional)"}
                       </label>
                       <div className="relative">
@@ -620,10 +620,10 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                           placeholder={t("auth.register.usernamePlaceholder") || "e.g. ahmed_cairo"}
                           {...registerRegister("username")}
                           className={cn(
-                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
+                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-3.5 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-3.5",
                             regErrors.username
                               ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                              : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                              : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                           )}
                         />
                       </div>
@@ -637,7 +637,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                      <label className="mb-1 block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                         {t("auth.register.password") || "Password"} *
                       </label>
                       <div className="relative">
@@ -647,16 +647,16 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                           placeholder="••••••••"
                           {...registerRegister("password")}
                           className={cn(
-                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-10 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-10",
+                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-10 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-10",
                             regErrors.password
                               ? "border-red-500 focus:border-red-500 dark:border-red-500"
-                              : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                              : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                           )}
                         />
                         <button
                           type="button"
                           onClick={() => setShowRegPassword(!showRegPassword)}
-                          className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200 rtl:right-auto rtl:left-3"
+                          className="absolute top-1/2 right-3 -translate-y-1/2 text-secondary-400 hover:text-secondary-600 dark:hover:text-app-text-secondary rtl:right-auto rtl:left-3"
                           aria-label="Toggle password visibility"
                         >
                           {showRegPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -667,7 +667,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
 
                     <div>
                       <div className="mb-1 flex items-center justify-between">
-                        <label className="block text-xs font-semibold text-secondary-700 dark:text-secondary-300">
+                        <label className="block text-xs font-semibold text-secondary-700 dark:text-app-text-secondary">
                           {t("auth.register.confirmPassword") || "Confirm Password"} *
                         </label>
                         {registerConfirmPassword.length > 0 && (
@@ -690,12 +690,12 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                           placeholder={t("auth.register.confirmPasswordPlaceholder") || "Re-enter password"}
                           {...registerRegister("confirmPassword")}
                           className={cn(
-                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-slate-800/90 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-16 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-16",
+                            "w-full rounded-xl border bg-secondary-50/80 dark:bg-app-subtle/90 text-slate-900 dark:text-app-text placeholder:text-slate-400 dark:placeholder:text-app-text-secondary focus:bg-white dark:focus:bg-app-subtle focus:outline-none focus:ring-2 focus:ring-primary-500/20 pr-16 pl-9 py-2.5 text-xs font-medium transition-all rtl:pr-9 rtl:pl-16",
                             regErrors.confirmPassword
                               ? "border-red-500 focus:border-red-500 dark:border-red-500"
                               : passwordsMatch
                                 ? "border-emerald-500 focus:border-emerald-500 dark:border-emerald-500"
-                                : "border-secondary-200 focus:border-primary-500 dark:border-secondary-700 dark:focus:border-primary-400"
+                                : "border-secondary-200 focus:border-primary-500 dark:border-app-border-strong dark:focus:border-primary-400"
                           )}
                         />
                         <div className="absolute top-1/2 right-3 -translate-y-1/2 flex items-center gap-1.5 rtl:right-auto rtl:left-3">
@@ -705,7 +705,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                           <button
                             type="button"
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="text-secondary-400 hover:text-secondary-600 dark:hover:text-secondary-200"
+                            className="text-secondary-400 hover:text-secondary-600 dark:hover:text-app-text-secondary"
                             aria-label="Toggle confirm password visibility"
                           >
                             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -730,7 +730,7 @@ export function LoginForm({ callbackUrl, initialMode = "login" }: LoginFormProps
                     {...registerRegister("terms")}
                     className="h-4 w-4 rounded border-secondary-300 text-primary-600 focus:ring-primary-500"
                   />
-                  <label htmlFor="terms" className="ml-2 block text-xs text-secondary-600 dark:text-secondary-400 rtl:mr-2 rtl:ml-0">
+                  <label htmlFor="terms" className="ml-2 block text-xs text-secondary-600 dark:text-app-text-secondary rtl:mr-2 rtl:ml-0">
                     {t("auth.register.terms") || "I agree to the Terms of Service & Egyptian Customs Compliance Policies"}
                   </label>
                 </div>

@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils"
 export function QuoteStatusBadge({ status }: { status: string }) {
   const t = useTranslations()
   
-  let styles = "bg-secondary-100 text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+  let styles = "bg-secondary-100 text-secondary-700 dark:bg-app-subtle dark:text-app-text-secondary"
   
   if (status === "draft") {
-    styles = "bg-secondary-100 text-secondary-700 border-secondary-200 dark:bg-secondary-800 dark:text-secondary-400"
+    styles = "bg-secondary-100 text-secondary-700 border-secondary-200 dark:bg-app-subtle dark:text-app-text-secondary"
   } else if (status === "sent" || status === "pending" || status === "viewed") {
     styles = "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800/50"
   } else if (["accepted","partially_accepted"].includes(status)) {

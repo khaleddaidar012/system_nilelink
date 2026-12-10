@@ -65,9 +65,9 @@ export function ContactForm({branded=false}: {branded?:boolean} = {}) {
     }
   }
 
-  const inputClass = branded ? publicBrandStyles.control : "w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 placeholder-secondary-400 transition-colors focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-secondary-700 dark:bg-secondary-800 dark:text-white dark:placeholder-secondary-500"
+  const inputClass = branded ? publicBrandStyles.control : "w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 placeholder-secondary-400 transition-colors focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-app-border-strong dark:bg-app-card dark:text-app-text dark:placeholder:text-app-text-tertiary"
   const errorClass = branded ? publicBrandStyles.error : "mt-1 text-xs text-error"
-  const labelClass = branded ? publicBrandStyles.label : "mb-1.5 block text-sm font-medium text-secondary-700 dark:text-secondary-300"
+  const labelClass = branded ? publicBrandStyles.label : "mb-1.5 block text-sm font-medium text-secondary-700 dark:text-app-text-secondary"
   const Title = branded ? "h3" : "h2"
 
   return (
@@ -77,7 +77,7 @@ export function ContactForm({branded=false}: {branded?:boolean} = {}) {
       viewport={{ once: true }}
       transition={{ duration: 0.5 }}
     >
-      {!branded && <Title className={branded ? publicBrandStyles.cardHeading : "mb-8 text-2xl font-bold text-secondary-900 dark:text-white"}>
+      {!branded && <Title className={branded ? publicBrandStyles.cardHeading : "mb-8 text-2xl font-bold text-secondary-900 dark:text-app-text"}>
         {t("title")}
       </Title>}
       <form suppressHydrationWarning aria-label={t("title")} onSubmit={handleSubmit(onSubmit)} className="space-y-5">

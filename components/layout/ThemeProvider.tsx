@@ -1,17 +1,20 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState, useCallback } from "react"
+import { createContext, useCallback, useContext, useEffect, useState } from "react"
 
-type Theme = "light" | "dark"
+export type ThemePreference = "system" | "light" | "dark"
+export type ResolvedTheme = "light" | "dark"
 
 type ThemeContextType = {
-  theme: Theme
-  setTheme: (theme: Theme) => void
-  resolvedTheme: Theme
+  theme: ThemePreference
+  setTheme: (theme: ThemePreference) => void
+  resolvedTheme: ResolvedTheme
 }
 
+const STORAGE_KEY = "theme"
+
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "light",
+  theme: "system",
   setTheme: () => {},
   resolvedTheme: "light",
 })
@@ -20,48 +23,76 @@ export function useTheme() {
   return useContext(ThemeContext)
 }
 
-function getInitialTheme(): Theme {
-  if (typeof window === "undefined") return "light"
-  const stored = localStorage.getItem("theme") as Theme | null
-  if (stored === "light" || stored === "dark") return stored
-  // Default baseline is crisp eye-friendly light mode (REQ-08)
-  return "light"
+function isThemePreference(value: string | null): value is ThemePreference {
+  return value === "system" || value === "light" || value === "dark"
 }
 
-function applyTheme(theme: Theme) {
+function getStoredPreference(): ThemePreference {
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY)
+    return isThemePreference(stored) ? stored : "system"
+  } catch {
+    return "system"
+  }
+}
+
+function resolveTheme(preference: ThemePreference, systemIsDark: boolean): ResolvedTheme {
+  if (preference === "system") return systemIsDark ? "dark" : "light"
+  return preference
+}
+
+function applyTheme(preference: ThemePreference, resolvedTheme: ResolvedTheme) {
   const root = document.documentElement
-  root.classList.remove("light", "dark")
-  root.classList.add(theme)
-  root.style.colorScheme = theme
+  root.classList.toggle("dark", resolvedTheme === "dark")
+  root.classList.toggle("light", resolvedTheme === "light")
+  root.dataset.themePreference = preference
+  root.dataset.theme = resolvedTheme
+  root.style.colorScheme = resolvedTheme
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light")
-  const [resolvedTheme, setResolvedTheme] = useState<Theme>("light")
-  const [mounted, setMounted] = useState(false)
+  const [theme, setThemeState] = useState<ThemePreference>("system")
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>("light")
 
   useEffect(() => {
-    const initial = getInitialTheme()
-    setThemeState(initial)
-    setResolvedTheme(initial)
-    applyTheme(initial)
-    setMounted(true)
+    const media = window.matchMedia("(prefers-color-scheme: dark)")
+
+    const syncTheme = () => {
+      const preference = getStoredPreference()
+      const resolved = resolveTheme(preference, media.matches)
+      setThemeState(preference)
+      setResolvedTheme(resolved)
+      applyTheme(preference, resolved)
+    }
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) syncTheme()
+    }
+
+    syncTheme()
+    media.addEventListener("change", syncTheme)
+    window.addEventListener("storage", onStorage)
+
+    return () => {
+      media.removeEventListener("change", syncTheme)
+      window.removeEventListener("storage", onStorage)
+    }
   }, [])
 
-  const setTheme = useCallback((newTheme: Theme) => {
-    setThemeState(newTheme)
-    setResolvedTheme(newTheme)
-    applyTheme(newTheme)
-    localStorage.setItem("theme", newTheme)
-  }, [])
+  const setTheme = useCallback((preference: ThemePreference) => {
+    const systemIsDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+    const resolved = resolveTheme(preference, systemIsDark)
 
-  if (!mounted) {
-    return (
-      <ThemeContext.Provider value={{ theme: "light", setTheme, resolvedTheme: "light" }}>
-        {children}
-      </ThemeContext.Provider>
-    )
-  }
+    setThemeState(preference)
+    setResolvedTheme(resolved)
+    applyTheme(preference, resolved)
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, preference)
+    } catch {
+      // The in-memory preference still applies when browser storage is unavailable.
+    }
+  }, [])
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>
@@ -69,5 +100,3 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     </ThemeContext.Provider>
   )
 }
-
-

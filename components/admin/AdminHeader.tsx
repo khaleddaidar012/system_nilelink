@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from "react"
 import { useLocale } from "next-intl"
-import { useTheme } from "@/components/layout/ThemeProvider"
-import { Moon, Sun, Shield, Bell, History, House, KeyRound } from "lucide-react"
+import { ThemeModeSelect } from "@/components/layout/ThemeModeSelect"
+import { Shield, Bell, History, House, KeyRound } from "lucide-react"
 import { Link, usePathname } from "@/navigation"
 import { ChatLink } from "@/components/chat/ChatLink"
 import { InternalLanguageSelect } from "@/components/internal-brand/InternalLanguageSelect"
@@ -30,7 +30,6 @@ export function AdminHomeLink() {
 export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
   const locale = useLocale()
   const pathname = usePathname()
-  const { theme, setTheme } = useTheme()
   const [passwordOpen, setPasswordOpen] = useState(false)
   const adminRole = useAdminRole()
   const adminPerms = useAdminNavPermissions()
@@ -41,11 +40,11 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
       <header className="nl-topbar sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-6">
         <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2 sm:gap-3">
           <div className="min-w-0">
-            <h1 className="break-words text-base font-bold text-secondary-900 sm:text-lg dark:text-white">
+            <h1 className="break-words text-base font-bold text-secondary-900 sm:text-lg dark:text-app-text">
               {title || (locale === "ar" ? "لوحة التشغيل" : "Operations Dashboard")}
             </h1>
             {subtitle && (
-              <p className="text-xs text-secondary-500 line-clamp-1 dark:text-slate-400">
+              <p className="text-xs text-secondary-500 line-clamp-1 dark:text-app-text-secondary">
                 {subtitle}
               </p>
             )}
@@ -64,18 +63,7 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
             <Bell aria-hidden="true" className="h-4 w-4" />
           </Link>
 
-          {/* Theme Toggle */}
-          <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="nl-top-control px-2"
-            aria-label={locale === "ar" ? "تغيير المظهر" : "Toggle theme"}
-          >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4 text-amber-400" />
-            ) : (
-              <Moon className="h-4 w-4 text-secondary-700" />
-            )}
-          </button>
+          <ThemeModeSelect />
 
           {/* Change Password */}
           <button

@@ -87,10 +87,10 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
           <CheckCircle2 className="h-7 w-7" />
         </div>
-        <h2 className="text-xl font-bold text-secondary-900 dark:text-white">
+        <h2 className="text-xl font-bold text-secondary-900 dark:text-app-text">
           {t("auth.resetPassword.title") || "Password Updated!"}
         </h2>
-        <p className="mt-2 text-sm text-secondary-600 dark:text-secondary-400">
+        <p className="mt-2 text-sm text-secondary-600 dark:text-app-text-secondary">
           {t("auth.resetPassword.success") || "Your password has been reset successfully! Redirecting to login..."}
         </p>
       </motion.div>
@@ -102,16 +102,16 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="w-full max-w-md rounded-2xl border border-secondary-200/80 bg-white/95 p-8 shadow-premium-xl backdrop-blur-xl dark:border-secondary-800/80 dark:bg-secondary-900/95"
+      className="w-full max-w-md rounded-2xl border border-secondary-200/80 bg-white/95 p-8 shadow-premium-xl backdrop-blur-xl dark:border-app-border-strong/80 dark:bg-app-card/95"
     >
       <div className="mb-6 text-center">
         <div className="mb-3 inline-flex items-center justify-center">
           <NileLinkBrandLockup tone="on-light" size="md" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-secondary-900 dark:text-app-text">
           {t("auth.resetPassword.title") || "Set New Password"}
         </h1>
-        <p className="mt-1.5 text-sm text-secondary-600 dark:text-secondary-400">
+        <p className="mt-1.5 text-sm text-secondary-600 dark:text-app-text-secondary">
           {t("auth.resetPassword.subtitle") || "Please enter a strong password for your account"}
         </p>
       </div>
@@ -125,7 +125,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+          <label className="mb-1.5 block text-xs font-semibold text-secondary-700 uppercase tracking-wider dark:text-app-text-secondary">
             {t("auth.resetPassword.newPassword") || "New Password"}
           </label>
           <div className="relative">
@@ -135,8 +135,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
               placeholder="••••••••"
               {...register("newPassword")}
               className={cn(
-                "w-full rounded-xl border bg-secondary-50/50 py-2.5 pr-10 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-10",
-                errors.newPassword ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                "w-full rounded-xl border bg-secondary-50/50 py-2.5 pr-10 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-10",
+                errors.newPassword ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
               )}
             />
             <button
@@ -152,7 +152,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-secondary-700 uppercase tracking-wider dark:text-secondary-300">
+          <label className="mb-1.5 block text-xs font-semibold text-secondary-700 uppercase tracking-wider dark:text-app-text-secondary">
             {t("auth.resetPassword.confirmPassword") || "Confirm New Password"}
           </label>
           <div className="relative">
@@ -162,8 +162,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
               placeholder="••••••••"
               {...register("confirmPassword")}
               className={cn(
-                "w-full rounded-xl border bg-secondary-50/50 py-2.5 pr-10 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-secondary-800/50 dark:text-white rtl:pr-10 rtl:pl-10",
-                errors.confirmPassword ? "border-red-500" : "border-secondary-200 dark:border-secondary-700"
+                "w-full rounded-xl border bg-secondary-50/50 py-2.5 pr-10 pl-10 text-sm transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:bg-app-subtle/50 dark:text-app-text rtl:pr-10 rtl:pl-10",
+                errors.confirmPassword ? "border-red-500" : "border-secondary-200 dark:border-app-border-strong"
               )}
             />
           </div>

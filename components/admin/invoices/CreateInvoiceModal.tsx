@@ -281,18 +281,18 @@ export function CreateInvoiceModal({
               leaveFrom="opacity-100 translate-y-0 sm:scale-100"
               leaveTo="opacity-0 translate-y-4 sm:scale-95"
             >
-              <Dialog.Panel className="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-4xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white my-8">
+              <Dialog.Panel className="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-4xl dark:bg-app-card border border-slate-200 dark:border-app-border-strong text-slate-900 dark:text-app-text my-8">
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-app-border-strong bg-slate-50/70 dark:bg-app-subtle/40">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-xl bg-primary-100 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
                       <Building2 className="w-5 h-5" />
                     </div>
                     <div>
-                      <Dialog.Title as="h3" className="text-lg font-bold text-slate-900 dark:text-white">
+                      <Dialog.Title as="h3" className="text-lg font-bold text-slate-900 dark:text-app-text">
                         {isAr ? "إنشاء فاتورة تجارية جديدة" : "Create New Commercial Invoice"}
                       </Dialog.Title>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-slate-500 dark:text-app-text-secondary">
                         {isAr ? "يتم حفظ الفاتورة كمسودة داخلية ولا تظهر للعميل إلا بعد الاعتماد" : "Invoice is saved as an internal draft and remains hidden from the customer until confirmed"}
                       </p>
                     </div>
@@ -300,14 +300,14 @@ export function CreateInvoiceModal({
 
                   <div className="flex items-center gap-3">
                     {nextInvoiceNumber && (
-                      <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                      <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-200 dark:bg-app-subtle text-slate-700 dark:text-app-text-secondary border border-slate-300 dark:border-app-border-strong">
                         {nextInvoiceNumber}
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={onClose}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-app-text-secondary hover:bg-slate-100 dark:hover:bg-app-subtle transition-colors"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -318,7 +318,7 @@ export function CreateInvoiceModal({
                 <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
                   {/* Financial Document Type Selection */}
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <label className="block text-xs font-bold text-slate-700 dark:text-app-text-secondary">
                       {isAr ? "نوع المستند المالي:" : "Financial Document Type:"}
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -329,7 +329,7 @@ export function CreateInvoiceModal({
                         className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-center cursor-pointer ${
                           documentType === "statement"
                             ? "border-primary-500 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 ring-2 ring-primary-500/20 shadow-xs"
-                            : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
+                            : "border-slate-200 dark:border-app-border-strong hover:bg-slate-50 dark:hover:bg-app-subtle text-slate-600 dark:text-app-text-secondary"
                         }`}
                       >
                         <span className="block">{isAr ? "كشف حساب" : "Account Statement"}</span>
@@ -345,7 +345,7 @@ export function CreateInvoiceModal({
                         className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-center cursor-pointer ${
                           documentType === "invoice"
                             ? "border-primary-500 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 ring-2 ring-primary-500/20 shadow-xs"
-                            : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
+                            : "border-slate-200 dark:border-app-border-strong hover:bg-slate-50 dark:hover:bg-app-subtle text-slate-600 dark:text-app-text-secondary"
                         }`}
                       >
                         <span className="block">{isAr ? "فاتورة تجارية" : "Commercial Invoice"}</span>
@@ -362,7 +362,7 @@ export function CreateInvoiceModal({
                           className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-center cursor-pointer ${
                             documentType === "tax_invoice"
                               ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-500/20 shadow-xs"
-                              : "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400"
+                              : "border-slate-200 dark:border-app-border-strong hover:bg-slate-50 dark:hover:bg-app-subtle text-slate-600 dark:text-app-text-secondary"
                           }`}
                         >
                           <span className="block">{isAr ? "فاتورة ضريبية" : "Tax Invoice"}</span>
@@ -376,14 +376,14 @@ export function CreateInvoiceModal({
 
                   {/* Customer Type Toggle (if not pre-locked) */}
                   {!initialCustomerId && (
-                    <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                    <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-app-subtle rounded-xl">
                       <button
                         type="button"
                         onClick={() => setCustomerMode("registered")}
                         className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           customerMode === "registered"
-                            ? "bg-white dark:bg-slate-700 text-primary-600 dark:text-white shadow-xs"
-                            : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                            ? "bg-white dark:bg-app-muted text-primary-600 dark:text-app-text shadow-xs"
+                            : "text-slate-500 hover:text-slate-800 dark:hover:text-app-text-secondary"
                         }`}
                       >
                         {isAr ? "عميل مسجل في المنظومة" : "Registered Client"}
@@ -398,8 +398,8 @@ export function CreateInvoiceModal({
                         }}
                         className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           customerMode === "external"
-                            ? "bg-white dark:bg-slate-700 text-primary-600 dark:text-white shadow-xs"
-                            : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                            ? "bg-white dark:bg-app-muted text-primary-600 dark:text-app-text shadow-xs"
+                            : "text-slate-500 hover:text-slate-800 dark:hover:text-app-text-secondary"
                         }`}
                       >
                         {isAr ? "عميل خارجي / مباشر (بدون حساب)" : "External / One-Off Client (No Account)"}
@@ -412,7 +412,7 @@ export function CreateInvoiceModal({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Customer Selection */}
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-app-text-secondary">
                           {isAr ? "العميل المستهدف" : "Customer / Client"} *
                         </label>
                         {customerId ? (
@@ -448,7 +448,7 @@ export function CreateInvoiceModal({
                                 setCustomerName("")
                                 setCustomerSearchQuery(e.target.value)
                               }}
-                              className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                              className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
                             />
                             {searchingCustomers && (
                               <div className="absolute right-3 top-2.5 rtl:right-auto rtl:left-3">
@@ -457,8 +457,8 @@ export function CreateInvoiceModal({
                             )}
 
                             {customerOptions.length > 0 && !customerId && (
-                              <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-30 max-h-48 overflow-y-auto">
-                                <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-700/50 border-b border-slate-100 dark:border-slate-700 text-[11px] font-bold text-slate-500">
+                              <div className="absolute left-0 right-0 top-full mt-1 bg-white dark:bg-app-subtle border border-slate-200 dark:border-app-border-strong rounded-xl shadow-xl z-30 max-h-48 overflow-y-auto">
+                                <div className="px-3 py-1.5 bg-slate-50 dark:bg-app-muted/50 border-b border-slate-100 dark:border-app-border-strong text-[11px] font-bold text-slate-500">
                                   {isAr ? "انقر على العميل لتحديده:" : "Click to select client:"}
                                 </div>
                                 {customerOptions.map((c) => (
@@ -471,9 +471,9 @@ export function CreateInvoiceModal({
                                       setCustomerSearchQuery("")
                                       setCustomerOptions([])
                                     }}
-                                    className="w-full text-left rtl:text-right px-3 py-2 text-xs hover:bg-primary-50 dark:hover:bg-slate-700/80 flex flex-col border-b border-slate-100 dark:border-slate-700/40 last:border-0 cursor-pointer"
+                                    className="w-full text-left rtl:text-right px-3 py-2 text-xs hover:bg-primary-50 dark:hover:bg-app-muted/80 flex flex-col border-b border-slate-100 dark:border-app-border-strong/40 last:border-0 cursor-pointer"
                                   >
-                                    <span className="font-bold text-slate-900 dark:text-white">{c.companyName}</span>
+                                    <span className="font-bold text-slate-900 dark:text-app-text">{c.companyName}</span>
                                     <span className="text-[11px] text-slate-400">
                                       {c.contactEmail} | CR: {c.commercialRegisterNumber || "N/A"}
                                     </span>
@@ -509,12 +509,12 @@ export function CreateInvoiceModal({
 
                       {/* Linked Shipment Selection */}
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-app-text-secondary">
                           {isAr ? "الشحنة المرتبطة (اختياري)" : "Linked Shipment / Request (Optional)"}
                         </label>
                         {initialRequestId ? (
-                          <div className="p-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between">
-                            <span className="text-sm font-mono font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <div className="p-2.5 bg-slate-100 dark:bg-app-subtle border border-slate-200 dark:border-app-border-strong rounded-xl flex items-center justify-between">
+                            <span className="text-sm font-mono font-bold text-slate-900 dark:text-app-text flex items-center gap-1.5">
                               <Ship className="w-4 h-4 text-primary-500" />
                               {initialTrackingNumber || "Linked Shipment"}
                             </span>
@@ -527,7 +527,7 @@ export function CreateInvoiceModal({
                             value={requestId}
                             onChange={(e) => setRequestId(e.target.value)}
                             disabled={!customerId || loadingShipments}
-                            className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-slate-800 text-slate-700 dark:text-slate-300"
+                            className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none disabled:bg-slate-100 dark:disabled:bg-app-subtle text-slate-700 dark:text-app-text-secondary"
                           >
                             <option value="">
                               {!customerId
@@ -557,8 +557,8 @@ export function CreateInvoiceModal({
                     </div>
                   ) : (
                     /* External Client Details Box */
-                    <div className="p-4 bg-slate-50/70 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700/60 space-y-3">
-                      <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center justify-between">
+                    <div className="p-4 bg-slate-50/70 dark:bg-app-subtle/40 rounded-2xl border border-slate-200 dark:border-app-border-strong/60 space-y-3">
+                      <div className="text-xs font-bold text-slate-700 dark:text-app-text-secondary uppercase tracking-wider flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <Building2 className="w-4 h-4 text-primary-500" />
                           <span>
@@ -573,7 +573,7 @@ export function CreateInvoiceModal({
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                          <label className="text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary mb-1 block">
                             {isAr ? "اسم العميل أو الشركة" : "Company / Client Name"} *
                           </label>
                           <input
@@ -582,11 +582,11 @@ export function CreateInvoiceModal({
                             value={externalCompanyName}
                             onChange={(e) => setExternalCompanyName(e.target.value)}
                             placeholder={isAr ? "مثال: شركة الأمل للاستيراد والتصدير" : "e.g. Acme Logistics"}
-                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                          <label className="text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary mb-1 block">
                             {isAr ? "البريد الإلكتروني للعميل" : "Contact Email (Optional)"}
                           </label>
                           <input
@@ -594,11 +594,11 @@ export function CreateInvoiceModal({
                             value={externalContactEmail}
                             onChange={(e) => setExternalContactEmail(e.target.value)}
                             placeholder="billing@company.com"
-                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                          <label className="text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary mb-1 block">
                             {isAr ? "رقم الهاتف / الواتساب" : "Contact Phone (Optional)"}
                           </label>
                           <input
@@ -606,11 +606,11 @@ export function CreateInvoiceModal({
                             value={externalContactPhone}
                             onChange={(e) => setExternalContactPhone(e.target.value)}
                             placeholder="+20 100 000 0000"
-                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                          <label className="text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary mb-1 block">
                             {isAr ? "الرقم الضريبي أو السجل التجاري" : "Tax ID / CR (Optional)"}
                           </label>
                           <input
@@ -618,11 +618,11 @@ export function CreateInvoiceModal({
                             value={externalTaxId}
                             onChange={(e) => setExternalTaxId(e.target.value)}
                             placeholder={isAr ? "الرقم الضريبي إن وجد" : "Tax ID / CR"}
-                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
                           />
                         </div>
                         <div className="sm:col-span-2">
-                          <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                          <label className="text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary mb-1 block">
                             {isAr ? "العنوان أو المدينة" : "Address / Location (Optional)"}
                           </label>
                           <input
@@ -630,7 +630,7 @@ export function CreateInvoiceModal({
                             value={externalAddress}
                             onChange={(e) => setExternalAddress(e.target.value)}
                             placeholder={isAr ? "الإسكندرية، مصر" : "Alexandria, Egypt"}
-                            className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                            className="w-full px-3 py-2 text-xs bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
                           />
                         </div>
                       </div>
@@ -640,13 +640,13 @@ export function CreateInvoiceModal({
                   {/* Dates & Currency */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-app-text-secondary">
                         {isAr ? "العملة" : "Currency"}
                       </label>
                       <select
                         value={currency}
                         onChange={(e) => setCurrency(e.target.value)}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
                       >
                         <option value="EGP">EGP — Egyptian Pound (جنيه مصري)</option>
                         <option value="USD">USD — US Dollar (دولار أمريكي)</option>
@@ -655,7 +655,7 @@ export function CreateInvoiceModal({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-app-text-secondary">
                         {isAr ? "تاريخ الإصدار" : "Issue Date"}
                       </label>
                       <input
@@ -663,12 +663,12 @@ export function CreateInvoiceModal({
                         required
                         value={issueDate}
                         onChange={(e) => setIssueDate(e.target.value)}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      <label className="text-xs font-semibold text-slate-600 dark:text-app-text-secondary">
                         {isAr ? "تاريخ الاستحقاق" : "Due Date"}
                       </label>
                       <input
@@ -676,7 +676,7 @@ export function CreateInvoiceModal({
                         required
                         value={dueDate}
                         onChange={(e) => setDueDate(e.target.value)}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
                       />
                     </div>
                   </div>
@@ -703,7 +703,7 @@ export function CreateInvoiceModal({
                   {/* Notes & Internal Remarks */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <label className="text-xs font-semibold text-slate-700 dark:text-app-text-secondary">
                         {isAr ? "ملاحظات الفاتورة للعميل (تظهر في PDF)" : "Public Client Notes (Visible on PDF)"}
                       </label>
                       <textarea
@@ -711,7 +711,7 @@ export function CreateInvoiceModal({
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder={isAr ? "تعليمات الدفع أو الملاحظات التجارية..." : "Payment instructions, bank wire notes..."}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
                       />
                     </div>
 
@@ -725,18 +725,18 @@ export function CreateInvoiceModal({
                         value={internalNotes}
                         onChange={(e) => setInternalNotes(e.target.value)}
                         placeholder={isAr ? "ملاحظات التشغيل والمراجعة الداخلية..." : "Internal notes for billing and operations review..."}
-                        className="w-full px-3 py-2 text-sm bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none dark:text-white"
+                        className="w-full px-3 py-2 text-sm bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none dark:text-app-text"
                       />
                     </div>
                   </div>
 
                   {/* Footer Action Buttons */}
-                  <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-app-border-strong">
                     <button
                       type="button"
                       onClick={onClose}
                       disabled={submitting}
-                      className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                      className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-app-text-secondary hover:bg-slate-100 dark:hover:bg-app-subtle rounded-xl transition-colors"
                     >
                       {isAr ? "إلغاء" : "Cancel"}
                     </button>

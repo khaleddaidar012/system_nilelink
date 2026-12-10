@@ -230,32 +230,32 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
   }
 
   return (
-    <div className="flex flex-col h-full bg-secondary-50/30 dark:bg-secondary-950">
+    <div className="flex flex-col h-full bg-secondary-50/30 dark:bg-app-canvas">
       <AdminHeader 
         title={t("admin.customers.detailTitle") || (isEn ? "Customer Compliance Details" : "تفاصيل التزام العميل")}
         subtitle={data?.customer.companyName || ""}
       />
       
       {/* Header & Breadcrumb */}
-      <div className="border-b border-secondary-200 bg-white px-6 py-4 dark:border-secondary-800 dark:bg-secondary-900">
+      <div className="border-b border-secondary-200 bg-white px-6 py-4 dark:border-app-border-strong dark:bg-app-card">
         <div className="flex flex-wrap items-center gap-4">
           <button
             onClick={() => router.push(`/admin/customers`)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-secondary-200 bg-white text-secondary-500 hover:bg-secondary-50 hover:text-secondary-900 transition-colors dark:border-secondary-700 dark:bg-secondary-800 dark:hover:bg-secondary-700 dark:text-secondary-300 dark:hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-secondary-200 bg-white text-secondary-500 hover:bg-secondary-50 hover:text-secondary-900 transition-colors dark:border-app-border-strong dark:bg-app-subtle dark:hover:bg-app-muted dark:text-app-text-secondary dark:hover:text-white"
           >
             {isEn ? <ArrowLeft className="h-5 w-5" /> : <ArrowRight className="h-5 w-5" />}
           </button>
           <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-secondary-500 dark:text-secondary-400">
+            <div className="flex items-center gap-2 text-xs font-medium text-secondary-500 dark:text-app-text-secondary">
               <span className="cursor-pointer hover:text-primary-600 transition-colors" onClick={() => router.push(`/admin/customers`)}>
                 {t("admin.customers.pageTitle") || "Customers"}
               </span>
               <span>/</span>
-              <span className="text-secondary-900 dark:text-white">
+              <span className="text-secondary-900 dark:text-app-text">
                 {data?.customer.companyName || (t("common.loading") || "Loading...")}
               </span>
             </div>
-            <h1 className="mt-1 text-2xl font-bold text-secondary-900 dark:text-white">
+            <h1 className="mt-1 text-2xl font-bold text-secondary-900 dark:text-app-text">
               {t("admin.customers.detailTitle") || (isEn ? "Customer Compliance Details" : "تفاصيل التزام العميل")}
             </h1>
           </div>
@@ -306,7 +306,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                     <Building2 className="h-8 w-8" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-secondary-900 dark:text-white">
+                    <h2 className="text-xl font-bold text-secondary-900 dark:text-app-text">
                       {data.customer.companyName}
                       {data.customer.customerCode && <bdi dir="ltr" className="block font-mono text-sm text-primary-600">{data.customer.customerCode}</bdi>}
                     </h2>
@@ -403,9 +403,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
               {selectedTab === "documents" && (
                 <div className="space-y-4">
                   {data.documents.length === 0 ? (
-                    <div className="py-20 text-center text-secondary-400 rounded-2xl border-2 border-dashed border-secondary-200 bg-secondary-50/50 dark:border-secondary-800 dark:bg-secondary-900/30">
+                    <div className="py-20 text-center text-secondary-400 rounded-2xl border-2 border-dashed border-secondary-200 bg-secondary-50/50 dark:border-app-border-strong dark:bg-app-card/30">
                       <FileText className="mx-auto h-12 w-12 text-secondary-300" />
-                      <p className="mt-3 text-sm font-bold text-secondary-700 dark:text-secondary-300">
+                      <p className="mt-3 text-sm font-bold text-secondary-700 dark:text-app-text-secondary">
                         {t("admin.customers.noDocs") || (isEn ? "No documents uploaded yet" : "لم يتم رفع أي مستندات بعد")}
                       </p>
                     </div>
@@ -414,7 +414,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                       {data.documents.map((doc) => (
                         <div
                           key={doc.id}
-                          className="flex flex-col gap-4 rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-secondary-800 dark:bg-secondary-900/60"
+                          className="flex flex-col gap-4 rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-app-border-strong dark:bg-app-card/60"
                         >
                           {/* Top Row: Info and Status */}
                           <div className="flex items-start justify-between gap-4">
@@ -423,7 +423,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                                 <FileText className="h-5 w-5" />
                               </div>
                               <div>
-                                <p className="text-sm font-bold text-secondary-900 dark:text-white">
+                                <p className="text-sm font-bold text-secondary-900 dark:text-app-text">
                                   {doc.title}
                                 </p>
                                 <p className="mt-0.5 text-xs text-secondary-500">
@@ -436,14 +436,14 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                           </div>
 
                           {/* Middle Row: Dates Grid */}
-                          <div className="grid grid-cols-2 gap-4 rounded-xl bg-secondary-50 p-3 dark:bg-secondary-800/40 border border-secondary-100 dark:border-secondary-800">
+                          <div className="grid grid-cols-2 gap-4 rounded-xl bg-secondary-50 p-3 dark:bg-app-subtle/40 border border-secondary-100 dark:border-app-border-strong">
                             <div className="flex items-center gap-2">
                               <Calendar className="h-4 w-4 text-secondary-400" />
                               <div className="flex flex-col">
                                 <span className="text-[10px] font-bold uppercase text-secondary-500">
                                   {isEn ? "Issue Date" : "تاريخ الإصدار"}
                                 </span>
-                                <p suppressHydrationWarning className="text-xs font-semibold text-secondary-900 dark:text-secondary-100">
+                                <p suppressHydrationWarning className="text-xs font-semibold text-secondary-900 dark:text-app-text">
                                   {doc.startDate ? new Date(doc.startDate).toLocaleDateString(locale) : (isEn ? "Not Provided" : "غير محدد")}
                                 </p>
                               </div>
@@ -454,7 +454,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                                 <span className="text-[10px] font-bold uppercase text-secondary-500">
                                   {isEn ? "Expiry Date" : "تاريخ الانتهاء"}
                                 </span>
-                                <p suppressHydrationWarning className="text-xs font-semibold text-secondary-900 dark:text-secondary-100">
+                                <p suppressHydrationWarning className="text-xs font-semibold text-secondary-900 dark:text-app-text">
                                   {doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString(locale) : (isEn ? "Not Provided" : "غير محدد")}
                                 </p>
                               </div>
@@ -462,7 +462,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                           </div>
 
                           {/* Bottom Row: Actions */}
-                          <div className="flex items-center justify-end gap-2 pt-1 border-t border-secondary-100 dark:border-secondary-800/50 pt-3 mt-1">
+                          <div className="flex items-center justify-end gap-2 pt-1 border-t border-secondary-100 dark:border-app-border-strong/50 pt-3 mt-1">
                             <button
                               type="button"
                               onClick={() => setPreviewDoc(doc)}
@@ -477,7 +477,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                                 href={doc.fileUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex items-center gap-1.5 rounded-lg border border-secondary-200 bg-white px-3 py-1.5 text-xs font-bold text-secondary-600 transition-colors hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300 dark:hover:bg-secondary-800/80"
+                                className="flex items-center gap-1.5 rounded-lg border border-secondary-200 bg-white px-3 py-1.5 text-xs font-bold text-secondary-600 transition-colors hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary dark:hover:bg-app-subtle/80"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
                                 <span>{isEn ? "Open" : "فتح الملف"}</span>
@@ -503,7 +503,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
               {canManage && selectedTab === "governance" && (
                 <div className="space-y-6">
                   <div className="nl-card min-w-0 p-4 sm:p-6">
-                    <h4 className="text-base font-bold text-secondary-900 dark:text-white">
+                    <h4 className="text-base font-bold text-secondary-900 dark:text-app-text">
                       {t("admin.customers.statusControlTitle") || (isEn ? "Account Status & Operational Access" : "حالة الحساب وصلاحيات العمليات")}
                     </h4>
                     <p className="mt-1 text-sm text-secondary-500">
@@ -519,7 +519,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                         className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-4 text-sm font-bold transition-all ${
                           data.customer.accountStatus === "active"
                             ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 ring-2 ring-emerald-500/20 shadow-sm"
-                            : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+                            : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
                         }`}
                       >
                         <CheckCircle2 className={`h-5 w-5 ${data.customer.accountStatus === "active" ? "text-emerald-600" : ""}`} />
@@ -533,7 +533,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                         className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-4 text-sm font-bold transition-all ${
                           data.customer.accountStatus === "warning"
                             ? "border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 ring-2 ring-amber-500/20 shadow-sm"
-                            : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+                            : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
                         }`}
                       >
                         <AlertTriangle className={`h-5 w-5 ${data.customer.accountStatus === "warning" ? "text-amber-600" : ""}`} />
@@ -547,7 +547,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                         className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-4 text-sm font-bold transition-all ${
                           data.customer.accountStatus === "inactive"
                             ? "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 ring-2 ring-rose-500/20 shadow-sm"
-                            : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+                            : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
                         }`}
                       >
                         <Ban className={`h-5 w-5 ${data.customer.accountStatus === "inactive" ? "text-rose-600" : ""}`} />
@@ -556,7 +556,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                     </div>
 
                     <div className="mt-6">
-                      <label className="text-sm font-bold text-secondary-700 dark:text-secondary-300">
+                      <label className="text-sm font-bold text-secondary-700 dark:text-app-text-secondary">
                         {t("admin.customers.reasonLabel") || (isEn ? "Reason / Customer Notification Note" : "السبب / ملاحظة إشعار العميل")}
                       </label>
                       <input
@@ -564,7 +564,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                         value={statusReason}
                         onChange={(e) => setStatusReason(e.target.value)}
                         placeholder={isEn ? "e.g. All documents verified and compliant." : "مثال: تم مراجعة جميع المستندات واعتمادها"}
-                        className="mt-2 w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                        className="mt-2 w-full rounded-xl border border-secondary-200 bg-white px-4 py-3 text-sm text-secondary-900 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                       />
                     </div>
                   </div>
@@ -574,30 +574,30 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
               {selectedTab === "profile" && (
                 <div className="space-y-6">
                   <div className="nl-card min-w-0 p-4 sm:p-6">
-                    <h4 className="text-base font-bold text-secondary-900 dark:text-white mb-6">
+                    <h4 className="text-base font-bold text-secondary-900 dark:text-app-text mb-6">
                       {t("admin.customers.contactDetails") || (isEn ? "Company Location & Contacts" : "موقع الشركة وجهات الاتصال")}
                     </h4>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <div className="flex items-start gap-4 p-4 rounded-xl bg-secondary-50 dark:bg-secondary-800/40 border border-secondary-100 dark:border-secondary-800">
+                      <div className="flex items-start gap-4 p-4 rounded-xl bg-secondary-50 dark:bg-app-subtle/40 border border-secondary-100 dark:border-app-border-strong">
                         <Mail className="h-6 w-6 text-primary-500 mt-0.5" />
                         <div>
                           <span className="text-xs font-bold text-secondary-500 uppercase">{isEn ? "Primary Email" : "البريد الإلكتروني الأساسي"}</span>
-                          <p className="mt-1 text-sm font-semibold text-secondary-900 dark:text-white">{data.customer.contactEmail}</p>
+                          <p className="mt-1 text-sm font-semibold text-secondary-900 dark:text-app-text">{data.customer.contactEmail}</p>
                         </div>
                       </div>
-                      <div className="flex items-start gap-4 p-4 rounded-xl bg-secondary-50 dark:bg-secondary-800/40 border border-secondary-100 dark:border-secondary-800">
+                      <div className="flex items-start gap-4 p-4 rounded-xl bg-secondary-50 dark:bg-app-subtle/40 border border-secondary-100 dark:border-app-border-strong">
                         <Phone className="h-6 w-6 text-primary-500 mt-0.5" />
                         <div>
                           <span className="text-xs font-bold text-secondary-500 uppercase">{isEn ? "Contact Phone" : "رقم الهاتف"}</span>
-                          <p className="mt-1 text-sm font-semibold text-secondary-900 dark:text-white" dir="ltr">{data.customer.contactPhone}</p>
+                          <p className="mt-1 text-sm font-semibold text-secondary-900 dark:text-app-text" dir="ltr">{data.customer.contactPhone}</p>
                         </div>
                       </div>
-                      <div className="flex items-start gap-4 p-4 rounded-xl bg-secondary-50 dark:bg-secondary-800/40 border border-secondary-100 dark:border-secondary-800 sm:col-span-2">
+                      <div className="flex items-start gap-4 p-4 rounded-xl bg-secondary-50 dark:bg-app-subtle/40 border border-secondary-100 dark:border-app-border-strong sm:col-span-2">
                         <MapPin className="h-6 w-6 text-primary-500 mt-0.5" />
                         <div>
                           <span className="text-xs font-bold text-secondary-500 uppercase">{isEn ? "Address & Location" : "العنوان والموقع"}</span>
-                          <p className="mt-1 text-sm font-semibold text-secondary-900 dark:text-white">
+                          <p className="mt-1 text-sm font-semibold text-secondary-900 dark:text-app-text">
                             {data.customer.address || "N/A"}, {data.customer.city || "N/A"} - {data.customer.country || "N/A"}
                           </p>
                         </div>
@@ -605,31 +605,31 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
                     </div>
                     
                     <div className="mt-8">
-                      <h5 className="text-sm font-bold text-secondary-900 dark:text-white mb-4 flex items-center gap-2">
+                      <h5 className="text-sm font-bold text-secondary-900 dark:text-app-text mb-4 flex items-center gap-2">
                         <Users className="h-4 w-4" />
                         {t("admin.customers.teamMembers") || (isEn ? "Team Members" : "أعضاء فريق العمل")}
                       </h5>
                       <div className="space-y-3">
                         {data.users.length === 0 ? (
-                          <p className="text-sm text-secondary-500 bg-secondary-50 p-4 rounded-xl dark:bg-secondary-800/40">No team members registered yet.</p>
+                          <p className="text-sm text-secondary-500 bg-secondary-50 p-4 rounded-xl dark:bg-app-subtle/40">No team members registered yet.</p>
                         ) : (
                           data.users.map((user) => (
                             <div
                               key={user.id}
-                              className="flex items-center justify-between rounded-xl border border-secondary-100 p-4 dark:border-secondary-800"
+                              className="flex items-center justify-between rounded-xl border border-secondary-100 p-4 dark:border-app-border-strong"
                             >
                               <div className="flex items-center gap-4">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-100 font-bold text-secondary-600 dark:bg-secondary-800 dark:text-secondary-300">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-100 font-bold text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary">
                                   {user.name?.charAt(0) || user.email.charAt(0).toUpperCase()}
                                 </div>
                                 <div>
-                                  <p className="text-sm font-bold text-secondary-900 dark:text-white">
+                                  <p className="text-sm font-bold text-secondary-900 dark:text-app-text">
                                     {user.name || "Unnamed User"}
                                   </p>
                                   <p className="text-xs text-secondary-500">{user.email}</p>
                                 </div>
                               </div>
-                              <span className="rounded-lg bg-secondary-100 px-3 py-1.5 text-xs font-bold text-secondary-600 dark:bg-secondary-800 dark:text-secondary-300">
+                              <span className="rounded-lg bg-secondary-100 px-3 py-1.5 text-xs font-bold text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary">
                                 {user.role}
                               </span>
                             </div>

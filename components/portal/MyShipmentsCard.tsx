@@ -112,16 +112,16 @@ export function MyShipmentsCard() {
       className="nl-card overflow-hidden"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary-100 px-5 py-4 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary-100 px-5 py-4 dark:border-app-border-strong">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
             <Ship className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-extrabold text-secondary-900 dark:text-white">
+            <h2 className="text-base font-extrabold text-secondary-900 dark:text-app-text">
               {label("شحناتي", "My Shipments")}
             </h2>
-            <p className="text-xs text-secondary-500 dark:text-slate-400">
+            <p className="text-xs text-secondary-500 dark:text-app-text-secondary">
               {label("تابع شحناتك النشطة والسابقة والبحث الذكي حسب الفترة", "Track your shipments with smart keyword & date range search")}
             </p>
           </div>
@@ -139,9 +139,9 @@ export function MyShipmentsCard() {
       </div>
 
       {/* Smart Search & Date Range Filter Bar (Task 37) */}
-      <div className="space-y-3 border-b border-secondary-100 bg-secondary-50/50 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+      <div className="space-y-3 border-b border-secondary-100 bg-secondary-50/50 px-5 py-3.5 dark:border-app-border-strong dark:bg-app-canvas/40">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-slate-300">
+          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
             <span className="flex items-center gap-1"><Search className="h-3.5 w-3.5" />{label("بحث ذكي في شحناتي", "Smart search")}</span>
             <input
               type="text"
@@ -149,25 +149,25 @@ export function MyShipmentsCard() {
               maxLength={200}
               onChange={e => { setQ(e.target.value); setPage(1) }}
               placeholder={label("رقم الحجز، UCR، الخط الملاحي، الميناء…", "Booking, UCR, shipping line, port…")}
-              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
             />
           </label>
-          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-slate-300">
+          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
             <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{label("من تاريخ", "From date")}</span>
             <input
               type="date"
               value={dateFrom}
               onChange={e => { setDateFrom(e.target.value); setActivePreset("all"); setPage(1) }}
-              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
             />
           </label>
-          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-slate-300">
+          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
             <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{label("إلى تاريخ", "To date")}</span>
             <input
               type="date"
               value={dateTo}
               onChange={e => { setDateTo(e.target.value); setActivePreset("all"); setPage(1) }}
-              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
             />
           </label>
         </div>
@@ -181,7 +181,7 @@ export function MyShipmentsCard() {
                 className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
                   activePreset === p.key && (p.key !== "all" || (!dateFrom && !dateTo))
                     ? "border-primary-600 bg-primary-600 text-white"
-                    : "border-secondary-200 bg-white text-secondary-700 hover:bg-secondary-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                    : "border-secondary-200 bg-white text-secondary-700 hover:bg-secondary-100 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
                 }`}
               >
                 {label(p.ar, p.en)}
@@ -192,7 +192,7 @@ export function MyShipmentsCard() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-lg border border-secondary-200 bg-white px-2.5 py-1 text-[11px] font-bold text-secondary-700 hover:bg-secondary-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              className="inline-flex items-center gap-1 rounded-lg border border-secondary-200 bg-white px-2.5 py-1 text-[11px] font-bold text-secondary-700 hover:bg-secondary-100 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
             >
               <X className="h-3 w-3" />
               {label("مسح الفلاتر", "Clear filters")}
@@ -209,8 +209,8 @@ export function MyShipmentsCard() {
           <p role="alert" className="py-8 text-center text-sm text-rose-600">{label("تعذّر تحميل الشحنات حاليًا.", "Unable to load shipments right now.")}</p>
         ) : !data?.shipments.length ? (
           <div className="py-10 text-center">
-            <Ship className="mx-auto mb-2 h-8 w-8 text-secondary-300 dark:text-slate-600" />
-            <p className="text-sm font-semibold text-secondary-700 dark:text-slate-300">
+            <Ship className="mx-auto mb-2 h-8 w-8 text-secondary-300 dark:text-app-text-tertiary" />
+            <p className="text-sm font-semibold text-secondary-700 dark:text-app-text-secondary">
               {hasFilters
                 ? label("لا توجد شحنات مطابقة للبحث أو الفترة المحددة.", "No shipments match your search or selected period.")
                 : label("لا توجد شحنات مسجلة لحسابك حتى الآن.", "No shipments are registered for your account yet.")}
@@ -229,7 +229,7 @@ export function MyShipmentsCard() {
           <div className="overflow-x-auto">
             <table className="w-full whitespace-nowrap text-start text-xs sm:text-sm">
               <thead>
-                <tr className="border-b border-secondary-200 text-xs text-secondary-500 dark:border-slate-800 dark:text-slate-400">
+                <tr className="border-b border-secondary-200 text-xs text-secondary-500 dark:border-app-border-strong dark:text-app-text-secondary">
                   <th className="px-3 py-2.5 text-start">{label("التاريخ", "Date")}</th>
                   <th className="px-3 py-2.5 text-start">{label("رقم الحجز", "Booking")}</th>
                   <th className="px-3 py-2.5 text-start">{label("الخط الملاحي", "Shipping Line")}</th>
@@ -241,12 +241,12 @@ export function MyShipmentsCard() {
               </thead>
               <tbody>
                 {data.shipments.map(s => (
-                  <tr key={s.id} className="border-b border-secondary-100 last:border-0 dark:border-slate-800/80">
+                  <tr key={s.id} className="border-b border-secondary-100 last:border-0 dark:border-app-border-strong/80">
                     <td className="px-3 py-3 tabular-nums"><bdi dir="ltr">{s.shipmentDate || "—"}</bdi></td>
-                    <td className="px-3 py-3 font-bold text-secondary-900 dark:text-white">
+                    <td className="px-3 py-3 font-bold text-secondary-900 dark:text-app-text">
                       <bdi dir="ltr">{s.booking || "—"}</bdi>
                       {s.number46 && (
-                        <span className="ms-1.5 rounded bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-600 dark:bg-slate-800 dark:text-slate-400">
+                        <span className="ms-1.5 rounded bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary">
                           46: <bdi dir="ltr">{s.number46}</bdi>
                         </span>
                       )}
@@ -256,7 +256,7 @@ export function MyShipmentsCard() {
                       <bdi dir="ltr">{s.containerCount}{s.containerSize ? ` × ${s.containerSize}` : ""}</bdi>
                     </td>
                     <td className="px-3 py-3"><bdi dir="ltr">{s.ucr || "—"}</bdi></td>
-                    <td className="px-3 py-3 text-xs text-secondary-600 dark:text-slate-300">
+                    <td className="px-3 py-3 text-xs text-secondary-600 dark:text-app-text-secondary">
                       {s.portOfLoading || s.portOfDischarge
                         ? `${s.portOfLoading || "—"} → ${s.portOfDischarge || "—"}`
                         : "—"}
@@ -288,7 +288,7 @@ export function MyShipmentsCard() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage(p => p - 1)}
-              className="rounded-lg border border-secondary-200 px-3 py-1.5 font-bold disabled:opacity-40 dark:border-slate-700"
+              className="rounded-lg border border-secondary-200 px-3 py-1.5 font-bold disabled:opacity-40 dark:border-app-border-strong"
             >
               {label("السابق", "Previous")}
             </button>
@@ -297,7 +297,7 @@ export function MyShipmentsCard() {
               type="button"
               disabled={page >= pageCount}
               onClick={() => setPage(p => p + 1)}
-              className="rounded-lg border border-secondary-200 px-3 py-1.5 font-bold disabled:opacity-40 dark:border-slate-700"
+              className="rounded-lg border border-secondary-200 px-3 py-1.5 font-bold disabled:opacity-40 dark:border-app-border-strong"
             >
               {label("التالي", "Next")}
             </button>

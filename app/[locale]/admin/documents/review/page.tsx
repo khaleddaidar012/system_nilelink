@@ -67,7 +67,7 @@ export default function AdminReviewQueuePage() {
 
       <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:p-8">
         <div className="nl-table-panel min-w-0 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary-100 p-4 dark:border-secondary-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary-100 p-4 dark:border-app-border-strong">
             <h3 ref={headingRef} tabIndex={-1} className="text-sm font-bold">
               {t("admin.review.queueHeading") || "Pending Document Review Queue"} ({visible.length})
             </h3>
@@ -80,7 +80,7 @@ export default function AdminReviewQueuePage() {
               size="sm"
               disabled={loading}
               onClick={fetchQueue}
-              className="border-secondary-200 bg-white hover:bg-secondary-50 dark:border-secondary-800 dark:bg-secondary-900"
+              className="border-secondary-200 bg-white hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-card"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             </Button>
@@ -98,7 +98,7 @@ export default function AdminReviewQueuePage() {
                   <th className="px-5 py-3.5 text-right rtl:text-left">{t("common.actions") || "Inspection"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+              <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
                 {loading ? (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-secondary-400">
@@ -118,7 +118,7 @@ export default function AdminReviewQueuePage() {
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
                         <FileCheck className="h-6 w-6" />
                       </div>
-                      <p className="mt-3 text-sm font-bold text-secondary-900 dark:text-white">
+                      <p className="mt-3 text-sm font-bold text-secondary-900 dark:text-app-text">
                         {t("admin.review.queueClear") || "Review Queue is Clear! 🎉"}
                       </p>
                       <p className="mt-1 text-xs text-secondary-500">
@@ -130,9 +130,9 @@ export default function AdminReviewQueuePage() {
                   visible.map((doc) => (
                     <tr
                       key={doc.id}
-                      className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40"
+                      className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40"
                     >
-                      <td className="px-5 py-4 font-semibold text-secondary-900 dark:text-white">
+                      <td className="px-5 py-4 font-semibold text-secondary-900 dark:text-app-text">
                         <div className="flex items-center gap-2.5">
                           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
                             <Building2 className="h-4 w-4" />
@@ -140,13 +140,13 @@ export default function AdminReviewQueuePage() {
                           <span>{doc.companyName}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-4 font-bold text-secondary-900 dark:text-white">{doc.title}</td>
-                      <td className="px-4 py-4 capitalize text-secondary-600 dark:text-secondary-300">
-                        <span className="rounded-md bg-secondary-100 px-2 py-0.5 text-[11px] font-semibold text-secondary-800 dark:bg-secondary-800 dark:text-secondary-200">
+                      <td className="px-4 py-4 font-bold text-secondary-900 dark:text-app-text">{doc.title}</td>
+                      <td className="px-4 py-4 capitalize text-secondary-600 dark:text-app-text-secondary">
+                        <span className="rounded-md bg-secondary-100 px-2 py-0.5 text-[11px] font-semibold text-secondary-800 dark:bg-app-subtle dark:text-app-text-secondary">
                           {doc.category.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-secondary-600 dark:text-secondary-400">
+                      <td className="px-4 py-4 text-secondary-600 dark:text-app-text-secondary">
                         {doc.uploadedByName} ({doc.uploadedByEmail})
                       </td>
                       <td suppressHydrationWarning className="px-4 py-4 text-secondary-500 text-[11px]">

@@ -1,6 +1,6 @@
 # Task 06 — Add Signature to Outbound Product Email
 
-**Status:** pending
+**Status:** in progress — implementation ready for review
 
 **Priority:** high
 
@@ -26,3 +26,12 @@ Ensure customer-facing email sent by the application includes the official compa
 - Existing PDFs and other attachments are unaffected; the signature itself is not sent as a separate attachment.
 - Email provider retries do not duplicate the body or signature.
 - Automated and staff-sent emails retain the correct customer language and sender identity.
+
+## Implementation Notes
+
+- Centralized signature composition in `lib/email/send.ts`, so Resend and SMTP receive the same branded HTML and plain-text body while attachments, reply-to, and idempotency keys pass through unchanged.
+- Arabic/English selection comes from `SendEmailOptions.locale`; English content defaults to English. Arabic financial statements explicitly select Arabic. Staff mailbox compose/replies use the locale of their mailbox page and the same signature template.
+- A stable `data-nilelink-signature="v1"` marker plus legacy WhatsApp link detection makes composition idempotent if an already signed body is passed again. HTML and plain text are checked separately. The shared composer inserts before recognized quote blocks and original-message separators.
+- Operators can replace signature details centrally with `EMAIL_SIGNATURE_WEBSITE_URL`, `EMAIL_SIGNATURE_EMAIL`, `EMAIL_SIGNATURE_WHATSAPP_URL`, `EMAIL_SIGNATURE_WHATSAPP_LABEL`, `EMAIL_SIGNATURE_LOGO_AR_URL`, `EMAIL_SIGNATURE_LOGO_EN_URL`, `EMAIL_SIGNATURE_QUOTE_AR_URL`, and `EMAIL_SIGNATURE_QUOTE_EN_URL`. URLs must use HTTPS; absent or invalid URLs use the approved defaults. Details are not duplicated across individual templates.
+- Removed the old contact block from the Arabic statement footer so the standardized signature is the single contact footer. PDF attachments are still passed through unchanged.
+- Gmail, Outlook, Apple Mail, quote-thread, and provider delivery verification remains pending.

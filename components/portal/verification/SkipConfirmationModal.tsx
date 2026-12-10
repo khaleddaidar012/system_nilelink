@@ -41,7 +41,7 @@ export function SkipConfirmationModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.94, y: 16 }}
           transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
-          className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-amber-500/30 bg-white/95 p-6 shadow-2xl backdrop-blur-2xl dark:border-amber-500/30 dark:bg-slate-900/95 sm:p-8"
+          className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-amber-500/30 bg-white/95 p-6 shadow-2xl backdrop-blur-2xl dark:border-amber-500/30 dark:bg-app-card/95 sm:p-8"
         >
           {/* Ambient Glow Background Accent */}
           <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-amber-500/15 blur-3xl" />
@@ -51,7 +51,7 @@ export function SkipConfirmationModal({
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 rtl:right-auto rtl:left-4 transition-colors"
+            className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-app-subtle dark:hover:text-app-text-secondary rtl:right-auto rtl:left-4 transition-colors"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -67,7 +67,7 @@ export function SkipConfirmationModal({
             </div>
 
             {/* Title */}
-            <h3 className="mb-2 text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+            <h3 className="mb-2 text-xl font-black tracking-tight text-slate-900 dark:text-app-text sm:text-2xl">
               {t("portal.verification.skipModal.title") || "تأكيد تخطي التوثيق"}
             </h3>
 
@@ -79,7 +79,7 @@ export function SkipConfirmationModal({
               </p>
             </div>
 
-            <p className="mb-6 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mb-6 text-xs text-slate-500 dark:text-app-text-secondary">
               {t("portal.verification.skipModal.subtext") ||
                 "يمكنك استكمال التوثيق في أي وقت من لوحة التحكم أو ملف الشركة، لكن بعض العمليات الجمركية وعروض الأسعار قد تتطلب حساباً موثقاً مسبقاً."}
             </p>
@@ -104,7 +104,7 @@ export function SkipConfirmationModal({
                 variant="outline"
                 disabled={isSubmitting}
                 onClick={onConfirmSkip}
-                className="rounded-2xl border-slate-300 bg-white/80 py-3.5 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="rounded-2xl border-slate-300 bg-white/80 py-3.5 text-sm font-bold text-slate-700 hover:bg-slate-100 dark:border-app-border-strong dark:bg-app-subtle/80 dark:text-app-text-secondary dark:hover:bg-app-subtle"
               >
                 <span className="flex items-center justify-center gap-2">
                   <span>{t("portal.verification.skipModal.skipBtn") || "تخطي الآن"}</span>

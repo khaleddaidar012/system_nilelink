@@ -39,21 +39,21 @@ export function BackupsTable({ items, loading, locale, busyId, canMutate, onProt
   }
 
   if (loading && items.length === 0) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-secondary-100 dark:bg-slate-900" />
+    return <div className="h-40 animate-pulse rounded-2xl bg-secondary-100 dark:bg-app-card" />
   }
 
   if (items.length === 0) {
     return (
-      <div id="backups-empty" className="rounded-2xl border border-dashed border-secondary-300 p-10 text-center text-sm text-secondary-500 dark:border-slate-700 dark:text-slate-400">
+      <div id="backups-empty" className="rounded-2xl border border-dashed border-secondary-300 p-10 text-center text-sm text-secondary-500 dark:border-app-border-strong dark:text-app-text-secondary">
         {L("No backups yet. Create the first one with the button above.", "لا توجد نسخ احتياطية بعد. أنشئ أول نسخة بالزر أعلاه.")}
       </div>
     )
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-secondary-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+    <div className="overflow-x-auto rounded-2xl border border-secondary-200 bg-white shadow-sm dark:border-app-border-strong dark:bg-app-canvas">
       <table id="backups-table" className="w-full min-w-[720px] text-start text-sm">
-        <thead className="bg-secondary-50 text-xs uppercase tracking-wide text-secondary-500 dark:bg-slate-900 dark:text-slate-400">
+        <thead className="bg-secondary-50 text-xs uppercase tracking-wide text-secondary-500 dark:bg-app-card dark:text-app-text-secondary">
           <tr>
             {[L("Status", "الحالة"), L("Date", "التاريخ"), L("Time (Cairo)", "الوقت (القاهرة)"), L("Size", "الحجم"), L("Type", "النوع"), L("Created by", "بواسطة"), L("Actions", "إجراءات")].map((h) => (
               <th key={h} className="px-4 py-3 text-start font-semibold">
@@ -62,26 +62,26 @@ export function BackupsTable({ items, loading, locale, busyId, canMutate, onProt
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-secondary-100 dark:divide-slate-800">
+        <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
           {items.map((b) => (
-            <tr key={b.id} id={`backup-row-${b.id}`} className="hover:bg-secondary-50/60 dark:hover:bg-slate-900/60">
+            <tr key={b.id} id={`backup-row-${b.id}`} className="hover:bg-secondary-50/60 dark:hover:bg-app-card/60">
               <td className="px-4 py-3">
                 <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold", STATUS_STYLE[b.status])} title={b.problem ?? undefined}>
                   {statusLabel[b.status]}
                 </span>
               </td>
-              <td className="px-4 py-3 text-secondary-700 dark:text-slate-300">{formatCairoDate(b.createdAt, locale)}</td>
-              <td className="px-4 py-3 text-secondary-700 dark:text-slate-300" dir="ltr">
+              <td className="px-4 py-3 text-secondary-700 dark:text-app-text-secondary">{formatCairoDate(b.createdAt, locale)}</td>
+              <td className="px-4 py-3 text-secondary-700 dark:text-app-text-secondary" dir="ltr">
                 {formatCairoTime(b.createdAt, locale)}
               </td>
-              <td className="px-4 py-3 text-secondary-700 dark:text-slate-300" dir="ltr">
+              <td className="px-4 py-3 text-secondary-700 dark:text-app-text-secondary" dir="ltr">
                 {formatBytes(b.sizeBytes)}
               </td>
-              <td className="px-4 py-3 text-secondary-700 dark:text-slate-300">
+              <td className="px-4 py-3 text-secondary-700 dark:text-app-text-secondary">
                 {typeLabel[b.type]}
                 {b.reason ? <span className="block max-w-[200px] truncate text-[11px] text-secondary-400">{b.reason}</span> : null}
               </td>
-              <td className="px-4 py-3 text-secondary-700 dark:text-slate-300">
+              <td className="px-4 py-3 text-secondary-700 dark:text-app-text-secondary">
                 {b.createdBy?.kind === "user" ? (b.createdBy.email ?? L("Admin", "مدير")) : L("System", "النظام")}
               </td>
               <td className="px-4 py-3">
@@ -108,7 +108,7 @@ export function BackupsTable({ items, loading, locale, busyId, canMutate, onProt
                         title={b.protected ? L("Remove protection", "إزالة الحماية") : L("Protect", "حماية")}
                         className={cn(
                           "rounded-lg p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                          b.protected ? "bg-primary-50 text-primary-600 dark:bg-primary-950/40" : "text-secondary-500 hover:bg-secondary-100 dark:hover:bg-slate-800"
+                          b.protected ? "bg-primary-50 text-primary-600 dark:bg-primary-950/40" : "text-secondary-500 hover:bg-secondary-100 dark:hover:bg-app-subtle"
                         )}
                       >
                         {b.protected ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}

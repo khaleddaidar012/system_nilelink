@@ -73,9 +73,9 @@ export function AdminInvoiceStatusBadge({ status, className = "" }: AdminInvoice
       labelAr: "متأخرة",
     },
     cancelled: {
-      bg: "bg-slate-100 dark:bg-slate-800/40",
-      text: "text-slate-600 dark:text-slate-400",
-      border: "border-slate-300 dark:border-slate-700",
+      bg: "bg-slate-100 dark:bg-app-subtle/40",
+      text: "text-slate-600 dark:text-app-text-secondary",
+      border: "border-slate-300 dark:border-app-border-strong",
       icon: XCircle,
       labelEn: "Cancelled",
       labelAr: "ملغاة",
@@ -83,9 +83,9 @@ export function AdminInvoiceStatusBadge({ status, className = "" }: AdminInvoice
   }
 
   const config = configs[status] || {
-    bg: "bg-slate-50 dark:bg-slate-800",
-    text: "text-slate-700 dark:text-slate-300",
-    border: "border-slate-200 dark:border-slate-700",
+    bg: "bg-slate-50 dark:bg-app-subtle",
+    text: "text-slate-700 dark:text-app-text-secondary",
+    border: "border-slate-200 dark:border-app-border-strong",
     icon: Clock,
     labelEn: status,
     labelAr: status,

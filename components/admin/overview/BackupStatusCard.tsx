@@ -55,7 +55,7 @@ function LegacyBackupStatusCard({ backups, locale }: Props) {
     : isAr ? "النسخ سليم ومجدول" : "Healthy & Scheduled"
 
   const statusBadgeClass = isAgentUnknown
-    ? "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900/60 dark:text-slate-300 dark:border-slate-800"
+    ? "bg-slate-50 text-slate-700 border-slate-200 dark:bg-app-card/60 dark:text-app-text-secondary dark:border-app-border-strong"
     : !isAgentOnline
     ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
     : isOverdue || isMissed || hasFailed
@@ -90,7 +90,7 @@ function LegacyBackupStatusCard({ backups, locale }: Props) {
   const totalGB = backups.diskSpace?.totalBytes ? formatBytes(backups.diskSpace.totalBytes) : null
 
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80">
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-app-border-strong dark:bg-app-card/80">
       <div>
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -99,10 +99,10 @@ function LegacyBackupStatusCard({ backups, locale }: Props) {
               <Database className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
+              <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
                 {isAr ? "منظومة النسخ الاحتياطي" : "Backup & Recovery System"}
               </h3>
-              <span className="text-[11px] text-secondary-500 dark:text-slate-400">
+              <span className="text-[11px] text-secondary-500 dark:text-app-text-secondary">
                 {isAr ? "MongoDB Atlas & Windows Agent" : "Cloudflare Tunnel + Windows Agent"}
               </span>
             </div>
@@ -121,12 +121,12 @@ function LegacyBackupStatusCard({ backups, locale }: Props) {
         </div>
 
         {/* Cadence & Timestamps Grid */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-secondary-100 bg-secondary-50/50 p-3 text-xs dark:border-slate-800/80 dark:bg-slate-950/40">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-secondary-100 bg-secondary-50/50 p-3 text-xs dark:border-app-border-strong/80 dark:bg-app-canvas/40">
           <div className="space-y-1">
-            <span className="text-[11px] text-secondary-500 dark:text-slate-400 block truncate">
+            <span className="text-[11px] text-secondary-500 dark:text-app-text-secondary block truncate">
               {isAr ? "آخر نسخة ناجحة" : "Latest Successful"}
             </span>
-            <div className="font-semibold text-secondary-900 dark:text-white truncate">
+            <div className="font-semibold text-secondary-900 dark:text-app-text truncate">
               {formatCairoDate(backups.lastCompletedAt)}
             </div>
             {backups.lastSuccessfulBackupAgeHours !== null && (
@@ -141,11 +141,11 @@ function LegacyBackupStatusCard({ backups, locale }: Props) {
             )}
           </div>
 
-          <div className="space-y-1 border-r border-secondary-200 pr-2.5 rtl:border-r-0 rtl:border-l rtl:pl-2.5 rtl:pr-0 dark:border-slate-800">
-            <span className="text-[11px] text-secondary-500 dark:text-slate-400 block truncate">
+          <div className="space-y-1 border-r border-secondary-200 pr-2.5 rtl:border-r-0 rtl:border-l rtl:pl-2.5 rtl:pr-0 dark:border-app-border-strong">
+            <span className="text-[11px] text-secondary-500 dark:text-app-text-secondary block truncate">
               {isAr ? "النسخة القادمة المجدولة" : "Next Scheduled"}
             </span>
-            <div className="font-semibold text-secondary-900 dark:text-white truncate">
+            <div className="font-semibold text-secondary-900 dark:text-app-text truncate">
               {backups.nextScheduledRun ? formatCairoDate(backups.nextScheduledRun) : (isAr ? "21:00 بتوقيت القاهرة" : "21:00 Cairo Time")}
             </div>
             <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block font-medium">
@@ -157,9 +157,9 @@ function LegacyBackupStatusCard({ backups, locale }: Props) {
         {/* Quantities & Disk Pressure Bar */}
         <div className="mt-3 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-secondary-500 dark:text-slate-400 text-[11px]">
+            <span className="text-secondary-500 dark:text-app-text-secondary text-[11px]">
               {isAr ? "إجمالي النسخ:" : "Total Backups:"}{" "}
-              <strong className="text-secondary-900 dark:text-white">{backups.totalBackups}</strong>
+              <strong className="text-secondary-900 dark:text-app-text">{backups.totalBackups}</strong>
             </span>
             {backups.failedBackups > 0 && (
               <span className="inline-flex items-center gap-1 text-[11px] text-rose-600 dark:text-rose-400 font-semibold">
@@ -171,14 +171,14 @@ function LegacyBackupStatusCard({ backups, locale }: Props) {
 
           {backups.diskSpace && totalGB && (
             <div className="space-y-1">
-              <div className="flex justify-between text-[10px] text-secondary-500 dark:text-slate-400">
+              <div className="flex justify-between text-[10px] text-secondary-500 dark:text-app-text-secondary">
                 <span className="flex items-center gap-1">
                   <HardDrive className="h-3 w-3" />
                   <span>{isAr ? "مساحة القرص المتاحة" : "Available Disk"}</span>
                 </span>
                 <span>{freeGB} / {totalGB} ({freePercentage}% {isAr ? "متبقي" : "free"})</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary-100 dark:bg-slate-800">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary-100 dark:bg-app-subtle">
                 <div
                   className={cn(
                     "h-full rounded-full transition-all duration-500",
@@ -193,7 +193,7 @@ function LegacyBackupStatusCard({ backups, locale }: Props) {
       </div>
 
       {/* Footer Action Link */}
-      <div className="mt-4 border-t border-secondary-100 pt-3 dark:border-slate-800 flex items-center justify-between">
+      <div className="mt-4 border-t border-secondary-100 pt-3 dark:border-app-border-strong flex items-center justify-between">
         <span className="text-[11px] text-secondary-400">
           {isAr ? "حالة العميل:" : "Agent Status:"} <b className={isAgentOnline ? "text-emerald-600" : "text-rose-500"}>{backups.agentStatus}</b>
         </span>

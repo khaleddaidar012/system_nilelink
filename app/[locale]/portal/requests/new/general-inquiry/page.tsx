@@ -58,12 +58,12 @@ export default function GeneralInquiryPage() {
 
       <div className="p-6 sm:p-8 max-w-3xl mx-auto w-full">
         <form onSubmit={handleSubmit} className="nl-request-form nl-card space-y-6 p-5 sm:p-8">
-          <div className="flex items-center gap-3 border-b border-secondary-100 pb-4 dark:border-secondary-800">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-100 text-secondary-600 dark:bg-secondary-800 dark:text-secondary-400">
+          <div className="flex items-center gap-3 border-b border-secondary-100 pb-4 dark:border-app-border-strong">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary-100 text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary">
               <MessageSquare className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-secondary-900 dark:text-white">Inquiry Details</h2>
+              <h2 className="text-lg font-bold text-secondary-900 dark:text-app-text">Inquiry Details</h2>
               <p className="text-xs text-secondary-500">Provide as much information as possible.</p>
             </div>
           </div>
@@ -76,23 +76,23 @@ export default function GeneralInquiryPage() {
 
           <div className="space-y-4">
             <div>
-              <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">Subject</label>
+              <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">Subject</label>
               <input
                 type="text"
                 required
                 placeholder="e.g. Question about warehousing rates"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">Priority</label>
+              <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">Priority</label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -102,19 +102,19 @@ export default function GeneralInquiryPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">Message</label>
+              <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">Message</label>
               <textarea
                 rows={6}
                 required
                 placeholder="Please describe your inquiry..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-secondary-100 pt-6 dark:border-secondary-800">
+          <div className="flex items-center justify-between border-t border-secondary-100 pt-6 dark:border-app-border-strong">
             <Link href="/portal/requests/new">
               <Button type="button" variant="ghost" className="text-secondary-500 hover:text-secondary-900 dark:hover:text-white">
                 <ArrowLeft className="mr-2 h-4 w-4 rtl:ml-2 rtl:mr-0 rtl:rotate-180" />

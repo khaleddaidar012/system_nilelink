@@ -168,7 +168,7 @@ export function DocumentCategoriesManager() {
       {/* Top Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-base font-bold text-secondary-900 dark:text-white">
+          <h3 className="text-base font-bold text-secondary-900 dark:text-app-text">
             {t("admin.settings.catTitle") ||
               (isAr ? "أنواع وتصنيفات مستندات الشركات" : "Corporate Document Types & Categories")}
           </h3>
@@ -214,7 +214,7 @@ export function DocumentCategoriesManager() {
                 <th className="px-5 py-3.5 text-right rtl:text-left">{t("common.actions") || (isAr ? "الإجراءات" : "Actions")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+            <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-secondary-400">
@@ -228,7 +228,7 @@ export function DocumentCategoriesManager() {
                 <tr>
                   <td colSpan={6} className="py-14 text-center text-secondary-400">
                     <Tag className="mx-auto h-8 w-8 text-secondary-300" />
-                    <p className="mt-2 text-sm font-bold text-secondary-900 dark:text-white">
+                    <p className="mt-2 text-sm font-bold text-secondary-900 dark:text-app-text">
                       {isAr ? "لم يتم تكوين أي تصنيفات مستندات" : "No document categories configured"}
                     </p>
                   </td>
@@ -237,11 +237,11 @@ export function DocumentCategoriesManager() {
                 categories.map((cat) => (
                   <tr
                     key={cat.key}
-                    className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40"
+                    className="transition-colors hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40"
                   >
                     <td className="px-5 py-4">
                       <div>
-                        <p className="font-bold text-secondary-900 dark:text-white text-xs">
+                        <p className="font-bold text-secondary-900 dark:text-app-text text-xs">
                           {isAr ? cat.nameAr || cat.nameEn : cat.nameEn}
                         </p>
                         <p className="text-[11px] font-semibold text-primary-600 dark:text-primary-400">
@@ -256,13 +256,13 @@ export function DocumentCategoriesManager() {
                     </td>
 
                     <td className="px-4 py-4">
-                      <code className="rounded bg-secondary-100 px-2 py-0.5 font-mono text-[11px] text-secondary-800 dark:bg-secondary-800 dark:text-secondary-200">
+                      <code className="rounded bg-secondary-100 px-2 py-0.5 font-mono text-[11px] text-secondary-800 dark:bg-app-subtle dark:text-app-text-secondary">
                         {cat.key}
                       </code>
                     </td>
 
                     <td className="px-4 py-4">
-                      <div className="flex items-center gap-1.5 text-secondary-700 dark:text-secondary-300 font-medium">
+                      <div className="flex items-center gap-1.5 text-secondary-700 dark:text-app-text-secondary font-medium">
                         <Calendar className="h-3.5 w-3.5 text-secondary-400" />
                         <span>
                           {isAr
@@ -289,7 +289,7 @@ export function DocumentCategoriesManager() {
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all ${
                           cat.isActive
                             ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300"
-                            : "bg-secondary-100 text-secondary-500 hover:bg-secondary-200 dark:bg-secondary-800 dark:text-secondary-400"
+                            : "bg-secondary-100 text-secondary-500 hover:bg-secondary-200 dark:bg-app-subtle dark:text-app-text-secondary"
                         }`}
                       >
                         {cat.isActive ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
@@ -310,7 +310,7 @@ export function DocumentCategoriesManager() {
                         size="sm"
                         variant="outline"
                         onClick={() => handleOpenEdit(cat)}
-                        className="rounded-xl border-secondary-200 bg-white font-semibold text-secondary-700 shadow-sm hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+                        className="rounded-xl border-secondary-200 bg-white font-semibold text-secondary-700 shadow-sm hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
                       >
                         <Edit2 className="mr-1.5 h-3 w-3 rtl:mr-0 rtl:ml-1.5" />
                         <span>{isAr ? "تعديل" : "Edit"}</span>
@@ -332,15 +332,15 @@ export function DocumentCategoriesManager() {
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl dark:border-secondary-800 dark:bg-secondary-900"
+              className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl dark:border-app-border-strong dark:bg-app-card"
             >
-              <div className="flex items-center justify-between border-b border-secondary-100 pb-4 dark:border-secondary-800">
+              <div className="flex items-center justify-between border-b border-secondary-100 pb-4 dark:border-app-border-strong">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400">
                     <Tag className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-secondary-900 dark:text-white">
+                    <h3 className="text-base font-bold text-secondary-900 dark:text-app-text">
                       {editingCategory
                         ? isAr
                           ? "تعديل تصنيف المستند"
@@ -358,7 +358,7 @@ export function DocumentCategoriesManager() {
                 </div>
                 <button
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-lg p-1.5 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-secondary-800"
+                  className="rounded-lg p-1.5 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-700 dark:hover:bg-app-subtle"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -373,7 +373,7 @@ export function DocumentCategoriesManager() {
 
                 {!editingCategory && (
                   <div>
-                    <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                    <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                       {isAr ? "المفتاح البرمجي (أحرف صغيرة وشرطة سفلية) *" : "System Key (Lowercase & underscores) *"}
                     </label>
                     <input
@@ -382,14 +382,14 @@ export function DocumentCategoriesManager() {
                       value={key}
                       onChange={(e) => setKey(e.target.value)}
                       placeholder={isAr ? "مثال: eur1_certificate" : "e.g. eur1_certificate"}
-                      className="mt-1 w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs font-mono text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                      className="mt-1 w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs font-mono text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                    <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                       {isAr ? "الاسم بالإنجليزية *" : "English Name *"}
                     </label>
                     <input
@@ -398,12 +398,12 @@ export function DocumentCategoriesManager() {
                       value={nameEn}
                       onChange={(e) => setNameEn(e.target.value)}
                       placeholder={isAr ? "مثال: EUR.1 Movement Certificate" : "EUR.1 Movement Certificate"}
-                      className="mt-1 w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                      className="mt-1 w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                    <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                       {isAr ? "الاسم بالعربية *" : "Arabic Name *"}
                     </label>
                     <input
@@ -412,14 +412,14 @@ export function DocumentCategoriesManager() {
                       value={nameAr}
                       onChange={(e) => setNameAr(e.target.value)}
                       placeholder={isAr ? "مثال: شهادة حركة البضائع يورو 1" : "شهادة حركة البضائع يورو 1"}
-                      className="mt-1 w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                      className="mt-1 w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                    <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                       {isAr ? "الصلاحية الافتراضية (بالأيام) *" : "Default Validity (Days) *"}
                     </label>
                     <input
@@ -428,19 +428,19 @@ export function DocumentCategoriesManager() {
                       min={1}
                       value={defaultValidityDays}
                       onChange={(e) => setDefaultValidityDays(Number(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                      className="mt-1 w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs font-medium text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                     />
                   </div>
 
                   <div className="flex flex-col justify-end">
-                    <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 dark:border-secondary-700 dark:bg-secondary-800/50">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-secondary-200 bg-secondary-50/50 p-2.5 dark:border-app-border-strong dark:bg-app-subtle/50">
                       <input
                         type="checkbox"
                         checked={isMandatory}
                         onChange={(e) => setIsMandatory(e.target.checked)}
                         className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500"
                       />
-                      <span className="text-xs font-bold text-secondary-900 dark:text-white">
+                      <span className="text-xs font-bold text-secondary-900 dark:text-app-text">
                         {isAr ? "مستند امتثال إلزامي" : "Mandatory Compliance Doc"}
                       </span>
                     </label>
@@ -448,7 +448,7 @@ export function DocumentCategoriesManager() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-secondary-700 dark:text-secondary-300">
+                  <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
                     {isAr ? "الوصف وملاحظات تنظيمية (اختياري)" : "Description & Regulatory Notes (Optional)"}
                   </label>
                   <textarea
@@ -460,11 +460,11 @@ export function DocumentCategoriesManager() {
                         ? "تعليمات تظهر للعميل في منطقة رفع الملفات..."
                         : "Instructions shown to customer in upload zone..."
                     }
-                    className="mt-1 w-full rounded-xl border border-secondary-200 bg-white p-2.5 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary-500 focus:outline-none dark:border-secondary-700 dark:bg-secondary-800 dark:text-white"
+                    className="mt-1 w-full rounded-xl border border-secondary-200 bg-white p-2.5 text-xs text-secondary-900 placeholder-secondary-400 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text"
                   />
                 </div>
 
-                <div className="mt-5 flex items-center justify-end gap-2 border-t border-secondary-100 pt-4 dark:border-secondary-800">
+                <div className="mt-5 flex items-center justify-end gap-2 border-t border-secondary-100 pt-4 dark:border-app-border-strong">
                   <Button
                     type="button"
                     variant="outline"

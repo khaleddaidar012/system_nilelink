@@ -16,7 +16,7 @@ export function EmployeesStatusCard({ employees, locale }: Props) {
   const staffCount = employees.roleDistribution?.staff || 0
 
   return (
-    <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80">
+    <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-secondary-200 bg-white p-5 shadow-sm transition-all hover:shadow-md dark:border-app-border-strong dark:bg-app-card/80">
       <div>
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -25,10 +25,10 @@ export function EmployeesStatusCard({ employees, locale }: Props) {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-secondary-900 dark:text-white">
+              <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
                 {isAr ? "فريق العمل والموظفين" : "Employees & Staff"}
               </h3>
-              <span className="text-[11px] text-secondary-500 dark:text-slate-400">
+              <span className="text-[11px] text-secondary-500 dark:text-app-text-secondary">
                 {isAr ? "الصلاحيات والوصول التشغيلي" : "Internal Team Management"}
               </span>
             </div>
@@ -41,9 +41,9 @@ export function EmployeesStatusCard({ employees, locale }: Props) {
         </div>
 
         {/* Status Metrics */}
-        <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-secondary-100 bg-secondary-50/50 p-3 text-xs dark:border-slate-800/80 dark:bg-slate-950/40">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-secondary-100 bg-secondary-50/50 p-3 text-xs dark:border-app-border-strong/80 dark:bg-app-canvas/40">
           <div className="space-y-1">
-            <span className="flex items-center gap-1.5 text-[11px] text-secondary-500 dark:text-slate-400">
+            <span className="flex items-center gap-1.5 text-[11px] text-secondary-500 dark:text-app-text-secondary">
               <UserCheck className="h-3.5 w-3.5 text-emerald-500" />
               <span>{isAr ? "الموظفون النشطون" : "Active Staff"}</span>
             </span>
@@ -52,12 +52,12 @@ export function EmployeesStatusCard({ employees, locale }: Props) {
             </div>
           </div>
 
-          <div className="space-y-1 border-r border-secondary-200 pr-2.5 rtl:border-r-0 rtl:border-l rtl:pl-2.5 rtl:pr-0 dark:border-slate-800">
-            <span className="flex items-center gap-1.5 text-[11px] text-secondary-500 dark:text-slate-400">
+          <div className="space-y-1 border-r border-secondary-200 pr-2.5 rtl:border-r-0 rtl:border-l rtl:pl-2.5 rtl:pr-0 dark:border-app-border-strong">
+            <span className="flex items-center gap-1.5 text-[11px] text-secondary-500 dark:text-app-text-secondary">
               <UserX className="h-3.5 w-3.5 text-rose-500" />
               <span>{isAr ? "غير نشط / معلق" : "Inactive / Suspended"}</span>
             </span>
-            <div className="text-base font-bold text-secondary-900 dark:text-white">
+            <div className="text-base font-bold text-secondary-900 dark:text-app-text">
               {employees.inactive}
             </div>
           </div>
@@ -73,7 +73,7 @@ export function EmployeesStatusCard({ employees, locale }: Props) {
               <Shield className="h-3 w-3" />
               <span>{superAdminCount} {isAr ? "مدير نظام" : "Super Admin"}</span>
             </span>
-            <span className="inline-flex items-center rounded-md bg-secondary-100 px-2 py-0.5 text-[10px] font-medium text-secondary-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className="inline-flex items-center rounded-md bg-secondary-100 px-2 py-0.5 text-[10px] font-medium text-secondary-700 dark:bg-app-subtle dark:text-app-text-secondary">
               <span>{staffCount} {isAr ? "موظف عمليات" : "Staff"}</span>
             </span>
           </div>
@@ -81,7 +81,7 @@ export function EmployeesStatusCard({ employees, locale }: Props) {
       </div>
 
       {/* Footer Action Link */}
-      <div className="mt-4 border-t border-secondary-100 pt-3 dark:border-slate-800 flex items-center justify-between">
+      <div className="mt-4 border-t border-secondary-100 pt-3 dark:border-app-border-strong flex items-center justify-between">
         <span className="text-[11px] text-secondary-400 truncate">
           {isAr ? "إدارة الصلاحيات والمستخدمين" : "RBAC & Permissions"}
         </span>

@@ -26,7 +26,7 @@ export function AboutPreview() {
             subtitle={t("subtitle")}
             centered={false}
           />
-          <p className="mt-6 text-lg leading-relaxed text-secondary-600 dark:text-secondary-400">
+          <p className="mt-6 text-lg leading-relaxed text-secondary-600 dark:text-app-text-secondary">
             {t("description")}
           </p>
           <Link href="/about">

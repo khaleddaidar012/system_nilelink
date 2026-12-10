@@ -24,13 +24,13 @@ export function ContactCards() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.4, delay: index * 0.05 }}
-                className="group relative flex flex-col gap-4 rounded-2xl border border-secondary-200 bg-white p-6 shadow-premium transition-all duration-300 hover:-translate-y-1 hover:border-primary-300 hover:shadow-premium-lg dark:border-secondary-700 dark:bg-secondary-800 dark:hover:border-primary-600"
+                className="group relative flex flex-col gap-4 rounded-2xl border border-secondary-200 bg-white p-6 shadow-premium transition-all duration-300 hover:-translate-y-1 hover:border-primary-300 hover:shadow-premium-lg dark:border-app-border-strong dark:bg-app-card dark:hover:border-primary-600"
               >
                 <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 transition-colors group-hover:bg-primary-500 group-hover:text-white dark:bg-primary-900/30 dark:text-primary-400">
                   <Icon className="h-7 w-7" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
+                  <h3 className="text-lg font-bold text-secondary-900 dark:text-app-text">
                     {t(channel.title)}
                   </h3>
                   <a
@@ -51,7 +51,7 @@ export function ContactCards() {
                       {channel.secondaryValue}
                     </a>
                   )}
-                  <p className="mt-2 text-sm text-secondary-500 dark:text-secondary-400">
+                  <p className="mt-2 text-sm text-secondary-500 dark:text-app-text-secondary">
                     {t(channel.description)}
                   </p>
                 </div>

@@ -60,7 +60,7 @@ export default function VerifyEmailPage({ searchParams }: Props) {
           {loading ? (
             <div className="py-8" role="status">
               <Loader2 className="mx-auto h-12 w-12 animate-spin text-primary-600" />
-              <h2 className="mt-4 text-lg font-bold text-secondary-900 dark:text-white">
+              <h2 className="mt-4 text-lg font-bold text-secondary-900 dark:text-app-text">
                 {t("auth.verifyEmail.verifying") || "Verifying your email..."}
               </h2>
             </div>
@@ -69,10 +69,10 @@ export default function VerifyEmailPage({ searchParams }: Props) {
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
-              <h2 className="text-2xl font-bold text-secondary-900 dark:text-white">
+              <h2 className="text-2xl font-bold text-secondary-900 dark:text-app-text">
                 {t("auth.verifyEmail.successTitle") || "Email Verified Successfully!"}
               </h2>
-              <p className="mt-2 text-sm text-secondary-600 dark:text-secondary-400">
+              <p className="mt-2 text-sm text-secondary-600 dark:text-app-text-secondary">
                 {t("auth.verifyEmail.successDesc") || "Your account is now fully verified. You can proceed to access your portal."}
               </p>
               <div className="mt-6">
@@ -89,7 +89,7 @@ export default function VerifyEmailPage({ searchParams }: Props) {
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400">
                 <XCircle className="h-8 w-8" />
               </div>
-              <h2 className="text-2xl font-bold text-secondary-900 dark:text-white">
+              <h2 className="text-2xl font-bold text-secondary-900 dark:text-app-text">
                 {t("auth.verifyEmail.errorTitle") || "Verification Failed"}
               </h2>
               <p role="alert" className="mt-2 text-sm text-[var(--nl-text-muted)]">{message}</p>

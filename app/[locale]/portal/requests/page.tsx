@@ -77,7 +77,7 @@ export default function PortalRequestsPage() {
         {/* Action Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-secondary-900 dark:text-white">{t("portal.requests.activeRequests")}</h2>
+            <h2 className="text-base font-bold text-secondary-900 dark:text-app-text">{t("portal.requests.activeRequests")}</h2>
             <p className="text-xs text-secondary-500">{t("portal.requests.activeRequestsSub")}</p>
           </div>
           <Link
@@ -137,7 +137,7 @@ export default function PortalRequestsPage() {
                 ) : visibleRequests.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-14 text-center">
-                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-secondary-800 dark:text-secondary-500">
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary-100 text-secondary-400 dark:bg-app-subtle dark:text-app-text-secondary">
                         <Send className="h-7 w-7" />
                       </div>
                       <p className="mt-3 text-sm font-bold">{loadError
@@ -150,7 +150,7 @@ export default function PortalRequestsPage() {
                   </tr>
                 ) : (
                   visibleRequests.map((req) => (
-                    <tr key={req._id} className="group hover:bg-secondary-50/60 dark:hover:bg-secondary-800/40 transition-colors">
+                    <tr key={req._id} className="group hover:bg-secondary-50/60 dark:hover:bg-app-subtle/40 transition-colors">
                       <td className="px-5 py-4 font-mono font-bold text-primary-600 dark:text-primary-400 text-sm">
                         <Link href={portalRequestHref(query, status, req._id)} className="hover:underline">
                           <bdi dir="ltr">{req.trackingNumber}</bdi>
@@ -159,7 +159,7 @@ export default function PortalRequestsPage() {
                       <td className="px-4 py-4">
                         {req.services?.length ? <ServiceProgress services={req.services} compact /> : <span className="text-secondary-500">{req.serviceType?.replace(/_/g," ") || t("common.details")}</span>}
                       </td>
-                      <td className="px-4 py-4 font-semibold text-secondary-900 dark:text-white">
+                      <td className="px-4 py-4 font-semibold text-secondary-900 dark:text-app-text">
                         <Link href={portalRequestHref(query, status, req._id)} className="line-clamp-2 break-words hover:underline" title={req.subject}>{req.subject}</Link>
                       </td>
                       <td className="px-4 py-4">
@@ -171,7 +171,7 @@ export default function PortalRequestsPage() {
                       <td className="px-5 py-4 text-right rtl:text-left">
                         <Link
                           href={portalRequestHref(query, status, req._id)}
-                          className="inline-flex items-center justify-center rounded-xl border border-secondary-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-700 shadow-sm transition-colors hover:bg-secondary-100 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-300 dark:hover:bg-secondary-700"
+                          className="inline-flex items-center justify-center rounded-xl border border-secondary-200 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-700 shadow-sm transition-colors hover:bg-secondary-100 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary dark:hover:bg-app-muted"
                         >
                           <span>{t("portal.requests.viewMilestones") || "View Details"}</span>
                           <ChevronRight className="ml-1 h-3.5 w-3.5 rtl:mr-1 rtl:ml-0 rtl:rotate-180" />

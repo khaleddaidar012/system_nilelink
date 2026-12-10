@@ -157,32 +157,32 @@ export function CustomerStatementTab({
             </div>
 
             {/* Quick Presets */}
-            <div className="flex items-center gap-1.5 border-l border-slate-200 dark:border-slate-800 pl-3 rtl:border-l-0 rtl:border-r rtl:pl-0 rtl:pr-3">
+            <div className="flex items-center gap-1.5 border-l border-slate-200 dark:border-app-border-strong pl-3 rtl:border-l-0 rtl:border-r rtl:pl-0 rtl:pr-3">
               <button
                 type="button"
                 onClick={() => applyPreset("this_month")}
-                className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary hover:bg-slate-100 dark:hover:bg-app-subtle rounded-lg transition-colors"
               >
                 {isAr ? "هذا الشهر" : "This Month"}
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset("last_30")}
-                className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary hover:bg-slate-100 dark:hover:bg-app-subtle rounded-lg transition-colors"
               >
                 {isAr ? "آخر 30 يوم" : "Last 30 Days"}
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset("ytd")}
-                className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary hover:bg-slate-100 dark:hover:bg-app-subtle rounded-lg transition-colors"
               >
                 {isAr ? "السنة الحالية" : "Year to Date"}
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset("all")}
-                className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                className="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-app-text-secondary hover:bg-slate-100 dark:hover:bg-app-subtle rounded-lg transition-colors"
               >
                 {isAr ? "الكل" : "All Time"}
               </button>
@@ -234,7 +234,7 @@ export function CustomerStatementTab({
         </div>
 
         {/* Transaction Category Filter Pills */}
-        <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+        <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-app-border-strong/80">
           <span className="text-xs font-bold text-slate-400 mr-2 rtl:mr-0 rtl:ml-2">
             {isAr ? "نوع المعاملات:" : "Transactions:"}
           </span>
@@ -249,8 +249,8 @@ export function CustomerStatementTab({
               onClick={() => setFilterType(tab.id as any)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 filterType === tab.id
-                  ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  ? "bg-slate-900 dark:bg-white text-white dark:text-app-text-tertiary shadow-xs"
+                  : "bg-slate-100 dark:bg-app-subtle text-slate-600 dark:text-app-text-secondary hover:bg-slate-200 dark:hover:bg-app-muted"
               }`}
             >
               {isAr ? tab.labelAr : tab.labelEn}
@@ -266,7 +266,7 @@ export function CustomerStatementTab({
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
             {isAr ? "الرصيد الافتتاحي (قبل الفترة)" : "Opening Balance"}
           </span>
-          <span className="text-xl font-black font-mono text-slate-900 dark:text-white mt-1 block">
+          <span className="text-xl font-black font-mono text-slate-900 dark:text-app-text mt-1 block">
             {Number(summary.openingBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })}{" "}
             <span className="text-xs font-semibold text-slate-400">{summary.currency}</span>
           </span>
@@ -313,7 +313,7 @@ export function CustomerStatementTab({
                 : "bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40"
           }`}
         >
-          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider block">
+          <span className="text-[11px] font-bold text-slate-600 dark:text-app-text-secondary uppercase tracking-wider block">
             {isAr ? "الرصيد الختامي المستحق" : "Closing Balance Due"}
           </span>
           <span
@@ -345,14 +345,14 @@ export function CustomerStatementTab({
       </div>}
 
       {/* 3. Chronological Ledger Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+      <div className="bg-white dark:bg-app-card rounded-2xl border border-slate-200 dark:border-app-border-strong overflow-hidden shadow-xs">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-app-border-strong flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <FileSpreadsheet className="w-5 h-5 text-primary-600" />
-            <h3 className="text-sm font-black text-slate-900 dark:text-white">
+            <h3 className="text-sm font-black text-slate-900 dark:text-app-text">
               {isAr ? "جدول كشف الحساب التفصيلي" : "Chronological Ledger Statement"}
             </h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-app-subtle text-slate-600 dark:text-app-text-secondary">
               {entries.length} {isAr ? "معاملة" : "entries"}
             </span>
           </div>
@@ -367,8 +367,8 @@ export function CustomerStatementTab({
           </div>
         ) : entries.length === 0 ? (
           <div className="py-20 text-center text-slate-400 space-y-3">
-            <FileSpreadsheet className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-700" />
-            <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+            <FileSpreadsheet className="w-12 h-12 mx-auto text-slate-300 dark:text-app-text-tertiary" />
+            <p className="text-sm font-bold text-slate-700 dark:text-app-text-secondary">
               {isAr ? "لا توجد معاملات مسجلة في هذه الفترة" : "No transactions found in this period"}
             </p>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
@@ -381,7 +381,7 @@ export function CustomerStatementTab({
           <div className="overflow-x-auto">
             <table className="w-full text-left rtl:text-right border-collapse text-xs">
               <thead className="nl-table-head">
-                <tr className="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold text-slate-400 border-b border-slate-100 dark:border-slate-800 uppercase tracking-wider">
+                <tr className="bg-slate-50/80 dark:bg-app-subtle/50 text-[11px] font-bold text-slate-400 border-b border-slate-100 dark:border-app-border-strong uppercase tracking-wider">
                   <th className="py-3 px-5">{isAr ? "التاريخ" : "Date"}</th>
                   <th className="py-3 px-4">{isAr ? "النوع" : "Type"}</th>
                   <th className="py-3 px-4">{isAr ? "البيان والتفاصيل" : "Description"}</th>
@@ -391,9 +391,9 @@ export function CustomerStatementTab({
                   <th className="py-3 px-5 text-right rtl:text-left">{isAr ? "الرصيد التراكمي" : "Balance"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-app-border-strong">
                 {/* Initial Opening Balance Row */}
-                <tr className="bg-slate-50/50 dark:bg-slate-800/20 text-slate-500 font-semibold italic">
+                <tr className="bg-slate-50/50 dark:bg-app-subtle/20 text-slate-500 font-semibold italic">
                   <td className="py-2.5 px-5">
                     {fromDate ? fromDate : isAr ? "بداية الحساب" : "Initial"}
                   </td>
@@ -404,7 +404,7 @@ export function CustomerStatementTab({
                   <td className="py-2.5 px-4">-</td>
                   <td className="py-2.5 px-4 text-right rtl:text-left">-</td>
                   <td className="py-2.5 px-4 text-right rtl:text-left">-</td>
-                  <td className="py-2.5 px-5 text-right rtl:text-left font-mono font-bold text-slate-800 dark:text-slate-200">
+                  <td className="py-2.5 px-5 text-right rtl:text-left font-mono font-bold text-slate-800 dark:text-app-text-secondary">
                     {Number(summary.openingBalance).toLocaleString(undefined, { minimumFractionDigits: 2 })}{" "}
                     {summary.currency}
                   </td>
@@ -414,9 +414,9 @@ export function CustomerStatementTab({
                 {entries.map((entry) => (
                   <tr
                     key={entry.id}
-                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-slate-50/60 dark:hover:bg-app-subtle/40 transition-colors"
                   >
-                    <td className="py-3 px-5 font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                    <td className="py-3 px-5 font-mono text-slate-600 dark:text-app-text-secondary whitespace-nowrap">
                       {entry.date ? entry.date.split("T")[0] : "-"}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
@@ -433,7 +433,7 @@ export function CustomerStatementTab({
                       )}
                     </td>
                     <td className="py-3 px-4">
-                      <p className="font-semibold text-slate-900 dark:text-white">{entry.description}</p>
+                      <p className="font-semibold text-slate-900 dark:text-app-text">{entry.description}</p>
                       {entry.relatedShipmentTracking && (
                         <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
                           <Ship className="w-3 h-3 text-slate-400" />
@@ -441,7 +441,7 @@ export function CustomerStatementTab({
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-mono font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono font-medium text-slate-700 dark:text-app-text-secondary whitespace-nowrap">
                       {entry.reference}
                     </td>
                     <td className="py-3 px-4 text-right rtl:text-left font-mono font-bold whitespace-nowrap">
@@ -450,7 +450,7 @@ export function CustomerStatementTab({
                           +{Number(entry.debit).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </span>
                       ) : (
-                        <span className="text-slate-300 dark:text-slate-600">-</span>
+                        <span className="text-slate-300 dark:text-app-text-tertiary">-</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-right rtl:text-left font-mono font-bold whitespace-nowrap">
@@ -459,10 +459,10 @@ export function CustomerStatementTab({
                           -{Number(entry.credit).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </span>
                       ) : (
-                        <span className="text-slate-300 dark:text-slate-600">-</span>
+                        <span className="text-slate-300 dark:text-app-text-tertiary">-</span>
                       )}
                     </td>
-                    <td className="py-3 px-5 text-right rtl:text-left font-mono font-black text-slate-900 dark:text-white whitespace-nowrap">
+                    <td className="py-3 px-5 text-right rtl:text-left font-mono font-black text-slate-900 dark:text-app-text whitespace-nowrap">
                       {Number(entry.balance).toLocaleString(undefined, { minimumFractionDigits: 2 })}{" "}
                       <span className="text-[10px] font-normal text-slate-400">{entry.currency}</span>
                     </td>

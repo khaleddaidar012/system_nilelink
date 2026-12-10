@@ -1,6 +1,6 @@
 # Task 02 — Public Website Dark Mode
 
-**Status:** pending
+**Status:** in progress
 
 **Priority:** high
 
@@ -25,3 +25,11 @@ Apply the shared theme to the public marketing website while preserving its curr
 - Links, focus rings, forms, validation, and disabled states remain clear and accessible.
 - Mobile navigation and quote flows remain usable in both modes.
 - Light-mode appearance remains unchanged except for intentional token normalization.
+
+## Implementation Notes
+
+- The shared public brand scope now maps paper, quay, card, form, validation, focus, and link colors to the shared theme tokens in dark mode.
+- The Figma-based home page now maps its fixed light section backgrounds and dark text to the shared dark palette, including navigation menus, service and quote cards, tracking, insights, and FAQ sections.
+- Public service, about, contact, and quote page components use the shared dark tokens; legacy section components also use semantic app colors where they appear for non-branded locales.
+- The root autofill style now follows the shared card, text, and accent tokens.
+- Implementation is ready for visual review. Keep this task in progress until Arabic and English public routes and mobile layouts have been reviewed in both modes.

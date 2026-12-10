@@ -29,7 +29,7 @@ import { CountryPortPicker } from "./CountryPortPicker"
 import { ShippingLineCombobox } from "./ShippingLineCombobox"
 
 const inputClass = "nl-control w-full min-w-0 px-3 py-2 text-sm"
-const buttonClass = "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700"
+const buttonClass = "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 dark:border-app-border-strong"
 
 type ShipmentWorkflowMeta = {
   transferState: "pending_admin" | "approved" | "rejected" | null
@@ -331,7 +331,7 @@ export function ShipmentRegister() {
 
     let statusBadge: { text: string; tone: string } = {
       text: label("مقفول", "Locked"),
-      tone: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
+      tone: "bg-slate-100 text-slate-600 dark:bg-app-subtle dark:text-app-text-secondary",
     }
 
     if (wf?.invoiceStatus && wf.invoiceStatus !== "draft") {
@@ -386,7 +386,7 @@ export function ShipmentRegister() {
               "زر الفاتورة مقفول حتى يتم إرسال طلب تحويل للحسابات وموافقة الأدمن (ومتاح لفريق الحسابات فقط)",
               "Invoice button is locked until Admin approves Transfer to Accounts (Accounts team only)"
             )}
-            className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500"
+            className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-400 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
           >
             <Lock className="h-3.5 w-3.5" />
             {label("الفاتورة", "Invoice")}
@@ -455,7 +455,7 @@ export function ShipmentRegister() {
             ref={formRef}
             onSubmit={save}
             onKeyDown={preventEnterSubmit}
-            className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+            className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 dark:border-app-border-strong dark:bg-app-canvas"
           >
             <h2 className="mb-4 font-bold">{draft.revision ? label("تعديل الشحنة", "Edit shipment") : label("شحنة جديدة", "New shipment")}</h2>
             <fieldset disabled={saving} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -534,7 +534,7 @@ export function ShipmentRegister() {
                 <span role="status">{label("جارٍ تحميل الدول ومنافذ النقل…", "Loading countries and transport locations…")}</span>
               )}
             </p>
-            <fieldset disabled={saving} className="mt-5 space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            <fieldset disabled={saving} className="mt-5 space-y-3 rounded-lg border border-slate-200 p-3 dark:border-app-border-strong">
               <legend className="px-2 text-sm font-semibold">{label("تفاصيل الحاويات", "Container details")}</legend>
               {draft.containers.map((container, index) => (
                 <div key={index} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
@@ -600,7 +600,7 @@ export function ShipmentRegister() {
 
         {/* Smart Search & Filters (Task 37: Customer -> Date Range -> Smart Instant Search) */}
         <section className="nl-table-panel min-w-0 overflow-hidden">
-          <div className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-800">
+          <div className="space-y-3 border-b border-slate-200 p-4 dark:border-app-border-strong">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
               {/* 1. Customer / Shipper Filter */}
               <label className="space-y-1 text-xs font-bold">
@@ -706,7 +706,7 @@ export function ShipmentRegister() {
                   const transferPendingOrDone = wf?.transferState === "pending_admin" || wf?.transferState === "approved"
                   const deletePending = wf?.deleteState === "pending_admin"
                   return (
-                    <tr key={record.id} className="border-b border-slate-100 even:bg-slate-50 dark:border-slate-800 dark:even:bg-slate-900/50">
+                    <tr key={record.id} className="border-b border-slate-100 even:bg-slate-50 dark:border-app-border-strong dark:even:bg-app-card/50">
                       {shipmentFields.map(field => <td className="px-3 py-3" key={field.key}><bdi>{record[field.key] || "—"}</bdi></td>)}
                       <td className="px-3 py-3">
                         {record.containers.length ? (
@@ -714,7 +714,7 @@ export function ShipmentRegister() {
                             <summary className="cursor-pointer font-medium">{label("عرض الحاويات", "View containers")}</summary>
                             <ul className="mt-2 space-y-2">
                               {record.containers.map((row, index) => (
-                                <li key={index} className="rounded-md border border-slate-200 p-2 dark:border-slate-700">
+                                <li key={index} className="rounded-md border border-slate-200 p-2 dark:border-app-border-strong">
                                   {containerFields.map(field => (
                                     <div key={field.key}>
                                       {label(field.ar, field.en)} <bdi>{row[field.key] || "—"}</bdi>

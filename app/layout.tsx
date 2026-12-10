@@ -80,6 +80,27 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
     >
       <head suppressHydrationWarning>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (() => {
+                let preference = "system";
+                try {
+                  const stored = window.localStorage.getItem("theme");
+                  if (stored === "light" || stored === "dark" || stored === "system") preference = stored;
+                } catch {}
+                const systemIsDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+                const resolved = preference === "system" ? (systemIsDark ? "dark" : "light") : preference;
+                const root = document.documentElement;
+                root.classList.toggle("dark", resolved === "dark");
+                root.classList.toggle("light", resolved === "light");
+                root.dataset.themePreference = preference;
+                root.dataset.theme = resolved;
+                root.style.colorScheme = resolved;
+              })();
+            `,
+          }}
+        />
         <Script
           id="fdm-blocker"
           strategy="beforeInteractive"

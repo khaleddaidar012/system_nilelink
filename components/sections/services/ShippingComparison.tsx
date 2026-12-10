@@ -24,7 +24,7 @@ export function ShippingComparison() {
   const t = useTranslations("services.comparison")
 
   return (
-    <Section className="bg-secondary-50 dark:bg-site-dark/50">
+    <Section className="bg-secondary-50 dark:bg-app-canvas">
       <SectionTitle title={t("title")} subtitle={t("subtitle")} />
       <div className="grid gap-6 md:grid-cols-3">
         {comparisonKeys.map((key, index) => {
@@ -37,33 +37,33 @@ export function ShippingComparison() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-premium transition-all duration-300 hover:shadow-premium-lg dark:border-secondary-700 dark:bg-secondary-800"
+              className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-premium transition-all duration-300 hover:shadow-premium-lg dark:border-app-border-strong dark:bg-app-card"
             >
               <div className={`mb-4 flex h-14 w-14 items-center justify-center rounded-2xl ${item.bg} ${item.color}`}>
                 <Icon className="h-7 w-7" />
               </div>
-              <h3 className="text-xl font-bold text-secondary-900 dark:text-white">{t(`${key}.method`)}</h3>
+              <h3 className="text-xl font-bold text-secondary-900 dark:text-app-text">{t(`${key}.method`)}</h3>
               <div className="mt-4 space-y-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-1.5 text-secondary-500">
                     <Clock className="h-4 w-4" /> {t("labels.transit")}
                   </span>
-                  <span className="font-medium text-secondary-900 dark:text-white">{t(`${key}.transit`)}</span>
+                  <span className="font-medium text-secondary-900 dark:text-app-text">{t(`${key}.transit`)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-1.5 text-secondary-500">
                     <DollarSign className="h-4 w-4" /> {t("labels.cost")}
                   </span>
-                  <span className="font-medium text-secondary-900 dark:text-white">{t(`${key}.cost`)}</span>
+                  <span className="font-medium text-secondary-900 dark:text-app-text">{t(`${key}.cost`)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-1.5 text-secondary-500">
                     <Globe className="h-4 w-4" /> {t("labels.capacity")}
                   </span>
-                  <span className="font-medium text-secondary-900 dark:text-white">{t(`${key}.capacity`)}</span>
+                  <span className="font-medium text-secondary-900 dark:text-app-text">{t(`${key}.capacity`)}</span>
                 </div>
               </div>
-              <div className="mt-4 rounded-lg bg-secondary-50 px-3 py-2 text-xs text-secondary-600 dark:bg-site-dark dark:text-secondary-400">
+              <div className="mt-4 rounded-lg bg-secondary-50 px-3 py-2 text-xs text-secondary-600 dark:bg-app-surface dark:text-app-text-secondary">
                 {t("labels.bestFor")}: {t(`${key}.bestFor`)}
               </div>
             </motion.div>

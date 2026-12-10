@@ -1,25 +1,25 @@
 @layer components {
   .nl-internal {
-    --nl-chalk: #f2eee6;
-    --nl-quarry: #e8e2d7;
-    --nl-shell: #d8d0c3;
-    --nl-steel: #161616;
-    --nl-mute: #484540;
+    --nl-chalk: var(--nl-bg-surface);
+    --nl-quarry: var(--nl-bg-subtle);
+    --nl-shell: var(--nl-border-strong);
+    --nl-steel: var(--nl-text-primary);
+    --nl-mute: var(--nl-bg-muted);
     --nl-corten: #a4492a;
     --nl-patina: #3b2a22;
-    --nl-ember: #df7b4f;
-    --nl-verd: #2f6845;
-    --nl-dim: #8a847c;
+    --nl-ember: var(--nl-accent-default);
+    --nl-verd: var(--nl-status-positive);
+    --nl-dim: var(--nl-text-tertiary);
 
-    --nl-surface: var(--nl-chalk);
-    --nl-surface-alt: var(--nl-quarry);
-    --nl-border: var(--nl-shell);
-    --nl-text: var(--nl-steel);
-    --nl-text-muted: var(--nl-mute);
-    --nl-accent: var(--nl-corten);
+    --nl-surface: var(--nl-bg-canvas);
+    --nl-surface-alt: var(--nl-bg-surface);
+    --nl-border: var(--nl-border-default);
+    --nl-text: var(--nl-text-primary);
+    --nl-text-muted: var(--nl-text-secondary);
+    --nl-accent: var(--nl-accent-default);
     --nl-accent-hover: var(--nl-patina);
-    --nl-on-accent: var(--nl-chalk);
-    --nl-success: var(--nl-verd);
+    --nl-on-accent: #f2eee6;
+    --nl-success: var(--nl-status-positive);
 
     --nl-font-ui: "Safiro Medium", var(--font-inter), system-ui, sans-serif;
     --nl-font-data: "Neuegrid", ui-monospace, monospace;
@@ -65,12 +65,21 @@
   }
 
   .dark .nl-internal {
-    --nl-surface: #0b0f19;
-    --nl-surface-alt: var(--color-surface-dark);
-    --nl-border: var(--color-border-dark);
-    --nl-text: var(--color-slate-100);
-    --nl-text-muted: var(--color-slate-300);
-    --nl-accent: var(--nl-ember);
+    --nl-chalk: var(--nl-text-primary);
+    --nl-quarry: var(--nl-bg-subtle);
+    --nl-shell: var(--nl-border-strong);
+    --nl-steel: var(--nl-bg-surface);
+    --nl-mute: var(--nl-bg-subtle);
+    --nl-dim: var(--nl-text-tertiary);
+    --nl-surface: var(--nl-bg-canvas);
+    --nl-surface-alt: var(--nl-bg-surface);
+    --nl-border: var(--nl-border-default);
+    --nl-text: var(--nl-text-primary);
+    --nl-text-muted: var(--nl-text-secondary);
+    --nl-accent: var(--nl-accent-default);
+    --nl-accent-hover: #a4492a;
+    --nl-on-accent: #f2eee6;
+    --nl-success: var(--nl-status-positive);
   }
 
   @media (min-width: 768px) {

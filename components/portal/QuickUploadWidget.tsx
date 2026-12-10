@@ -11,7 +11,7 @@ export function QuickUploadWidget() {
 
   if (loading) {
     return (
-      <div className="h-64 w-full animate-pulse rounded-2xl bg-slate-200/60 dark:bg-slate-800/60"></div>
+      <div className="h-64 w-full animate-pulse rounded-2xl bg-slate-200/60 dark:bg-app-subtle/60"></div>
     )
   }
 

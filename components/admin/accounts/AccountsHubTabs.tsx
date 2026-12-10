@@ -16,14 +16,14 @@ export function AccountsHubTabs() {
   return (
     <div
       dir={isAr ? "rtl" : "ltr"}
-      className="flex flex-wrap items-center gap-2 border-b border-secondary-200 bg-white px-4 py-3 sm:px-7 dark:border-slate-800 dark:bg-slate-950"
+      className="flex flex-wrap items-center gap-2 border-b border-secondary-200 bg-white px-4 py-3 sm:px-7 dark:border-app-border-strong dark:bg-app-canvas"
     >
       <Link
         href="/admin/customers"
         className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
           onCompanies
             ? "bg-primary-600 text-white shadow-sm"
-            : "border border-secondary-200 bg-secondary-50 text-secondary-700 hover:bg-secondary-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            : "border border-secondary-200 bg-secondary-50 text-secondary-700 hover:bg-secondary-100 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
         }`}
       >
         <Users className="h-4 w-4" />
@@ -36,7 +36,7 @@ export function AccountsHubTabs() {
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
             onShipmentAccounts
               ? "bg-primary-600 text-white shadow-sm"
-              : "border border-secondary-200 bg-secondary-50 text-secondary-700 hover:bg-secondary-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              : "border border-secondary-200 bg-secondary-50 text-secondary-700 hover:bg-secondary-100 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
           }`}
         >
           <Receipt className="h-4 w-4" />

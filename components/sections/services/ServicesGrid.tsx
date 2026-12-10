@@ -73,16 +73,16 @@ export function ServicesGrid() {
                     <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-100 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400">
                       <Icon className="h-7 w-7" />
                     </div>
-                    <h3 className="text-2xl font-bold text-secondary-900 dark:text-white">
+                    <h3 className="text-2xl font-bold text-secondary-900 dark:text-app-text">
                       {t(`${service.key}.title`)}
                     </h3>
                   </div>
-                  <p className={`text-lg leading-relaxed text-secondary-600 dark:text-secondary-400 ${index % 2 === 1 ? "lg:text-right" : ""}`}>
+                  <p className={`text-lg leading-relaxed text-secondary-600 dark:text-app-text-secondary ${index % 2 === 1 ? "lg:text-right" : ""}`}>
                     {t(`${service.key}.description`)}
                   </p>
                   <ul className={`space-y-2 ${index % 2 === 1 ? "lg:text-right" : ""}`}>
                     {featureKeys.map((fk) => (
-                      <li key={fk} className={`flex items-center gap-2 text-sm text-secondary-600 dark:text-secondary-400 ${index % 2 === 1 ? "lg:flex-row-reverse" : ""}`}>
+                      <li key={fk} className={`flex items-center gap-2 text-sm text-secondary-600 dark:text-app-text-secondary ${index % 2 === 1 ? "lg:flex-row-reverse" : ""}`}>
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-primary-500" />
                         {t(`${service.key}.features.${fk}`)}
                       </li>

@@ -25,6 +25,7 @@ import {
   LockKeyhole,
   LockKeyholeOpen,
   Menu,
+  Shield,
 } from "lucide-react"
 import Image from "next/image"
 import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
@@ -156,6 +157,11 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
             href: "/admin/system/backups",
             label: isAr ? "النسخ الاحتياطي" : "System Backups",
             icon: DatabaseBackup,
+          },
+          {
+            href: "/admin/system/guardian",
+            label: isAr ? "مراقبة الأنظمة" : "System Guardian",
+            icon: Shield,
           },
         ]
       : []),
@@ -317,7 +323,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
               collapsed ? "max-h-0 opacity-0" : "max-h-6 opacity-100 delay-75"
             )}
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-secondary-400 dark:text-slate-500">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-secondary-400 dark:text-app-text-secondary">
               {isAr ? "منظومة الشحن المتكاملة" : "Enterprise Logistics"}
             </span>
             <span className="inline-flex items-center rounded-full bg-purple-50 px-1.5 py-0.2 text-[9px] font-bold text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
@@ -340,7 +346,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
                   className="nl-nav-link group flex items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-colors"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <item.icon className="h-4 w-4 shrink-0 text-secondary-400 group-hover:text-purple-600 dark:text-slate-500 dark:group-hover:text-purple-400 transition-colors" />
+                    <item.icon className="h-4 w-4 shrink-0 text-secondary-400 group-hover:text-purple-600 dark:text-app-text-secondary dark:group-hover:text-purple-400 transition-colors" />
                     <span
                       className={cn(
                         "truncate whitespace-nowrap transition-opacity duration-200 ease-out motion-reduce:transition-none",
@@ -352,7 +358,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
                   </div>
                   <span
                     className={cn(
-                      "shrink-0 rounded bg-secondary-100 px-1.5 py-0.5 text-[9px] font-bold text-secondary-600 group-hover:bg-purple-100 group-hover:text-purple-700 dark:bg-secondary-800 dark:text-secondary-400 dark:group-hover:bg-purple-950 dark:group-hover:text-purple-300 transition-opacity duration-200",
+                      "shrink-0 rounded bg-secondary-100 px-1.5 py-0.5 text-[9px] font-bold text-secondary-600 group-hover:bg-purple-100 group-hover:text-purple-700 dark:bg-app-subtle dark:text-app-text-secondary dark:group-hover:bg-purple-950 dark:group-hover:text-purple-300 transition-opacity duration-200",
                       collapsed ? "pointer-events-none w-0 overflow-hidden px-0 opacity-0" : "opacity-100 delay-75"
                     )}
                   >

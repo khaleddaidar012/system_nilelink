@@ -33,7 +33,7 @@ export function AdminInvoicesTable({
     return (
       <div className="p-8 space-y-3">
         {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-14 bg-slate-100 dark:bg-slate-800/60 rounded-xl animate-pulse" />
+          <div key={i} className="h-14 bg-slate-100 dark:bg-app-subtle/60 rounded-xl animate-pulse" />
         ))}
       </div>
     )
@@ -42,10 +42,10 @@ export function AdminInvoicesTable({
   if (invoices.length === 0) {
     return (
       <div className="py-20 text-center space-y-3">
-        <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mx-auto">
+        <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-app-subtle flex items-center justify-center text-slate-400 mx-auto">
           <Building2 className="w-6 h-6" />
         </div>
-        <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
+        <h4 className="text-sm font-bold text-slate-700 dark:text-app-text-secondary">
           {isAr ? "لا توجد فواتير مطابقة" : "No invoices found"}
         </h4>
         <p className="text-xs text-slate-400 max-w-sm mx-auto">
@@ -71,7 +71,7 @@ export function AdminInvoicesTable({
             <th className="px-4 py-3 text-right rtl:text-left">{isAr ? "الإجراءات" : "Actions"}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        <tbody className="divide-y divide-slate-100 dark:divide-app-border-strong">
           {invoices.map((inv) => {
             const isDraft = inv.status === "draft"
             const customerName = inv.customerSnapshot?.companyName || inv.customerId?.companyName || "N/A"
@@ -80,11 +80,11 @@ export function AdminInvoicesTable({
             return (
               <tr
                 key={inv._id}
-                className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group cursor-pointer"
+                className="hover:bg-slate-50/80 dark:hover:bg-app-subtle/40 transition-colors group cursor-pointer"
                 onClick={() => selectInvoice(inv)}
               >
                 {/* Invoice Number & Document Type */}
-                <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-white">
+                <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-app-text">
                   <div>{inv.referenceNumber || inv.invoiceNumber}</div>{inv.referenceNumber && inv.referenceNumber !== inv.invoiceNumber && <div className="text-xs text-slate-500">{inv.invoiceNumber}</div>}
                   <div className="mt-1">
                     <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${getDocumentTypeMeta(inv.documentType).badgeBg} ${getDocumentTypeMeta(inv.documentType).badgeText}`}>
@@ -95,7 +95,7 @@ export function AdminInvoicesTable({
 
                 {/* Customer */}
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white truncate max-w-[220px]">
+                  <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-app-text truncate max-w-[220px]">
                     <span className="truncate">{customerName}</span>
                     {!inv.customerId && (
                       <span className="shrink-0 text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 px-1.5 py-0.5 rounded">
@@ -121,7 +121,7 @@ export function AdminInvoicesTable({
                 </td>
 
                 {/* Dates */}
-                <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                <td className="px-4 py-3 text-slate-600 dark:text-app-text-secondary">
                   <div className="flex items-center gap-1">
                     <Calendar className="w-3 h-3 text-slate-400" />
                     <span>{inv.issueDate ? new Date(inv.issueDate).toLocaleDateString() : "-"}</span>
@@ -134,7 +134,7 @@ export function AdminInvoicesTable({
 
                 {/* Amount */}
                 <td className="px-4 py-3 text-right rtl:text-left">
-                  <div className="font-mono font-black text-slate-900 dark:text-white text-sm">
+                  <div className="font-mono font-black text-slate-900 dark:text-app-text text-sm">
                     {inv.totalAmount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </div>
                   <div className="text-[10px] text-slate-400 uppercase font-semibold">
@@ -157,7 +157,7 @@ export function AdminInvoicesTable({
                     <button
                       type="button"
                       onClick={() => selectInvoice(inv)}
-                      className="p-1.5 text-slate-500 hover:text-primary-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-500 hover:text-primary-600 hover:bg-slate-100 dark:hover:bg-app-subtle rounded-lg transition-colors"
                       title={isAr ? "معاينة الفاتورة" : "Review Invoice"}
                     >
                       <Eye className="w-4 h-4" />

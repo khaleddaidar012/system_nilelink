@@ -19,10 +19,10 @@ export function WhoWeAre() {
           transition={{ duration: 0.6 }}
         >
           <SectionTitle title={t("title")} centered={false} />
-          <p className="text-lg leading-relaxed text-secondary-600 dark:text-secondary-400">
+          <p className="text-lg leading-relaxed text-secondary-600 dark:text-app-text-secondary">
             {t("description1")}
           </p>
-          <p className="mt-4 text-lg leading-relaxed text-secondary-600 dark:text-secondary-400">
+          <p className="mt-4 text-lg leading-relaxed text-secondary-600 dark:text-app-text-secondary">
             {t("description2")}
           </p>
         </motion.div>

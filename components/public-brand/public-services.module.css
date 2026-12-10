@@ -6,5 +6,7 @@
 .card:focus-visible { outline: 3px solid var(--nl-public-corten); outline-offset: 4px; }
 .name { margin: 20px 0 0; font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
 .description { margin: 12px 0 0; font-size: 1rem; line-height: 1.8; color: var(--nl-public-muted); }
+:global(.dark) .card { background: var(--nl-bg-card); color: var(--nl-text-primary); }
+:global(.dark) .description { color: var(--nl-text-secondary); }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .grid { grid-template-columns: minmax(0, 1fr); } .card { padding: 24px; } .title { margin-block-end: 24px; } }

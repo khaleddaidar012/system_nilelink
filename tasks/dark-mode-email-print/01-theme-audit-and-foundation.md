@@ -1,6 +1,6 @@
 # Task 01 — Theme Audit and Shared Foundation
 
-**Status:** pending
+**Status:** in progress
 
 **Priority:** high
 
@@ -32,3 +32,11 @@ Map current theme behavior and establish reusable light/dark design tokens befor
 - Token and component mapping for all three surfaces.
 - List of legacy overrides to remove or retain with reasons.
 - Theme preference contract used by the next three tasks.
+
+## Audit Findings and Current Implementation
+
+- `app/layout.tsx` owns the document root; `components/layout/ThemeProvider.tsx` is mounted by `app/[locale]/layout.tsx`, so one preference can cover public, portal, and admin routes.
+- The previous provider supported only light/dark, defaulted to light, and read local storage after the first render. The root now resolves the saved preference or operating-system preference before hydration; the provider also listens for operating-system and cross-tab changes.
+- Shared semantic tokens are defined in `app/globals.css` under the `--nl-*` names and exposed as Tailwind `app-*` utilities. Legacy `secondary-*`, `site-dark`, portal, and brand-scoped colors remain available while the surface-specific tasks migrate and review them.
+- A shared mode selector now offers System, Light, and Dark in the public, portal, and admin headers and in the customer account menu.
+- Visual and contrast review remains part of validation; do not mark this task complete until that review is recorded.

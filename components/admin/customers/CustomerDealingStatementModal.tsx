@@ -108,11 +108,11 @@ export function CustomerDealingStatementModal({ isOpen, onClose, ar, customer, d
         }
       `}</style>
 
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-100 shadow-2xl dark:bg-slate-900">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-100 shadow-2xl dark:bg-app-card">
         {/* Modal Top Toolbar (Hidden on Print) */}
-        <div className="dealing-no-print flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5 dark:border-slate-800 dark:bg-slate-950" dir={ar ? "rtl" : "ltr"}>
+        <div className="dealing-no-print flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5 dark:border-app-border-strong dark:bg-app-canvas" dir={ar ? "rtl" : "ltr"}>
           <div>
-            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-extrabold text-slate-900 dark:text-app-text">
               {label("معاينة بيان تعامل العميل", "Customer Dealing Statement Preview")}
             </h3>
             <p className="text-xs text-slate-500">{customer.companyName}</p>
@@ -130,7 +130,7 @@ export function CustomerDealingStatementModal({ isOpen, onClose, ar, customer, d
               type="button"
               onClick={onClose}
               aria-label={label("إغلاق", "Close")}
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-app-subtle"
             >
               <X className="h-4 w-4" />
             </button>

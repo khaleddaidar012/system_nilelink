@@ -156,13 +156,13 @@ export function CategorySelectionGrid({
       {/* Header Info */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h4 className="text-base font-bold text-slate-900 dark:text-app-text flex items-center gap-2">
             <span>{isAr ? "اختر أنواع المستندات المطلوب رفعها" : "Select Document Categories to Upload"}</span>
             <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-semibold text-primary-700 dark:bg-primary-950/60 dark:text-primary-300">
               {isAr ? "نظام نافذة" : "Nafeza Style"}
             </span>
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-app-text-secondary mt-0.5">
             {isAr
               ? "اضغط على المستندات التي ترغب في إرفاقها لتحديدها ومتابعة مرحلة الرفع"
               : "Click the categories you wish to attach files for, then proceed to the upload stage"}
@@ -175,7 +175,7 @@ export function CategorySelectionGrid({
             <button
               type="button"
               onClick={onClearAll}
-              className="text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white transition-colors underline"
+              className="text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-app-text-secondary dark:hover:text-white transition-colors underline"
             >
               {isAr ? "إلغاء التحديد" : "Clear All"}
             </button>
@@ -210,7 +210,7 @@ export function CategorySelectionGrid({
                 "relative flex flex-col justify-between rounded-2xl border-2 p-4 cursor-pointer select-none transition-all duration-200",
                 isSelected
                   ? "border-emerald-500 bg-emerald-50/40 shadow-sm dark:border-emerald-500 dark:bg-emerald-950/20"
-                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:border-slate-700"
+                  : "border-slate-200 bg-white hover:border-slate-300 dark:border-app-border-strong dark:bg-app-card/60 dark:hover:border-app-border-strong"
               )}
             >
               {/* Top Row: Icon + Selection Badge */}
@@ -220,7 +220,7 @@ export function CategorySelectionGrid({
                     "flex h-11 w-11 items-center justify-center rounded-xl transition-colors",
                     isSelected
                       ? "bg-emerald-600 text-white shadow-sm shadow-emerald-500/30"
-                      : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      : "bg-slate-100 text-slate-700 dark:bg-app-subtle dark:text-app-text-secondary"
                   )}
                 >
                   <Icon className="h-5 w-5" />
@@ -232,7 +232,7 @@ export function CategorySelectionGrid({
                     "flex h-6 w-6 items-center justify-center rounded-lg border-2 transition-all duration-200",
                     isSelected
                       ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
-                      : "border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800"
+                      : "border-slate-300 bg-white dark:border-app-border-strong dark:bg-app-subtle"
                   )}
                 >
                   {isSelected ? (
@@ -244,7 +244,7 @@ export function CategorySelectionGrid({
               {/* Title & Description */}
               <div className="mt-3.5">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <h5 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                  <h5 className="text-sm font-bold text-slate-900 dark:text-app-text leading-tight">
                     {primaryName}
                   </h5>
                   {cat.isMandatory && (
@@ -253,11 +253,11 @@ export function CategorySelectionGrid({
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-0.5 truncate">
+                <p className="text-[11px] font-medium text-slate-400 dark:text-app-text-secondary mt-0.5 truncate">
                   {secondaryName}
                 </p>
                 {cat.description && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-1.5 leading-snug">
+                  <p className="text-[11px] text-slate-500 dark:text-app-text-secondary line-clamp-2 mt-1.5 leading-snug">
                     {cat.description}
                   </p>
                 )}
@@ -268,18 +268,18 @@ export function CategorySelectionGrid({
       </div>
 
       {/* Action Footer Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900/40">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-app-border-strong dark:bg-app-card/40">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-100 text-primary-700 dark:bg-primary-950/60 dark:text-primary-400">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-xs font-bold text-slate-900 dark:text-white">
+            <p className="text-xs font-bold text-slate-900 dark:text-app-text">
               {isAr
                 ? `تم تحديد ${selectedCount} مستند من أصل ${availableSlots} متاح`
                 : `${selectedCount} categories selected (out of ${availableSlots} available slots)`}
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-slate-500 dark:text-app-text-secondary">
               {isAr
                 ? "يمكنك رفع ملفات PDF أو صور PNG/JPG بحد أقصى 10 ميجابايت لكل ملف"
                 : "Accepts PDF, PNG, JPG, WEBP formats up to 10MB per file"}

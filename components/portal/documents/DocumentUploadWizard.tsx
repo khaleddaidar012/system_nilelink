@@ -261,7 +261,7 @@ export function DocumentUploadWizard({
   return (
     <div className="w-full">
       {/* Step Indicator Header */}
-      <div className="mb-6 flex items-center justify-between border-b border-slate-200/80 pb-4 dark:border-slate-800">
+      <div className="mb-6 flex items-center justify-between border-b border-slate-200/80 pb-4 dark:border-app-border-strong">
         <div className="flex items-center gap-3">
           <div
             className={cn(
@@ -277,14 +277,14 @@ export function DocumentUploadWizard({
             className={cn(
               "text-xs sm:text-sm font-bold",
               step === "select_categories"
-                ? "text-slate-900 dark:text-white"
-                : "text-slate-400 dark:text-slate-500"
+                ? "text-slate-900 dark:text-app-text"
+                : "text-slate-400 dark:text-app-text-secondary"
             )}
           >
             {isAr ? "1. تحديد أنواع المستندات" : "1. Select Categories"}
           </span>
 
-          <span className="text-slate-300 dark:text-slate-700">───</span>
+          <span className="text-slate-300 dark:text-app-text-tertiary">───</span>
 
           <div
             className={cn(
@@ -293,7 +293,7 @@ export function DocumentUploadWizard({
                 ? isCompleted
                   ? "bg-emerald-600 text-white"
                   : "bg-primary-600 text-white shadow-sm shadow-primary-600/30"
-                : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-600"
+                : "bg-slate-100 text-slate-400 dark:bg-app-subtle dark:text-app-text-tertiary"
             )}
           >
             {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : "2"}
@@ -302,15 +302,15 @@ export function DocumentUploadWizard({
             className={cn(
               "text-xs sm:text-sm font-bold",
               step === "attach_and_upload"
-                ? "text-slate-900 dark:text-white"
-                : "text-slate-400 dark:text-slate-500"
+                ? "text-slate-900 dark:text-app-text"
+                : "text-slate-400 dark:text-app-text-secondary"
             )}
           >
             {isAr ? "2. إرفاق الملفات والرفع" : "2. Attach & Upload"}
           </span>
         </div>
 
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-400 hidden sm:inline">
+        <span className="text-xs font-medium text-slate-500 dark:text-app-text-secondary hidden sm:inline">
           {isAr
             ? `المتاح: ${availableSlots} مستندات`
             : `Available: ${availableSlots} slots`}

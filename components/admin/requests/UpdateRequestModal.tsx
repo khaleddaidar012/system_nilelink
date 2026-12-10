@@ -40,9 +40,9 @@ export function UpdateRequestModal({ request, onClose, onSuccess }: UpdateReques
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl dark:border-secondary-800 dark:bg-secondary-900">
-        <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-secondary-800">
-          <h3 className="text-base font-bold text-secondary-900 dark:text-white">
+      <div className="w-full max-w-lg rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl dark:border-app-border-strong dark:bg-app-card">
+        <div className="flex items-center justify-between border-b border-secondary-100 pb-3 dark:border-app-border-strong">
+          <h3 className="text-base font-bold text-secondary-900 dark:text-app-text">
             {t("admin.requests.updateTitle") || "Update Service Request"}
           </h3>
           <button onClick={onClose} className="rounded-lg p-1 text-secondary-400 hover:text-secondary-600 dark:hover:text-white">
@@ -50,20 +50,20 @@ export function UpdateRequestModal({ request, onClose, onSuccess }: UpdateReques
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl bg-secondary-50 p-4 dark:bg-secondary-800/50">
+        <div className="mt-4 rounded-xl bg-secondary-50 p-4 dark:bg-app-subtle/50">
           <div className="flex justify-between">
             <span className="text-xs font-bold text-secondary-500">{t("admin.requests.reqId") || "Request ID"}</span>
             <span className="text-xs font-bold font-mono text-primary-600 dark:text-primary-400">{request.trackingNumber}</span>
           </div>
-          <h4 className="mt-2 text-sm font-bold text-secondary-900 dark:text-white">{request.subject}</h4>
+          <h4 className="mt-2 text-sm font-bold text-secondary-900 dark:text-app-text">{request.subject}</h4>
           {request.customerId && (
-            <p className="mt-1 text-xs text-secondary-600 dark:text-secondary-400">{request.customerId.companyName}</p>
+            <p className="mt-1 text-xs text-secondary-600 dark:text-app-text-secondary">{request.customerId.companyName}</p>
           )}
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="mb-2 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">
+            <label className="mb-2 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">
               {t("admin.requests.newStatus") || "New Status"}
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -82,7 +82,7 @@ export function UpdateRequestModal({ request, onClose, onSuccess }: UpdateReques
                     "rounded-xl border p-3 text-sm font-semibold transition-all",
                     status === s.id
                       ? "border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400"
-                      : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-secondary-700 dark:bg-secondary-800 dark:text-secondary-400 dark:hover:bg-secondary-700/50"
+                      : "border-secondary-200 bg-white text-secondary-600 hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary dark:hover:bg-app-muted/50"
                   )}
                 >
                   {s.label}
@@ -92,7 +92,7 @@ export function UpdateRequestModal({ request, onClose, onSuccess }: UpdateReques
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-secondary-300 uppercase tracking-wider">
+            <label className="mb-1 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary uppercase tracking-wider">
               {t("admin.requests.timelineComment") || "Timeline Comment (Visible to Client)"}
             </label>
             <textarea
@@ -101,7 +101,7 @@ export function UpdateRequestModal({ request, onClose, onSuccess }: UpdateReques
               placeholder={t("admin.requests.commentPlaceholder") || "Explain this status update..."}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-secondary-700 dark:bg-secondary-800 dark:text-white focus:border-primary-500 focus:outline-none"
+              className="w-full rounded-xl border border-secondary-200 bg-secondary-50/50 p-3 text-sm font-medium dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text focus:border-primary-500 focus:outline-none"
             />
             <p className="mt-1.5 text-[11px] text-secondary-500">
               {t("admin.requests.commentHelp") || "This message will be instantly added to the client's tracking milestones."}

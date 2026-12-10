@@ -274,7 +274,7 @@ export default function AdminRequestDetailPage() {
                   ? "bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
                   : request.priority === "high"
                   ? "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
-                  : "bg-secondary-100 text-secondary-700 dark:bg-secondary-800 dark:text-secondary-300"
+                  : "bg-secondary-100 text-secondary-700 dark:bg-app-subtle dark:text-app-text-secondary"
               )}
             >
               {priorityLabels[request.priority]?.[isAr ? "ar" : "en"] || request.priority}
@@ -283,7 +283,7 @@ export default function AdminRequestDetailPage() {
               <Clock className="h-3.5 w-3.5" />
               <span>{statusLabels[request.status]?.[isAr ? "ar" : "en"] || request.status?.replace(/_/g, " ")}</span>
             </span>
-            <div className="bg-white dark:bg-secondary-900 border border-secondary-200 dark:border-secondary-800 rounded-lg p-0.5 shadow-sm">
+            <div className="bg-white dark:bg-app-card border border-secondary-200 dark:border-app-border-strong rounded-lg p-0.5 shadow-sm">
               <RequestQRCode requestId={request._id} trackingNumber={request.trackingNumber} />
             </div>
           </div>
@@ -293,7 +293,7 @@ export default function AdminRequestDetailPage() {
           {/* Main Details */}
           <div className="xl:col-span-2 space-y-6">
             <div className="nl-card min-w-0 p-4 sm:p-6">
-              <h3 className="text-sm font-bold text-secondary-900 dark:text-white mb-4 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text mb-4 flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary-500" />
                 {isAr ? "معلومات البضاعة" : "Cargo Information"}
               </h3>
@@ -324,16 +324,16 @@ export default function AdminRequestDetailPage() {
                   })
                 }
                 if (pairs.length === 0) {
-                  return <p className="text-sm text-secondary-600 dark:text-secondary-400">{request.description || "—"}</p>
+                  return <p className="text-sm text-secondary-600 dark:text-app-text-secondary">{request.description || "—"}</p>
                 }
                 return (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {pairs.map((p, i) => (
-                      <div key={i} className="rounded-xl bg-secondary-50 dark:bg-secondary-800/50 px-4 py-3">
+                      <div key={i} className="rounded-xl bg-secondary-50 dark:bg-app-subtle/50 px-4 py-3">
                         <span className="block text-[10px] font-bold uppercase tracking-wider text-secondary-400 mb-1">
                           {p.label}
                         </span>
-                        <span className="text-sm font-semibold text-secondary-900 dark:text-white">
+                        <span className="text-sm font-semibold text-secondary-900 dark:text-app-text">
                           {p.value}
                         </span>
                       </div>
@@ -348,15 +348,15 @@ export default function AdminRequestDetailPage() {
             <RequestTimeline services={request.services||[]} events={request.timeline||[]} admin />
 
             {quote && (
-              <div className="mt-8 rounded-2xl border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-50/50 via-white to-white dark:from-indigo-950/20 dark:via-secondary-900 dark:to-secondary-900 p-6 shadow-sm overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary-200/80 dark:border-secondary-800 pb-4 mb-5">
+              <div className="mt-8 rounded-2xl border-2 border-indigo-500/30 bg-gradient-to-br from-indigo-50/50 via-white to-white dark:from-indigo-950/20 dark:via-app-card dark:to-app-card p-6 shadow-sm overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary-200/80 dark:border-app-border-strong pb-4 mb-5">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-500/20">
                       <Receipt className="h-5 w-5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-base font-bold text-secondary-900 dark:text-white">
+                        <h3 className="text-base font-bold text-secondary-900 dark:text-app-text">
                           {isAr ? "عرض السعر الصادر للعميل" : "Official Quotation to Client"}
                         </h3>
                         <span className="font-mono text-xs font-black px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
@@ -382,22 +382,22 @@ export default function AdminRequestDetailPage() {
                 </div>
 
                 {/* Quote metadata grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-secondary-50/80 dark:bg-secondary-800/40 p-4 rounded-xl mb-5 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-secondary-50/80 dark:bg-app-subtle/40 p-4 rounded-xl mb-5 text-xs">
                   <div>
                     <span className="block text-secondary-500 mb-0.5">{isAr ? "تاريخ الإصدار" : "Issued Date"}</span>
-                    <span className="font-semibold text-secondary-900 dark:text-white">
+                    <span className="font-semibold text-secondary-900 dark:text-app-text">
                       {quote.createdAt ? new Date(quote.createdAt).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}
                     </span>
                   </div>
                   <div>
                     <span className="block text-secondary-500 mb-0.5">{isAr ? "صالح حتى" : "Valid Until"}</span>
-                    <span className="font-semibold text-secondary-900 dark:text-white">
+                    <span className="font-semibold text-secondary-900 dark:text-app-text">
                       {quote.validUntil ? new Date(quote.validUntil).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}
                     </span>
                   </div>
                   <div>
                     <span className="block text-secondary-500 mb-0.5">{isAr ? "العملة" : "Currency"}</span>
-                    <span className="font-semibold text-secondary-900 dark:text-white">{quote.currency || "EGP"}</span>
+                    <span className="font-semibold text-secondary-900 dark:text-app-text">{quote.currency || "EGP"}</span>
                   </div>
                   <div>
                     <span className="block text-secondary-500 mb-0.5">{isAr ? "إجمالي العرض" : "Total Amount"}</span>
@@ -414,20 +414,20 @@ export default function AdminRequestDetailPage() {
                       {isAr ? "بنود وتفاصيل التسعير" : "Quoted Line Items & Breakdown"}
                     </h4>
                     {quoteItems.map((item: any, idx: number) => (
-                      <div key={idx} className="rounded-xl border border-secondary-200/80 bg-white p-4 dark:border-secondary-800 dark:bg-secondary-900">
+                      <div key={idx} className="rounded-xl border border-secondary-200/80 bg-white p-4 dark:border-app-border-strong dark:bg-app-card">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="font-bold text-sm text-secondary-900 dark:text-white capitalize">
+                          <span className="font-bold text-sm text-secondary-900 dark:text-app-text capitalize">
                             {serviceLabels[item.serviceKey]?.[isAr ? "ar" : "en"] || item.serviceKey?.replace(/_/g, " ")}
                           </span>
-                          <span className="font-black text-base text-secondary-900 dark:text-white">
+                          <span className="font-black text-base text-secondary-900 dark:text-app-text">
                             <bdi>{item.finalPrice?.toLocaleString(locale)} {item.currency || quote.currency}</bdi>
                           </span>
                         </div>
 
                         {item.breakdown && item.breakdown.length > 0 && (
-                          <div className="space-y-1.5 pt-2 border-t border-secondary-100 dark:border-secondary-800">
+                          <div className="space-y-1.5 pt-2 border-t border-secondary-100 dark:border-app-border-strong">
                             {item.breakdown.map((b: any, bIdx: number) => (
-                              <div key={bIdx} className="flex items-center justify-between text-xs text-secondary-600 dark:text-secondary-400">
+                              <div key={bIdx} className="flex items-center justify-between text-xs text-secondary-600 dark:text-app-text-secondary">
                                 <span>• {b.description || (isAr ? `المرحلة ${bIdx + 1}` : `Leg ${bIdx + 1}`)}</span>
                                 <span className="font-medium">{Number(b.basePrice || 0) + Number(b.additionalCharges || 0)} {item.currency || quote.currency}</span>
                               </div>
@@ -436,7 +436,7 @@ export default function AdminRequestDetailPage() {
                         )}
 
                         {item.note && (
-                          <p className="text-xs text-secondary-500 mt-2 bg-secondary-50 dark:bg-secondary-800/60 p-2 rounded-lg">
+                          <p className="text-xs text-secondary-500 mt-2 bg-secondary-50 dark:bg-app-subtle/60 p-2 rounded-lg">
                             {item.note}
                           </p>
                         )}
@@ -446,7 +446,7 @@ export default function AdminRequestDetailPage() {
                 )}
 
                 {quote.notes && (
-                  <div className="text-xs text-secondary-600 dark:text-secondary-400 bg-secondary-50 dark:bg-secondary-800/50 p-3 rounded-xl">
+                  <div className="text-xs text-secondary-600 dark:text-app-text-secondary bg-secondary-50 dark:bg-app-subtle/50 p-3 rounded-xl">
                     <span className="font-bold block mb-1">{isAr ? "ملاحظات إضافية:" : "Additional Notes:"}</span>
                     {quote.notes}
                   </div>
@@ -456,7 +456,7 @@ export default function AdminRequestDetailPage() {
 
             {/* Customer shipment invoice */}
             {documents.length > 0 && <>
-            <h3 className="text-lg font-bold text-secondary-900 dark:text-white mt-8 mb-4 flex items-center gap-2">
+            <h3 className="text-lg font-bold text-secondary-900 dark:text-app-text mt-8 mb-4 flex items-center gap-2">
               <FileText className="h-5 w-5 text-primary-500" />
               <span>{isAr ? "فاتورة العميل المرفقة" : "Customer shipment invoice"}</span>
             </h3>
@@ -465,7 +465,7 @@ export default function AdminRequestDetailPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-start">
                     <thead>
-                      <tr className="border-b border-secondary-200 dark:border-secondary-800">
+                      <tr className="border-b border-secondary-200 dark:border-app-border-strong">
                         <th className="pb-3 text-start font-semibold text-secondary-500 uppercase tracking-wider">
                           {isAr ? "عنوان المستند" : "Document Title"}
                         </th>
@@ -480,9 +480,9 @@ export default function AdminRequestDetailPage() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-secondary-100 dark:divide-secondary-800">
+                    <tbody className="divide-y divide-secondary-100 dark:divide-app-border-strong">
                       {documents.map((doc: any) => (
-                        <tr key={doc.id} className="hover:bg-secondary-50 dark:hover:bg-secondary-800/50">
+                        <tr key={doc.id} className="hover:bg-secondary-50 dark:hover:bg-app-subtle/50">
                           <td className="py-4 font-medium">{doc.title || doc.fileName}</td>
                           <td className="py-4">
                             {docCategoryLabels[doc.category]?.[isAr ? "ar" : "en"] || doc.category?.replace(/_/g, " ")}
@@ -541,7 +541,7 @@ export default function AdminRequestDetailPage() {
               <div className="space-y-3">
                 <div>
                   <span className="block text-[10px] text-secondary-400">{t("admin.requests.detail.companyName") || (isAr ? "اسم الشركة" : "Company Name")}</span>
-                  <span className="font-semibold text-sm text-secondary-900 dark:text-white">
+                  <span className="font-semibold text-sm text-secondary-900 dark:text-app-text">
                     {request.customerId?.companyName || "N/A"}
                   </span>
                 </div>
@@ -566,16 +566,16 @@ export default function AdminRequestDetailPage() {
       {/* Inline Document Review Modal */}
       {reviewDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={(e) => { if (e.target === e.currentTarget) closeReview() }}>
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-secondary-900 shadow-2xl border border-secondary-200 dark:border-secondary-700 overflow-hidden">
+          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-app-card shadow-2xl border border-secondary-200 dark:border-app-border-strong overflow-hidden">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-secondary-200 dark:border-secondary-800">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-secondary-200 dark:border-app-border-strong">
               <div>
-                <h3 className="font-bold text-secondary-900 dark:text-white">
+                <h3 className="font-bold text-secondary-900 dark:text-app-text">
                   {isAr ? "مراجعة المستند" : "Document Review"}
                 </h3>
                 <p className="text-xs text-secondary-500 mt-0.5">{reviewDoc.title || reviewDoc.fileName}</p>
               </div>
-              <button onClick={closeReview} className="rounded-lg p-1.5 hover:bg-secondary-100 dark:hover:bg-secondary-800 text-secondary-500">
+              <button onClick={closeReview} className="rounded-lg p-1.5 hover:bg-secondary-100 dark:hover:bg-app-subtle text-secondary-500">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -585,7 +585,7 @@ export default function AdminRequestDetailPage() {
               const inlineUrl = `${reviewDoc.fileUrl}?view=inline`
               const isImage = reviewDoc.mimeType?.startsWith("image/")
               return (
-                <div className="mx-6 rounded-xl overflow-hidden border border-secondary-200 dark:border-secondary-700 bg-secondary-950/5 dark:bg-secondary-800">
+                <div className="mx-6 rounded-xl overflow-hidden border border-secondary-200 dark:border-app-border-strong bg-secondary-950/5 dark:bg-app-subtle">
                   {isImage ? (
                     <img
                       src={inlineUrl}
@@ -600,7 +600,7 @@ export default function AdminRequestDetailPage() {
                       style={{ border: "none" }}
                     />
                   )}
-                  <div className="flex justify-end px-3 py-2 border-t border-secondary-200 dark:border-secondary-700">
+                  <div className="flex justify-end px-3 py-2 border-t border-secondary-200 dark:border-app-border-strong">
                     <button
                       onClick={() => window.open(inlineUrl, "_blank")}
                       className="flex items-center gap-1 text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400"
@@ -624,7 +624,7 @@ export default function AdminRequestDetailPage() {
                     type="text"
                     value={reviewTitle}
                     onChange={(e) => setReviewTitle(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 dark:border-secondary-700 bg-secondary-50 dark:bg-secondary-800 px-3 py-2.5 text-sm font-medium text-secondary-900 dark:text-white focus:border-primary-500 focus:outline-none"
+                    className="w-full rounded-xl border border-secondary-200 dark:border-app-border-strong bg-secondary-50 dark:bg-app-subtle px-3 py-2.5 text-sm font-medium text-secondary-900 dark:text-app-text focus:border-primary-500 focus:outline-none"
                     placeholder={isAr ? "عنوان المستند" : "Document title"}
                   />
                 </div>
@@ -635,7 +635,7 @@ export default function AdminRequestDetailPage() {
                   <select
                     value={reviewCategory}
                     onChange={(e) => setReviewCategory(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 dark:border-secondary-700 bg-secondary-50 dark:bg-secondary-800 px-3 py-2.5 text-sm font-medium text-secondary-900 dark:text-white focus:border-primary-500 focus:outline-none"
+                    className="w-full rounded-xl border border-secondary-200 dark:border-app-border-strong bg-secondary-50 dark:bg-app-subtle px-3 py-2.5 text-sm font-medium text-secondary-900 dark:text-app-text focus:border-primary-500 focus:outline-none"
                   >
                     {Object.entries(docCategoryLabels).map(([key, labels]) => (
                       <option key={key} value={key}>{labels[isAr ? "ar" : "en"]}</option>
@@ -652,7 +652,7 @@ export default function AdminRequestDetailPage() {
                     "flex-1 flex items-center justify-center gap-2 rounded-xl border-2 py-3 text-sm font-bold transition-all",
                     reviewAction === "approve"
                       ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                      : "border-secondary-200 dark:border-secondary-700 text-secondary-600 hover:border-emerald-400 hover:bg-emerald-50/50"
+                      : "border-secondary-200 dark:border-app-border-strong text-secondary-600 hover:border-emerald-400 hover:bg-emerald-50/50"
                   )}
                 >
                   <CheckCircle className="h-4 w-4" />
@@ -664,7 +664,7 @@ export default function AdminRequestDetailPage() {
                     "flex-1 flex items-center justify-center gap-2 rounded-xl border-2 py-3 text-sm font-bold transition-all",
                     reviewAction === "reject"
                       ? "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
-                      : "border-secondary-200 dark:border-secondary-700 text-secondary-600 hover:border-rose-400 hover:bg-rose-50/50"
+                      : "border-secondary-200 dark:border-app-border-strong text-secondary-600 hover:border-rose-400 hover:bg-rose-50/50"
                   )}
                 >
                   <XCircle className="h-4 w-4" />
@@ -675,20 +675,20 @@ export default function AdminRequestDetailPage() {
               {/* Conditional fields */}
               {reviewAction === "approve" && reviewDoc.entityType!=="CustomerRequest" && (
                 <div>
-                  <label className="block text-xs font-bold text-secondary-700 dark:text-secondary-300 mb-1 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-secondary-700 dark:text-app-text-secondary mb-1 uppercase tracking-wider">
                     {isAr ? "تاريخ انتهاء الصلاحية *" : "Expiry Date *"}
                   </label>
                   <input
                     type="date"
                     value={reviewExpiryDate}
                     onChange={(e) => setReviewExpiryDate(e.target.value)}
-                    className="w-full rounded-xl border border-secondary-200 dark:border-secondary-700 bg-secondary-50 dark:bg-secondary-800 px-3 py-2.5 text-sm font-medium text-secondary-900 dark:text-white focus:border-primary-500 focus:outline-none"
+                    className="w-full rounded-xl border border-secondary-200 dark:border-app-border-strong bg-secondary-50 dark:bg-app-subtle px-3 py-2.5 text-sm font-medium text-secondary-900 dark:text-app-text focus:border-primary-500 focus:outline-none"
                   />
                 </div>
               )}
               {reviewAction === "reject" && (
                 <div>
-                  <label className="block text-xs font-bold text-secondary-700 dark:text-secondary-300 mb-1 uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-secondary-700 dark:text-app-text-secondary mb-1 uppercase tracking-wider">
                     {isAr ? "سبب الرفض *" : "Rejection Reason *"}
                   </label>
                   <textarea
@@ -696,7 +696,7 @@ export default function AdminRequestDetailPage() {
                     value={reviewRejectionReason}
                     onChange={(e) => setReviewRejectionReason(e.target.value)}
                     placeholder={isAr ? "أدخل سبب الرفض..." : "Enter rejection reason..."}
-                    className="w-full rounded-xl border border-secondary-200 dark:border-secondary-700 bg-secondary-50 dark:bg-secondary-800 px-3 py-2.5 text-sm font-medium text-secondary-900 dark:text-white focus:border-primary-500 focus:outline-none resize-none"
+                    className="w-full rounded-xl border border-secondary-200 dark:border-app-border-strong bg-secondary-50 dark:bg-app-subtle px-3 py-2.5 text-sm font-medium text-secondary-900 dark:text-app-text focus:border-primary-500 focus:outline-none resize-none"
                   />
                 </div>
               )}

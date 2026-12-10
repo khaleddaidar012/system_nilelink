@@ -91,7 +91,7 @@ export function AdminInvoicesToolbar({
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50"
+          className="p-2 text-slate-500 hover:text-slate-700 dark:text-app-text-secondary dark:hover:text-app-text-secondary rounded-xl hover:bg-slate-100 dark:hover:bg-app-subtle transition-colors disabled:opacity-50"
           title={isAr ? "تحديث" : "Refresh"}
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-primary-500" : ""}`} />

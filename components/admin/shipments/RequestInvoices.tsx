@@ -72,11 +72,11 @@ export function RequestInvoices({ requestId, customerId = "", portal = false, op
   if (!allowed && !open) return portal ? null : <p className="rounded-xl border border-amber-200 p-4 text-sm text-amber-800">{label("فواتير الطلب تحتاج صلاحية دخول الحسابات وإنشاء الفواتير. يمكن للمدير منحها من صلاحيات الموظفين.", "Request invoices require accounts access and invoice creation permission. An administrator can grant these in staff permissions.")}</p>
   if (portal && !rows.length && !error) return null
   return <>
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-app-border-strong dark:bg-app-card">
       <h2 className="mb-3 font-bold">{label("الفاتورة الحالية للطلب", "Current request invoice")}</h2>
       {!portal && permissions?.canCreate && <button className={button+" mb-3"} disabled={busy} onClick={()=>void createFromRequest()}>{label("+ إنشاء / فتح فاتورة الطلب مباشرة", "+ Create / open request invoice")}</button>}
       {!rows.length && <p className="text-sm text-slate-500">{label("لا توجد فواتير مرتبطة بعد.", "No linked invoices yet.")}</p>}
-      <div className="space-y-3">{rows.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+      <div className="space-y-3">{rows.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-app-border-strong">
         <div><p className="font-semibold">{row.referenceNumber || row.invoiceNumber} · {row.booking}</p><p className="text-xs text-slate-500">{row.status === "draft" ? label("مسودة داخلية · مخفية عن العميل", "Internal draft · hidden from customer") : label("منشورة للعميل", "Published to customer")}{portal && ` · ${row.total} ${row.currency}`}</p></div>
         <Link className="text-sm font-bold text-primary-600 underline" href={portal ? `/invoice/${row.token}` : (row.shipmentId || row.accounting) ? `/admin/shipment-invoices/${row.id}` : `/admin/invoices?edit=${row.id}`}>{portal?label("معاينة الفاتورة","Preview invoice"):label("عرض الفاتورة", "View invoice")}</Link>
       </div>)}</div>

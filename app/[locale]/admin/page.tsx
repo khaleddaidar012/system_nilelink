@@ -4,7 +4,7 @@ import {canDrive} from "@/lib/drive/permissions"
 
 import { useState } from "react"
 import { useTranslations, useLocale } from "next-intl"
-import { ArrowUpRight, Bell, DatabaseBackup, FileCheck2, FileSpreadsheet, History, LayoutDashboard, Mail, MessageSquare, PackageSearch, Receipt, Settings2, UsersRound, type LucideIcon } from "lucide-react"
+import { ArrowUpRight, Bell, DatabaseBackup, FileCheck2, FileSpreadsheet, History, LayoutDashboard, Mail, MessageSquare, PackageSearch, Receipt, Settings2, Shield, UsersRound, type LucideIcon } from "lucide-react"
 import { useWorkspaceCounts } from "@/components/admin/WorkspaceActivity"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { AdminOverviewDashboard } from "@/components/admin/overview/AdminOverviewDashboard"
@@ -77,6 +77,7 @@ export default function AdminDashboardPage() {
       ...(isAdmin ? [{ href: "/admin/staff", title: isAr ? "الموظفون والصلاحيات" : "Staff & Permissions", detail: isAr ? "إدارة حسابات الفريق وصلاحياته" : "Manage team accounts and permissions", icon: UsersRound, group: "management" as const, tone: "blue" as const }] : []),
       ...(isAdmin ? [{ href: "/admin/settings", title: isAr ? "إعدادات النظام" : "System settings", detail: isAr ? "إدارة أنواع المستندات وإعدادات التشغيل" : "Manage document types and operational settings", icon: Settings2, group: "management" as const, tone: "amber" as const }] : []),
       ...(canManageBackups ? [{ href: "/admin/system/backups", title: isAr ? "النسخ الاحتياطية" : "System backups", detail: isAr ? "راجع النسخ الاحتياطية وحالة الحماية" : "Review backups and protection status", icon: DatabaseBackup, group: "management" as const, tone: "sky" as const }] : []),
+      ...(canManageBackups ? [{ href: "/admin/system/guardian", title: isAr ? "مراقبة الأنظمة" : "System Guardian", detail: isAr ? "حالة خدمات السيرفر، النسخ المؤكدة، الشبكة والأعطال" : "Server services, verified backups, network & incidents", icon: Shield, group: "management" as const, tone: "emerald" as const }] : []),
     ]
     const sections = [
       { id: "daily", title: isAr ? "العمل اليومي" : "Daily work" },
@@ -123,8 +124,8 @@ export default function AdminDashboardPage() {
                 const Icon = action.icon
                 const count = counts[action.href.replace("/admin/", "")] || 0
                 return <Link key={action.href} href={action.href} className="nl-card group flex min-h-32 min-w-0 flex-col justify-between p-4 transition-colors hover:border-[var(--nl-accent)]">
-                  <div className="flex items-start justify-between gap-3"><span aria-hidden="true" className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl ring-1 transition-colors", workspaceToneStyles[action.tone])}><Icon className="h-5 w-5" /></span>{count > 0 && <span className="ms-auto rounded-full bg-blue-700 px-2 py-0.5 text-xs font-bold text-white" aria-label={`${count} ${isAr ? "جديد" : "new updates"}`}>{count > 99 ? "99+" : count}</span>}<ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary-600 rtl:rotate-[-90deg] dark:text-slate-600" /></div>
-                  <span className="mt-6 block"><span className="block text-sm font-bold text-slate-900 transition-colors group-hover:text-primary-700 dark:text-white dark:group-hover:text-primary-300">{action.title}</span>{action.detail && <span className="mt-1.5 block text-xs leading-5 text-slate-500 dark:text-slate-400">{action.detail}</span>}</span>
+                  <div className="flex items-start justify-between gap-3"><span aria-hidden="true" className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl ring-1 transition-colors", workspaceToneStyles[action.tone])}><Icon className="h-5 w-5" /></span>{count > 0 && <span className="ms-auto rounded-full bg-blue-700 px-2 py-0.5 text-xs font-bold text-white" aria-label={`${count} ${isAr ? "جديد" : "new updates"}`}>{count > 99 ? "99+" : count}</span>}<ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary-600 rtl:rotate-[-90deg] dark:text-app-text-tertiary" /></div>
+                  <span className="mt-6 block"><span className="block text-sm font-bold text-slate-900 transition-colors group-hover:text-primary-700 dark:text-app-text dark:group-hover:text-primary-300">{action.title}</span>{action.detail && <span className="mt-1.5 block text-xs leading-5 text-slate-500 dark:text-app-text-secondary">{action.detail}</span>}</span>
                 </Link>
               })}
             </div>
@@ -161,7 +162,7 @@ export default function AdminDashboardPage() {
           </Link>
         )}
         {/* View Switcher Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-secondary-200 pb-3 dark:border-slate-800">
+        <div className="flex flex-wrap items-center gap-2 border-b border-secondary-200 pb-3 dark:border-app-border-strong">
           <button
             type="button"
             onClick={() => setActiveTab("overview")}
@@ -170,7 +171,7 @@ export default function AdminDashboardPage() {
               "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-xs",
               activeTab === "overview"
                 ? "bg-primary-600 text-white shadow-sm"
-                : "bg-white text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                : "bg-white text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900 dark:bg-app-card dark:text-app-text-secondary dark:hover:bg-app-subtle dark:hover:text-white"
             )}
           >
             <LayoutDashboard className="h-4 w-4" />
@@ -185,7 +186,7 @@ export default function AdminDashboardPage() {
               "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all shadow-xs",
               activeTab === "compliance"
                 ? "bg-primary-600 text-white shadow-sm"
-                : "bg-white text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                : "bg-white text-secondary-600 hover:bg-secondary-100 hover:text-secondary-900 dark:bg-app-card dark:text-app-text-secondary dark:hover:bg-app-subtle dark:hover:text-white"
             )}
           >
             <FileSpreadsheet className="h-4 w-4" />
@@ -204,7 +205,7 @@ export default function AdminDashboardPage() {
             {/* Customer Accounts Quick Overview */}
             <div className="pt-2">
               <div className="mb-4">
-                <h3 className="text-base font-bold text-secondary-900 dark:text-white">
+                <h3 className="text-base font-bold text-secondary-900 dark:text-app-text">
                   {t("admin.customerTable.title") || "Customer Accounts Overview"}
                 </h3>
               </div>

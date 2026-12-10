@@ -36,7 +36,7 @@ export default function PortalDocumentsPage() {
         {/* Top Action Bar */}
         <div className="nl-card flex flex-wrap items-center justify-between gap-3 p-5">
           <div>
-            <h2 className="text-base font-bold text-secondary-900 dark:text-white">
+            <h2 className="text-base font-bold text-secondary-900 dark:text-app-text">
               {t("documents.table.title") || "Company Documents"}
             </h2>
             <p className="text-xs text-secondary-500">
@@ -73,7 +73,7 @@ export default function PortalDocumentsPage() {
         )}
         {showUploadModal && (
           <div id="company-document-upload" className="nl-card p-4 sm:p-6">
-            <h3 className="mb-4 text-sm font-bold text-secondary-900 dark:text-white">
+            <h3 className="mb-4 text-sm font-bold text-secondary-900 dark:text-app-text">
               {t("documents.upload.title") || "Upload Corporate Documents (Up to 20 Files)"}
             </h3>
             <MultiFileUploadZone

@@ -30,6 +30,6 @@ export function DashboardMetricsCards(){
  ]
  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{cards.map(({title,value,badge,description,href,Icon,color})=><Link key={href+title} href={href} className="nl-card group relative p-5 transition-shadow hover:shadow-md">
  {badge>0&&<span aria-label={ar?badge+" تحتاج متابعة":badge+" updates to review"} className="absolute -end-2 -top-2 flex min-h-6 min-w-6 items-center justify-center rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white ring-4 ring-slate-50 dark:ring-slate-950">{badge}</span>}
- <div className="flex items-center justify-between"><span className={"rounded-xl p-3 "+color}><Icon className="h-5 w-5" /></span><ArrowUpRight className="h-4 w-4 text-slate-400 rtl:-rotate-90" /></div><h2 className="mt-4 text-sm font-semibold text-slate-500">{title}</h2><p className="mt-2 text-3xl font-bold tabular-nums">{loading||value===null?"—":value}</p><p className="mt-2 text-xs text-slate-500">{description}</p>
+ <div className="flex items-center justify-between"><span className={"rounded-xl p-3 "+color}><Icon className="h-5 w-5" /></span><ArrowUpRight className="h-4 w-4 text-slate-400 dark:text-app-text-tertiary rtl:-rotate-90" /></div><h2 className="mt-4 text-sm font-semibold text-slate-500 dark:text-app-text-secondary">{title}</h2><p className="mt-2 text-3xl font-bold tabular-nums">{loading||value===null?"—":value}</p><p className="mt-2 text-xs text-slate-500 dark:text-app-text-secondary">{description}</p>
  </Link>)}</div>
 }

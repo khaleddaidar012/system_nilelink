@@ -48,10 +48,10 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
     >
       <div
         id="restore-modal-content"
-        className="relative w-full max-w-lg rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="relative w-full max-w-lg rounded-2xl border border-secondary-200 bg-white p-6 shadow-2xl dark:border-app-border-strong dark:bg-app-card"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-secondary-100 pb-4 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-secondary-100 pb-4 dark:border-app-border-strong">
           <div className="flex items-center gap-3">
             <div
               className={cn(
@@ -62,10 +62,10 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
               {isProduction ? <ShieldAlert className="h-5 w-5" /> : <FlaskConical className="h-5 w-5" />}
             </div>
             <div>
-              <h3 className="text-lg font-bold text-secondary-900 dark:text-white">
+              <h3 className="text-lg font-bold text-secondary-900 dark:text-app-text">
                 {isProduction ? L("Production Database Restore", "استعادة قاعدة بيانات الإنتاج") : L("Test Database Restore", "اختبار استعادة النسخة")}
               </h3>
-              <p className="text-xs text-secondary-500 dark:text-slate-400">
+              <p className="text-xs text-secondary-500 dark:text-app-text-secondary">
                 {L("Choose restoration mode and verify backup parameters", "اختر نمط الاستعادة وتحقق من مواصفات النسخة")}
               </p>
             </div>
@@ -74,43 +74,43 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="rounded-lg p-1.5 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-600 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-secondary-400 hover:bg-secondary-100 hover:text-secondary-600 dark:hover:bg-app-subtle"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Backup Meta Info */}
-        <div className="my-4 rounded-xl border border-secondary-200 bg-secondary-50 p-3.5 text-xs text-secondary-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+        <div className="my-4 rounded-xl border border-secondary-200 bg-secondary-50 p-3.5 text-xs text-secondary-700 dark:border-app-border-strong dark:bg-app-canvas dark:text-app-text-secondary">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <span className="font-semibold text-secondary-500 dark:text-slate-500">{L("Backup ID:", "معرف النسخة:")}</span>
-              <p className="font-mono text-[11px] text-secondary-900 dark:text-white" dir="ltr">
+              <span className="font-semibold text-secondary-500 dark:text-app-text-secondary">{L("Backup ID:", "معرف النسخة:")}</span>
+              <p className="font-mono text-[11px] text-secondary-900 dark:text-app-text" dir="ltr">
                 {backup.id}
               </p>
             </div>
             <div>
-              <span className="font-semibold text-secondary-500 dark:text-slate-500">{L("Size:", "الحجم:")}</span>
-              <p className="font-bold text-secondary-900 dark:text-white" dir="ltr">
+              <span className="font-semibold text-secondary-500 dark:text-app-text-secondary">{L("Size:", "الحجم:")}</span>
+              <p className="font-bold text-secondary-900 dark:text-app-text" dir="ltr">
                 {formatBytes(backup.sizeBytes)}
               </p>
             </div>
             <div>
-              <span className="font-semibold text-secondary-500 dark:text-slate-500">{L("Date (Cairo):", "التاريخ (القاهرة):")}</span>
-              <p className="font-medium text-secondary-900 dark:text-white">
+              <span className="font-semibold text-secondary-500 dark:text-app-text-secondary">{L("Date (Cairo):", "التاريخ (القاهرة):")}</span>
+              <p className="font-medium text-secondary-900 dark:text-app-text">
                 {formatCairoDate(backup.createdAt, locale)} {formatCairoTime(backup.createdAt, locale)}
               </p>
             </div>
             <div>
-              <span className="font-semibold text-secondary-500 dark:text-slate-500">{L("Type:", "النوع:")}</span>
-              <p className="font-medium capitalize text-secondary-900 dark:text-white">{backup.type}</p>
+              <span className="font-semibold text-secondary-500 dark:text-app-text-secondary">{L("Type:", "النوع:")}</span>
+              <p className="font-medium capitalize text-secondary-900 dark:text-app-text">{backup.type}</p>
             </div>
           </div>
         </div>
 
         {/* Mode Selector */}
         <div className="space-y-2">
-          <label className="text-xs font-bold text-secondary-700 dark:text-slate-300">
+          <label className="text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
             {L("Restoration Target Mode", "نمط الاستعادة")}
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -125,14 +125,14 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
                 "flex flex-col items-start gap-1 rounded-xl border p-3 text-start transition-all",
                 !isProduction
                   ? "border-primary-500 bg-primary-50/50 shadow-sm dark:border-primary-500 dark:bg-primary-950/20"
-                  : "border-secondary-200 hover:border-secondary-300 dark:border-slate-800 dark:hover:border-slate-700"
+                  : "border-secondary-200 hover:border-secondary-300 dark:border-app-border-strong dark:hover:border-app-border-strong"
               )}
             >
               <div className="flex items-center gap-1.5 font-bold text-xs text-primary-700 dark:text-primary-300">
                 <FlaskConical className="h-4 w-4" />
                 {L("Test Restore", "اختبار في قاعدة مؤقتة")}
               </div>
-              <span className="text-[11px] text-secondary-500 dark:text-slate-400">
+              <span className="text-[11px] text-secondary-500 dark:text-app-text-secondary">
                 {L("Restores into isolated database without touching production", "استعادة في قاعدة معزولة دون أي تأثير على البيانات الحية")}
               </span>
             </button>
@@ -144,14 +144,14 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
                 "flex flex-col items-start gap-1 rounded-xl border p-3 text-start transition-all",
                 isProduction
                   ? "border-amber-500 bg-amber-50/50 shadow-sm dark:border-amber-500 dark:bg-amber-950/20"
-                  : "border-secondary-200 hover:border-secondary-300 dark:border-slate-800 dark:hover:border-slate-700"
+                  : "border-secondary-200 hover:border-secondary-300 dark:border-app-border-strong dark:hover:border-app-border-strong"
               )}
             >
               <div className="flex items-center gap-1.5 font-bold text-xs text-amber-700 dark:text-amber-400">
                 <Database className="h-4 w-4" />
                 {L("Production Restore", "استعادة الإنتاج الحقيقي")}
               </div>
-              <span className="text-[11px] text-secondary-500 dark:text-slate-400">
+              <span className="text-[11px] text-secondary-500 dark:text-app-text-secondary">
                 {L("Replaces current live database with automatic safety backup", "استبدال البيانات الحالية مع إنشاء نسخة أمان فورية أولاً")}
               </span>
             </button>
@@ -174,7 +174,7 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-start gap-2 pt-1 text-xs text-secondary-800 dark:text-slate-200">
+            <label className="flex cursor-pointer items-start gap-2 pt-1 text-xs text-secondary-800 dark:text-app-text-secondary">
               <input
                 type="checkbox"
                 checked={acknowledged}
@@ -190,7 +190,7 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
             </label>
 
             <div>
-              <label className="block text-[11px] font-semibold text-secondary-700 dark:text-slate-300">
+              <label className="block text-[11px] font-semibold text-secondary-700 dark:text-app-text-secondary">
                 {L('Type "RESTORE" to confirm production restoration:', 'اكتب كلمة "RESTORE" لتأكيد الاستعادة:')}
               </label>
               <input
@@ -199,7 +199,7 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
                 value={confirmPhrase}
                 onChange={(e) => setConfirmPhrase(e.target.value)}
                 placeholder="RESTORE"
-                className="mt-1 w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold tracking-wider text-secondary-900 shadow-sm focus:border-amber-500 focus:outline-none dark:border-amber-800 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold tracking-wider text-secondary-900 shadow-sm focus:border-amber-500 focus:outline-none dark:border-amber-800 dark:bg-app-card dark:text-app-text"
                 dir="ltr"
               />
             </div>
@@ -217,12 +217,12 @@ export function RestoreDialog({ backup, isOpen, onClose, onConfirm, isSubmitting
         )}
 
         {/* Actions */}
-        <div className="mt-6 flex items-center justify-end gap-2 border-t border-secondary-100 pt-4 dark:border-slate-800">
+        <div className="mt-6 flex items-center justify-end gap-2 border-t border-secondary-100 pt-4 dark:border-app-border-strong">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="rounded-xl border border-secondary-200 px-4 py-2 text-xs font-semibold text-secondary-700 hover:bg-secondary-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-xl border border-secondary-200 px-4 py-2 text-xs font-semibold text-secondary-700 hover:bg-secondary-50 dark:border-app-border-strong dark:text-app-text-secondary dark:hover:bg-app-subtle"
           >
             {L("Cancel", "إلغاء")}
           </button>

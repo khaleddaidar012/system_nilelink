@@ -28,15 +28,15 @@ export function InvoiceFinancialSummaryBox({
   const isAr = locale === "ar"
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-800/80 p-5 rounded-2xl border border-slate-200 dark:border-slate-700/80 space-y-4">
-      <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+    <div className="bg-slate-50 dark:bg-app-subtle/80 p-5 rounded-2xl border border-slate-200 dark:border-app-border-strong/80 space-y-4">
+      <h4 className="text-xs font-bold text-slate-500 dark:text-app-text-secondary uppercase tracking-wider">
         {isAr ? "الضرائب والخصومات والمجموع الإجمالي" : "Taxes, Surcharges & Net Total"}
       </h4>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Additional Charges Input */}
         <div className="space-y-1">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-semibold text-slate-700 dark:text-app-text-secondary">
             {isAr ? "رسوم ومصاريف إضافية" : "Additional Surcharges"}
           </label>
           <input
@@ -46,7 +46,7 @@ export function InvoiceFinancialSummaryBox({
             value={additionalCharges}
             onChange={(e) => onAdditionalChargesChange(Math.max(0, parseFloat(e.target.value) || 0))}
             placeholder="0.00"
-            className="w-full px-3 py-1.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+            className="w-full px-3 py-1.5 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
           />
           <span className="text-[10px] text-slate-400 block">
             {isAr ? "أرضيات، غرامات، رسوم مناولة" : "Demurrage, terminal handling, etc."}
@@ -55,7 +55,7 @@ export function InvoiceFinancialSummaryBox({
 
         {/* Discount Input */}
         <div className="space-y-1">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-semibold text-slate-700 dark:text-app-text-secondary">
             {isAr ? "الخصم التجاري" : "Discount Amount"}
           </label>
           <input
@@ -65,13 +65,13 @@ export function InvoiceFinancialSummaryBox({
             value={discount}
             onChange={(e) => onDiscountChange(Math.max(0, parseFloat(e.target.value) || 0))}
             placeholder="0.00"
-            className="w-full px-3 py-1.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+            className="w-full px-3 py-1.5 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
           />
         </div>
 
         {/* Tax Rate Input */}
         <div className="space-y-1">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-semibold text-slate-700 dark:text-app-text-secondary">
             {isAr ? "نسبة ضريبة القيمة المضافة (%)" : "VAT Rate (%)"}
           </label>
           <input
@@ -81,24 +81,24 @@ export function InvoiceFinancialSummaryBox({
             step="0.5"
             value={taxRate}
             onChange={(e) => onTaxRateChange(Math.max(0, parseFloat(e.target.value) || 0))}
-            className="w-full px-3 py-1.5 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-white"
+            className="w-full px-3 py-1.5 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
           />
         </div>
       </div>
 
       {/* Financial Calculations Summary Breakdown */}
-      <div className="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-2 text-sm">
-        <div className="flex justify-between text-slate-600 dark:text-slate-400">
+      <div className="border-t border-slate-200 dark:border-app-border-strong pt-3 space-y-2 text-sm">
+        <div className="flex justify-between text-slate-600 dark:text-app-text-secondary">
           <span>{isAr ? "المجموع الفرعي (قبل الضريبة)" : "Subtotal:"}</span>
-          <span className="font-mono font-semibold text-slate-900 dark:text-white">
+          <span className="font-mono font-semibold text-slate-900 dark:text-app-text">
             {calculation.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })} {currency}
           </span>
         </div>
 
         {calculation.additionalCharges > 0 && (
-          <div className="flex justify-between text-slate-600 dark:text-slate-400">
+          <div className="flex justify-between text-slate-600 dark:text-app-text-secondary">
             <span>{isAr ? "الرسوم الإضافية:" : "Additional Charges:"}</span>
-            <span className="font-mono font-semibold text-slate-900 dark:text-white">
+            <span className="font-mono font-semibold text-slate-900 dark:text-app-text">
               +{calculation.additionalCharges.toLocaleString(undefined, { minimumFractionDigits: 2 })} {currency}
             </span>
           </div>
@@ -113,9 +113,9 @@ export function InvoiceFinancialSummaryBox({
           </div>
         )}
 
-        <div className="flex justify-between text-slate-600 dark:text-slate-400">
+        <div className="flex justify-between text-slate-600 dark:text-app-text-secondary">
           <span>{isAr ? `ضريبة القيمة المضافة (${calculation.taxRate}%):` : `VAT Amount (${calculation.taxRate}%):`}</span>
-          <span className="font-mono font-semibold text-slate-900 dark:text-white">
+          <span className="font-mono font-semibold text-slate-900 dark:text-app-text">
             +{calculation.tax.toLocaleString(undefined, { minimumFractionDigits: 2 })} {currency}
           </span>
         </div>

@@ -156,7 +156,7 @@ export default function RequestDetailsAndDocumentsPage() {
             {/* Quotation & Offer */}
             {quote && !["accepted","partially_accepted"].includes(quote.status) && (
               <div className="nl-card p-5 sm:p-6">
-                {request.quoteRequired===false&&<p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">{isAr?"عرض سعر سابق محفوظ للمرجع. هذا الطلب يعمل حاليًا بمسار التنفيذ المباشر.":"Previous quotation retained for reference. This request currently uses direct processing."}</p>}
+                {request.quoteRequired===false&&<p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-app-subtle dark:text-app-text-secondary">{isAr?"عرض سعر سابق محفوظ للمرجع. هذا الطلب يعمل حاليًا بمسار التنفيذ المباشر.":"Previous quotation retained for reference. This request currently uses direct processing."}</p>}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
                   <h2 className="text-xl font-bold flex items-center gap-2">
                     <CheckCircle2 className="text-primary-600 h-6 w-6" />
@@ -200,7 +200,7 @@ export default function RequestDetailsAndDocumentsPage() {
                     <h3 className="font-bold text-lg capitalize mb-2">
                       {t(`portal.requests.new.${service.serviceKey}`) === `portal.requests.new.${service.serviceKey}` ? service.serviceKey.replace(/_/g, " ") : t(`portal.requests.new.${service.serviceKey}`)}
                     </h3>
-                    <div className="text-sm text-secondary-600 dark:text-secondary-400 space-y-1">
+                    <div className="text-sm text-secondary-600 dark:text-app-text-secondary space-y-1">
                       <p><span className="font-semibold">{t("portal.requests.details.status")}</span> {serviceStatusLabels[service.status]?.[isAr ? 0 : 1] ?? (t.has(`portal.requests.status_${service.status}`) ? t(`portal.requests.status_${service.status}`) : (isAr ? "قيد المراجعة" : "Under review"))}</p>
                       {service.details?.containerType && <div><span className="font-semibold">{t("portal.requests.details.container_type")}:</span> {t.has(`portal.requests.details.container_types.${service.details.containerType}`) ? t(`portal.requests.details.container_types.${service.details.containerType}`) : service.details.containerType}</div>}
                       {service.details?.containerSize && <div><span className="font-semibold">{t("portal.requests.details.container_size")}:</span> {t.has(`portal.requests.details.container_sizes.${service.details.containerSize}`) ? t(`portal.requests.details.container_sizes.${service.details.containerSize}`) : service.details.containerSize}</div>}

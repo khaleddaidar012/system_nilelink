@@ -186,7 +186,7 @@ export function ShipmentInvoiceList({
           <button
             type="button"
             onClick={() => { setFilterCustomerId(""); setFilterCustomerName(""); setScope("all"); setPage(1) }}
-            className="rounded-lg border border-primary-300 bg-white px-3 py-1 text-xs font-bold text-primary-700 hover:bg-primary-100 dark:border-primary-800 dark:bg-slate-900 dark:text-primary-300"
+            className="rounded-lg border border-primary-300 bg-white px-3 py-1 text-xs font-bold text-primary-700 hover:bg-primary-100 dark:border-primary-800 dark:bg-app-card dark:text-primary-300"
           >
             {label("عرض كل الفواتير", "Show all invoices")}
           </button>
@@ -212,7 +212,7 @@ export function ShipmentInvoiceList({
       <section className={panelClass}>
         <div className="mb-4 flex flex-wrap gap-3"><input aria-label={label("البحث", "Search")} placeholder={label("رقم الشحنة أو الفاتورة أو العميل", "Shipment, invoice number or customer")} className={inputClass + " sm:max-w-md"} value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} />
           <select aria-label={label("الحالة", "Status")} className={inputClass + " sm:max-w-xs"} value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="all">{label("كل الحالات", "All statuses")}</option><option value="draft">Draft · {label("مسودة / مراجعة", "Draft / revision")}</option><option value="awaiting_approval">{label("بانتظار اعتماد الأدمن", "Awaiting admin approval")}</option><option value="published">Published · {label("منشورة", "Published")}</option></select></div>
-        {loading ? <p role="status">{label("جاري التحميل…", "Loading…")}</p> : <div className="overflow-x-auto"><table className="w-full text-start text-sm"><thead><tr>{[label("الفاتورة", "Invoice"), label("الشحنة", "Shipment"), label("العميل", "Customer"), label("الحالة", "Status"), label("سعر البيع للعميل", "Selling price")].map(title => <th className="p-3 text-start" key={title}>{title}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.id} className="border-t border-slate-200 dark:border-slate-800">
+        {loading ? <p role="status">{label("جاري التحميل…", "Loading…")}</p> : <div className="overflow-x-auto"><table className="w-full text-start text-sm"><thead><tr>{[label("الفاتورة", "Invoice"), label("الشحنة", "Shipment"), label("العميل", "Customer"), label("الحالة", "Status"), label("سعر البيع للعميل", "Selling price")].map(title => <th className="p-3 text-start" key={title}>{title}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.id} className="border-t border-slate-200 dark:border-app-border-strong">
           <td className="p-3"><Link className="font-bold text-primary-700 underline dark:text-primary-300" href={`/admin/shipment-invoices/${row.id}`}>{row.referenceNumber || row.invoiceNumber}</Link></td><td className="p-3"><bdi>{row.booking}</bdi></td><td className="p-3">{row.customerName}</td><td className="p-3">{row.status === "draft" ? "Draft" : "Published"}{row.pendingRevision && <span className="ms-2 text-amber-700">+ Draft v{row.publications.length + 1}</span>}{row.approvalRequest && <span className="ms-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">{label("بانتظار الاعتماد", "Awaiting approval")}</span>}</td><td className="p-3"><bdi>{row.totals.customerTotal} {row.currency}</bdi></td>
         </tr>)}</tbody></table>{!rows.length && <p className="p-5 text-center text-slate-500">{label("لا توجد فواتير مطابقة", "No matching invoices")}</p>}</div>}
         <div className="mt-5 flex justify-end gap-3"><button className={buttonClass} disabled={loading || page <= 1} onClick={() => setPage(page - 1)}>{label("السابق", "Previous")}</button><span className="p-2">{page} / {Math.max(1, Math.ceil(total / 20))}</span><button className={buttonClass} disabled={loading || page * 20 >= total} onClick={() => setPage(page + 1)}>{label("التالي", "Next")}</button></div>
@@ -413,26 +413,26 @@ export function ShipmentInvoiceEditor({ id }: { id: string }) {
               const isExpanded = expandedCostId === cost.id
               const saleDisplay = cost.saleEqualsCost === false ? (cost.sellingPrice || "0.00") : (cost.amount || "0.00")
               return (
-                <div key={cost.id} data-cost-id={cost.id} className="rounded-xl border border-slate-200 bg-white transition dark:border-slate-700 dark:bg-slate-900">
+                <div key={cost.id} data-cost-id={cost.id} className="rounded-xl border border-slate-200 bg-white transition dark:border-app-border-strong dark:bg-app-card">
                   <button
                     type="button"
                     onClick={() => setExpandedCostId(isExpanded ? null : cost.id)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start hover:bg-slate-50 dark:hover:bg-app-subtle/60"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       {isExpanded ? <ChevronUp className="h-4 w-4 shrink-0 text-primary-600" /> : <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />}
-                      <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                      <span className="truncate text-sm font-bold text-slate-900 dark:text-app-text">
                         {cost.description?.trim() || label(`بند #${index + 1} (اضغط للتعديل)`, `Item #${index + 1} (click to edit)`)}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-center gap-3 text-xs font-bold tabular-nums">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 dark:bg-app-subtle dark:text-app-text-secondary">
                         {label("بيع", "Sale")}: <bdi dir="ltr">{saleDisplay} {cost.currency}</bdi>
                       </span>
                     </div>
                   </button>
                   {isExpanded && (
-                    <div className="border-t border-slate-100 p-4 dark:border-slate-800">
+                    <div className="border-t border-slate-100 p-4 dark:border-app-border-strong">
                       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <label className="text-xs sm:col-span-2">{label("وصف البند", "Description")}<input maxLength={500} className={inputClass} value={cost.description} onChange={event => changeCost(index, { description: event.target.value })} /></label>
                         <label className="text-xs">{label("تكلفة البند · داخلية", "Item cost · internal")}<MoneyInput className={inputClass} value={cost.amount} onValueChange={value => changeCost(index, { amount: value })} /></label>
@@ -468,7 +468,7 @@ export function ShipmentInvoiceEditor({ id }: { id: string }) {
         </section>}
         {invoice.status === "published" && !invoice.pendingRevision && permissions?.canPublish && <section className={panelClass}><h2 className="font-bold">{label("إنشاء إصدار مراجعة", "Start a revision")}</h2><p className="mt-2 text-xs text-slate-500">{label("تبقى النسخة المنشورة كما هي حتى نشر المراجعة. الفواتير المسدد منها تتطلب تسوية مالية أولًا.", "The current publication remains visible until the revision is published. Invoices with payments require reconciliation first.")}</p><label className="mt-3 block text-sm">{label("سبب المراجعة", "Revision reason")}<input maxLength={1000} className={inputClass} value={revisionReason} onChange={event => setRevisionReason(event.target.value)} /></label><button className={buttonClass + " mt-3"} disabled={busy || !revisionReason.trim()} onClick={() => void operation("revise")}>{label("فتح مسودة مراجعة", "Open revision draft")}</button></section>}
         {invoice.publications.length > 0 && <section className={panelClass}><h2 className="mb-4 font-bold">{label("النسخ المنشورة المحفوظة", "Saved publication snapshots")}</h2>{invoice.publications.map(snapshot => <details key={snapshot.version} className="mb-3"><summary className="cursor-pointer text-sm">v{snapshot.version} · {new Date(snapshot.publishedAt).toLocaleString(ar ? "ar-EG" : "en-GB", { hour12: true })} · {label("نشر بواسطة", "Published by")} <bdi>{snapshot.publishedBy}</bdi></summary><div className="mt-3"><CustomerInvoicePreview snapshot={snapshot} shipmentMeta={shipmentMeta} /></div></details>)}</section>}
-        <section className={panelClass}><h2 className="mb-3 font-bold">{label("سجل التعديلات", "Audit log")}</h2>{audit.map(entry => <p key={entry._id} className="border-b border-slate-100 py-2 text-xs dark:border-slate-800">{auditLabels[entry.action] || entry.action} · {entry.actorName} · {new Date(entry.createdAt).toLocaleString(ar ? "ar-EG" : "en-GB", { hour12: true })}</p>)}</section>
+        <section className={panelClass}><h2 className="mb-3 font-bold">{label("سجل التعديلات", "Audit log")}</h2>{audit.map(entry => <p key={entry._id} className="border-b border-slate-100 py-2 text-xs dark:border-app-border-strong">{auditLabels[entry.action] || entry.action} · {entry.actorName} · {new Date(entry.createdAt).toLocaleString(ar ? "ar-EG" : "en-GB", { hour12: true })}</p>)}</section>
       </>}
     </div>
   </div>

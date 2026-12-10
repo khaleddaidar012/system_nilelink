@@ -144,7 +144,7 @@ export function QuoteDetailsModal({ isOpen, onClose, ...props }: QuoteDetailsMod
     <Dialog open={isOpen && !!props.quote} onClose={onClose} className="relative z-50" dir={ar ? "rtl" : "ltr"}>
       <div className="fixed inset-0 bg-black/55" aria-hidden="true" />
       <div className="fixed inset-0 overflow-y-auto p-3 sm:p-6">
-        <Dialog.Panel className="ms-auto min-h-full max-w-5xl space-y-4 rounded-xl bg-white p-4 shadow-xl dark:bg-slate-900 dark:text-white sm:p-6">
+        <Dialog.Panel className="ms-auto min-h-full max-w-5xl space-y-4 rounded-xl bg-white p-4 shadow-xl dark:bg-app-card dark:text-app-text sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="text-lg font-semibold">{ar ? "تفاصيل عرض السعر" : "Quotation details"}</Dialog.Title>
             <button type="button" aria-label={ar ? "إغلاق" : "Close"} onClick={onClose} className="rounded-md p-2">

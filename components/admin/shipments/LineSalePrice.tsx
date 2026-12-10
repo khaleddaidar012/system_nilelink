@@ -6,7 +6,7 @@ export function LineSalePrice({ cost, ar, disabled, onChange }: { cost: CostInpu
   return <div className="space-y-2 sm:col-span-2">
     <label className="block text-xs">{ar ? "سعر البيع للعميل" : "Customer selling price"} · {cost.currency}
       <MoneyInput aria-label={ar ? "سعر بيع البند" : "Item selling price"} disabled={disabled || linked || cost.isTiered} inputMode="decimal"
-        className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-800"
+        className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 dark:border-app-border-strong dark:bg-app-card dark:text-app-text dark:disabled:bg-app-subtle"
         value={linked ? cost.amount : cost.sellingPrice ?? ""} onValueChange={value => onChange({ sellingPrice: value })} />
     </label>
     {!cost.isTiered&&<label className="flex cursor-pointer items-center gap-2 text-xs"><input type="checkbox" checked={linked} disabled={disabled}

@@ -61,7 +61,7 @@ export function MobileBottomNav() {
               "relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-center text-[10px] leading-tight font-medium transition-colors",
               isActive
                 ? "text-primary-600 dark:text-primary-400 font-bold"
-                : "text-secondary-500 hover:text-secondary-900 dark:text-secondary-400 dark:hover:text-white"
+                : "text-secondary-500 hover:text-secondary-900 dark:text-app-text-secondary dark:hover:text-white"
             )}
           >
             <div className="relative">

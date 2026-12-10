@@ -152,9 +152,9 @@ export function PortalSidebar() {
 
       {/* Company Status Pill */}
       {!collapsed && customer && (
-        <div className="mx-3 mt-4 rounded-xl border border-slate-200/90 bg-slate-50/90 p-3.5 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/70">
+        <div className="mx-3 mt-4 rounded-xl border border-slate-200/90 bg-slate-50/90 p-3.5 backdrop-blur-sm dark:border-app-border-strong dark:bg-app-card/70">
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 text-start leading-tight dir-auto">
+            <span className="text-xs font-bold text-slate-900 dark:text-app-text line-clamp-2 text-start leading-tight dir-auto">
               {customer.companyName}
             </span>
             {customer.customerCode && <bdi dir="ltr" className="block text-start font-mono text-xs text-primary-600 dark:text-primary-300">{customer.customerCode}</bdi>}
@@ -163,14 +163,14 @@ export function PortalSidebar() {
             </div>
           </div>
           {documentStats && (
-            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-app-text-secondary">
               <span>
                 {t("documents.registeredCount", {
                   count: documentStats.totalDocs,
                   max: documentStats.maxAllowed,
                 }) || `${documentStats.totalDocs} / ${documentStats.maxAllowed} documents`}
               </span>
-              <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-app-subtle">
                 <div
                   className="h-full bg-primary-500"
                   style={{
@@ -190,7 +190,7 @@ export function PortalSidebar() {
             <Clock className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
             <span>{t("portal.accountStatus.under_review") || "جاري المراجعة"}</span>
           </div>
-          <p className="mt-1 text-[11px] leading-tight text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-[11px] leading-tight text-slate-600 dark:text-app-text-secondary">
             {t("portal.healthBanners.underReviewSidebarDesc") || "يرجى رفع مستندات الشركة. سيتم فتح المنصة بعد اعتماد الحساب."}
           </p>
         </div>
@@ -203,7 +203,7 @@ export function PortalSidebar() {
             <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
             <span>{t("portal.verification.title") || "تفعيل الحساب مطلوب"}</span>
           </div>
-          <p className="mt-1 text-[11px] leading-tight text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-[11px] leading-tight text-slate-600 dark:text-app-text-secondary">
             {t("portal.healthBanners.unverifiedDesc") || "يرجى إكمال توثيق البريد لتفعيل باقي تابات المنصة."}
           </p>
         </div>
@@ -258,13 +258,13 @@ export function PortalSidebar() {
             return (
               <div
                 key={item.id || item.href}
-                className="group relative flex cursor-not-allowed items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-400 opacity-50 dark:text-slate-500 select-none"
+                className="group relative flex cursor-not-allowed items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-400 opacity-50 dark:text-app-text-secondary select-none"
                 title={t("portal.serviceLockout.title") || "الرجاء توثيق الحساب أولاً لاستخدام خدماتنا"}
               >
                 <item.icon className="h-5 w-5 shrink-0" />
                 {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
                 {!collapsed && (
-                  <Lock className="ml-auto rtl:ml-0 rtl:mr-auto h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
+                  <Lock className="ml-auto rtl:ml-0 rtl:mr-auto h-3.5 w-3.5 text-slate-400 dark:text-app-text-secondary" />
                 )}
               </div>
             )
@@ -317,7 +317,7 @@ export function PortalSidebar() {
       </nav>
 
       {/* Sign Out Action */}
-      <div className="border-t border-slate-100 p-3 dark:border-slate-800">
+      <div className="border-t border-slate-100 p-3 dark:border-app-border-strong">
         <button
           aria-label={ar ? "تسجيل الخروج" : "Sign out"}
           onClick={logout}

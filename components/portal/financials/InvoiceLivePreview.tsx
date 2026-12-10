@@ -79,13 +79,13 @@ export function InvoiceLivePreview({ invoice }: InvoiceLivePreviewProps) {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       {/* Top Actions & Summary (Hidden during Print) */}
-      <div className="nilelink-no-print flex flex-col items-start justify-between rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center dark:border-secondary-800 dark:bg-secondary-900 print:hidden">
+      <div className="nilelink-no-print flex flex-col items-start justify-between rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center dark:border-app-border-strong dark:bg-app-card print:hidden">
         <div className="mb-4 flex items-center gap-4 sm:mb-0">
           <InvoiceStatusBadge status={invoice.status} />
-          <div className="text-sm font-bold text-secondary-900 dark:text-white tabular-nums">
+          <div className="text-sm font-bold text-secondary-900 dark:text-app-text tabular-nums">
             <bdi dir="ltr">{percentage}%</bdi> {t("portal.financials.metrics.paid") || "Paid"}
           </div>
-          <div className="hidden h-2 w-32 overflow-hidden rounded-full bg-secondary-100 sm:block dark:bg-secondary-800">
+          <div className="hidden h-2 w-32 overflow-hidden rounded-full bg-secondary-100 sm:block dark:bg-app-subtle">
             <div
               className={`h-full rounded-full transition-all ${
                 percentage === 100 ? "bg-emerald-500" : percentage > 0 ? "bg-blue-500" : "bg-transparent"
@@ -99,7 +99,7 @@ export function InvoiceLivePreview({ invoice }: InvoiceLivePreviewProps) {
           <button
             type="button"
             onClick={handleCopyLink}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-xl bg-white px-3 py-2 text-sm font-semibold text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 hover:bg-secondary-50 sm:flex-none dark:bg-secondary-800 dark:text-white dark:ring-secondary-700"
+            className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-xl bg-white px-3 py-2 text-sm font-semibold text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 hover:bg-secondary-50 sm:flex-none dark:bg-app-subtle dark:text-app-text dark:ring-secondary-700"
           >
             <LinkIcon className="h-4 w-4 text-secondary-500 sm:mr-1.5 rtl:sm:mr-0 rtl:sm:ml-1.5" />
             <span className="hidden sm:inline">{t("portal.financials.actions.copyLink") || "Copy Link"}</span>
@@ -108,7 +108,7 @@ export function InvoiceLivePreview({ invoice }: InvoiceLivePreviewProps) {
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-xl bg-white px-3 py-2 text-sm font-semibold text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 hover:bg-secondary-50 sm:flex-none dark:bg-secondary-800 dark:text-white dark:ring-secondary-700"
+            className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-xl bg-white px-3 py-2 text-sm font-semibold text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 hover:bg-secondary-50 sm:flex-none dark:bg-app-subtle dark:text-app-text dark:ring-secondary-700"
           >
             <Printer className="h-4 w-4 text-secondary-500 sm:mr-1.5 rtl:sm:mr-0 rtl:sm:ml-1.5" />
             <span className="hidden sm:inline">{t("portal.financials.actions.print") || "Print"}</span>

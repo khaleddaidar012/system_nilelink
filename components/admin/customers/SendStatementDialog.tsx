@@ -107,14 +107,14 @@ export function SendStatementDialog({
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="w-full max-w-lg transform overflow-hidden rounded-2xl bg-white dark:bg-slate-900 p-6 text-left shadow-2xl transition-all border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white">
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+              <Dialog.Panel className="w-full max-w-lg transform overflow-hidden rounded-2xl bg-white dark:bg-app-card p-6 text-left shadow-2xl transition-all border border-slate-200 dark:border-app-border-strong text-slate-900 dark:text-app-text">
+                <div className="flex items-center justify-between border-b border-slate-100 dark:border-app-border-strong pb-4">
                   <div className="flex items-center gap-3">
                     <div className="p-2.5 rounded-xl bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400">
                       <Mail className="w-5 h-5" />
                     </div>
                     <div>
-                      <Dialog.Title as="h3" className="text-base font-bold text-slate-900 dark:text-white">
+                      <Dialog.Title as="h3" className="text-base font-bold text-slate-900 dark:text-app-text">
                         {isAr ? "إرسال كشف الحساب للعميل" : "Email Statement to Customer"}
                       </Dialog.Title>
                       <p className="text-xs text-slate-500">{customerName}</p>
@@ -123,7 +123,7 @@ export function SendStatementDialog({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-app-subtle"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -131,14 +131,14 @@ export function SendStatementDialog({
 
                 <form onSubmit={handleSend} className="mt-5 space-y-4 text-xs">
                   {/* Summary preview bar */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-app-subtle/50 border border-slate-200/80 dark:border-app-border-strong/80 space-y-1">
+                    <div className="flex justify-between text-slate-600 dark:text-app-text-secondary">
                       <span>{isAr ? "فترة الكشف:" : "Period:"}</span>
-                      <span className="font-semibold text-slate-900 dark:text-white">
+                      <span className="font-semibold text-slate-900 dark:text-app-text">
                         {fromDate || isAr ? "البداية" : "Start"} → {toDate || isAr ? "الآن" : "Present"}
                       </span>
                     </div>
-                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                    <div className="flex justify-between text-slate-600 dark:text-app-text-secondary">
                       <span>{isAr ? "صافي الرصيد الختامي:" : "Closing Balance:"}</span>
                       <span className="font-mono font-bold text-primary-600 dark:text-primary-400">
                         {Number(closingBalance).toLocaleString()} {currency}
@@ -148,7 +148,7 @@ export function SendStatementDialog({
 
                   {/* Recipient Email */}
                   <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-bold text-slate-700 dark:text-app-text-secondary mb-1">
                       {isAr ? "البريد الإلكتروني للمستلم:" : "Recipient Email Address:"}
                     </label>
                     <input
@@ -157,13 +157,13 @@ export function SendStatementDialog({
                       value={recipientEmail}
                       onChange={(e) => setRecipientEmail(e.target.value)}
                       placeholder="client@company.com"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:outline-hidden"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-app-border-strong bg-white dark:bg-app-subtle text-slate-900 dark:text-app-text focus:ring-2 focus:ring-primary-500 focus:outline-hidden"
                     />
                   </div>
 
                   {/* Custom Message */}
                   <div>
-                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-bold text-slate-700 dark:text-app-text-secondary mb-1">
                       {isAr ? "ملاحظة أو رسالة إضافية (اختياري):" : "Custom Message (Optional):"}
                     </label>
                     <textarea
@@ -175,7 +175,7 @@ export function SendStatementDialog({
                           ? "يرجى مراجعة الرصيد المستحق وسداد الدفعة خلال 7 أيام عمل..."
                           : "Please review the attached statement and remit payment within 7 business days..."
                       }
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:outline-hidden"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-app-border-strong bg-white dark:bg-app-subtle text-slate-900 dark:text-app-text focus:ring-2 focus:ring-primary-500 focus:outline-hidden"
                     />
                   </div>
 
@@ -188,7 +188,7 @@ export function SendStatementDialog({
                     </span>
                   </div>
 
-                  <div className="mt-6 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800 pt-4">
+                  <div className="mt-6 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-app-border-strong pt-4">
                     <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
                       {isAr ? "إلغاء" : "Cancel"}
                     </Button>

@@ -5,7 +5,7 @@
 }
 
 .nl-sidebar .nl-sidebar-heading { border-color: var(--nl-mute); }
-.nl-sidebar .nl-sidebar-muted { color: var(--nl-shell); }
+.nl-sidebar .nl-sidebar-muted { color: var(--nl-chalk); opacity: .76; }
 
 .nl-sidebar .nl-nav-link {
   color: var(--nl-chalk);

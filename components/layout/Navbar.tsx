@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useTranslations, useLocale } from "next-intl"
-import { Menu, X, ChevronDown, Phone, Mail, Globe, Moon, Sun } from "lucide-react"
-import { useTheme } from "@/components/layout/ThemeProvider"
+import { Menu, X, ChevronDown, Phone, Mail, Globe } from "lucide-react"
+import { ThemeModeSelect } from "@/components/layout/ThemeModeSelect"
 import { Container } from "@/components/ui/Container"
 import { Button } from "@/components/ui/Button"
 import { Link, usePathname } from "@/navigation"
@@ -49,15 +49,12 @@ export function Navbar() {
   const t = useTranslations()
   const locale = useLocale()
   const pathname = usePathname()
-  const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState<string | null>(null)
   const [langOpen, setLangOpen] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
     const handleScroll = () => setScrolled(window.scrollY > 20)
     window.addEventListener("scroll", handleScroll)
     return () => window.removeEventListener("scroll", handleScroll)
@@ -233,20 +230,7 @@ export function Navbar() {
               </AnimatePresence>
             </div>
 
-            {mounted && (
-              <button
-                suppressHydrationWarning
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="rounded-lg p-2 transition-colors text-secondary-600 hover:bg-secondary-100 dark:text-secondary-400 dark:hover:bg-secondary-800"
-                aria-label="Toggle theme"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </button>
-            )}
+            <ThemeModeSelect />
 
             <AuthNavActions scrolled={scrolled} />
 

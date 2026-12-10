@@ -31,7 +31,7 @@ export function AccountHealthAlertBanner() {
 
   if (loading || !customer || !user) {
     return (
-      <div className="h-28 w-full animate-pulse rounded-2xl bg-slate-200/60 dark:bg-slate-800/60"></div>
+      <div className="h-28 w-full animate-pulse rounded-2xl bg-slate-200/60 dark:bg-app-subtle/60"></div>
     )
   }
 
@@ -60,7 +60,7 @@ export function AccountHealthAlertBanner() {
   if (customer.accountStatus === "unverified") {
     return (
       <div className="space-y-4">
-        <div className="relative overflow-hidden rounded-2xl border border-amber-500/50 bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent p-5 text-amber-950 shadow-md backdrop-blur-md dark:border-amber-500/40 dark:bg-slate-900/90 dark:text-amber-200">
+        <div className="relative overflow-hidden rounded-2xl border border-amber-500/50 bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent p-5 text-amber-950 shadow-md backdrop-blur-md dark:border-amber-500/40 dark:bg-app-card/90 dark:text-amber-200">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3.5">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-600 shadow-inner ring-4 ring-amber-500/10 dark:bg-amber-950/60 dark:text-amber-400">
@@ -98,7 +98,7 @@ export function AccountHealthAlertBanner() {
   if (customer.accountStatus === "under_review") {
     return (
       <div className="space-y-4">
-        <div className="relative overflow-hidden rounded-2xl border border-sky-500/50 bg-gradient-to-r from-sky-500/20 via-sky-500/10 to-transparent p-5 text-sky-950 shadow-md backdrop-blur-md dark:border-sky-500/40 dark:bg-slate-900/90 dark:text-sky-200">
+        <div className="relative overflow-hidden rounded-2xl border border-sky-500/50 bg-gradient-to-r from-sky-500/20 via-sky-500/10 to-transparent p-5 text-sky-950 shadow-md backdrop-blur-md dark:border-sky-500/40 dark:bg-app-card/90 dark:text-sky-200">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3.5">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-500/20 text-sky-600 shadow-inner ring-4 ring-sky-500/10 dark:bg-sky-950/60 dark:text-sky-400">
@@ -137,7 +137,7 @@ export function AccountHealthAlertBanner() {
     return (
       <div className="space-y-4">
         {/* Amber Channel Verification Warning Banner */}
-        <div className="relative overflow-hidden rounded-2xl border border-amber-500/50 bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent p-5 text-amber-950 shadow-md backdrop-blur-md dark:border-amber-500/40 dark:bg-slate-900/90 dark:text-amber-200">
+        <div className="relative overflow-hidden rounded-2xl border border-amber-500/50 bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent p-5 text-amber-950 shadow-md backdrop-blur-md dark:border-amber-500/40 dark:bg-app-card/90 dark:text-amber-200">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3.5">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-600 shadow-inner ring-4 ring-amber-500/10 dark:bg-amber-950/60 dark:text-amber-400">
@@ -172,18 +172,18 @@ export function AccountHealthAlertBanner() {
         </div>
 
         {/* Quick-Action Document Compliance Card */}
-        <div className="relative overflow-hidden rounded-2xl border border-primary-500/30 bg-white/90 p-5 shadow-md backdrop-blur-xl dark:border-primary-500/20 dark:bg-slate-900/90">
+        <div className="relative overflow-hidden rounded-2xl border border-primary-500/30 bg-white/90 p-5 shadow-md backdrop-blur-xl dark:border-primary-500/20 dark:bg-app-card/90">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3.5">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400 shadow-sm">
                 <UploadCloud className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                <h3 className="text-sm font-black text-slate-900 dark:text-app-text">
                   {t("portal.healthBanners.quickActionTitle") ||
                     "مطلوب رفع مستندات توثيق الحساب"}
                 </h3>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+                <p className="mt-1 text-xs text-slate-600 dark:text-app-text-secondary max-w-2xl leading-relaxed">
                   {t("portal.healthBanners.quickActionDesc") ||
                     "يرجى رفع المستندات الرسمية للشركة (السجل التجاري، البطاقة الضريبية) لبدء اعتماد الحساب والتخفيض الجمركي."}
                 </p>
@@ -208,18 +208,18 @@ export function AccountHealthAlertBanner() {
   // 2. BRAND NEW ACCOUNT (0 Documents Uploaded Yet)
   if (hasNoDocsUploaded) {
     return (
-      <div className="relative overflow-hidden rounded-2xl border border-primary-500/30 bg-white/90 p-5 shadow-md backdrop-blur-xl dark:border-primary-500/20 dark:bg-slate-900/90">
+      <div className="relative overflow-hidden rounded-2xl border border-primary-500/30 bg-white/90 p-5 shadow-md backdrop-blur-xl dark:border-primary-500/20 dark:bg-app-card/90">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/60 dark:text-primary-400 shadow-sm">
               <UploadCloud className="h-6 w-6" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+              <h3 className="text-sm font-black text-slate-900 dark:text-app-text">
                 {t("portal.healthBanners.newAccountUploadTitle") ||
                   "مطلوب رفع مستندات توثيق الحساب"}
               </h3>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+              <p className="mt-1 text-xs text-slate-600 dark:text-app-text-secondary max-w-2xl leading-relaxed">
                 {t("portal.healthBanners.newAccountUploadDesc") ||
                   "يرجى رفع المستندات الرسمية للشركة (السجل التجاري، البطاقة الضريبية، رخصة الاستيراد/التصدير) لبدء التوثيق الجمركي."}
               </p>

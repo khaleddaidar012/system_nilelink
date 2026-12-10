@@ -29,7 +29,7 @@ export function PortalGlobalLoader() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.6, ease: "easeInOut" }}
           className={cn(
-            "fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0b0f19] backdrop-blur-3xl",
+            "fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-slate-50 dark:bg-app-canvas backdrop-blur-3xl",
           )}
         >
           {/* Ambient Lighting Background */}
@@ -56,11 +56,11 @@ export function PortalGlobalLoader() {
               className="flex flex-col items-center gap-3"
             >
               <div className="flex flex-col items-center leading-none">
-                <span className="text-xl font-black tracking-widest text-secondary-900 dark:text-white uppercase">
+                <span className="text-xl font-black tracking-widest text-secondary-900 dark:text-app-text uppercase">
                   NileLink
                 </span>
                 <span className="mt-1 h-[2px] w-full bg-primary-600 rounded-full" />
-                <span className="mt-1.5 flex w-full justify-between text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
+                <span className="mt-1.5 flex w-full justify-between text-xs font-bold uppercase text-slate-500 dark:text-app-text-secondary">
                   {"LOGISTICS".split("").map((l, i) => (
                     <span key={i}>{l}</span>
                   ))}

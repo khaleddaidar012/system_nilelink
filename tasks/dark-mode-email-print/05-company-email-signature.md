@@ -1,6 +1,6 @@
 # Task 05 — Company Email Signature Template
 
-**Status:** in progress — implementation ready for review
+**Status:** complete
 
 **Priority:** high
 
@@ -34,4 +34,4 @@ Create the official Nile Link company signature from the brand direction in the 
 - The repository had horizontal light-background lockups only as SVG, so created hosted PNG derivatives for both locales at `public/brand/nilelink/logos/lockup-en-on-light.png` and `public/brand/nilelink/logos/lockup-ar-on-light.png`. The email template references their stable HTTPS production URLs and includes descriptive alt text.
 - The signature uses the approved WhatsApp number `0100 001 8549` (`https://wa.me/201000018549`) and the actual localized website route `/[locale]/request-quote`.
 - The address and registration number are omitted because the design leaves them unconfirmed. No employee name, title, or social profile is included.
-- Review remains pending for actual rendering in Gmail, Outlook desktop/web, and Apple Mail.
+- Company signature implementation is complete. Gmail, Outlook desktop/web, Apple Mail, and blocked-image rendering validation is tracked in [Task 10](./10-validation-and-release.md).

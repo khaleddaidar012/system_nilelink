@@ -1,6 +1,6 @@
 # Task 03 — Customer Portal Dark Mode
 
-**Status:** in progress
+**Status:** complete
 
 **Priority:** high
 
@@ -32,4 +32,4 @@ Bring the authenticated customer portal, sign-in/register flow, and mobile navig
 - Updated the internal brand foundation used by the portal shell to derive its canvas, surfaces, borders, text, and focus accent from the shared token set. The fixed navy portal palette is removed.
 - Shipment and request tables, quotes, invoices, document uploads, verification, account profile, notifications, and status/timeline views now use the shared dark surfaces while keeping positive, warning, and error states distinct.
 - Added the shared System/Light/Dark selector to the common sign-in and account access layout, alongside language selection.
-- Visual review remains pending. Keep this task in progress until the portal and access flows are reviewed in Arabic RTL and English LTR on desktop and mobile.
+- Customer portal theme implementation is complete. Arabic/English, both-mode, and desktop/mobile visual validation is tracked in [Task 10](./10-validation-and-release.md).

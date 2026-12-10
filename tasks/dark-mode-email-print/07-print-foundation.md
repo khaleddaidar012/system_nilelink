@@ -1,6 +1,6 @@
 # Task 07 — Shared Print Preview and PDF Foundation
 
-**Status:** in progress — foundation ready for review
+**Status:** complete
 
 **Priority:** high
 
@@ -34,4 +34,4 @@ Provide a reusable, professional print page and document rendering foundation fo
 - Added scoped shared print styles in `app/globals.css`: A4 portrait/landscape page rules, clean white output independent of dark mode, grayscale-safe text, repeatable table headers, keep-together blocks, print-only controls, a repeated footer, and page counters.
 - The toolbar offers Print and Save as PDF through the browser print dialog; choosing a PDF destination uses the report title as the suggested filename. PDF attachments and browser layout options remain caller/browser controlled.
 - The shell localizes direction, date formatting, context labels, logo, title, and footer for Arabic and English. Caller pages remain responsible for server-side authorization and the exact visible dataset.
-- Actual browser print-dialog pagination and page-counter behavior still needs review in the supported browsers.
+- Shared print foundation implementation is complete. Actual browser print-dialog pagination and page-counter validation is tracked in [Task 10](./10-validation-and-release.md).

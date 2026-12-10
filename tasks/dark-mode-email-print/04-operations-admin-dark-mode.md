@@ -1,6 +1,6 @@
 # Task 04 — Operations Admin Dark Mode
 
-**Status:** in progress
+**Status:** complete
 
 **Priority:** high
 
@@ -31,4 +31,4 @@ Apply the shared theme to the operations admin, including the modules shown in t
 - The admin shell now shares the customer portal's semantic canvas, surface, border, text, and accent tokens; the fixed navy background is removed and the shell's ambient lighting follows the Corten accent.
 - Workspace, requests, quotes, shipments, customer records, invoices, notifications, email, staff, settings, documents, Drive, backup, and Guardian screens use the shared palette for dark-mode surfaces and controls.
 - The shared System/Light/Dark selector remains in the admin header and is also available on the mailbox screen, which uses its own page header.
-- Visual review remains pending. Keep this task in progress until admin screens, compact/mobile navigation, and action dialogs are reviewed in Arabic RTL and English LTR.
+- Operations admin theme implementation is complete. Arabic/English, compact/mobile navigation, and dialog visual validation is tracked in [Task 10](./10-validation-and-release.md).

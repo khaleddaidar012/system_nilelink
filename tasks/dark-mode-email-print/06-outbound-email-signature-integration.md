@@ -1,6 +1,6 @@
 # Task 06 — Add Signature to Outbound Product Email
 
-**Status:** in progress — implementation ready for review
+**Status:** complete
 
 **Priority:** high
 
@@ -34,4 +34,4 @@ Ensure customer-facing email sent by the application includes the official compa
 - A stable `data-nilelink-signature="v1"` marker plus legacy WhatsApp link detection makes composition idempotent if an already signed body is passed again. HTML and plain text are checked separately. The shared composer inserts before recognized quote blocks and original-message separators.
 - Operators can replace signature details centrally with `EMAIL_SIGNATURE_WEBSITE_URL`, `EMAIL_SIGNATURE_EMAIL`, `EMAIL_SIGNATURE_WHATSAPP_URL`, `EMAIL_SIGNATURE_WHATSAPP_LABEL`, `EMAIL_SIGNATURE_LOGO_AR_URL`, `EMAIL_SIGNATURE_LOGO_EN_URL`, `EMAIL_SIGNATURE_QUOTE_AR_URL`, and `EMAIL_SIGNATURE_QUOTE_EN_URL`. URLs must use HTTPS; absent or invalid URLs use the approved defaults. Details are not duplicated across individual templates.
 - Removed the old contact block from the Arabic statement footer so the standardized signature is the single contact footer. PDF attachments are still passed through unchanged.
-- Gmail, Outlook, Apple Mail, quote-thread, and provider delivery verification remains pending.
+- Outbound signature integration is complete. Gmail, Outlook, Apple Mail, quote-thread, and provider delivery verification is tracked in [Task 10](./10-validation-and-release.md).

@@ -74,13 +74,34 @@ export async function publicInvoice(store: WorkflowStore, args: WorkflowInput): 
 }
 
 export async function handleFinancialViews(store: WorkflowStore, actor: Actor, args: WorkflowInput): Promise<Response> {
+  if (args.action === "portal-statement-view") {
+    const customer = requireCustomer(actor)
+    const statement = await customerStatement(store, actor, { ...args, id: customer.id })
+    return financialJson({ success: true, statement: { ...statement, entries: statement.entries.map(entry => { const safeEntry = { ...entry }; delete safeEntry.notes; return safeEntry }) } })
+  }
+  if (args.action === "portal-statement-pdf") {
+    const customer = requireCustomer(actor)
+    const statement = await customerStatement(store, actor, { ...args, id: customer.id })
+    return pdf(await financialRenderers.statement(statement), `Statement_${statement.customer.id}`, true)
+  }
   if (args.action === "portal-financials") {
     const customer = requireCustomer(actor)
-    const invoices = (await store.list("invoices", "customerId = ? AND status != 'draft' AND json_extract(data, '$.archivedAt') IS NULL", [customer.id], "createdAt DESC, id DESC")).map(row => row.data)
+    const invoiceRows = await store.list("invoices", "customerId = ? AND status != 'draft' AND json_extract(data, '$.archivedAt') IS NULL", [customer.id], "createdAt DESC, id DESC")
+    const invoices = invoiceRows.map(row => row.data)
+    const payments: Data[] = []
+    for (const invoice of invoiceRows) {
+      if (["draft", "cancelled"].includes(invoice.data.status) || invoice.data.archivedAt) continue
+      const linked = await store.list("payments", "invoiceId = ? AND customerId = ?", [invoice.id, customer.id], "paymentDate DESC, id DESC")
+      for (const payment of linked) {
+        if (payment.data.status === "cancelled") continue
+        if (payment.data.currency !== invoice.data.currency) reject(409, "Payment history requires reconciliation")
+        payments.push({ ...fields(payment.data, ["_id", "invoiceId", "amount", "currency", "paymentMethod", "paymentDate", "referenceNumber"]), _id: payment.id, invoiceNumber: invoice.data.referenceNumber || invoice.data.invoiceNumber })
+      }
+    }
     const metrics = portalInvoiceTotals(invoices.map(({ status, currency, totalAmount, paidAmount, remainingAmount }) => ({
       status, currency, totalAmount, paidAmount, remainingAmount,
     })))
-    return financialJson({ success: true, invoices: invoices.map(invoice => clientInvoice(invoice, customer.data)), metrics })
+    return financialJson({ success: true, invoices: invoices.map(invoice => clientInvoice(invoice, customer.data)), payments, metrics })
   }
   if (args.action === "statement-view" || args.action === "statement-pdf") {
     invoicePermission(actor, args.action === "statement-pdf" ? "exportCustomerStatements" : "viewCustomerStatements")

@@ -34,14 +34,14 @@ export async function GET(req: NextRequest) {
     }
 
     const { QuoteItem } = await import("@/lib/models")
-    const rawQuotes = await Quote.find({ customerId })
+    const rawQuotes = await Quote.find({ customerId }).select("-createdBy")
       .populate("requestId", "trackingNumber subject operationType origin destination status")
       .sort({ createdAt: -1 })
       .lean()
 
     const quotes = await Promise.all(
       rawQuotes.map(async (q: any) => {
-        const items = await QuoteItem.find({ quoteId: q._id }).lean()
+        const items = await QuoteItem.find({ quoteId: q._id }).select("-auditTrail").lean()
         return {
           ...q,
           requestNumber: q.requestId?.trackingNumber || q.requestNumber || "-",

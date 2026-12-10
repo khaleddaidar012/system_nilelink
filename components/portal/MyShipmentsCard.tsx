@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { useLocale } from "next-intl"
-import { Calendar, Container, ExternalLink, Receipt, Search, Ship, X } from "lucide-react"
+import { Calendar, Container, ExternalLink, Receipt, Search, Ship, X, Printer } from "lucide-react"
 import { Link } from "@/navigation"
 import { resolveDatePreset, type DateRangePreset } from "@/lib/shipments/smart-search"
+import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 interface PortalShipment {
   id: string
@@ -46,6 +47,8 @@ export function MyShipmentsCard() {
   const [data, setData] = useState<PortalShipmentsResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [printReport, setPrintReport] = useState<{ records: PortalShipment[]; filters: string[]; single: boolean } | null>(null)
+  const [printLoading, setPrintLoading] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -97,6 +100,40 @@ export function MyShipmentsCard() {
   const hasFilters = Boolean(q || dateFrom || dateTo)
   const pageCount = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 20)))
 
+  async function preparePrint(shipment?: PortalShipment) {
+    if (shipment) {
+      setPrintReport({ records: [shipment], filters: [], single: true })
+      return
+    }
+    setPrintLoading(true)
+    try {
+      const params = new URLSearchParams({ q, dateFrom, dateTo, page: "1", export: "print" })
+      const response = await fetch(`/api/portal/shipments?${params}`, { cache: "no-store" })
+      const result: PortalShipmentsResponse = await response.json()
+      if (!response.ok || !Array.isArray(result.shipments)) throw new Error("Shipments unavailable")
+      setPrintReport({ records: result.shipments, filters: [
+        ...(q.trim() ? [`${label("بحث", "Search")}: ${q.trim()}`] : []),
+        ...(dateFrom ? [`${label("من", "From")}: ${dateFrom}`] : []),
+        ...(dateTo ? [`${label("إلى", "To")}: ${dateTo}`] : []),
+        ...(!hasFilters ? [label("كل الشحنات", "All shipments")] : []),
+      ], single: false })
+    } catch {
+      setError(true)
+    } finally {
+      setPrintLoading(false)
+    }
+  }
+
+  if (printReport) return <ProfessionalPrintPage title={printReport.single ? label("بيانات الشحنة", "Shipment Details") : label("سجل شحنات العميل", "Customer Shipment Register")} orientation="landscape" filters={printReport.filters} recordNumber={printReport.single ? printReport.records[0]?.booking : undefined} footerNote={label("بيانات حسابك فقط · نسخة للطباعة", "Your account only · Customer copy")}>
+    <div className="nl-print-summary"><span>{label(`عدد الشحنات: ${printReport.records.length}`, `Shipments: ${printReport.records.length}`)}</span></div>
+    <table><thead><tr>{[label("التاريخ", "Date"), label("رقم الحجز", "Booking"), label("رقم 46", "No. 46"), label("الخط الملاحي", "Shipping line"), label("عدد الحاويات", "Containers"), "UCR", label("المسار", "Route"), label("البضاعة", "Cargo")].map(item => <th key={item}>{item}</th>)}</tr></thead><tbody>
+      {printReport.records.map(item => <tr key={item.id}><td dir="ltr">{item.shipmentDate || "—"}</td><td dir="ltr">{item.booking || "—"}</td><td dir="ltr">{item.number46 || "—"}</td><td>{item.shippingLine || "—"}</td><td>{item.containerCount}{item.containerSize ? ` × ${item.containerSize}` : ""}</td><td dir="ltr">{item.ucr || "—"}</td><td>{item.portOfLoading || "—"} → {item.portOfDischarge || "—"}</td><td>{item.itemName || "—"}</td></tr>)}
+    </tbody></table>
+    {printReport.single && printReport.records[0]?.containerNumbers?.length > 0 && <p className="mt-3 text-xs">{label("أرقام الحاويات", "Container numbers")}: <bdi dir="ltr">{printReport.records[0].containerNumbers.join(", ")}</bdi></p>}
+    {printReport.records.some(item => item.publishedInvoice) && <p className="mt-3 text-xs">{label("توجد فواتير منشورة؛ افتح رابط الفاتورة من سجل الشحنات لعرض نسخة الفاتورة الرسمية.", "Published invoices are available from your shipment register as official invoice copies.")}</p>}
+    <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{label("العودة للشحنات", "Back to shipments")}</button></div>
+  </ProfessionalPrintPage>
+
   const presets: { key: DateRangePreset; ar: string; en: string }[] = [
     { key: "all", ar: "كل الفترات", en: "All dates" },
     { key: "today", ar: "اليوم", en: "Today" },
@@ -135,6 +172,9 @@ export function MyShipmentsCard() {
             <Container className="h-3.5 w-3.5" />
             <bdi dir="ltr">{data?.containers ?? 0}</bdi> {label("حاوية", "containers")}
           </span>
+          <button type="button" disabled={loading || printLoading || !data?.total} onClick={() => void preparePrint()} className="nl-control inline-flex items-center gap-1.5 px-3 text-xs font-semibold disabled:opacity-50">
+            <Printer className="h-3.5 w-3.5" />{printLoading ? label("جارٍ التجهيز…", "Preparing…") : label("طباعة النتائج", "Print matches")}
+          </button>
         </div>
       </div>
 
@@ -262,6 +302,8 @@ export function MyShipmentsCard() {
                         : "—"}
                     </td>
                     <td className="px-3 py-3 text-end">
+                      <div className="flex items-center justify-end gap-2">
+                      <button type="button" onClick={() => void preparePrint(s)} className="nl-control inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold" aria-label={label("طباعة بيانات الشحنة", "Print shipment details")}><Printer className="h-3.5 w-3.5" /></button>
                       {s.publishedInvoice ? (
                         <Link
                           href={s.publishedInvoice.token ? `/invoice/${s.publishedInvoice.token}` : "/portal/financials"}
@@ -274,6 +316,7 @@ export function MyShipmentsCard() {
                       ) : (
                         <span className="text-xs text-secondary-400">—</span>
                       )}
+                      </div>
                     </td>
                   </tr>
                 ))}

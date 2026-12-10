@@ -5,10 +5,11 @@ import { useState, useEffect } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { useSearchParams } from "next/navigation"
 import { PortalHeader } from "@/components/portal/PortalHeader"
-import { Send, Plus, Clock, RefreshCw, ChevronRight, Search } from "lucide-react"
+import { Send, Plus, Clock, RefreshCw, ChevronRight, Search, Printer } from "lucide-react"
 import { Link } from "@/navigation"
 import { PublishedInvoiceLink, ServiceProgress } from "@/components/portal/requests/ServiceProgress"
 import { matchesPortalRequest, portalRequestFilterParams, portalRequestHref } from "@/lib/requests/portal-list-filters"
+import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 export default function PortalRequestsPage() {
   const t = useTranslations()
@@ -19,6 +20,7 @@ export default function PortalRequestsPage() {
   const [requests, setRequests] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
+  const [printReport, setPrintReport] = useState<{ records: any[]; filters: string[]; single: boolean } | null>(null)
 
   const statuses = [...new Set<string>(requests.map(request => request.status).filter(Boolean))]
   if (status !== "all" && !statuses.includes(status)) statuses.push(status)
@@ -66,6 +68,20 @@ export default function PortalRequestsPage() {
 
   usePortalLiveRefresh(() => { void fetchRequests(true) }, ["request_updated", "quote_updated"])
 
+  const printRequests = (record?: any) => setPrintReport({
+    records: record ? [record] : visibleRequests,
+    filters: [status !== "all" ? `${ar ? "الحالة" : "Status"}: ${statusLabel(status)}` : (ar ? "كل الحالات" : "All statuses"), ...(query.trim() ? [`${ar ? "بحث" : "Search"}: ${query.trim()}`] : [])],
+    single: Boolean(record),
+  })
+
+  if (printReport) return <ProfessionalPrintPage title={printReport.single ? (ar ? "بيانات طلب الخدمة" : "Service Request") : (ar ? "سجل طلبات الخدمات" : "Service Requests Register")} orientation="landscape" filters={printReport.filters} recordNumber={printReport.single ? printReport.records[0]?.trackingNumber : undefined} footerNote={ar ? "سجل حسابك · لا يتضمن الملاحظات الداخلية أو تعليقات الموظفين" : "Your account record · Internal staff notes and comments excluded"}>
+    <div className="nl-print-summary"><span>{ar ? `عدد الطلبات: ${printReport.records.length}` : `Requests: ${printReport.records.length}`}</span></div>
+    <table><thead><tr>{[ar ? "رقم التتبع" : "Tracking", ar ? "الموضوع" : "Subject", ar ? "الخدمات" : "Services", ar ? "الحالة" : "Status", ar ? "تاريخ التقديم" : "Submitted"].map(label => <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{printReport.records.map(record => <tr key={record._id}><td dir="ltr">{record.trackingNumber || "—"}</td><td>{record.subject || "—"}</td><td>{record.services?.map((service: any) => typeof service === "string" ? service : service.serviceKey).filter(Boolean).join("، ") || record.serviceType?.replace(/_/g, " ") || "—"}</td><td>{statusLabel(record.status)}</td><td dir="ltr">{record.createdAt ? new Date(record.createdAt).toLocaleDateString(ar ? "ar-EG" : "en-US") : "—"}</td></tr>)}</tbody></table>
+    {printReport.single && Array.isArray(printReport.records[0]?.timeline) && printReport.records[0].timeline.length > 0 && <section className="mt-5"><h2 className="mb-2 text-sm font-bold">{ar ? "تاريخ حالة الطلب" : "Request status history"}</h2><table><thead><tr><th>{ar ? "التاريخ" : "Date"}</th><th>{ar ? "الحالة" : "Status"}</th><th>{ar ? "الحدث" : "Event"}</th></tr></thead><tbody>{[...printReport.records[0].timeline].sort((a: any, b: any) => String(a.createdAt || "").localeCompare(String(b.createdAt || ""))).map((event: any, index: number) => <tr key={event.eventId || `${event.status}-${index}`}><td dir="ltr">{event.createdAt ? new Date(event.createdAt).toLocaleString(ar ? "ar-EG" : "en-US") : "—"}</td><td>{statusLabel(event.status)}</td><td>{event.title || "—"}</td></tr>)}</tbody></table></section>}
+    <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{ar ? "العودة للطلبات" : "Back to requests"}</button></div>
+  </ProfessionalPrintPage>
+
   return (
     <div className="flex flex-col">
       <PortalHeader
@@ -87,6 +103,9 @@ export default function PortalRequestsPage() {
             <Plus aria-hidden="true" className="h-4 w-4" />
             <span>{t("portal.requests.newRequest")}</span>
           </Link>
+          <button type="button" onClick={() => printRequests()} disabled={loading || visibleRequests.length === 0} className="nl-control inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold disabled:opacity-50">
+            <Printer className="h-4 w-4" />{ar ? "طباعة النتائج" : "Print matches"}
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -176,6 +195,9 @@ export default function PortalRequestsPage() {
                           <span>{t("portal.requests.viewMilestones") || "View Details"}</span>
                           <ChevronRight className="ml-1 h-3.5 w-3.5 rtl:mr-1 rtl:ml-0 rtl:rotate-180" />
                         </Link>
+                        <button type="button" onClick={() => printRequests(req)} className="nl-control ms-2 inline-flex items-center gap-1 px-2 py-1.5 text-xs font-semibold" aria-label={ar ? "طباعة الطلب" : "Print request"}>
+                          <Printer className="h-3.5 w-3.5" />
+                        </button>
                         {req.publishedInvoice&&<div className="mt-2"><PublishedInvoiceLink invoice={req.publishedInvoice}/></div>}
                       </td>
                     </tr>

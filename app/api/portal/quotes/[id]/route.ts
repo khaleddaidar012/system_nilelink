@@ -12,7 +12,7 @@ export async function GET(
   try {
     const { id } = await params
     const session = await getSessionFromRequest(req)
-    if (!session?.userId) {
+    if (!session?.userId || !["customer", "customer_admin"].includes(session.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
@@ -22,14 +22,22 @@ export async function GET(
 
     await connectDB()
 
+    let customerId = session.customerId
+    if (!customerId) {
+      const { User, Customer } = await import("@/lib/models")
+      const user = await User.findById(session.userId).lean() as any
+      customerId = user?.customerId
+      if (!customerId && user?.email) customerId = (await Customer.findOne({ contactEmail: user.email }).select("_id").lean() as any)?._id
+    }
+    if (!customerId) return NextResponse.json({ error: "Quote not found" }, { status: 404 })
     const quoteId = id
-    const quote = await Quote.findById(quoteId).lean()
+    const quote = await Quote.findOne({ _id: quoteId, customerId }).select("-createdBy").populate("requestId", "trackingNumber subject origin destination").lean()
 
     if (!quote) {
       return NextResponse.json({ error: "Quote not found" }, { status: 404 })
     }
 
-    const items = await QuoteItem.find({ quoteId }).lean()
+    const items = await QuoteItem.find({ quoteId }).select("-auditTrail").lean()
 
     return NextResponse.json({ success: true, quote, items })
   } catch (error) {

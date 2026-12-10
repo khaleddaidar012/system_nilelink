@@ -12,17 +12,14 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
-  ExternalLink,
-  ChevronRight,
-  Filter,
   ArrowUpRight,
-  Building2,
-  DollarSign,
+  Printer,
 } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { cn } from "@/lib/utils"
 import { Link } from "@/navigation"
 import { QuoteStatusBadge } from "@/components/portal/quotes/QuoteStatusBadge"
+import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 export default function AdminQuotesPage() {
   const locale = useLocale()
@@ -33,6 +30,10 @@ export default function AdminQuotesPage() {
   const [loadError, setLoadError] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
+  const [quotePreview, setQuotePreview] = useState<{ quote: any; items: any[] } | null>(null)
+  const [quoteListPreview, setQuoteListPreview] = useState(false)
+  const [printingQuoteId, setPrintingQuoteId] = useState<string | null>(null)
+  const [printError, setPrintError] = useState(false)
 
   const fetchQuotes = async () => {
     setLoading(true)
@@ -70,6 +71,42 @@ export default function AdminQuotesPage() {
     rejected: quotes.filter((q) => q.status === "rejected").length,
   }
 
+  const formatAmount = (value: number, currency: string) => `${Number(value || 0).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency || "EGP"}`
+  const statusLabel = (status: string) => {
+    const labels: Record<string, string> = { draft: isAr ? "مسودة" : "Draft", sent: isAr ? "مُرسل" : "Sent", accepted: isAr ? "مقبول" : "Accepted", partially_accepted: isAr ? "مقبول جزئيًا" : "Partially accepted", rejected: isAr ? "مرفوض" : "Rejected", expired: isAr ? "منتهي" : "Expired" }
+    return labels[status] || status
+  }
+
+  const openQuotePrint = async (quoteId: string) => {
+    setPrintingQuoteId(quoteId)
+    setPrintError(false)
+    try {
+      const response = await fetch(`/api/admin/quotes?quoteId=${encodeURIComponent(quoteId)}`, { cache: "no-store" })
+      const data = await response.json()
+      if (!response.ok || !data.success || !data.quote) throw new Error("Quotation unavailable")
+      setQuotePreview({ quote: data.quote, items: Array.isArray(data.items) ? data.items : [] })
+    } catch {
+      setPrintError(true)
+    } finally {
+      setPrintingQuoteId(null)
+    }
+  }
+
+  if (quotePreview) {
+    const { quote, items } = quotePreview
+    return <ProfessionalPrintPage title={isAr ? "عرض سعر" : "Quotation"} subtitle={quote.requestId?.trackingNumber || undefined} customerName={quote.customerId?.companyName || undefined} recordNumber={quote.quoteNumber} dateRange={quote.validUntil ? `${isAr ? "ساري حتى" : "Valid until"} ${new Date(quote.validUntil).toLocaleDateString(locale)}` : undefined} filters={[statusLabel(quote.status)]} footerNote={isAr ? "نايل لينك للخدمات اللوجستية · عرض سعر رسمي" : "Nile Link Logistics Services · Official quotation"}>
+      {quote.requestId?.subject && <p className="mb-4 text-sm">{quote.requestId.subject}</p>}
+      {quote.requestId?.origin && <p className="mb-4 text-xs text-slate-600">{isAr ? "المسار" : "Route"}: {quote.requestId.origin} → {quote.requestId.destination || "—"}</p>}
+      {items.length ? <table><thead><tr><th>{isAr ? "الخدمة" : "Service"}</th><th>{isAr ? "السعر الأساسي" : "Base"}</th><th>{isAr ? "رسوم إضافية" : "Additional"}</th><th>{isAr ? "الخصم" : "Discount"}</th><th>{isAr ? "الإجمالي" : "Total"}</th></tr></thead><tbody>{items.map((item: any, index: number) => <tr key={item._id || `${item.serviceKey}-${index}`}><td><strong>{String(item.serviceKey || "—").replace(/_/g, " ")}</strong>{item.breakdown?.length > 0 && <ul className="mt-1 space-y-1">{item.breakdown.map((part: any, row: number) => <li key={`${part.description}-${row}`}>{part.description}: {formatAmount(Number(part.basePrice || 0) + Number(part.additionalCharges || 0), item.currency)}</li>)}</ul>}</td><td>{formatAmount(item.basePrice, item.currency)}</td><td>{formatAmount(item.additionalCharges, item.currency)}</td><td>{formatAmount(item.discount, item.currency)}</td><td className="font-bold">{formatAmount(item.finalPrice, item.currency)}</td></tr>)}</tbody><tfoot><tr className="nl-print-total"><td colSpan={4}>{isAr ? "الإجمالي" : "Grand total"}</td><td>{formatAmount(quote.totalAmount, quote.currency)}</td></tr></tfoot></table> : <div className="border border-slate-200 p-4"><span>{isAr ? "إجمالي عرض السعر" : "Quotation total"}</span><strong className="ms-3">{formatAmount(quote.totalAmount, quote.currency)}</strong></div>}
+      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setQuotePreview(null)}>{isAr ? "العودة للعروض" : "Back to quotations"}</button></div>
+    </ProfessionalPrintPage>
+  }
+
+  if (quoteListPreview) return <ProfessionalPrintPage title={isAr ? "سجل عروض الأسعار" : "Quotation register"} filters={[statusFilter === "all" ? (isAr ? "كل الحالات" : "All statuses") : statusLabel(statusFilter), ...(searchQuery.trim() ? [`${isAr ? "بحث" : "Search"}: ${searchQuery.trim()}`] : [])]} orientation="landscape">
+    <table><thead><tr><th>{isAr ? "رقم العرض" : "Quote #"}</th><th>{isAr ? "العميل" : "Customer"}</th><th>{isAr ? "رقم الطلب" : "Request #"}</th><th>{isAr ? "الإجمالي" : "Total"}</th><th>{isAr ? "ساري حتى" : "Valid until"}</th><th>{isAr ? "الحالة" : "Status"}</th></tr></thead><tbody>{filteredQuotes.map((quote: any) => <tr key={quote._id}><td dir="ltr">{quote.quoteNumber || "—"}</td><td>{quote.customerId?.companyName || "—"}</td><td dir="ltr">{quote.requestId?.trackingNumber || "—"}</td><td>{formatAmount(quote.totalAmount, quote.currency)}</td><td>{quote.validUntil ? new Date(quote.validUntil).toLocaleDateString(locale) : "—"}</td><td>{statusLabel(quote.status)}</td></tr>)}</tbody></table>
+    <p className="mt-3 text-xs">{isAr ? `عدد العروض: ${filteredQuotes.length}` : `Quotations: ${filteredQuotes.length}`}</p>
+    <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setQuoteListPreview(false)}>{isAr ? "العودة للعروض" : "Back to quotations"}</button></div>
+  </ProfessionalPrintPage>
   return (
     <div className="flex flex-col pb-16">
       <AdminHeader
@@ -150,6 +187,10 @@ export default function AdminQuotesPage() {
                 </button>
               ))}
             </div>
+
+            <Button variant="outline" size="sm" className="rounded-xl" disabled={loading || filteredQuotes.length === 0} onClick={() => setQuoteListPreview(true)}>
+              <Printer className="h-3.5 w-3.5" /> {isAr ? "معاينة وطباعة النتائج" : "Preview / print matches"}
+            </Button>
 
             <Button aria-label={isAr ? "تحديث العروض" : "Refresh quotations"} disabled={loading} onClick={fetchQuotes} variant="outline" size="sm" className="rounded-xl">
               <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
@@ -256,6 +297,9 @@ export default function AdminQuotesPage() {
 
                         <td className="px-5 py-4 text-right rtl:text-left">
                           <div className="flex items-center justify-end gap-1.5 rtl:justify-start">
+                            <Button variant="outline" size="sm" className="h-8 rounded-lg" disabled={printingQuoteId === String(q._id)} onClick={() => void openQuotePrint(String(q._id))}>
+                              <Printer className="h-3.5 w-3.5" /> {isAr ? "طباعة" : "Print"}
+                            </Button>
                             <Link href={`/admin/requests/${reqId}`}>
                               <Button variant="ghost" size="sm" className="h-8 rounded-lg text-secondary-700 dark:text-app-text-secondary">
                                 <Eye className="h-3.5 w-3.5 mr-1 rtl:mr-0 rtl:ml-1" />
@@ -278,6 +322,8 @@ export default function AdminQuotesPage() {
             </table>
           </div>
         </div>
+
+        {printError && <p role="alert" className="text-sm text-rose-700">{isAr ? "تعذر تجهيز معاينة العرض. حاول مرة أخرى." : "Could not prepare the quotation preview. Try again."}</p>}
       </div>
     </div>
   )

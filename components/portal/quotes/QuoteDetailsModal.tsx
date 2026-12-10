@@ -9,6 +9,7 @@ import { QuoteStatusBadge } from "./QuoteStatusBadge"
 import { RequestTracking } from "@/components/portal/requests/RequestTracking"
 import { QuoteServiceSelector } from "./QuoteServiceSelector"
 import { Button } from "@/components/ui/Button"
+import { Link } from "@/navigation"
 
 interface QuoteDetailsModalProps {
   quote: any
@@ -129,9 +130,9 @@ export function QuoteDetails({ quote, onQuoteUpdated, onClose }: QuoteDetailsMod
                 disabled={!!loadingAction} onClick={handleReject}>{t("portal.quotes.actions.reject")}</Button>
             </>
           ) : <QuoteStatusBadge status={quote.status} />}
-          <button type="button" onClick={() => window.print()} className="nl-control inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md border px-3 text-sm">
+          <Link href={`/portal/quotes/${quote._id}?print=1`} target="_blank" className="nl-control inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md border px-3 text-sm">
             <Printer aria-hidden="true" className="h-4 w-4" />{isAr ? "طباعة" : "Print"}
-          </button>
+          </Link>
         </aside>
       </div>
     </div>

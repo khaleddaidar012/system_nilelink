@@ -9,6 +9,7 @@ import {
   Lock,
   Pencil,
   Plus,
+  Printer,
   Receipt,
   Search,
   Ship,
@@ -27,6 +28,7 @@ import { loadPortCatalogue, type PortCatalogue } from "@/lib/shipments/port-cata
 import { resolveDatePreset, type DateRangePreset } from "@/lib/shipments/smart-search"
 import { CountryPortPicker } from "./CountryPortPicker"
 import { ShippingLineCombobox } from "./ShippingLineCombobox"
+import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 const inputClass = "nl-control w-full min-w-0 px-3 py-2 text-sm"
 const buttonClass = "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 dark:border-app-border-strong"
@@ -64,6 +66,7 @@ function newShipment(): ShipmentRecord {
 }
 
 type RegisterResult = { records: ShipmentRowWithMeta[]; total: number; containers: number; pageSize: number }
+type ShipmentPrintReport = { records: ShipmentRowWithMeta[]; filters: string[]; title: string }
 
 export function ShipmentRegister() {
   const role = useAdminRole()
@@ -71,7 +74,8 @@ export function ShipmentRegister() {
   const canAccessAccounts = useCanAccessAccounts()
   const canMarkReadyForAccounts = useCanMarkReadyForAccounts()
   const canTransferToAccounts = isAdmin || canMarkReadyForAccounts
-  const arabic = useLocale() === "ar"
+  const locale = useLocale()
+  const arabic = locale === "ar"
   const label = (ar: string, en: string) => (arabic ? ar : en)
 
   const [shipperFilter, setShipperFilter] = useState("")
@@ -83,6 +87,9 @@ export function ShipmentRegister() {
   const [refresh, setRefresh] = useState(0)
   const [result, setResult] = useState<RegisterResult | null>(null)
   const [loadError, setLoadError] = useState(false)
+  const [printReport, setPrintReport] = useState<ShipmentPrintReport | null>(null)
+  const [printLoading, setPrintLoading] = useState(false)
+  const [printError, setPrintError] = useState(false)
   const [draft, setDraft] = useState<ShipmentRecord | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<"conflict" | "failed" | null>(null)
@@ -313,6 +320,77 @@ export function ShipmentRegister() {
 
   const pageCount = Math.max(1, Math.ceil((result?.total ?? 0) / (result?.pageSize ?? 25)))
   const hasFilters = Boolean(search || shipperFilter || dateFrom || dateTo)
+
+  async function openShipmentPrint(one?: ShipmentRowWithMeta) {
+    setPrintError(false)
+    if (one) {
+      setPrintReport({ records: [one], filters: [], title: label("بيان شحنة", "Shipment detail") })
+      return
+    }
+    setPrintLoading(true)
+    try {
+      const base = new URLSearchParams({ q: search, shipper: shipperFilter, dateFrom, dateTo, page: "1" })
+      const firstResponse = await fetch(`/api/admin/shipments?${base}`, { cache: "no-store" })
+      if (!firstResponse.ok) throw new Error("Shipment export unavailable")
+      const first = await firstResponse.json() as RegisterResult
+      const pageSize = Math.max(1, first.pageSize || 25)
+      const pages = Math.ceil(first.total / pageSize)
+      const records = [...first.records]
+      for (let start = 2; start <= pages; start += 6) {
+        const batch = await Promise.all(Array.from({ length: Math.min(6, pages - start + 1) }, (_, index) => {
+          const query = new URLSearchParams(base)
+          query.set("page", String(start + index))
+          return fetch(`/api/admin/shipments?${query}`, { cache: "no-store" }).then(async response => {
+            if (!response.ok) throw new Error("Shipment export unavailable")
+            return response.json() as Promise<RegisterResult>
+          })
+        }))
+        batch.forEach(result => records.push(...result.records))
+      }
+      const filters = [
+        ...(shipperFilter ? [label(`العميل: ${shipperFilter}`, `Customer: ${shipperFilter}`)] : []),
+        ...(dateFrom ? [label(`من ${dateFrom}`, `From ${dateFrom}`)] : []),
+        ...(dateTo ? [label(`إلى ${dateTo}`, `To ${dateTo}`)] : []),
+        ...(search ? [label(`بحث: ${search}`, `Search: ${search}`)] : []),
+        ...(!hasFilters ? [label("كل الشحنات", "All shipments")] : []),
+      ]
+      setPrintReport({ records, filters, title: label("سجل الشحنات", "Shipment register") })
+    } catch {
+      setPrintError(true)
+    } finally {
+      setPrintLoading(false)
+    }
+  }
+
+  if (printReport) {
+    const columns = [
+      ["shipment_date", label("التاريخ", "Date")], ["booking", label("رقم الحجز", "Booking")],
+      ["shipper", label("العميل / الشاحن", "Customer / Shipper")], ["number_46", label("رقم 46", "No. 46")],
+      ["ucr", "UCR"], ["shipping_line", label("الخط الملاحي", "Shipping line")],
+      ["container_count", label("الحاويات", "Containers")], ["port_of_loading", label("ميناء الشحن", "Loading port")],
+      ["port_of_discharge", label("ميناء الوصول", "Discharge port")],
+    ] as const
+    return <ProfessionalPrintPage title={printReport.title} filters={printReport.filters} orientation="landscape" footerNote={label("بيانات تشغيلية للاستخدام الداخلي", "Operational report · Internal use")}>
+      <div className="mb-3 flex items-center justify-between text-xs text-slate-600">
+        <span>{label(`عدد الشحنات: ${printReport.records.length}`, `Shipments: ${printReport.records.length}`)}</span>
+        {printReport.records.length === 1 && <span dir="ltr">{printReport.records[0].id}</span>}
+      </div>
+      <table>
+        <thead><tr>{columns.map(([, heading]) => <th key={heading}>{heading}</th>)}</tr></thead>
+        <tbody>{printReport.records.map(record => <tr key={record.id}>
+          {columns.map(([field]) => <td key={field}><bdi>{String(record[field] ?? "—") || "—"}</bdi></td>)}
+        </tr>)}</tbody>
+      </table>
+      {printReport.records.length === 1 && <div className="mt-5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+        {shipmentFields.filter(field => !columns.some(([key]) => key === field.key)).map(field => <div className="nl-print-keep-together border border-slate-200 p-2" key={field.key}><div className="text-slate-500">{label(field.ar, field.en)}</div><strong><bdi>{String(printReport.records[0][field.key] ?? "—") || "—"}</bdi></strong></div>)}
+        <div className="nl-print-keep-together col-span-2 border border-slate-200 p-2 sm:col-span-3">
+          <strong>{label("تفاصيل الحاويات", "Container details")}</strong>
+          {printReport.records[0].containers.length ? <table className="mt-2"><thead><tr>{containerFields.map(field => <th key={field.key}>{label(field.ar, field.en)}</th>)}</tr></thead><tbody>{printReport.records[0].containers.map((container, index) => <tr key={`${container.number}-${index}`}>{containerFields.map(field => <td key={field.key}><bdi>{container[field.key] || "—"}</bdi></td>)}</tr>)}</tbody></table> : <p>—</p>}
+        </div>
+      </div>}
+      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{label("العودة لسجل الشحنات", "Back to shipment register")}</button></div>
+    </ProfessionalPrintPage>
+  }
 
   const presets: { key: DateRangePreset; ar: string; en: string }[] = [
     { key: "all", ar: "كل الفترات", en: "All dates" },
@@ -688,6 +766,13 @@ export function ShipmentRegister() {
                 </button>
               )}
             </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" className={buttonClass} disabled={printLoading || !result} onClick={() => void openShipmentPrint()}>
+                <Printer className="h-3.5 w-3.5" />
+                {printLoading ? label("جاري تجهيز المعاينة…", "Preparing preview…") : label("معاينة وطباعة النتائج كلها", "Preview / print all matches")}
+              </button>
+              {printError && <p role="alert" className="text-xs text-rose-700">{label("تعذر تجهيز التقرير. حاول مرة أخرى.", "Could not prepare the report. Try again.")}</p>}
+            </div>
           </div>
 
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label("نتائج الشحنات", "Shipment results")}>
@@ -729,6 +814,9 @@ export function ShipmentRegister() {
                       <td className="px-3 py-2">{renderInvoiceCell(record)}</td>
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <button type="button" className={buttonClass} disabled={Boolean(draft) || busyRowId === record.id} onClick={() => void openShipmentPrint(record)}>
+                            <Printer className="h-3.5 w-3.5" />{label("طباعة", "Print")}
+                          </button>
                           <button type="button" className={buttonClass} disabled={Boolean(draft) || busyRowId === record.id} onClick={() => edit(record)}>
                             <Pencil className="h-3.5 w-3.5" />{label("تعديل", "Edit")}
                           </button>

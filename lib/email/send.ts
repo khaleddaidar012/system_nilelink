@@ -2,6 +2,7 @@ import { getEmailConfig } from "./config"
 import { getProvider } from "./providers"
 import type { SendEmailOptions } from "./types"
 import { getCompanyEmailSignature } from "./templates/company-signature"
+import { plainTextFromHtml } from "./message"
 
 export async function sendEmail(options: SendEmailOptions): Promise<void> {
   await sendEmailWithReceipt(options)

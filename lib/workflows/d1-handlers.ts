@@ -34,7 +34,7 @@ export function createD1WorkflowHandler(db: D1Binding, options: { storage?: Work
       if (args.action === "admin-system-overview") return await systemOverview(store, actor)
       if (args.action.startsWith("accounts-readiness")) return await handleAccountsReadiness(store, actor, args)
       if (["invoice-send", "statement-send"].includes(args.action)) return await queueFinancialDelivery(store, actor, args)
-      if (["portal-financials", "admin-invoice-pdf", "portal-invoice-pdf", "statement-view", "statement-pdf"].includes(args.action)) return await handleFinancialViews(store, actor, args)
+      if (["portal-financials", "portal-statement-view", "portal-statement-pdf", "admin-invoice-pdf", "portal-invoice-pdf", "statement-view", "statement-pdf"].includes(args.action)) return await handleFinancialViews(store, actor, args)
       if (args.action === "payment-record") return await handleFinance(store, actor, args)
       if (args.action.startsWith("invoice")) return await handleInvoices(store, actor, args)
       if(args.action==="admin-request-final-documents"||args.action==="request-final-documents")return await handleFinalDocuments(store,actor,args,options.storage??defaultStorage)

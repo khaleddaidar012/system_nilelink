@@ -27,15 +27,15 @@ const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/
 
 export async function GET(request: NextRequest) {
   const session = await getSessionFromRequest(request)
-  if (!session || session.role !== "customer") {
+  if (!session || !["customer", "customer_admin"].includes(session.role)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
   const db = await getD1()
   // Strict server-side tenant isolation: resolve customer ONLY from authenticated session.userId
   const customerRow = await db
-    .prepare(`SELECT id, companyName FROM customers WHERE userId = ? LIMIT 1`)
-    .bind(session.userId)
+    .prepare(`SELECT id, companyName FROM customers WHERE ${session.customerId ? "id = ?" : "userId = ?"} LIMIT 1`)
+    .bind(session.customerId || session.userId)
     .first<{ id: string; companyName: string }>()
 
   if (!customerRow) {
@@ -50,6 +50,8 @@ export async function GET(request: NextRequest) {
 
   const query = request.nextUrl.searchParams
   const q = (query.get("q") || "").trim().slice(0, 200)
+  const exportAll = query.get("export") === "print"
+  const queryLimit = exportAll ? 20000 : 500
   const month = (query.get("month") || "").trim()
   const dateFrom = (query.get("dateFrom") || "").trim()
   const dateTo = (query.get("dateTo") || "").trim()
@@ -119,7 +121,7 @@ export async function GET(request: NextRequest) {
          FROM shipment_records s
          WHERE ${filters.join(" AND ")}
          ORDER BY s.shipment_date DESC, s.id DESC
-         LIMIT 500`
+         LIMIT ${queryLimit}`
       )
       .bind(customerRow.id, customerRow.id, customerRow.id, ...values)
       .all()
@@ -175,8 +177,9 @@ export async function GET(request: NextRequest) {
 
   const total = mapped.length
   const containers = mapped.reduce((sum, item) => sum + (Number(item.containerCount) || 0), 0)
-  const start = (page - 1) * pageSize
-  const paged = mapped.slice(start, start + pageSize)
+  const exportPageSize = exportAll ? Math.max(1, mapped.length) : pageSize
+  const start = (page - 1) * exportPageSize
+  const paged = exportAll ? mapped : mapped.slice(start, start + pageSize)
 
   return NextResponse.json(
     {
@@ -184,7 +187,7 @@ export async function GET(request: NextRequest) {
       total,
       containers,
       page,
-      pageSize,
+      pageSize: exportPageSize,
     },
     { headers: { "Cache-Control": "private, no-store" } }
   )

@@ -11,11 +11,12 @@ import { CreateInvoiceModal } from "@/components/admin/invoices/CreateInvoiceMod
 import { EditInvoiceModal } from "@/components/admin/invoices/EditInvoiceModal"
 import { InvoiceReviewDrawer } from "@/components/admin/invoices/InvoiceReviewDrawer"
 import { SendInvoiceDialog } from "@/components/admin/invoices/SendInvoiceDialog"
-import { Building2, Calendar, ChevronLeft, ChevronRight, Plus, X } from "lucide-react"
+import { Building2, Calendar, ChevronLeft, ChevronRight, Plus, Printer, X } from "lucide-react"
 import { toast } from "sonner"
 import { Link } from "@/navigation"
 import { useAdminRole, useCanAccessAccounts } from "@/components/admin/AdminExperienceContext"
 import { resolveDatePreset, type DateRangePreset } from "@/lib/shipments/smart-search"
+import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 interface CompanyTotalRow {
   customerId: string
@@ -44,6 +45,8 @@ export default function AdminInvoicesPage() {
   const [allCustomers, setAllCustomers] = useState<{ id: string; companyName: string }[]>([])
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 1 })
   const [loading, setLoading] = useState(true)
+  const [printReport, setPrintReport] = useState<{ records: any[]; filters: string[] } | null>(null)
+  const [printLoading, setPrintLoading] = useState(false)
 
   // Filters (Task 39: Company + Month / Date Range + Status + Document Type + Search)
   const [customerIdFilter, setCustomerIdFilter] = useState("all")
@@ -178,6 +181,56 @@ export default function AdminInvoicesPage() {
     { key: "last90", ar: "آخر 3 أشهر", en: "Last 3 months" },
   ]
 
+  const openInvoiceReport = async () => {
+    setPrintLoading(true)
+    try {
+      const params = new URLSearchParams({ page: "1", limit: "100" })
+      if (customerIdFilter !== "all") params.set("customerId", customerIdFilter)
+      if (monthFilter) params.set("month", monthFilter)
+      if (startDateFilter) params.set("startDate", startDateFilter)
+      if (endDateFilter) params.set("endDate", endDateFilter)
+      if (searchQuery.trim()) params.set("search", searchQuery.trim())
+      if (statusFilter !== "all") params.set("status", statusFilter)
+      if (documentTypeFilter !== "all") params.set("documentType", documentTypeFilter)
+      const records: any[] = []
+      let total = Number.POSITIVE_INFINITY
+      let page = 1
+      while (records.length < total) {
+        params.set("page", String(page))
+        const response = await fetch(`/api/admin/invoices?${params.toString()}`, { cache: "no-store" })
+        const data = await response.json()
+        if (!response.ok || !data.success || !Array.isArray(data.invoices)) throw Error("Invoices unavailable")
+        records.push(...data.invoices)
+        total = Number(data.pagination?.total ?? records.length)
+        if (!data.invoices.length) break
+        page += 1
+      }
+      setPrintReport({ records, filters: [
+        ...(selectedCompanyName ? [isAr ? `العميل: ${selectedCompanyName}` : `Customer: ${selectedCompanyName}`] : []),
+        ...(searchQuery.trim() ? [isAr ? `البحث: ${searchQuery.trim()}` : `Search: ${searchQuery.trim()}`] : []),
+        ...(statusFilter !== "all" ? [isAr ? `الحالة: ${statusFilter}` : `Status: ${statusFilter}`] : []),
+        ...(documentTypeFilter !== "all" ? [isAr ? `نوع المستند: ${documentTypeFilter}` : `Document: ${documentTypeFilter}`] : []),
+        ...(monthFilter ? [monthFilter] : []),
+        ...((startDateFilter || endDateFilter) ? [`${startDateFilter || "…"} — ${endDateFilter || "…"}`] : []),
+      ] })
+    } catch {
+      toast.error(isAr ? "تعذر تجهيز تقرير الفواتير" : "Could not prepare the invoice report")
+    } finally {
+      setPrintLoading(false)
+    }
+  }
+
+  if (printReport) {
+    const statusLabels: Record<string, string> = { draft: label("مسودة", "Draft"), confirmed: label("معتمدة", "Confirmed"), sent: label("مرسلة", "Sent"), partially_paid: label("مدفوعة جزئيًا", "Partially paid"), paid: label("مدفوعة", "Paid"), overdue: label("متأخرة", "Overdue"), cancelled: label("ملغاة", "Cancelled") }
+    const invoiceStatus = (status: string) => statusLabels[status] || status
+    return <ProfessionalPrintPage title={isAr ? "تقرير الفواتير والماليات" : "Invoices & Billing Report"} filters={printReport.filters} orientation="landscape" footerNote={isAr ? "تقرير مالي للاستخدام الداخلي المصرح به · تفاصيل البنود والملاحظات الداخلية غير مدرجة" : "Authorized internal financial report · Line item details and internal notes excluded"}>
+      <div className="nl-print-summary"><span>{isAr ? `عدد الفواتير: ${printReport.records.length}` : `Invoices: ${printReport.records.length}`}</span></div>
+      <table><thead><tr>{[isAr ? "رقم الفاتورة" : "Invoice", isAr ? "العميل" : "Customer", isAr ? "الشحنة / المرجع" : "Shipment / Ref", isAr ? "تاريخ الإصدار" : "Issue date", isAr ? "تاريخ الاستحقاق" : "Due date", isAr ? "الإجمالي" : "Total", isAr ? "المدفوع" : "Paid", isAr ? "المتبقي" : "Remaining", isAr ? "الحالة" : "Status"].map(label => <th key={label}>{label}</th>)}</tr></thead>
+        <tbody>{printReport.records.map(invoice => <tr key={invoice._id}><td dir="ltr">{invoice.referenceNumber || invoice.invoiceNumber || "—"}</td><td>{invoice.customerSnapshot?.companyName || invoice.customerId?.companyName || "—"}</td><td dir="ltr">{invoice.shipmentSnapshot?.trackingNumber || invoice.relatedRequestId?.trackingNumber || "—"}</td><td dir="ltr">{invoice.issueDate ? new Date(invoice.issueDate).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}</td><td dir="ltr">{invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}</td><td>{Number(invoice.totalAmount || 0).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2 })} {invoice.currency || "EGP"}</td><td>{Number(invoice.paidAmount || 0).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2 })} {invoice.currency || "EGP"}</td><td>{Number(invoice.remainingAmount || 0).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2 })} {invoice.currency || "EGP"}</td><td>{invoiceStatus(invoice.status)}</td></tr>)}</tbody></table>
+      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{isAr ? "العودة للفواتير" : "Back to invoices"}</button></div>
+    </ProfessionalPrintPage>
+  }
+
   return (
     <div className="flex min-h-full flex-col space-y-6" dir={isAr ? "rtl" : "ltr"}>
       <AdminHeader
@@ -208,6 +261,11 @@ export default function AdminInvoicesPage() {
           >
             <Plus className="h-4 w-4" />
             <span>{isAr ? "إنشاء فاتورة جديدة" : "Create Invoice"}</span>
+          </button>
+        </div>
+        <div className="flex justify-end">
+          <button type="button" onClick={() => void openInvoiceReport()} disabled={loading || printLoading || pagination.total === 0} className="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-bold text-primary-700 disabled:opacity-50 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-300">
+            <Printer className="h-4 w-4" />{printLoading ? label("جاري تجهيز التقرير…", "Preparing report…") : label("معاينة وطباعة كل النتائج", "Preview / print all matches")}
           </button>
         </div>
 
@@ -451,6 +509,7 @@ export default function AdminInvoicesPage() {
             onEditDraft={id => setEditingInvoiceId(id)}
             onSendInvoice={inv => setSendingInvoice(inv)}
             onDeleteDraft={handleDeleteDraft}
+            onPrintInvoice={inv => window.open(`/api/admin/invoices/${inv._id}/pdf?t=${new Date(inv.updatedAt || inv.createdAt || Date.now()).getTime()}`, "_blank", "noopener,noreferrer")}
           />
 
           {pagination.totalPages > 1 && (

@@ -6,7 +6,6 @@ import { useRouter } from "@/navigation"
 import {
   Search,
   Building2,
-  FileText,
   Clock,
   AlertOctagon,
   ShieldCheck,
@@ -15,11 +14,12 @@ import {
   Send,
   RefreshCw,
   SlidersHorizontal,
-  ChevronRight,
+  Printer,
 } from "lucide-react"
 import { useAdminNavPermissions, useAdminRole } from "@/components/admin/AdminExperienceContext"
 import { Button } from "@/components/ui/Button"
 import { ManualWarningModal } from "@/components/admin/documents/ManualWarningModal"
+import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 export interface CustomerAdminItem {
   id: string
@@ -53,6 +53,9 @@ export function CustomerOverviewTable() {
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [warningModalTarget, setWarningModalTarget] = useState<CustomerAdminItem | null>(null)
+  const [printReport, setPrintReport] = useState<{ customer?: CustomerAdminItem; customers: CustomerAdminItem[] } | null>(null)
+
+  const isAr = locale === "ar"
 
   useEffect(() => {
     const controller = new AbortController()
@@ -114,6 +117,16 @@ export function CustomerOverviewTable() {
     )
   }
 
+  if (printReport) {
+    const records = printReport.customer ? [printReport.customer] : printReport.customers
+    return <ProfessionalPrintPage title={printReport.customer ? (isAr ? "ملف العميل" : "Customer Profile") : (isAr ? "دليل العملاء" : "Customer Directory")} customerName={printReport.customer?.companyName} recordNumber={printReport.customer?.customerCode || undefined} filters={[...(search.trim() ? [isAr ? `البحث: ${search.trim()}` : `Search: ${search.trim()}`] : []), ...(statusFilter !== "all" ? [isAr ? `الحالة: ${statusFilter}` : `Status: ${statusFilter}`] : [])]} orientation="landscape" footerNote={isAr ? "بيانات عملاء للاستخدام الداخلي المصرح به" : "Customer information · Authorized internal use"}>
+      <div className="nl-print-summary"><span>{isAr ? `عدد العملاء: ${records.length}` : `Customers: ${records.length}`}</span></div>
+      <table><thead><tr>{[isAr ? "الشركة / الكود" : "Company / Code", isAr ? "السجل التجاري" : "Commercial register", isAr ? "البريد والهاتف" : "Email / Phone", isAr ? "المستندات" : "Documents", isAr ? "تنتهي قريبًا" : "Expiring", isAr ? "منتهية" : "Expired", isAr ? "حالة الحساب" : "Account status", isAr ? "تاريخ التسجيل" : "Created"].map(item => <th key={item}>{item}</th>)}</tr></thead>
+        <tbody>{records.map(customer => <tr key={customer.id}><td>{customer.companyName}<div dir="ltr">{customer.customerCode || "—"}</div></td><td dir="ltr">{customer.commercialRegisterNumber || "—"}</td><td><div dir="ltr">{customer.contactEmail || "—"}</div><div dir="ltr">{customer.contactPhone || "—"}</div></td><td>{customer.totalDocs} / {customer.maxAllowed}{customer.pendingCount ? <div>{isAr ? `معلّق: ${customer.pendingCount}` : `Pending: ${customer.pendingCount}`}</div> : null}</td><td>{customer.expiringCount}</td><td>{customer.expiredCount}</td><td>{customer.accountStatus}</td><td dir="ltr">{customer.createdAt ? new Date(customer.createdAt).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}</td></tr>)}</tbody></table>
+      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{isAr ? "العودة لدليل العملاء" : "Back to directory"}</button></div>
+    </ProfessionalPrintPage>
+  }
+
   return (
     <div className="space-y-4">
       {/* Search & Filters */}
@@ -130,6 +143,9 @@ export function CustomerOverviewTable() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={loading || customers.length === 0} onClick={() => setPrintReport({ customers })} className="border-secondary-200 bg-white dark:border-app-border-strong dark:bg-app-card">
+            <Printer className="h-3.5 w-3.5" /><span className="ms-1.5">{isAr ? "طباعة النتائج" : "Print matches"}</span>
+          </Button>
           <select aria-label={locale === "ar" ? "حالة الحساب" : "Account status"}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -256,6 +272,9 @@ export function CustomerOverviewTable() {
                         >
                           <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5" />
                           <span>{t("admin.customerTable.inspect") || "Inspect"}</span>
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setPrintReport({ customer: cust, customers: [cust] })} className="rounded-xl border-secondary-200 bg-white dark:border-app-border-strong dark:bg-app-subtle" title={isAr ? "طباعة ملف العميل" : "Print customer profile"}>
+                          <Printer className="h-3.5 w-3.5" />
                         </Button>
 
                         {canWarn && (cust.expiringCount > 0 || cust.expiredCount > 0) && (

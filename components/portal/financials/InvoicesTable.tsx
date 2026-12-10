@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl"
 import { formatInvoiceMoney } from "@/lib/shipments/money-display"
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge"
-import { ChevronRight, FileText, Calendar, Inbox, Download } from "lucide-react"
+import { ChevronRight, FileText, Calendar, Inbox, Download, Printer } from "lucide-react"
 import { format } from "date-fns"
 import { ar, enGB } from "date-fns/locale"
 import { cn } from "@/lib/utils"
@@ -154,6 +154,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                       <Download aria-hidden="true" className="h-3.5 w-3.5" />
                       {t("portal.financials.actions.downloadPdf")}
                     </a>}
+                    {inv._id && <button type="button" onClick={event => { event.stopPropagation(); window.open(`/api/portal/invoices/${encodeURIComponent(inv._id)}/pdf`, "_blank", "noopener,noreferrer") }} className="nl-control ms-2 inline-flex items-center gap-1 px-2.5 text-xs font-semibold" aria-label={locale === "ar-EG" ? "طباعة الفاتورة" : "Print invoice"} title={locale === "ar-EG" ? "طباعة الفاتورة" : "Print invoice"}><Printer className="h-3.5 w-3.5" /></button>}
                   </div>
                 </td>
               </tr>

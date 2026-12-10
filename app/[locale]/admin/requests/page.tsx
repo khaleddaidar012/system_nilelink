@@ -15,12 +15,13 @@ import {
   PlayCircle,
   XCircle,
   Filter,
-  Package,
+  Printer,
 } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { cn } from "@/lib/utils"
 import { Link } from "@/navigation"
 import { RequestQRCode } from "@/components/admin/requests/RequestQRCode"
+import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 type FilterCategory = "all" | "review" | "document_required" | "quotes" | "processing" | "completed" | "cancelled"
 
@@ -34,15 +35,25 @@ export default function AdminRequestsPage() {
   const [loadError, setLoadError] = useState(false)
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("all")
   const [searchQuery, setSearchQuery] = useState("")
+  const [printReport, setPrintReport] = useState<{ title: string; records: any[]; filters: string[] } | null>(null)
 
   const fetchRequests = async () => {
     setLoading(true)
     setLoadError(false)
     try {
-      const res = await fetch("/api/admin/requests")
-      const data = await res.json()
-      if (!res.ok || !Array.isArray(data.requests)) throw Error("Requests unavailable")
-      setRequests(data.requests)
+      const collected: any[] = []
+      let page = 1
+      let total = Number.POSITIVE_INFINITY
+      while (collected.length < total) {
+        const res = await fetch(`/api/admin/requests?page=${page}&limit=200`, { cache: "no-store" })
+        const data = await res.json()
+        if (!res.ok || !Array.isArray(data.requests)) throw Error("Requests unavailable")
+        collected.push(...data.requests)
+        total = Number(data.total ?? collected.length)
+        if (!data.requests.length) break
+        page += 1
+      }
+      setRequests(collected)
     } catch {
       setLoadError(true)
     } finally {
@@ -60,7 +71,7 @@ export default function AdminRequestsPage() {
       labelAr: "كل الطلبات",
       labelEn: "All Requests",
       icon: Layers,
-      match: (status: string) => true,
+      match: () => true,
     },
     {
       key: "review" as FilterCategory,
@@ -241,6 +252,42 @@ export default function AdminRequestsPage() {
     t("admin.requests.colActions") || (isAr ? "الإجراءات" : "Actions"),
   ]
 
+  const printRequests = (record?: any) => {
+    const records = record ? [record] : filteredRequests
+    const selectedCategory = CATEGORIES.find(category => category.key === activeCategory)
+    const filters = [
+      ...(selectedCategory && activeCategory !== "all" ? [isAr ? `الحالة: ${selectedCategory.labelAr}` : `Status: ${selectedCategory.labelEn}`] : []),
+      ...(searchQuery.trim() ? [isAr ? `البحث: ${searchQuery.trim()}` : `Search: ${searchQuery.trim()}`] : []),
+    ]
+    setPrintReport({ title: record ? (isAr ? "بيانات طلب خدمة" : "Service Request Record") : (isAr ? "تقرير طلبات الخدمات" : "Service Requests Report"), records, filters })
+  }
+
+  if (printReport) {
+    const printServices = (record: any) => {
+      const services = record.services?.filter((service: any) => typeof service === "object" && service.serviceKey).map((service: any) => SERVICE_LABELS[service.serviceKey] || service.serviceKey.replace(/_/g, " "))
+      return services?.length ? services.join("، ") : SERVICE_LABELS[record.serviceType] || record.serviceType?.replace(/_/g, " ") || "—"
+    }
+    return <ProfessionalPrintPage title={printReport.title} filters={printReport.filters} orientation="landscape" footerNote={isAr ? "بيانات تشغيلية للاستخدام الداخلي · لا تتضمن الملاحظات الداخلية" : "Operational report · Internal notes excluded"}>
+      <div className="nl-print-summary"><span>{isAr ? `عدد الطلبات: ${printReport.records.length}` : `Requests: ${printReport.records.length}`}</span></div>
+      <table><thead><tr>{[isAr ? "العميل" : "Customer", isAr ? "رقم التتبع" : "Tracking", isAr ? "الموضوع" : "Subject", isAr ? "الخدمات" : "Services", isAr ? "الحالة" : "Status", isAr ? "تاريخ التقديم" : "Submitted"].map(value => <th key={value}>{value}</th>)}</tr></thead>
+        <tbody>{printReport.records.map(record => <tr key={record._id}>
+          <td>{record.customerId?.companyName || "—"}{printReport.records.length === 1 && record.customerId?.contactEmail ? <div>{record.customerId.contactEmail}</div> : null}</td>
+          <td dir="ltr">{record.trackingNumber || record.legacyTrackingNumber || "—"}</td><td>{record.subject || "—"}</td><td>{printServices(record)}</td>
+          <td>{getStatusBadge(record.status).label}</td><td dir="ltr">{record.createdAt ? new Date(record.createdAt).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}</td>
+        </tr>)}</tbody></table>
+      {printReport.records.length === 1 && <section className="mt-5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+        {[{ ar: "رقم العميل", en: "Customer code", value: printReport.records[0].customerCode }, { ar: "رقم التتبع السابق", en: "Previous tracking", value: printReport.records[0].legacyTrackingNumber }, { ar: "رقم طلب العميل", en: "Client reference", value: printReport.records[0].clientReference }, { ar: "تاريخ آخر تحديث", en: "Last updated", value: printReport.records[0].updatedAt ? new Date(printReport.records[0].updatedAt).toLocaleString(isAr ? "ar-EG" : "en-US") : "—" }].map(field => <div key={field.en} className="nl-print-keep-together border border-slate-200 p-2"><div className="text-slate-500">{isAr ? field.ar : field.en}</div><strong><bdi>{field.value || "—"}</bdi></strong></div>)}
+      </section>}
+      {printReport.records.length === 1 && Array.isArray(printReport.records[0].timeline) && printReport.records[0].timeline.length > 0 && <section className="mt-5">
+        <h2 className="mb-2 text-sm font-bold">{isAr ? "سجل تغييرات الحالة" : "Status history"}</h2>
+        <table><thead><tr><th>{isAr ? "التاريخ" : "Date"}</th><th>{isAr ? "الحالة" : "Status"}</th><th>{isAr ? "الحدث" : "Event"}</th></tr></thead><tbody>
+          {[...printReport.records[0].timeline].sort((a: any, b: any) => String(a.createdAt || "").localeCompare(String(b.createdAt || ""))).map((event: any, index: number) => <tr key={event.eventId || `${event.status}-${event.createdAt}-${index}`}><td dir="ltr">{event.createdAt ? new Date(event.createdAt).toLocaleString(isAr ? "ar-EG" : "en-US") : "—"}</td><td>{getStatusBadge(event.status).label}</td><td>{event.title || "—"}</td></tr>)}
+        </tbody></table>
+      </section>}
+      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{isAr ? "العودة لقائمة الطلبات" : "Back to requests"}</button></div>
+    </ProfessionalPrintPage>
+  }
+
   return (
     <div className="flex flex-col pb-16">
       <AdminHeader
@@ -272,6 +319,10 @@ export default function AdminRequestsPage() {
           >
             <RefreshCw className={cn("mr-1.5 h-4 w-4 rtl:mr-0 rtl:ml-1.5", loading && "animate-spin")} />
             <span>{isAr ? "تحديث البيانات" : "Refresh Data"}</span>
+          </Button>
+          <Button onClick={() => printRequests()} variant="outline" className="rounded-xl font-semibold" disabled={loading || filteredRequests.length === 0}>
+            <Printer className="mr-1.5 h-4 w-4 rtl:mr-0 rtl:ml-1.5" />
+            <span>{isAr ? "معاينة وطباعة النتائج" : "Preview / print matches"}</span>
           </Button>
         </div>
 
@@ -566,6 +617,9 @@ export default function AdminRequestsPage() {
                                 <Edit className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5" />
                                 <span>{t("admin.requests.viewDetails") || (isAr ? "عرض التفاصيل" : "View Details")}</span>
                             </Link>
+                            <button type="button" onClick={() => printRequests(req)} className="nl-action ms-2 inline-flex items-center px-3 text-xs font-semibold">
+                              <Printer className="me-1.5 h-3.5 w-3.5" /><span>{isAr ? "طباعة" : "Print"}</span>
+                            </button>
                           </div>
                         </td>
                       </tr>

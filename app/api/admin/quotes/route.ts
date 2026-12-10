@@ -19,7 +19,19 @@ export async function GET(req: NextRequest) {
     await connectDB()
 
     const { searchParams } = new URL(req.url)
+    const quoteId = searchParams.get("quoteId")
     const requestId = searchParams.get("requestId")
+
+    if (quoteId) {
+      if (!/^[a-f\d]{24}$/i.test(quoteId)) return NextResponse.json({ error: "Invalid quote ID" }, { status: 400 })
+      const quote = await Quote.findById(quoteId)
+        .populate("customerId", "companyName contactEmail contactPhone")
+        .populate("requestId", "trackingNumber subject operationType origin destination")
+        .lean()
+      if (!quote) return NextResponse.json({ success: true, quote: null, items: [] })
+      const items = await QuoteItem.find({ quoteId: quote._id }).lean()
+      return NextResponse.json({ success: true, quote, items }, { headers: { "Cache-Control": "private, no-store" } })
+    }
 
     if (requestId) {
       const quote = await Quote.findOne({ requestId }).sort({ createdAt: -1 })

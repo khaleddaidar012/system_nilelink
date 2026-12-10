@@ -24,7 +24,8 @@ export async function GET(req: NextRequest) {
 
     const searchParams = req.nextUrl.searchParams
     const status = searchParams.get("status")
-    const limit = parseInt(searchParams.get("limit") || "50")
+    const limit = Math.min(200, Math.max(1, parseInt(searchParams.get("limit") || "50", 10) || 50))
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1)
 
     const query: any = {}
     if (status && status !== "all") {
@@ -32,14 +33,15 @@ export async function GET(req: NextRequest) {
     }
 
     // Populate customerId + services for the admin table
-    const requests = await CustomerRequest.find(query)
+    const [requests, total] = await Promise.all([CustomerRequest.find(query)
       .populate({ path: "customerId", select: "companyName contactEmail" })
       .populate({ path: "services", select: "serviceKey status" })
       .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
       .limit(limit)
-      .lean()
+      .lean(), CustomerRequest.countDocuments(query)])
 
-    return NextResponse.json({ requests })
+    return NextResponse.json({ requests, total, page, limit }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (error: any) {
     console.error("Fetch admin requests error:", error)
     return NextResponse.json(

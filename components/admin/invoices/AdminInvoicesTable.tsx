@@ -3,7 +3,7 @@
 import { useLocale } from "next-intl"
 import { useRouter } from "@/navigation"
 import { AdminInvoiceStatusBadge } from "./AdminInvoiceStatusBadge"
-import { Eye, Edit3, Send, Download, Trash2, ShieldCheck, Ship, Calendar, Building2 } from "lucide-react"
+import { Eye, Edit3, Send, Download, Trash2, Ship, Calendar, Building2, Printer } from "lucide-react"
 import { getDocumentTypeMeta } from "@/lib/services/document-type-helper"
 
 interface AdminInvoicesTableProps {
@@ -13,6 +13,7 @@ interface AdminInvoicesTableProps {
   onEditDraft: (invoiceId: string) => void
   onSendInvoice: (invoice: any) => void
   onDeleteDraft: (invoice: any) => void
+  onPrintInvoice: (invoice: any) => void
 }
 
 export function AdminInvoicesTable({
@@ -22,6 +23,7 @@ export function AdminInvoicesTable({
   onEditDraft,
   onSendInvoice,
   onDeleteDraft,
+  onPrintInvoice,
 }: AdminInvoicesTableProps) {
   const locale = useLocale()
   const isAr = locale === "ar"
@@ -188,6 +190,14 @@ export function AdminInvoicesTable({
                     )}
 
                     {/* Download PDF */}
+                    {(!(inv.shipmentRecordId || inv.requestAccounting) || !isDraft) && <button
+                      type="button"
+                      onClick={() => onPrintInvoice(inv)}
+                      className="p-1.5 text-slate-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 rounded-lg transition-colors"
+                      title={isAr ? "طباعة الفاتورة الرسمية" : "Print official invoice"}
+                    >
+                      <Printer className="w-4 h-4" />
+                    </button>}
                     {(!(inv.shipmentRecordId || inv.requestAccounting) || !isDraft) && <a
                       href={`/api/admin/invoices/${inv._id}/pdf?t=${new Date(inv.updatedAt || inv.createdAt || Date.now()).getTime()}`}
                       target="_blank"

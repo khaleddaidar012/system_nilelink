@@ -10,6 +10,8 @@ import { QuoteSummaryCards } from "@/components/portal/quotes/QuoteSummaryCards"
 import { QuotesToolbar } from "@/components/portal/quotes/QuotesToolbar"
 import { QuotesTable } from "@/components/portal/quotes/QuotesTable"
 import { QuoteDetailsModal } from "@/components/portal/quotes/QuoteDetailsModal"
+import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
+import { Printer } from "lucide-react"
 
 export default function PortalQuotesPage() {
   const t = useTranslations()
@@ -25,6 +27,7 @@ export default function PortalQuotesPage() {
   // Modal State
   const [selectedQuote, setSelectedQuote] = useState<any | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [printList, setPrintList] = useState(false)
 
   const fetchQuotes = async (background = false) => {
     if (!background) setLoading(true)
@@ -77,6 +80,18 @@ export default function PortalQuotesPage() {
     setIsModalOpen(true)
   }
 
+  if (printList) {
+    const statusLabel = (status: string) => {
+      const key = `portal.quotes.status.${status}`
+      return t.has(key) ? t(key) : status.replace(/_/g, " ")
+    }
+    return <ProfessionalPrintPage title={ar ? "سجل عروض الأسعار" : "Quotation Register"} orientation="landscape" filters={[statusFilter === "all" ? (ar ? "كل الحالات" : "All statuses") : statusLabel(statusFilter), ...(searchQuery.trim() ? [`${ar ? "بحث" : "Search"}: ${searchQuery.trim()}`] : [])]} footerNote={ar ? "العروض المرتبطة بحسابك فقط" : "Quotations linked to your account only"}>
+      <div className="nl-print-summary"><span>{ar ? `عدد العروض: ${filteredQuotes.length}` : `Quotations: ${filteredQuotes.length}`}</span></div>
+      <table><thead><tr>{[ar ? "رقم العرض" : "Quote #", ar ? "رقم الطلب" : "Request #", ar ? "تاريخ الإصدار" : "Issued", ar ? "ساري حتى" : "Valid until", ar ? "الإجمالي" : "Total", ar ? "الحالة" : "Status"].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{filteredQuotes.map(quote => <tr key={quote._id}><td dir="ltr">{quote.quoteNumber||"—"}</td><td dir="ltr">{quote.requestNumber||quote.requestId?.trackingNumber||"—"}</td><td dir="ltr">{quote.createdAt?new Date(quote.createdAt).toLocaleDateString(ar?"ar-EG":"en-US"):"—"}</td><td dir="ltr">{quote.validUntil?new Date(quote.validUntil).toLocaleDateString(ar?"ar-EG":"en-US"):"—"}</td><td>{Number(quote.totalAmount||0).toLocaleString(ar?"ar-EG":"en-US",{minimumFractionDigits:2})} {quote.currency||"EGP"}</td><td>{statusLabel(quote.status)}</td></tr>)}</tbody></table>
+      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintList(false)}>{ar ? "العودة للعروض" : "Back to quotes"}</button></div>
+    </ProfessionalPrintPage>
+  }
+
   return (
     <div className="flex min-h-full flex-col">
       <PortalHeader
@@ -89,6 +104,7 @@ export default function PortalQuotesPage() {
           <p>{ar ? "تعذّر تحديث عروض الأسعار." : "Unable to refresh quotations."}</p>
           <button type="button" className="nl-control px-3" onClick={() => void fetchQuotes()}>{ar ? "إعادة المحاولة" : "Retry"}</button>
         </div> : <QuoteSummaryCards data={summaryData} loading={loading} />}
+        <div className="flex justify-end"><button type="button" disabled={loading||filteredQuotes.length===0} onClick={()=>setPrintList(true)} className="nl-control inline-flex items-center gap-1.5 px-3 text-xs font-semibold disabled:opacity-50"><Printer className="h-3.5 w-3.5" />{ar?"معاينة وطباعة النتائج":"Preview / print matches"}</button></div>
         <div className="nl-table-panel overflow-hidden">
           <QuotesToolbar 
             searchQuery={searchQuery}

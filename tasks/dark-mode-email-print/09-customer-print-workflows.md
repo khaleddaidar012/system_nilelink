@@ -1,6 +1,6 @@
 # Task 09 — Customer Portal Print Workflows
 
-**Status:** pending
+**Status:** complete
 
 **Priority:** high
 

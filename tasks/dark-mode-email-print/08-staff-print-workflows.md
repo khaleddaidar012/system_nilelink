@@ -1,6 +1,6 @@
 # Task 08 — Staff Print Workflows
 
-**Status:** pending
+**Status:** complete
 
 **Priority:** high
 

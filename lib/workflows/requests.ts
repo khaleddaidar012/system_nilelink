@@ -23,6 +23,8 @@ const createSchema = z.object({
 }).refine(validShippingOperation, { message: "Choose import, export or transit for shipping/customs services", path: ["operationType"] })
 const requestStatuses = ["submitted", "document_required", "document_under_review", "quote_pending", "quote_provided", "quote_accepted", "processing", "completed", "cancelled"]
 const timeline = (actor: Actor, status: string, title: string, comment: string) => ({ status, title, comment, updatedBy: actor.user._id, createdAt: now() })
+const customerQuote = (quote: Data) => fields(quote, ["_id", "requestId", "customerId", "quoteNumber", "status", "totalAmount", "currency", "validUntil", "notes", "createdAt", "updatedAt", "acceptedServices", "reusableAgreement", "complianceReference"])
+const customerQuoteItem = (item: Data) => fields(item, ["_id", "serviceKey", "basePrice", "additionalCharges", "discount", "finalPrice", "currency", "breakdown", "note", "tiers", "isTiered"])
 const notifyRequest = (request: Snapshot | Data, title: string, message: string, extra = {}) => {
   const data = "table" in request ? (request as Snapshot).data : request as Data
   return notification({ recipientCustomerId: data.customerId, title, message, relatedRequestId: data._id, actionUrl: "/portal/requests", ...extra })
@@ -109,18 +111,32 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
   }
 
   if (action === "requests-list" || action === "admin-requests-list") {
-    const { limit } = paging(url, action.startsWith("admin") ? 50 : 20)
+    const { page: requestedPage, limit } = paging(url, action.startsWith("admin") ? 50 : 20)
+    const page = action.startsWith("admin") ? requestedPage : 1
     const status = url.searchParams.get("status")
     let rows = action === "requests-list" ? await store.list("customer_requests", "customerId = ?", [actor.customer!.id], "json_extract(data, '$.createdAt') DESC, id DESC")
       : await store.list("customer_requests", status && status !== "all" ? "status = ?" : "1=1", status && status !== "all" ? [status] : [], "json_extract(data, '$.createdAt') DESC, id DESC")
-    if (action === "admin-requests-list") rows = rows.slice(0, limit)
-    return response({ requests: await Promise.all(rows.map(row => populatedRequest(store, row, staffAction))) })
+    const total = rows.length
+    if (action === "admin-requests-list") rows = rows.slice((page - 1) * limit, page * limit)
+    return response({ requests: await Promise.all(rows.map(row => populatedRequest(store, row, staffAction))), total, page, limit })
   }
 
   if (action === "quotes-list" || action === "admin-quotes-list") {
+    const quoteId = url.searchParams.get("quoteId")
     const requestId = url.searchParams.get("requestId")
-    const rows = staffAction ? await store.list("quotes", requestId ? "requestId = ?" : "1=1", requestId ? [requestId] : [], "json_extract(data, '$.createdAt') DESC, id DESC")
+    const rows = staffAction ? await store.list("quotes", quoteId ? "id = ?" : requestId ? "requestId = ?" : "1=1", quoteId ? [quoteId] : requestId ? [requestId] : [], "json_extract(data, '$.createdAt') DESC, id DESC")
       : await store.list("quotes", "customerId = ?", [actor.customer!.id], "json_extract(data, '$.createdAt') DESC, id DESC")
+    if (staffAction && quoteId) {
+      const quote = rows[0]
+      if (!quote) return response({ success: true, quote: null, items: [] })
+      const parent = await store.read("customer_requests", quote.data.requestId)
+      if (!parent || parent.data.customerId !== quote.data.customerId) reject(409, "Quote ownership requires migration review")
+      const customer = await store.read("customers", quote.data.customerId)
+      return response({ success: true, quote: { ...quote.data,
+        requestId: fields(parent.data, ["_id", "trackingNumber", "subject", "operationType", "origin", "destination", "status"]),
+        customerId: customer ? fields(customer.data, ["_id", "companyName", "contactEmail", "contactPhone"]) : null,
+      }, items: (await quoteItems(store, quote)).map(item => item.data) })
+    }
     if (staffAction && requestId) {
       const quote = rows[0]
       return response({ success: true, quote: quote?.data ?? null, items: quote ? (await quoteItems(store, quote)).map(item => item.data) : [] })
@@ -130,8 +146,8 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
       const parent = await store.read("customer_requests", quote.data.requestId)
       if (!parent || parent.data.customerId !== quote.data.customerId) reject(409, "Quote ownership requires migration review")
       const client = staffAction ? await store.read("customers", quote.data.customerId) : null
-      quotes.push({ ...quote.data, requestId: fields(parent.data, ["_id", "trackingNumber", "subject", "operationType", "origin", "destination", "status"]),
-        ...(staffAction ? { customerId: client ? fields(client.data, ["_id", "companyName", "contactEmail", "contactPhone"]) : null } : { requestNumber: parent.data.trackingNumber || "-", items: (await quoteItems(store, quote)).map(item => item.data) }) })
+      quotes.push({ ...(staffAction ? quote.data : customerQuote(quote.data)), requestId: fields(parent.data, ["_id", "trackingNumber", "subject", "operationType", "origin", "destination", "status"]),
+        ...(staffAction ? { customerId: client ? fields(client.data, ["_id", "companyName", "contactEmail", "contactPhone"]) : null } : { requestNumber: parent.data.trackingNumber || "-", items: (await quoteItems(store, quote)).map(item => customerQuoteItem(item.data)) }) })
     }
     return response({ success: true, quotes })
   }
@@ -143,7 +159,7 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     const parent = await store.read("customer_requests", quote.data.requestId)
     if (!parent) return reject(409, "Quote request is missing")
     own(actor, parent)
-    if (action === "quote-get") return response({ success: true, quote: quote.data, items: (await quoteItems(store, quote)).map(item => item.data) })
+    if (action === "quote-get") return response({ success: true, quote: customerQuote(quote.data), items: (await quoteItems(store, quote)).map(item => customerQuoteItem(item.data)) })
     if (parent.data.quoteRequired === false) reject(409, "This request uses direct processing without a quotation")
     const input = args.input || (http.body ? await body(args) : {})
     const decision = action === "quote-accept" ? "accept" : action === "quote-reject" ? "reject" : input.action

@@ -2,8 +2,9 @@
 
 import React from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { X, ExternalLink, Download, FileText, Loader2 } from "lucide-react"
+import { X, ExternalLink, Download, FileText, Loader2, Printer } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { useLocale } from "next-intl"
 import { Button } from "@/components/ui/Button"
 
 interface LiveDocumentViewerModalProps {
@@ -24,6 +25,7 @@ export function LiveDocumentViewerModal({
   mimeType,
 }: LiveDocumentViewerModalProps) {
   const t = useTranslations()
+  const isAr = useLocale() === "ar"
   const [loading, setLoading] = React.useState(true)
 
   if (!isOpen) return null
@@ -68,6 +70,12 @@ export function LiveDocumentViewerModal({
                 >
                   <ExternalLink className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5" />
                   <span>{t("documents.previewModal.openFullScreen") || "Open Full Screen"}</span>
+                </Button>
+              </a>
+              <a href={`${fileUrl}${fileUrl.includes("?") ? "&" : "?"}view=inline`} target="_blank" rel="noreferrer">
+                <Button size="sm" variant="outline" className="rounded-xl border-secondary-700 bg-secondary-800 text-xs font-semibold hover:bg-secondary-700">
+                  <Printer className="mr-1.5 h-3.5 w-3.5 rtl:mr-0 rtl:ml-1.5" />
+                  <span>{isAr ? "طباعة الملف الأصلي" : "Print original file"}</span>
                 </Button>
               </a>
               <a href={fileUrl} download={fileName}>

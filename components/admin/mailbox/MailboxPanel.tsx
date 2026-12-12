@@ -1,5 +1,6 @@
 "use client"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { useLocale } from "next-intl"
 import { useSearchParams } from "next/navigation"
 import {
@@ -76,6 +77,7 @@ async function api<T>(query: string, body?: unknown): Promise<T> {
 export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: boolean }) {
   const locale = useLocale(), ar = locale === "ar"
   const searchParams = useSearchParams()
+  const [folderNav, setFolderNav] = useState<HTMLElement | null>(null)
   const [status, setStatus] = useState<MailboxStatus | null>(null), [settings, setSettings] = useState(false)
   const [email, setEmail] = useState(""), [password, setPassword] = useState("")
   const [busy, setBusy] = useState(false), [loading, setLoading] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("")
@@ -111,6 +113,9 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
   }, [ar])
 
   useEffect(() => { void loadStatus() }, [loadStatus])
+  useEffect(() => {
+    if (!connectionOnly) setFolderNav(document.getElementById("admin-mailbox-folders"))
+  }, [connectionOnly])
 
   const loadList = useCallback(async () => {
     if (connectionOnly || !status?.available || !status.connected) return
@@ -416,8 +421,8 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
       <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy || !status.available} className={cn(buttonClass, "border-primary-600 bg-primary-600 text-white hover:bg-primary-700")}><ShieldCheck className="h-4 w-4" />{busy ? (ar ? "جاري التحقق…" : "Checking…") : (ar ? "اختبار الاتصال وربط البريد" : "Test and connect")}</button>{status.connected && <button type="button" onClick={() => void disconnect()} disabled={busy} className={cn(buttonClass, "text-rose-600")}><Unplug className="h-4 w-4" />{ar ? "فصل البريد من حسابي" : "Disconnect my mailbox"}</button>}</div>
     </form>}
 
-    {!connectionOnly && status?.available && status.connected && <section className="nl-card grid min-w-0 overflow-hidden lg:grid-cols-[auto_minmax(0,1fr)]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-app-border-strong lg:col-span-2">
+    {!connectionOnly && status?.available && status.connected && <section className="nl-card min-w-0 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-app-border-strong">
         <div>
           <p className="mt-1 text-xs text-slate-500">{ar ? `${status.unread} رسالة غير مقروءة` : `${status.unread} unread messages`}</p>
         </div>
@@ -445,12 +450,13 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
         </div>
       </div>
 
-      <nav aria-label={ar ? "مجلدات البريد" : "Mail folders"} className="flex min-w-0 flex-wrap items-start gap-2 border-b border-slate-100 p-3 dark:border-app-border-strong lg:w-44 lg:flex-col lg:flex-nowrap lg:border-b-0 lg:border-e">
+      {folderNav && createPortal(
+        <div role="group" aria-label={ar ? "مجلدات البريد" : "Mail folders"} className="my-1 space-y-0.5 border-s border-current/20 ps-2 group-data-[collapsed=true]/mail-folders:border-0 group-data-[collapsed=true]/mail-folders:ps-0">
         {(listing?.folders || [{ path: "INBOX", name: "INBOX", specialUse: "\\Inbox" }]).map(f => {
           const folderView = folderPresentation(f, ar); const Icon = folderView.Icon
-          return <button key={f.path} type="button" title={f.path} aria-pressed={f.path === folder} onClick={() => selectFolder(f.path)} className={cn(buttonClass, "min-w-0 max-w-full lg:w-full lg:justify-start", f.path === folder && "border-primary-200 bg-primary-50 text-primary-700 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-200")}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{folderView.label}</span></button>
+          return <button key={f.path} type="button" data-mailbox-folder title={folderView.label} aria-label={folderView.label} aria-pressed={f.path === folder} data-active={f.path === folder} onClick={() => selectFolder(f.path)} className="nl-nav-link flex w-full min-w-0 items-center gap-3 px-3.5 py-2 text-start text-xs font-semibold group-data-[collapsed=true]/mail-folders:justify-center group-data-[collapsed=true]/mail-folders:px-0"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate group-data-[collapsed=true]/mail-folders:hidden">{folderView.label}</span></button>
         })}
-      </nav>
+        </div>, folderNav)}
 
       <div className="grid min-h-[560px] min-w-0 lg:grid-cols-[minmax(0,clamp(220px,24vw,360px))_minmax(0,1fr)]">
         {/* LEFT LIST */}

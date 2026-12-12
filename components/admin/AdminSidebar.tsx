@@ -137,7 +137,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
       label: t("admin.sidebar.notifications") || "Notification Center",
       icon: Bell,
     },
-    ...(isAdmin || !isCategorized ? [{
+    ...(isAdmin || !isCategorized || pathname === "/admin/mailbox" ? [{
       href: "/admin/mailbox",
       label: isAr ? "البريد الإلكتروني" : "Email",
       icon: Mail,
@@ -261,7 +261,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
 
       {/* Navigation Body */}
       <nav onClick={event => {
-        if (!desktop && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a[href]")) {
+        if (!desktop && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && (event.target as Element).closest("a[href], [data-mailbox-folder]")) {
           setMobileExpanded(false)
         }
       }} id="admin-primary-navigation" aria-label={isAr ? "تنقل الإدارة" : "Admin navigation"} className="admin-sidebar-scroll flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-2.5 py-4">
@@ -281,13 +281,16 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
               const isActive = isInternalRouteActive(pathname, item.href, "/admin")
 
               if (item.href === "/admin/mailbox") return (
-                <div key={item.href} data-active={isActive} className="nl-nav-link flex items-center text-xs font-semibold transition-colors">
+                <div key={item.href}>
+                  <div data-active={isActive} className="nl-nav-link flex items-center text-xs font-semibold transition-colors">
                   {collapsed ? <MailboxUnreadBadge ar={isAr} /> : <>
                     <Link href={item.href} aria-current={isActive ? "location" : undefined} className="nl-nav-link flex min-w-0 flex-1 items-center gap-3 py-2 ps-3.5 pe-1">
                       <item.icon className="h-4 w-4 shrink-0" /><span className="truncate">{item.label}</span>
                     </Link>
                     <MailboxUnreadBadge ar={isAr} />
                   </>}
+                  </div>
+                  {isActive && <div id="admin-mailbox-folders" data-collapsed={collapsed} className="group/mail-folders" />}
                 </div>
               )
               return (

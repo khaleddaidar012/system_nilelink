@@ -19,7 +19,7 @@ import { liveEmailConfigured } from "../email/readiness"
 import { sendEmailWithReceipt } from "../email/send"
 import { taxReferenceKey } from "../references/tax-reference"
 
-type Action = "login" | "register" | "refresh" | "me" | "verification-status" | "change-password"
+type Action = "login" | "register" | "refresh" | "me" | "verification-status" | "change-password" | "staff-self-update"
   | "forgot-password" | "reset-password" | "verify-email" | "send-otp" | "verify-otp" | "update-contact"
   | "password-reset-request" | "password-reset-confirm" | "profile-get" | "profile-put"
   | "staff-list" | "staff-create" | "staff-update" | "staff-suspend" | "roles-list" | "roles-create"
@@ -260,9 +260,30 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
         return json({ success: true, message: "Password has been successfully reset. You can now log in with your new password." })
       }
 
-      const loaded = await current(request, action === "change-password")
+      const loaded = await current(request, action === "change-password" || action === "staff-self-update")
       const user = loaded.user
       repository.activity = { user, action }
+
+      if (action === "staff-self-update") {
+        if (!staffRole(user)) return fail(403, "Staff access required")
+        if (!await verifyPassword(input.currentPassword, user.passwordHash || "")) return fail(400, "Current password is incorrect")
+        for (const field of ["email", "username"] as const) {
+          if (!input[field]) continue
+          const existing = await repository.findUser(field, input[field])
+          if (existing && existing.user._id !== user._id) return fail(409, `${field} is already in use`)
+        }
+        const patch = selectFields(input, ["firstName", "lastName", "email", "username"])
+        if (!input.username) delete patch.username
+        if (user.email !== input.email) Object.assign(patch, {
+          emailVerified: false, emailVerificationToken: undefined, emailVerificationExpires: undefined,
+          emailVerificationOtp: undefined, emailVerificationOtpExpires: undefined,
+          passwordResetToken: undefined, passwordResetExpires: undefined, passwordResetOtp: undefined,
+          passwordResetOtpExpires: undefined, passwordResetChannel: undefined,
+        })
+        await repository.patchUser(loaded, patch)
+        Object.assign(user, patch)
+        return withCookies(json({ success: true, user: userView(user) }), user)
+      }
 
       if (action === "change-password") {
         if (!await verifyPassword(input.currentPassword, user.passwordHash || "")) return fail(400, "Current password is incorrect")

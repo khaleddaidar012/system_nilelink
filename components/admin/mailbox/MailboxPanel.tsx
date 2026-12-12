@@ -73,7 +73,7 @@ async function api<T>(query: string, body?: unknown): Promise<T> {
   return data
 }
 
-export function MailboxPanel() {
+export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: boolean }) {
   const locale = useLocale(), ar = locale === "ar"
   const searchParams = useSearchParams()
   const [status, setStatus] = useState<MailboxStatus | null>(null), [settings, setSettings] = useState(false)
@@ -113,7 +113,7 @@ export function MailboxPanel() {
   useEffect(() => { void loadStatus() }, [loadStatus])
 
   const loadList = useCallback(async () => {
-    if (!status?.available || !status.connected) return
+    if (connectionOnly || !status?.available || !status.connected) return
     const current = ++listSequence.current; setLoading(true)
     try {
       const data = await api<MailListing>(`?action=list&folder=${encodeURIComponent(folder)}&page=${page}`)
@@ -141,7 +141,7 @@ export function MailboxPanel() {
       }
     } catch (err) { if (current === listSequence.current) setError(errorMessage((err as Error).message, ar)) }
     finally { if (current === listSequence.current) setLoading(false) }
-  }, [status?.available, status?.connected, folder, page, ar])
+  }, [connectionOnly, status?.available, status?.connected, folder, page, ar])
 
   useEffect(() => { void loadList() }, [loadList])
   useEffect(() => {
@@ -393,9 +393,15 @@ export function MailboxPanel() {
 
   const hasDetailOpen = Boolean(message || activeThread || reading)
 
-  return <div className="mx-auto max-w-[1600px] space-y-5 p-4 sm:p-6" dir={ar ? "rtl" : "ltr"}>
+  return <div className="w-full min-w-0 space-y-5 p-4 sm:p-6" dir={ar ? "rtl" : "ltr"}>
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <div><h1 className="flex items-center gap-3 text-2xl font-black"><Mail className="h-7 w-7 text-primary-600" />{ar ? "البريد الإلكتروني" : "Email"}</h1><p className="mt-1 text-sm text-slate-500">{ar ? "صندوق بريد عملك، مرتبط بحسابك فقط." : "Your work mailbox, linked only to your account."}</p></div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h1 className="flex items-center gap-3 text-2xl font-black"><Mail className="h-7 w-7 shrink-0 text-primary-600" />{ar ? "البريد الإلكتروني" : "Email"}</h1>
+          {status?.connected && <bdi className="break-all text-sm font-semibold text-app-text-secondary" dir="ltr">{status.email}</bdi>}
+        </div>
+        <p className="mt-1 text-sm text-slate-500">{ar ? "صندوق بريد عملك، مرتبط بحسابك فقط." : "Your work mailbox, linked only to your account."}</p>
+      </div>
       <div className="flex flex-wrap items-center gap-2"><a className={buttonClass} href="https://webmail.nilelinklogistics.com/Mondo/lang/sys/login.aspx" target="_blank" rel="noopener noreferrer">{ar ? "فتح الويب ميل" : "Open webmail"}</a>{status?.connected && <button className={buttonClass} onClick={() => setSettings(!settings)}><Settings2 className="h-4 w-4" />{ar ? "إعدادات الربط" : "Connection settings"}</button>}</div>
     </header>
     <div className="flex flex-wrap items-center justify-between gap-3"><AdminHomeLink /><ThemeModeSelect /></div>
@@ -403,17 +409,16 @@ export function MailboxPanel() {
     {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
     {!status && <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />{ar ? "جاري التحقق من الاتصال…" : "Checking connection…"}</p>}
     {status?.needsServerSetup && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900"><h2 className="font-bold">{ar ? "خطوة إعداد مطلوبة على السيرفر" : "Server setup required"}</h2><p className="mt-2 leading-7">{ar ? "ثبّت موصل NileLink Mail Agent على سيرفر Windows، ثم اربط عنوانه الآمن بإعدادات الموقع. بعد نجاح الاتصال، يقدر كل موظف ربط بريده هنا. قراءة الرسائل والإرسال غير متاحين حتى اكتمال هذه الخطوة." : "Install NileLink Mail Agent on the Windows mail server and configure its secure endpoint. Once connected, each employee can link their own mailbox here. Reading and sending are unavailable until setup is complete."}</p></div>}
-    {status && (!status.connected || settings) && <form onSubmit={connect} className="nl-card max-w-2xl space-y-4 p-5">
+    {status && (connectionOnly || !status.connected || settings) && <form onSubmit={connect} className="nl-card max-w-2xl space-y-4 p-5">
       <h2 className="text-lg font-bold">{ar ? "ربط بريد العمل" : "Connect your work mailbox"}</h2><p className="text-sm leading-6 text-slate-500">{ar ? "اكتب اسم مستخدم البريد فقط، مثل info، ثم كلمة مرور البريد. تُحفظ كلمة المرور مشفّرة." : "Enter only your mailbox username, such as info, and its password. The password is stored encrypted."}</p>
       <label className="block text-sm font-semibold">{ar ? "اسم مستخدم البريد" : "Mailbox username"}<input type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" placeholder="info" value={email} onChange={e => setEmail(e.target.value)} className={cn(inputClass, "mt-2")} disabled={busy || !status.available} /></label>
       <label className="block text-sm font-semibold">{ar ? "كلمة مرور البريد" : "Mailbox password"}<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} className={cn(inputClass, "mt-2")} disabled={busy || !status.available} /></label>
       <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy || !status.available} className={cn(buttonClass, "border-primary-600 bg-primary-600 text-white hover:bg-primary-700")}><ShieldCheck className="h-4 w-4" />{busy ? (ar ? "جاري التحقق…" : "Checking…") : (ar ? "اختبار الاتصال وربط البريد" : "Test and connect")}</button>{status.connected && <button type="button" onClick={() => void disconnect()} disabled={busy} className={cn(buttonClass, "text-rose-600")}><Unplug className="h-4 w-4" />{ar ? "فصل البريد من حسابي" : "Disconnect my mailbox"}</button>}</div>
     </form>}
 
-    {status?.available && status.connected && <section className="nl-card min-w-0 overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-app-border-strong">
+    {!connectionOnly && status?.available && status.connected && <section className="nl-card grid min-w-0 overflow-hidden lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-app-border-strong lg:col-span-2">
         <div>
-          <p className="font-bold" dir="ltr">{status.email}</p>
           <p className="mt-1 text-xs text-slate-500">{ar ? `${status.unread} رسالة غير مقروءة` : `${status.unread} unread messages`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -440,18 +445,18 @@ export function MailboxPanel() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-100 p-3 dark:border-app-border-strong">
+      <nav aria-label={ar ? "مجلدات البريد" : "Mail folders"} className="flex min-w-0 flex-wrap items-start gap-2 border-b border-slate-100 p-3 dark:border-app-border-strong lg:w-44 lg:flex-col lg:flex-nowrap lg:border-b-0 lg:border-e">
         {(listing?.folders || [{ path: "INBOX", name: "INBOX", specialUse: "\\Inbox" }]).map(f => {
           const folderView = folderPresentation(f, ar); const Icon = folderView.Icon
-          return <button key={f.path} title={f.name} onClick={() => selectFolder(f.path)} className={cn(buttonClass, f.path === folder && "border-primary-200 bg-primary-50 text-primary-700")}><Icon className="h-4 w-4" />{folderView.label}</button>
+          return <button key={f.path} type="button" title={f.path} aria-pressed={f.path === folder} onClick={() => selectFolder(f.path)} className={cn(buttonClass, "min-w-0 max-w-full lg:w-full lg:justify-start", f.path === folder && "border-primary-200 bg-primary-50 text-primary-700 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-200")}><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{folderView.label}</span></button>
         })}
-      </div>
+      </nav>
 
-      <div className="grid min-h-[560px] lg:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid min-h-[560px] min-w-0 lg:grid-cols-[minmax(0,clamp(220px,24vw,360px))_minmax(0,1fr)]">
         {/* LEFT LIST */}
         <div className={cn("flex max-h-[min(780px,calc(100vh-230px))] min-h-[560px] flex-col overflow-hidden border-e border-slate-100 dark:border-app-border-strong", hasDetailOpen && "hidden lg:flex")}>
           {loading && !listing && <p className="shrink-0 p-6 text-sm text-slate-500">{ar ? "جاري تحميل الرسائل…" : "Loading messages…"}</p>}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
             {viewMode === "chat" ? (
               <>
                 {!loading && threads.length === 0 && <p className="p-6 text-sm text-slate-500">{ar ? "لا توجد محادثات في هذا المجلد." : "No conversations in this folder."}</p>}

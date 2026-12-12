@@ -26,6 +26,7 @@ import {
   LockKeyholeOpen,
   Menu,
   Shield,
+  UserCog,
 } from "lucide-react"
 import Image from "next/image"
 import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
@@ -141,6 +142,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
       label: isAr ? "البريد الإلكتروني" : "Email",
       icon: Mail,
     }] : []),
+    { href: "/admin/my-settings", label: isAr ? "إعداداتي" : "My settings", icon: UserCog },
     ...(isAdmin ? [{
       href: "/admin/staff",
       label: t("admin.sidebar.staff") || "Staff & Permissions",

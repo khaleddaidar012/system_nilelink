@@ -11,6 +11,7 @@ const DESIGNER_ALLOWED_MUTATION_PATHS = new Set([
   "/api/auth/logout",
   "/api/auth/refresh",
   "/api/auth/change-password",
+  "/api/auth/staff-profile",
 ])
 
 export default async function middleware(request: NextRequest) {

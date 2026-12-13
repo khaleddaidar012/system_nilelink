@@ -4,7 +4,7 @@ import {canDrive} from "@/lib/drive/permissions"
 
 import { useState } from "react"
 import { useTranslations, useLocale } from "next-intl"
-import { ArrowUpRight, Bell, DatabaseBackup, FileCheck2, FileSpreadsheet, History, LayoutDashboard, Mail, MessageSquare, PackageSearch, Receipt, Settings2, Shield, UsersRound, type LucideIcon } from "lucide-react"
+import { ArrowUpRight, Bell, DatabaseBackup, FileCheck2, FileSpreadsheet, FolderOpen, History, LayoutDashboard, Mail, MessageSquare, PackageSearch, Receipt, Settings2, Shield, UsersRound, type LucideIcon } from "lucide-react"
 import { useWorkspaceCounts } from "@/components/admin/WorkspaceActivity"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { AdminOverviewDashboard } from "@/components/admin/overview/AdminOverviewDashboard"
@@ -62,7 +62,14 @@ export default function AdminDashboardPage() {
     const canSeeQuotes = isAdmin || !isAccountsOnly
 
     const actions: WorkspaceAction[] = [
-      ...(canDrive({role,staffPermissions:navPerms},"access") ? [{href:"/admin/drive",title:"NileLink Drive",icon:Mail,group:"daily" as const,tone:"sky" as const}] : []),
+      ...(canDrive({ role, staffPermissions: navPerms }, "access") ? [{
+        href: "/admin/drive",
+        title: isAr ? "ملفات الشركة" : "NileLink Drive",
+        detail: isAr ? "رفع وتنظيم ومشاركة ملفات الشركة بأمان." : "Upload, organize and securely share company files.",
+        icon: FolderOpen,
+        group: "daily" as const,
+        tone: "sky" as const,
+      }] : []),
       ...((canAccessAccounts || canSeeCustomers) ? [{ href: canSeeCustomers ? "/admin/customers" : "/admin/shipment-invoices", title: canAccessAccounts && canSeeCustomers ? (isAr ? "الحسابات والشركات" : "Accounts & Companies") : canAccessAccounts ? (isAr ? "الحسابات" : "Accounts") : (isAr ? "حسابات الشركات" : "Company Accounts"), detail: canAccessAccounts ? (isAr ? "حسابات الشركات وتكاليف الشحنات ومسودات الفواتير" : "Company accounts, shipment costs, and invoice drafts") : (isAr ? "ابحث عن حسابات العملاء والشركات" : "Find customer and company accounts"), icon: UsersRound, group: "daily" as const, tone: "emerald" as const }] : []),
       ...((canAccessAccounts || canMarkReadyForAccounts) ? [{ href: "/admin/accounts-ready", title: isAccountsOnly ? (isAr ? "طلبات التحويل" : "Transfer requests") : (isAr ? "طلبات الموظفين" : "Staff requests"), detail: isAr ? "متابعة واعتماد طلبات التحويل والحذف بين الأقسام" : "Review and approve staff transfer & deletion requests", icon: FileCheck2, group: "daily" as const, tone: "amber" as const }] : []),
       ...(canViewShipmentData ? [{ href: shipmentHref, title: shipmentTitle, detail: isAr ? "إدارة ومتابعة بيانات الشحنات" : "Manage and track shipment records", icon: PackageSearch, group: "daily" as const, tone: "sky" as const }] : []),

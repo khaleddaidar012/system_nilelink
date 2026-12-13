@@ -163,10 +163,14 @@ export function Footer() {
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-400" />
                   <div>
                     <p className="text-sm font-medium">{t("contact.hq")}</p>
-                    <p className="text-sm text-secondary-400">
-                      {t("contact.hqAddressStreet")}
-                    </p>
-                    <p className="text-sm text-secondary-400">{t("contact.hqAddressCity")}</p>
+                    {t.has("footer.address") ? (
+                      <p className="text-sm text-secondary-400">{t("footer.address")}</p>
+                    ) : (
+                      <>
+                        <p className="text-sm text-secondary-400">{t("contact.hqAddressStreet")}</p>
+                        <p className="text-sm text-secondary-400">{t("contact.hqAddressCity")}</p>
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className="flex gap-3">

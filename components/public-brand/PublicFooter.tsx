@@ -32,7 +32,7 @@ export function PublicFooter({locale, topTarget="public-home-title"}: {locale: "
           <nav className={styles.contact} aria-label={f("contact")}><h2 className={styles.heading}>{f("contact")}</h2><ul>
             <li><a href={`tel:${CONTACT.PHONE}`}><bdi dir="ltr">{CONTACT.PHONE}</bdi></a></li>
             <li><a href={`mailto:${CONTACT.EMAIL}`}><bdi dir="ltr">{CONTACT.EMAIL}</bdi></a></li>
-            <li><a href={CONTACT.MAPS} target="_blank" rel="noopener noreferrer">{f("location")}</a></li>
+            <li><a href={CONTACT.MAPS} target="_blank" rel="noopener noreferrer">{t("footer.address")}</a></li>
           </ul><div className={styles.socials}>
             <a href={CONTACT.WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp</a>
             <a href={CONTACT.FACEBOOK} target="_blank" rel="noopener noreferrer">Facebook</a>

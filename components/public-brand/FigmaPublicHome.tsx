@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { useEffect, useState, type FormEvent } from "react"
 import Image from "next/image"
 import {
@@ -38,6 +40,7 @@ const languageNames: Record<string, string> = {
 }
 
 export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
+  const footer = useTranslations("footer")
   const ar = locale === "ar"
   const router = useRouter()
   const pathname = usePathname()
@@ -1303,6 +1306,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
                   </li>
                   <li dir="ltr"><a href={`mailto:${CONTACT.EMAIL}`} className="hover:text-white">info@nilelinklogistics.com</a></li>
                   <li dir="ltr"><a href="https://nilelinklogistics.com" className="hover:text-white">nilelinklogistics.com</a></li>
+                  <li className="leading-relaxed"><a href={CONTACT.MAPS} target="_blank" rel="noopener noreferrer" className="hover:text-white">{footer("address")}</a></li>
                 </ul>
               </div>
             </div>

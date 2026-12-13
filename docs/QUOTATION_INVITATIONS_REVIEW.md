@@ -37,3 +37,7 @@
 - لم تتوفر نافذة متصفح قابلة للتحكم عند محاولة المراجعة؛ لا توجد لقطات أو شهادة فحص بصري مكتملة حتى الآن.
 - Mongo transactions لم تُختبر على قاعدة حقيقية؛ اختبارات المطالبة الذرية نفذت على D1 مصطنعة.
 - يُسجل نجاح النشر وترحيل 0015 صراحةً بعد تنفيذهما والتحقق منهما. رفع Git وحده لا يثبت النشر.
+
+## Release status — 13 December 2026
+Code pushed: c6a72f20b. All 94 tests, TypeScript, ESLint and local HTTP checks passed. The isolated OpenNext Worker build passed with 414 pages and 193 isolated trace files; no dotenv files were copied. Production migration 0015 and deployment require renewing the expired NileLink Cloudflare session. Visual review was unavailable. Shutdown was not executed because deployment is incomplete. Build receipt: .private/quotation-invitations/worker-build.json.
+

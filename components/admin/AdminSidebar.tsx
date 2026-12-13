@@ -290,7 +290,6 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
                     <MailboxUnreadBadge ar={isAr} />
                   </>}
                   </div>
-                  {isActive && <div id="admin-mailbox-folders" data-collapsed={collapsed} className="group/mail-folders" />}
                 </div>
               )
               return (

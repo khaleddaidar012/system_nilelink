@@ -8,7 +8,7 @@ import { activityStatement, activityLabel } from "../activity/record"
 import type { ActivityContext } from "../activity/record"
 import { invoiceEventLabels } from "../shipments/invoice-events"
 
-export type Table = "users" | "customers" | "customer_requests" | "request_services" | "quotes" | "quote_items"
+export type Table = "quotation_invitations" | "users" | "customers" | "customer_requests" | "request_services" | "quotes" | "quote_items"
   | "documents" | "document_activity_logs" | "notifications" | "system_settings" | "service_configs" | "pricing_rules"
   | "invoices" | "payments" | "invoice_activity_logs"
   | "_nilelink_delivery_jobs"

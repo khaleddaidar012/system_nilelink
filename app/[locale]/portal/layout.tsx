@@ -1,3 +1,5 @@
+import { cookies } from "next/headers"
+import { QuotationInvitationObserver } from "@/components/portal/QuotationInvitationObserver"
 import { redirect } from "next/navigation"
 import { getServerSession } from "@/lib/auth/token-service"
 import { PortalProvider } from "@/components/portal/PortalContext"
@@ -22,6 +24,7 @@ export default async function PortalLayout({ children }: Props) {
 
   return (
     <PortalProvider initialSession={session}>
+      <QuotationInvitationObserver active={!!(await cookies()).get("nilelink_quote_invitation")?.value} />
       <ChatDeliveryObserver />
       <OnboardingTour />
       <PortalGlobalLoader />

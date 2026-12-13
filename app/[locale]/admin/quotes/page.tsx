@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button"
 import { cn } from "@/lib/utils"
 import { Link } from "@/navigation"
 import { QuoteStatusBadge } from "@/components/portal/quotes/QuoteStatusBadge"
+import { QuotationInvitations } from "@/components/admin/quotes/QuotationInvitations"
 import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 export default function AdminQuotesPage() {
@@ -119,6 +120,7 @@ export default function AdminQuotesPage() {
       />
 
       <div className="space-y-6 p-6 sm:p-8">
+        <QuotationInvitations />
         {/* KPI Summary Cards */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-2xl border border-secondary-200/80 bg-white p-5 shadow-xs dark:border-app-border-strong dark:bg-app-card">

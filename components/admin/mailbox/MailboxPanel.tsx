@@ -1,14 +1,14 @@
 "use client"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { createPortal } from "react-dom"
 import { useLocale } from "next-intl"
 import { useSearchParams } from "next/navigation"
 import {
   Mail, Inbox, Send, Plus, RefreshCw, Settings2, Unplug, Reply, Paperclip, X, ArrowLeft,
   Loader2, ShieldCheck, AlertCircle, PenLine, FilePenLine, ShieldAlert, ArchiveX, Trash2,
-  MessageSquare, List, ChevronDown, Code2, type LucideIcon,
+  MessageSquare, List, ChevronDown, type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { EmailBody } from "./EmailBody"
 import { getCompanyEmailSignature } from "@/lib/email/templates/company-signature"
 import { AdminHomeLink } from "@/components/admin/AdminHeader"
 import { ThemeModeSelect } from "@/components/layout/ThemeModeSelect"
@@ -77,7 +77,6 @@ async function api<T>(query: string, body?: unknown): Promise<T> {
 export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: boolean }) {
   const locale = useLocale(), ar = locale === "ar"
   const searchParams = useSearchParams()
-  const [folderNav, setFolderNav] = useState<HTMLElement | null>(null)
   const [status, setStatus] = useState<MailboxStatus | null>(null), [settings, setSettings] = useState(false)
   const [email, setEmail] = useState(""), [password, setPassword] = useState("")
   const [busy, setBusy] = useState(false), [loading, setLoading] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("")
@@ -93,7 +92,6 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
   const [selectedThreadKey, setSelectedThreadKey] = useState<string | null>(null)
   const [threadMessages, setThreadMessages] = useState<ThreadMessage[]>([])
   const [expandedQuotes, setExpandedQuotes] = useState<Record<string, boolean>>({})
-  const [htmlPreviewMap, setHtmlPreviewMap] = useState<Record<string, boolean>>({})
   const [quickReply, setQuickReply] = useState("")
   const [quickSig, setQuickSig] = useState(true)
   const [quickSending, setQuickSending] = useState(false)
@@ -113,9 +111,6 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
   }, [ar])
 
   useEffect(() => { void loadStatus() }, [loadStatus])
-  useEffect(() => {
-    if (!connectionOnly) setFolderNav(document.getElementById("admin-mailbox-folders"))
-  }, [connectionOnly])
 
   const loadList = useCallback(async () => {
     if (connectionOnly || !status?.available || !status.connected) return
@@ -210,7 +205,6 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
     setSelectedThreadKey(thread.key)
     setMessage(null)
     setExpandedQuotes({})
-    setHtmlPreviewMap({})
     const sequence = ++readSequence.current
     setReading(true); setThreadMessages([]); setError("")
     try {
@@ -393,23 +387,16 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
   const selectFolder = (value: string) => {
     readSequence.current++
     setMessage(null); setSelectedUid(null); setSelectedThreadKey(null); setThreadMessages([])
-    setFolder(value); setPage(0); setError("")
+    setListing(previous => previous ? { ...previous, messages: [], folder: value, hasMore: false } : null); setSentListings([]); setFolder(value); setPage(0); setError("")
   }
 
   const hasDetailOpen = Boolean(message || activeThread || reading)
 
-  return <div className="w-full min-w-0 space-y-5 p-4 sm:p-6" dir={ar ? "rtl" : "ltr"}>
-    <header className="flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <h1 className="flex items-center gap-3 text-2xl font-black"><Mail className="h-7 w-7 shrink-0 text-primary-600" />{ar ? "البريد الإلكتروني" : "Email"}</h1>
-          {status?.connected && <bdi className="break-all text-sm font-semibold text-app-text-secondary" dir="ltr">{status.email}</bdi>}
-        </div>
-        <p className="mt-1 text-sm text-slate-500">{ar ? "صندوق بريد عملك، مرتبط بحسابك فقط." : "Your work mailbox, linked only to your account."}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2"><a className={buttonClass} href="https://webmail.nilelinklogistics.com/Mondo/lang/sys/login.aspx" target="_blank" rel="noopener noreferrer">{ar ? "فتح الويب ميل" : "Open webmail"}</a>{status?.connected && <button className={buttonClass} onClick={() => setSettings(!settings)}><Settings2 className="h-4 w-4" />{ar ? "إعدادات الربط" : "Connection settings"}</button>}</div>
+  return <div className="w-full min-w-0 space-y-3 p-3 sm:p-4" dir={ar ? "rtl" : "ltr"}>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0"><h1 className="flex items-center gap-2 text-xl font-black"><Mail className="h-6 w-6 shrink-0 text-primary-600" />{ar ? "البريد الإلكتروني" : "Email"}</h1>{status?.connected && <bdi className="mt-1 block break-all text-xs text-slate-500" dir="ltr">{status.email}</bdi>}</div>
+      <div className="flex flex-wrap items-center gap-2"><AdminHomeLink /><ThemeModeSelect /><a className={buttonClass} href="https://webmail.nilelinklogistics.com/Mondo/lang/sys/login.aspx" target="_blank" rel="noopener noreferrer">{ar ? "فتح الويب ميل" : "Open webmail"}</a>{status?.connected && <button className={buttonClass} onClick={() => setSettings(!settings)}><Settings2 className="h-4 w-4" />{ar ? "إعدادات الربط" : "Connection settings"}</button>}</div>
     </header>
-    <div className="flex flex-wrap items-center justify-between gap-3"><AdminHomeLink /><ThemeModeSelect /></div>
     {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
     {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
     {!status && <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />{ar ? "جاري التحقق من الاتصال…" : "Checking connection…"}</p>}
@@ -422,6 +409,10 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
     </form>}
 
     {!connectionOnly && status?.available && status.connected && <section className="nl-card min-w-0 overflow-hidden">
+      <nav aria-label={ar ? "مجلدات البريد" : "Mail folders"} className="border-b border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-app-border-strong dark:bg-app-subtle/40"><div className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">{(listing?.folders || [{ path: "INBOX", name: "INBOX", specialUse: "\\Inbox" }]).map(f => {
+        const { label, Icon } = folderPresentation(f, ar)
+        return <button key={f.path} type="button" data-mailbox-folder aria-pressed={f.path === folder} onClick={() => selectFolder(f.path)} className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500", f.path === folder ? "bg-primary-600 text-white shadow-xs" : "text-slate-600 hover:bg-white dark:text-app-text-secondary dark:hover:bg-app-card")}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>
+      })}</div></nav>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-app-border-strong">
         <div>
           <p className="mt-1 text-xs text-slate-500">{ar ? `${status.unread} رسالة غير مقروءة` : `${status.unread} unread messages`}</p>
@@ -450,17 +441,11 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
         </div>
       </div>
 
-      {folderNav && createPortal(
-        <div role="group" aria-label={ar ? "مجلدات البريد" : "Mail folders"} className="my-1 space-y-0.5 border-s border-current/20 ps-2 group-data-[collapsed=true]/mail-folders:border-0 group-data-[collapsed=true]/mail-folders:ps-0">
-        {(listing?.folders || [{ path: "INBOX", name: "INBOX", specialUse: "\\Inbox" }]).map(f => {
-          const folderView = folderPresentation(f, ar); const Icon = folderView.Icon
-          return <button key={f.path} type="button" data-mailbox-folder title={folderView.label} aria-label={folderView.label} aria-pressed={f.path === folder} data-active={f.path === folder} onClick={() => selectFolder(f.path)} className="nl-nav-link flex w-full min-w-0 items-center gap-3 px-3.5 py-2 text-start text-xs font-semibold group-data-[collapsed=true]/mail-folders:justify-center group-data-[collapsed=true]/mail-folders:px-0"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate group-data-[collapsed=true]/mail-folders:hidden">{folderView.label}</span></button>
-        })}
-        </div>, folderNav)}
+
 
       <div className="grid min-h-[560px] min-w-0 lg:grid-cols-[minmax(0,clamp(220px,24vw,360px))_minmax(0,1fr)]">
         {/* LEFT LIST */}
-        <div className={cn("flex max-h-[min(780px,calc(100vh-230px))] min-h-[560px] flex-col overflow-hidden border-e border-slate-100 dark:border-app-border-strong", hasDetailOpen && "hidden lg:flex")}>
+        <div className={cn("flex h-[max(560px,calc(100dvh-190px))] min-h-[560px] flex-col overflow-hidden border-e border-slate-100 dark:border-app-border-strong", hasDetailOpen && "hidden lg:flex")}>
           {loading && !listing && <p className="shrink-0 p-6 text-sm text-slate-500">{ar ? "جاري تحميل الرسائل…" : "Loading messages…"}</p>}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
             {viewMode === "chat" ? (
@@ -520,7 +505,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
         </div>
 
         {/* RIGHT PANE */}
-        <div className={cn("flex max-h-[min(780px,calc(100vh-230px))] min-h-[560px] min-w-0 flex-col bg-[#F7F5F0]/60 dark:bg-app-canvas/40", !hasDetailOpen && "hidden lg:flex")}>
+        <div className={cn("flex h-[max(560px,calc(100dvh-190px))] min-h-[560px] min-w-0 flex-col bg-[#F7F5F0]/60 dark:bg-app-canvas/40", !hasDetailOpen && "hidden lg:flex")}>
           {reading && <div className="flex flex-1 items-center justify-center gap-2 p-8 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin" />{ar ? "جاري تحميل المحادثة…" : "Loading conversation…"}</div>}
 
           {!reading && !activeThread && !message && (
@@ -569,7 +554,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                 {threadMessages.map((msg) => {
                   const key = `${msg.folder}:${msg.uid}`
                   const { main, quoted } = stripQuotedReply(msg.text || "")
-                  const showHtml = htmlPreviewMap[key] === true
+                  const showHtml = Boolean(msg.html?.trim())
                   const showQuoted = expandedQuotes[key] === true
                   const senderLabel = msg.outgoing
                     ? (ar ? "أنت" : "You")
@@ -585,25 +570,14 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
 
                       <div
                         className={cn(
-                          "max-w-[88%] rounded-2xl px-4 py-3 shadow-xs sm:max-w-[78%]",
-                          msg.outgoing
+                          "rounded-2xl shadow-xs",
+                          showHtml ? "w-full min-w-0 max-w-none rounded-es-sm border border-slate-200 bg-white p-2 text-slate-900 sm:p-3 dark:border-app-border-strong" : "max-w-[88%] px-4 py-3 sm:max-w-[78%]",
+                          !showHtml && msg.outgoing
                             ? "rounded-ee-sm bg-[#141413] text-white dark:bg-[#C2522B]"
-                            : "rounded-es-sm border border-slate-200/90 bg-white text-slate-900 dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
+                            : !showHtml && "rounded-es-sm border border-slate-200/90 bg-white text-slate-900 dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
                         )}
                       >
-                        {showHtml && msg.html ? (
-                          <iframe
-                            title={msg.subject || "Email HTML"}
-                            sandbox=""
-                            referrerPolicy="no-referrer"
-                            className="min-h-[320px] w-full min-w-[260px] rounded-lg border border-slate-200 bg-white"
-                            srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src data:; media-src https: data:; form-action 'none'; base-uri 'none'"><style>html,body{margin:0;padding:10px;font:13px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}</style></head><body>${msg.html}</body></html>`}
-                          />
-                        ) : (
-                          <div dir="auto" className="whitespace-pre-wrap break-words text-sm leading-6 [overflow-wrap:anywhere]">
-                            {main || msg.text || (ar ? "(محتوى HTML)" : "(HTML content)")}
-                          </div>
-                        )}
+                        <EmailBody html={msg.html} text={main || msg.text} title={msg.subject || (ar ? "محتوى البريد" : "Email content")} emptyText={ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text."} />
 
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           {quoted && !showHtml && (
@@ -619,19 +593,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                               {showQuoted ? (ar ? "إخفاء المقتبس" : "Hide quoted") : (ar ? "عرض الرسالة السابقة" : "Show quoted")}
                             </button>
                           )}
-                          {msg.html && (
-                            <button
-                              type="button"
-                              onClick={() => setHtmlPreviewMap(prev => ({ ...prev, [key]: !prev[key] }))}
-                              className={cn(
-                                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
-                                msg.outgoing ? "bg-white/15 text-white/85 hover:bg-white/25" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-app-subtle dark:text-app-text-secondary"
-                              )}
-                            >
-                              <Code2 className="h-3 w-3" />
-                              {showHtml ? (ar ? "نص الشات" : "Chat text") : (ar ? "عرض التصميم الأصلي" : "Original HTML")}
-                            </button>
-                          )}
+
                         </div>
 
                         {showQuoted && quoted && !showHtml && (
@@ -710,7 +672,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
               <button onClick={() => { readSequence.current++; setMessage(null) }} className={cn(buttonClass, "mb-4 lg:hidden")}><ArrowLeft className="h-4 w-4" />{ar ? "العودة للرسائل" : "Back to messages"}</button>
               <div className="flex flex-wrap justify-between gap-3"><h2 className="break-words text-xl font-bold">{message.subject || (ar ? "بدون عنوان" : "No subject")}</h2><button className={buttonClass} onClick={() => compose(true)}><Reply className="h-4 w-4" />{ar ? "رد" : "Reply"}</button></div>
               <div className="my-4 space-y-1 border-b border-slate-100 pb-4 text-xs text-slate-500 dark:border-app-border-strong"><p dir="auto">{ar ? "من: " : "From: "}{message.from.map(a => `${a.name} <${a.address}>`).join(", ")}</p><p dir="auto">{ar ? "إلى: " : "To: "}{message.to.map(a => a.address).join(", ")}</p>{message.date && <p>{new Date(message.date).toLocaleString(locale)}</p>}</div>
-              {message.html ? <iframe title={message.subject || (ar ? "محتوى البريد" : "Email content")} sandbox="" referrerPolicy="no-referrer" className="min-h-[520px] w-full rounded-lg border border-slate-100 bg-white dark:border-app-border-strong" srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src data:; media-src https: data:; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:12px;font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap}a{overflow-wrap:anywhere}</style></head><body>${message.html}</body></html>`} /> : <div dir="auto" className="whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]">{message.text || (ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text.")}</div>}
+              <EmailBody html={message.html} text={message.text} title={message.subject || (ar ? "محتوى البريد" : "Email content")} emptyText={ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text."} />
               {message.attachments.length > 0 && <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-app-border-strong">{message.attachments.map(a => <a key={a.index} className={buttonClass} href={`/api/admin/mailbox?action=attachment&folder=${encodeURIComponent(folder)}&uid=${message.uid}&uidValidity=${listing?.uidValidity}&index=${a.index}`}><Paperclip className="h-4 w-4" />{a.name} · {Math.ceil(a.size / 1024)} KB</a>)}</div>}
             </div>
           )}

@@ -3,9 +3,14 @@ import path from "node:path"
 
 export interface PdfAssets { regular: Buffer; bold: Buffer; logo?: Buffer }
 export interface PdfAssetBinding { fetch(input: string): Promise<Response> }
+type PdfLogo = "legacy" | "nilelink"
+const logoPaths: Record<PdfLogo, string> = {
+  legacy: "images/logo.png",
+  nilelink: "brand/nilelink/logos/mark-primary.png",
+}
 
 /** Fixed asset paths only: never fetch a URL supplied by a customer or invoice. */
-export async function loadPdfAssetsFromBinding(binding: PdfAssetBinding): Promise<PdfAssets> {
+export async function loadPdfAssetsFromBinding(binding: PdfAssetBinding, brand: PdfLogo = "legacy"): Promise<PdfAssets> {
   const read = async (name: string, font: boolean) => {
     const response = await binding.fetch("https://assets.local/" + name)
     if (!response.ok) throw new Error("Required PDF asset is unavailable: " + name)
@@ -16,18 +21,18 @@ export async function loadPdfAssetsFromBinding(binding: PdfAssetBinding): Promis
     if (!font && bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("Invalid PDF logo")
     return bytes
   }
-  const [regular, bold, logo] = await Promise.all([read("fonts/Amiri-Regular.ttf", true), read("fonts/Amiri-Bold.ttf", true), read("images/logo.png", false)])
+  const [regular, bold, logo] = await Promise.all([read("fonts/Amiri-Regular.ttf", true), read("fonts/Amiri-Bold.ttf", true), read(logoPaths[brand], false)])
   return { regular, bold, logo }
 }
 
-export async function getPdfAssets(): Promise<PdfAssets> {
+export async function getPdfAssets(brand: PdfLogo = "legacy"): Promise<PdfAssets> {
   const mode = process.env.PDF_ASSET_MODE || "local"
   if (mode === "binding") {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare")
     const { env } = await getCloudflareContext({ async: true })
     const assets = (env as unknown as { ASSETS?: PdfAssetBinding }).ASSETS
     if (!assets) throw new Error("ASSETS binding is required for PDF generation")
-    return loadPdfAssetsFromBinding(assets)
+    return loadPdfAssetsFromBinding(assets, brand)
   }
   if (mode !== "local") throw new Error("Invalid PDF_ASSET_MODE")
   const root = path.join(process.cwd(), "public")
@@ -40,7 +45,7 @@ export async function getPdfAssets(): Promise<PdfAssets> {
     ;[regular, bold] = await Promise.all([fs.readFile(path.join(root, "fonts/Arial.ttf")), fs.readFile(path.join(root, "fonts/Arial-Bold.ttf"))])
   }
   let logo: Buffer | undefined
-  try { logo = await fs.readFile(path.join(root, "images/logo.png")) } catch (error) {
+  try { logo = await fs.readFile(path.join(root, logoPaths[brand])) } catch (error) {
     if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error
   }
   return { regular, bold, logo }

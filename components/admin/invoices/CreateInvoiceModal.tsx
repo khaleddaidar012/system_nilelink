@@ -281,18 +281,17 @@ export function CreateInvoiceModal({
               leaveFrom="opacity-100 translate-y-0 sm:scale-100"
               leaveTo="opacity-0 translate-y-4 sm:scale-95"
             >
-              <Dialog.Panel className="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-4xl dark:bg-app-card border border-slate-200 dark:border-app-border-strong text-slate-900 dark:text-app-text my-8">
+              <Dialog.Panel dir={isAr ? "rtl" : "ltr"} className="relative my-4 w-full max-w-5xl overflow-hidden rounded-2xl border border-[#D6CEC1] bg-[#F7F5F0] text-start text-[#161616] shadow-2xl transition-all dark:border-app-border-strong dark:bg-app-card dark:text-app-text">
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-app-border-strong bg-slate-50/70 dark:bg-app-subtle/40">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-primary-100 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
-                      <Building2 className="w-5 h-5" />
-                    </div>
+                <div className="flex items-start justify-between gap-3 border-b-2 border-[#A4492A] bg-[#161616] px-4 py-4 text-white sm:px-6">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <img src="/brand/nilelink/logos/mark-primary.svg" width="44" height="44" alt="" className="shrink-0" />
                     <div>
-                      <Dialog.Title as="h3" className="text-lg font-bold text-slate-900 dark:text-app-text">
-                        {isAr ? "إنشاء فاتورة تجارية جديدة" : "Create New Commercial Invoice"}
+                      <p className="text-xs font-semibold text-[#F5B99E]">{isAr ? "نايل لينك لوجستكس" : "NileLink Logistics"}</p>
+                      <Dialog.Title as="h3" className="text-lg font-bold text-white">
+                        {isAr ? "إنشاء فاتورة جديدة" : "Create Invoice"}
                       </Dialog.Title>
-                      <p className="text-xs text-slate-500 dark:text-app-text-secondary">
+                      <p className="text-xs text-white/75">
                         {isAr ? "يتم حفظ الفاتورة كمسودة داخلية ولا تظهر للعميل إلا بعد الاعتماد" : "Invoice is saved as an internal draft and remains hidden from the customer until confirmed"}
                       </p>
                     </div>
@@ -307,7 +306,8 @@ export function CreateInvoiceModal({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-app-text-secondary hover:bg-slate-100 dark:hover:bg-app-subtle transition-colors"
+                      aria-label={isAr ? "إغلاق" : "Close"}
+                      className="rounded-lg p-1.5 text-white/75 transition-colors hover:bg-white/10 hover:text-white"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -315,7 +315,7 @@ export function CreateInvoiceModal({
                 </div>
 
                 {/* Form Body */}
-                <form onSubmit={handleSubmit} className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+                <form onSubmit={handleSubmit} className="max-h-[min(75dvh,calc(100dvh-10rem))] space-y-6 overflow-y-auto p-4 sm:p-6">
                   {/* Financial Document Type Selection */}
                   <div className="space-y-1.5">
                     <label className="block text-xs font-bold text-slate-700 dark:text-app-text-secondary">
@@ -744,7 +744,7 @@ export function CreateInvoiceModal({
                     <button
                       type="submit"
                       disabled={submitting || !calculation.isValid}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-primary-600 hover:bg-primary-500 rounded-xl shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#A4492A] px-6 py-2.5 text-sm font-bold text-white shadow-md transition-colors hover:bg-[#873A23] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {submitting ? (
                         <>

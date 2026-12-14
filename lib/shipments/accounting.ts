@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { progressivePricingSchema } from "../finance/progressive-pricing-schema"
 
 export const currencies = ["EGP", "USD", "EUR"] as const
 export const stages = ["shipping", "transportation", "customs"] as const
@@ -13,6 +14,7 @@ export const costSchema = z.object({
   notes: z.string().trim().max(2000),
   saleEqualsCost: z.boolean().optional(),
   sellingPrice: amount.optional(),
+  progressivePricing: progressivePricingSchema.optional(),
   isTiered:z.boolean().optional(), tiers:z.array(tierSchema).min(1).max(30).optional(),
 }).strict().refine(cost => cost.isTiered===true || cost.saleEqualsCost !== false || cost.sellingPrice !== undefined, { path: ["sellingPrice"], message: "Enter the selling price" }).refine(cost=>!cost.isTiered||!!cost.tiers?.length,{path:["tiers"],message:"Add at least one pricing tier"})
 export const stageSchema = z.object({ completed: z.boolean(), costs: z.array(costSchema).max(100) }).strict()
@@ -113,7 +115,7 @@ export function customerInvoiceGroups(draft: AccountingDraft, currency: string):
 export function draftBusinessKey(draft:AccountingDraft) {
   const numeric=(value:string)=>value.includes(".")?value.replace(/0+$/,"").replace(/\.$/,""):value
   return JSON.stringify({pricingMode:draft.pricingMode,sellingPrice:decimal(minor(draft.internalSellingPrice)),notes:draft.notes,
-    stages:stages.map(stage=>({completed:draft.stages[stage].completed,costs:draft.stages[stage].costs.map(cost=>({id:cost.id,description:cost.description.trim(),amount:decimal(minor(cost.amount)),isTiered:cost.isTiered===true,tiers:cost.isTiered?cost.tiers:undefined,saleEqualsCost:cost.saleEqualsCost!==false,sellingPrice:!cost.isTiered&&cost.saleEqualsCost===false?decimal(minor(cost.sellingPrice!)):undefined,currency:cost.currency,exchangeRate:numeric(cost.exchangeRate),notes:cost.notes.trim()}))}))})
+    stages:stages.map(stage=>({completed:draft.stages[stage].completed,costs:draft.stages[stage].costs.map(cost=>({id:cost.id,description:cost.description.trim(),amount:decimal(minor(cost.amount)),isTiered:cost.isTiered===true,tiers:cost.isTiered?cost.tiers:undefined,progressivePricing:cost.progressivePricing,saleEqualsCost:cost.saleEqualsCost!==false,sellingPrice:!cost.isTiered&&cost.saleEqualsCost===false?decimal(minor(cost.sellingPrice!)):undefined,currency:cost.currency,exchangeRate:numeric(cost.exchangeRate),notes:cost.notes.trim()}))}))})
 }
 /** Empty rows have no amount yet and must not freeze totals for completed rows. */
 export function previewTotals(draft: AccountingDraft, currency: string) {

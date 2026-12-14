@@ -4,6 +4,7 @@ import { canAccessAccounts } from "../auth/accounts-access"
 import { staffCategoryOf } from "../auth/staff-categories"
 import { accountingStaffView, shipmentAudit } from "../shipments/invoice-privacy"
 import { accountingDraft, customerSaleItems, customerInvoiceGroups, draftSchema, emptyAccounting, minor, decimal, tierSubtotal, tierSchema, stages, totals, currencies, draftBusinessKey } from "../shipments/accounting"
+import { priceQuoteRows } from "../finance/progressive-pricing"
 import type { Accounting, AccountingDraft, Publication } from "../shipments/accounting"
 import { newInvoiceReference } from "../references/numbering"
 import { invoiceDate } from "./invoices"
@@ -244,7 +245,7 @@ export async function handleShipmentInvoices(store: WorkflowStore, actor: Actor,
     const parsed = draftSchema.safeParse(await body(args))
     if (!parsed.success) reject(400, "Invalid draft data")
     const input = parsed.data
-    const tierSignature = (costs: { id: string; isTiered?: boolean; tiers?: unknown }[]) => JSON.stringify(costs.filter(cost => cost.isTiered).map(cost => ({ id: cost.id, tiers: cost.tiers })).sort((a, b) => a.id.localeCompare(b.id)))
+    const tierSignature = (costs: { id: string; isTiered?: boolean; tiers?: unknown; progressivePricing?: unknown }[]) => JSON.stringify(costs.filter(cost => cost.isTiered || cost.progressivePricing).map(cost => ({ id: cost.id, tiers: cost.tiers, progressivePricing: cost.progressivePricing })).sort((a, b) => a.id.localeCompare(b.id)))
     if (!permissions.canUseTieredPricing && tierSignature(stages.flatMap(stage => input.stages[stage].costs)) !== tierSignature(stages.flatMap(stage => accounting.draft.stages[stage].costs))) reject(403, "Tiered pricing permission required")
     if (input.revision !== source.revision) reject(409, "Invoice changed. Reload before saving")
     if (!permissions.viewSensitive && input.internalSellingPrice !== undefined) reject(403, "Internal selling price is admin only")
@@ -260,6 +261,13 @@ export async function handleShipmentInvoices(store: WorkflowStore, actor: Actor,
           if (ids.has(cost.id)) reject(400, "Duplicate cost ID")
           ids.add(cost.id)
           const old = stages.flatMap(key => accounting.draft.stages[key].costs).find(item => item.id === cost.id)
+          if (cost.progressivePricing) {
+            try {
+              const pricing = priceQuoteRows([{ description: cost.description, basePrice: 0, additionalCharges: 0, progressivePricing: cost.progressivePricing }])
+              cost.isTiered = true
+              cost.tiers = z.array(tierSchema).min(1).max(30).parse(pricing.tiers)
+            } catch { reject(400, "Invalid progressive pricing for invoice item") }
+          }
           const saleEqualsCost = cost.isTiered ? false : cost.saleEqualsCost ?? old?.saleEqualsCost ?? true
           const sellingPrice = cost.isTiered ? decimal((cost.tiers || []).reduce((sum, tier) => sum + minor(tierSubtotal(tier)), BigInt(0))) : saleEqualsCost ? cost.amount : cost.sellingPrice ?? old?.sellingPrice
           return {

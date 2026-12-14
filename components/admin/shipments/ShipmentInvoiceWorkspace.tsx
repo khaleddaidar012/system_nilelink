@@ -16,6 +16,8 @@ import { InvoiceBreakdown } from "@/components/shared/InvoiceBreakdown"
 import { shipmentOptionLabel, type ShipmentOption } from "@/lib/shipments/accounting-options"
 import { LineSalePrice } from "./LineSalePrice"
 import { TieredPricingEditor } from "./TieredPricingEditor"
+import { ProgressivePriceEditor } from "@/components/admin/requests/ProgressivePriceEditor"
+import { priceQuoteRows } from "@/lib/finance/progressive-pricing"
 
 type Invoice = ReturnType<typeof accountingStaffView>
 type Permissions = { canCreate: boolean; canEdit: boolean; canPublish: boolean; viewSensitive: boolean; canUseTieredPricing?:boolean }
@@ -230,7 +232,7 @@ function draftSaveInput(invoice: Invoice, draft: EditableDraft) {
     stages: Object.fromEntries(stages.map(stage => [stage, { completed: draft.stages[stage].completed,
       costs: draft.stages[stage].costs.map(cost => ({ id: cost.id, description: cost.description, amount: cost.amount,
         currency: cost.currency, exchangeRate: cost.exchangeRate, notes: cost.notes,
-        isTiered:cost.isTiered,tiers:cost.tiers,
+        isTiered:cost.isTiered,tiers:cost.tiers,progressivePricing:cost.progressivePricing,
         saleEqualsCost: cost.saleEqualsCost !== false, ...(cost.saleEqualsCost === false ? { sellingPrice: cost.sellingPrice } : {}) })) }])) }
 }
 export function ShipmentInvoiceEditor({ id }: { id: string }) {
@@ -425,7 +427,19 @@ export function ShipmentInvoiceEditor({ id }: { id: string }) {
                         <label className="text-xs sm:col-span-2">{label("وصف البند", "Description")}<input maxLength={500} className={inputClass} value={cost.description} onChange={event => changeCost(index, { description: event.target.value })} /></label>
                         <label className="text-xs">{label("تكلفة البند · داخلية", "Item cost · internal")}<MoneyInput className={inputClass} value={cost.amount} onValueChange={value => changeCost(index, { amount: value })} /></label>
                         {editing || invoice.draft.pricingMode === "per-item-v1" ? <LineSalePrice cost={cost} ar={ar} disabled={!editing || busy} onChange={patch => changeCost(index, patch)} /> : <p className="text-xs text-slate-500 sm:col-span-2">{label("سعر البيع في النسخة القديمة مسجل كإجمالي، وليس موزعًا على البنود.", "The legacy selling price is recorded as a total, without individual line prices.")}</p>}
-                        <TieredPricingEditor cost={cost} stage={stage} ar={ar} disabled={!editing||busy} allowed={permissions?.canUseTieredPricing===true} onChange={patch=>changeCost(index,patch)} />
+                        {cost.isTiered && !cost.progressivePricing ? (
+                          <TieredPricingEditor cost={cost} stage={stage} ar={ar} disabled={!editing||busy} allowed={permissions?.canUseTieredPricing===true} onChange={patch=>changeCost(index,patch)} />
+                        ) : (permissions?.canUseTieredPricing || cost.progressivePricing) && (
+                          <fieldset disabled={!editing || busy || !permissions?.canUseTieredPricing} className="sm:col-span-2 lg:col-span-4">
+                            <ProgressivePriceEditor ar={ar} currency={cost.currency} value={cost.progressivePricing} onChange={value => {
+                              if (!value) { changeCost(index, { progressivePricing: undefined, isTiered: false, tiers: undefined }); return }
+                              try {
+                                const pricing = priceQuoteRows([{ description: cost.description || label("البند", "Item"), basePrice: 0, additionalCharges: 0, progressivePricing: value }])
+                                changeCost(index, { progressivePricing: value, isTiered: true, tiers: pricing.tiers, saleEqualsCost: false, sellingPrice: pricing.finalPrice.toFixed(2) })
+                              } catch { changeCost(index, { progressivePricing: value, isTiered: true, tiers: undefined, saleEqualsCost: false }) }
+                            }} />
+                          </fieldset>
+                        )}
                         <label className="text-xs">{label("العملة", "Currency")}<select className={inputClass} value={cost.currency} onChange={event => changeCost(index, { currency: event.target.value as CostInput["currency"], exchangeRate: event.target.value === invoice.currency ? "1" : "" })}>{currencies.map(currency => <option key={currency}>{currency}</option>)}</select></label>
                         <label className="text-xs">{label("سعر التحويل", "Exchange rate")}<MoneyInput disabled={cost.currency === invoice.currency} className={inputClass} value={cost.exchangeRate} onValueChange={value => changeCost(index, { exchangeRate: value })} /></label>
                         <label className="text-xs sm:col-span-2">{label("ملاحظات داخلية", "Internal notes")}<input maxLength={2000} className={inputClass} value={cost.notes} onChange={event => changeCost(index, { notes: event.target.value })} /></label>

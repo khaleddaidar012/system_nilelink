@@ -2,7 +2,7 @@
 
 import { Fragment, useRef } from "react"
 import Image from "next/image"
-import logoImg from "@/public/images/logo.png"
+import logoImg from "@/public/brand/nilelink/logos/mark-primary.png"
 import { Printer } from "lucide-react"
 import type { InvoiceGroup } from "@/lib/shipments/accounting"
 
@@ -88,7 +88,7 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
   const ar = props.ar
   const label = (a: string, e: string) => (ar ? a : e)
   const origin = window.location.origin
-  const logoSrc = `${origin}/images/logo.png`
+  const logoSrc = `${origin}/brand/nilelink/logos/mark-primary.png`
 
   const containerDisplay =
     props.containerCount && props.containerSize
@@ -188,54 +188,54 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body { margin: 0; padding: 0; background: #fff; color: #0f172a; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
   .sheet { width: 194mm; margin: 0 auto; padding: 2mm 0; }
-  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0284c7; padding-bottom: 8px; }
-  .brand { display: flex; align-items: center; gap: 10px; direction: ltr; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #A4492A; padding-bottom: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; direction: inherit; }
   .brand img { height: 40px; width: auto; object-fit: contain; }
   .brand-name { font-size: 15px; font-weight: 900; letter-spacing: 0.06em; color: #0f172a; }
   .brand-sub { font-size: 10px; color: #64748b; font-weight: 600; }
   .title-box { text-align: end; }
-  .title-box h1 { margin: 0; font-size: 16px; font-weight: 900; color: #0369a1; }
+  .title-box h1 { margin: 0; font-size: 16px; font-weight: 900; color: #873A23; }
   .title-box .inv-no { margin-top: 2px; font-size: 11px; font-weight: 800; color: #1e293b; }
   .title-box .inv-dt { font-size: 10px; color: #64748b; }
-  .meta { margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; padding: 8px 10px; }
+  .meta { margin-top: 10px; border: 1px solid #D6CEC1; border-radius: 8px; background: #F7F5F0; padding: 8px 10px; }
   .meta-title { margin: 0 0 6px; font-size: 10px; font-weight: 800; color: #334155; }
   .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 10px; }
   .meta-k { font-size: 9px; color: #64748b; font-weight: 600; }
   .meta-v { font-size: 11px; color: #0f172a; font-weight: 800; margin-top: 1px; }
   .sec-title { margin: 10px 0 5px; font-size: 10.5px; font-weight: 800; color: #334155; }
   table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-  thead th { background: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; padding: 5px 8px; text-align: start; font-weight: 800; color: #334155; }
-  td { padding: 4px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+  thead th { background: #F2EEE6; border-top: 1px solid #D6CEC1; border-bottom: 1px solid #D6CEC1; padding: 5px 8px; text-align: start; font-weight: 800; color: #334155; }
+  td { padding: 4px 8px; border-bottom: 1px solid #E5DFD3; vertical-align: middle; }
   .num { width: 28px; color: #64748b; font-weight: 700; }
   .amt { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .stage-row td { background: #f1f5f9; font-weight: 800; color: #1e293b; padding: 4px 8px; font-size: 10.5px; }
+  .stage-row td { background: #F2EEE6; font-weight: 800; color: #1e293b; padding: 4px 8px; font-size: 10.5px; }
   .item-row td { font-weight: 700; color: #0f172a; }
   .item-cell { padding-inline-start: 14px; }
-  .tier-row td { background: #f8fafc; color: #475569; font-size: 9.8px; padding: 3px 8px; border-bottom: 1px solid #f1f5f9; }
+  .tier-row td { background: #F7F5F0; color: #475569; font-size: 9.8px; padding: 3px 8px; border-bottom: 1px solid #F2EEE6; }
   .tier-cell { padding-inline-start: 26px; }
   .tier-label { font-weight: 700; color: #334155; }
   .sep { color: #94a3b8; margin: 0 4px; }
   .tier-amt { font-weight: 700; color: #334155; }
-  .subtotal-row td { background: #f8fafc; font-weight: 800; color: #0f172a; border-bottom: 1.5px solid #cbd5e1; padding: 4.5px 8px; }
+  .subtotal-row td { background: #F7F5F0; font-weight: 800; color: #0f172a; border-bottom: 1.5px solid #D6CEC1; padding: 4.5px 8px; }
   .totals-wrap { display: flex; justify-content: flex-end; margin-top: 10px; }
-  .totals-box { min-width: 240px; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #f8fafc; padding: 8px 12px; }
+  .totals-box { min-width: 240px; border: 1.5px solid #D6CEC1; border-radius: 8px; background: #F7F5F0; padding: 8px 12px; }
   .tot-main { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px; font-weight: 900; color: #0f172a; }
-  .tot-main bdi { color: #0369a1; }
+  .tot-main bdi { color: #873A23; }
   .tot-row { display: flex; justify-content: space-between; gap: 16px; font-size: 10.5px; font-weight: 700; margin-top: 4px; }
   .tot-row.paid { color: #047857; }
-  .tot-row.rem { border-top: 1px solid #cbd5e1; padding-top: 4px; color: #0f172a; }
-  .notes { margin-top: 8px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; font-size: 10px; color: #475569; }
-  .ftr { margin-top: 10px; border-top: 1px solid #cbd5e1; padding-top: 6px; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b; }
+  .tot-row.rem { border-top: 1px solid #D6CEC1; padding-top: 4px; color: #0f172a; }
+  .notes { margin-top: 8px; border: 1px solid #E5DFD3; border-radius: 6px; padding: 6px 10px; font-size: 10px; color: #475569; }
+  .ftr { margin-top: 10px; border-top: 1px solid #D6CEC1; padding-top: 6px; display: flex; justify-content: space-between; font-size: 9.5px; color: #64748b; }
 </style>
 </head>
 <body>
   <div id="sheet" class="sheet">
     <header class="hdr">
       <div class="brand">
-        <img src="${logoSrc}" alt="NileLink Logistics" />
+        <img src="${logoSrc}" alt="" />
         <div>
-          <div class="brand-name">NILELINK LOGISTICS</div>
-          <div class="brand-sub">Freight Forwarding &amp; Customs Clearance</div>
+          <div class="brand-name">${ar ? "نايل لينك لوجستكس" : "NileLink Logistics"}</div>
+          <div class="brand-sub">${ar ? "الشحن والتخليص الجمركي" : "Freight Forwarding &amp; Customs Clearance"}</div>
         </div>
       </div>
       <div class="title-box">
@@ -349,7 +349,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
           <button
             type="button"
             onClick={() => printOnePageInvoiceHtml(props)}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-primary-700"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#A4492A] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#873A23]"
           >
             <Printer className="h-4 w-4" />
             <span>{label("طباعة / حفظ PDF (ورقة واحدة A4)", "Print / Save PDF (1-Page A4)")}</span>
@@ -359,22 +359,22 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
 
       <article
         dir={ar ? "rtl" : "ltr"}
-        className="mx-auto w-full max-w-[210mm] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-8"
+        className="mx-auto w-full max-w-[210mm] rounded-2xl border border-[#E5DFD3] bg-white p-6 text-slate-900 shadow-sm sm:p-8"
       >
         {/* Header with Official Logo */}
-        <div className="flex items-center justify-between gap-4 border-b-2 border-primary-600 pb-4">
+        <div className="flex items-center justify-between gap-4 border-b-2 border-[#A4492A] pb-4">
           <div className="flex items-center gap-3">
-            <div className="relative h-12 w-20 shrink-0">
-              <Image src={logoImg} alt="NileLink Logistics" fill sizes="80px" className="object-contain" priority />
+            <div className="relative h-12 w-12 shrink-0">
+              <Image src={logoImg} alt="" fill sizes="48px" className="object-contain" priority />
             </div>
-            <div dir="ltr" className="leading-tight">
-              <p className="text-base font-black tracking-wider text-slate-900 uppercase">NILELINK LOGISTICS</p>
-              <p className="text-[11px] font-semibold text-slate-500">Freight Forwarding & Customs Clearance</p>
+            <div className="leading-tight">
+              <p className="text-base font-black tracking-wider text-slate-900">{label("نايل لينك لوجستكس", "NileLink Logistics")}</p>
+              <p className="text-[11px] font-semibold text-slate-500">{label("الشحن والتخليص الجمركي", "Freight Forwarding & Customs Clearance")}</p>
             </div>
           </div>
 
           <div className="text-end">
-            <h2 className="text-lg font-black text-primary-700">
+            <h2 className="text-lg font-black text-[#873A23]">
               {label("فاتورة خدمات لوجستية", "LOGISTICS SERVICE INVOICE")}
             </h2>
             <p className="mt-0.5 text-xs font-bold text-slate-700 tabular-nums">
@@ -389,7 +389,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
         </div>
 
         {/* Shipment Data Block BEFORE Financial Calculations */}
-        <section className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+        <section className="mt-4 rounded-xl border border-[#E5DFD3] bg-[#F7F5F0]/70 p-3.5">
           <h3 className="mb-2.5 text-xs font-extrabold tracking-wide text-slate-700 uppercase">
             {label("بيانات الشحنة والعميل", "Shipment & Customer Details")}
           </h3>
@@ -413,7 +413,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
           {props.groups && props.groups.length > 0 ? (
             <table className="w-full border-collapse text-start text-xs">
               <thead>
-                <tr className="border-y border-slate-300 bg-slate-100 text-slate-700">
+                <tr className="border-y border-[#D6CEC1] bg-[#F2EEE6] text-slate-700">
                   <th className="px-2.5 py-2 text-start font-bold">{label("البيان والبنود الفرعية", "Description & Sub-items")}</th>
                   <th className="w-40 px-2.5 py-2 text-end font-bold">{label("المبلغ", "Amount")}</th>
                 </tr>
@@ -425,12 +425,12 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
                     : { shipping: "Shipping", transportation: "Transportation", customs: "Customs Clearance" }[group.stage]
                   return (
                     <Fragment key={group.stage}>
-                      <tr className="bg-slate-100/80 font-extrabold text-slate-800">
+                      <tr className="bg-[#F2EEE6]/80 font-extrabold text-slate-800">
                         <td className="px-2.5 py-1.5" colSpan={2}>{stageName}</td>
                       </tr>
                       {group.items.map((item, idx) => (
                         <Fragment key={idx}>
-                          <tr className="border-b border-slate-200/80">
+                          <tr className="border-b border-[#E5DFD3]/80">
                             <td className="py-2 pe-2.5 ps-4 font-bold text-slate-900">{item.description}</td>
                             <td className="px-2.5 py-2 text-end font-bold text-slate-900 tabular-nums">
                               <bdi dir="ltr">
@@ -439,7 +439,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
                             </td>
                           </tr>
                           {item.tiers && item.tiers.length > 0 && item.tiers.map((tier, tIdx) => (
-                            <tr key={tIdx} className="border-b border-slate-100 bg-slate-50/50 text-[11px] text-slate-600">
+                            <tr key={tIdx} className="border-b border-slate-100 bg-[#F7F5F0]/50 text-[11px] text-slate-600">
                               <td className="py-1.5 pe-2.5 ps-8">
                                 <span className="font-semibold text-slate-700">↳ {tier.label}</span>
                                 <span className="mx-1.5 text-slate-400">·</span>
@@ -456,7 +456,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
                           ))}
                         </Fragment>
                       ))}
-                      <tr className="border-b border-slate-300 bg-slate-50/70 font-bold text-slate-800">
+                      <tr className="border-b border-[#D6CEC1] bg-[#F7F5F0]/70 font-bold text-slate-800">
                         <td className="px-2.5 py-1.5">{label(`إجمالي ${stageName}`, `${stageName} Subtotal`)}</td>
                         <td className="px-2.5 py-1.5 text-end tabular-nums">
                           <bdi dir="ltr">
@@ -472,7 +472,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
           ) : (
             <table className="w-full border-collapse text-start text-xs">
               <thead>
-                <tr className="border-y border-slate-300 bg-slate-100 text-slate-700">
+                <tr className="border-y border-[#D6CEC1] bg-[#F2EEE6] text-slate-700">
                   <th className="w-10 px-2.5 py-2 text-start font-bold">#</th>
                   <th className="px-2.5 py-2 text-start font-bold">{label("البيان / البند", "Description")}</th>
                   <th className="w-36 px-2.5 py-2 text-end font-bold">{label("المبلغ", "Amount")}</th>
@@ -481,7 +481,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
               <tbody>
                 {props.items.map((item, idx) => (
                   <Fragment key={idx}>
-                    <tr className="border-b border-slate-200/80">
+                    <tr className="border-b border-[#E5DFD3]/80">
                       <td className="px-2.5 py-2 font-semibold text-slate-500 tabular-nums">
                         <bdi dir="ltr">{idx + 1}</bdi>
                       </td>
@@ -493,7 +493,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
                       </td>
                     </tr>
                     {item.tiers && item.tiers.length > 0 && item.tiers.map((tier, tIdx) => (
-                      <tr key={tIdx} className="border-b border-slate-100 bg-slate-50/50 text-[11px] text-slate-600">
+                      <tr key={tIdx} className="border-b border-slate-100 bg-[#F7F5F0]/50 text-[11px] text-slate-600">
                         <td className="px-2.5 py-1.5" />
                         <td className="py-1.5 pe-2.5 ps-6">
                           <span className="font-semibold text-slate-700">↳ {tier.label}</span>
@@ -518,10 +518,10 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
 
         {/* Totals Summary */}
         <div className="mt-4 flex justify-end">
-          <div className="w-full max-w-xs space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+          <div className="w-full max-w-xs space-y-1.5 rounded-xl border border-[#E5DFD3] bg-[#F7F5F0] p-3 text-xs">
             <div className="flex items-center justify-between text-sm font-black text-slate-900">
               <span>{label("الإجمالي المستحق", "Total Amount")}</span>
-              <bdi dir="ltr" className="tabular-nums text-primary-700">
+              <bdi dir="ltr" className="tabular-nums text-[#873A23]">
                 {formatEnglishMoney(props.total)} {props.currency}
               </bdi>
             </div>
@@ -533,7 +533,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
                     {formatEnglishMoney(props.paidAmount)} {props.currency}
                   </bdi>
                 </div>
-                <div className="flex items-center justify-between border-t border-slate-200 pt-1.5 font-bold text-slate-900">
+                <div className="flex items-center justify-between border-t border-[#E5DFD3] pt-1.5 font-bold text-slate-900">
                   <span>{label("المتبقي", "Balance Due")}</span>
                   <bdi dir="ltr" className="tabular-nums">
                     {formatEnglishMoney(props.remainingAmount ?? 0)} {props.currency}
@@ -545,14 +545,14 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
         </div>
 
         {props.notes && (
-          <div className="mt-3 rounded-lg border border-slate-200/80 bg-white p-2.5 text-[11px] text-slate-600">
+          <div className="mt-3 rounded-lg border border-[#E5DFD3]/80 bg-white p-2.5 text-[11px] text-slate-600">
             <span className="font-bold text-slate-800">{label("ملاحظات:", "Notes:")} </span>
             <span className="whitespace-pre-wrap">{props.notes}</span>
           </div>
         )}
 
         {/* Official Compact Footer */}
-        <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-[10px] text-slate-500">
+        <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5DFD3] pt-3 text-[10px] text-slate-500">
           <span>NileLink Logistics S.A.E · Damietta, Egypt</span>
           <span dir="ltr" className="tabular-nums">
             +20 100 001 8549 · info@nilelinklogistics.com · nilelinklogistics.com

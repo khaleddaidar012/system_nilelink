@@ -3,7 +3,7 @@ import {MoneyInput} from "./MoneyInput"
 
 import { useEffect, useRef, useState } from "react"
 import { useLocale } from "next-intl"
-import { ChevronDown, ChevronUp } from "lucide-react"
+import { InvoiceItemAccordion } from "@/components/admin/invoices/InvoiceItemAccordion"
 import { Link, useRouter } from "@/navigation"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { AccountsHubTabs } from "@/components/admin/accounts/AccountsHubTabs"
@@ -413,27 +413,15 @@ export function ShipmentInvoiceEditor({ id }: { id: string }) {
               const isExpanded = expandedCostId === cost.id
               const saleDisplay = cost.saleEqualsCost === false ? (cost.sellingPrice || "0.00") : (cost.amount || "0.00")
               return (
-                <div key={cost.id} data-cost-id={cost.id} className="rounded-xl border border-slate-200 bg-white transition dark:border-app-border-strong dark:bg-app-card">
-                  <button
-                    type="button"
-                    onClick={() => setExpandedCostId(isExpanded ? null : cost.id)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-start hover:bg-slate-50 dark:hover:bg-app-subtle/60"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      {isExpanded ? <ChevronUp className="h-4 w-4 shrink-0 text-primary-600" /> : <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />}
-                      <span className="truncate text-sm font-bold text-slate-900 dark:text-app-text">
-                        {cost.description?.trim() || label(`بند #${index + 1} (اضغط للتعديل)`, `Item #${index + 1} (click to edit)`)}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3 text-xs font-bold tabular-nums">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700 dark:bg-app-subtle dark:text-app-text-secondary">
-                        {label("بيع", "Sale")}: <bdi dir="ltr">{saleDisplay} {cost.currency}</bdi>
-                      </span>
-                    </div>
-                  </button>
-                  {isExpanded && (
-                    <div className="border-t border-slate-100 p-4 dark:border-app-border-strong">
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <InvoiceItemAccordion
+                  key={cost.id}
+                  itemId={cost.id}
+                  expanded={isExpanded}
+                  onToggle={() => setExpandedCostId(isExpanded ? null : cost.id)}
+                  title={cost.description?.trim() || label(`بند #${index + 1} (اضغط للتعديل)`, `Item #${index + 1} (click to edit)`)}
+                  summary={<>{label("بيع", "Sale")}: <bdi dir="ltr">{saleDisplay} {cost.currency}</bdi></>}
+                >
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <label className="text-xs sm:col-span-2">{label("وصف البند", "Description")}<input maxLength={500} className={inputClass} value={cost.description} onChange={event => changeCost(index, { description: event.target.value })} /></label>
                         <label className="text-xs">{label("تكلفة البند · داخلية", "Item cost · internal")}<MoneyInput className={inputClass} value={cost.amount} onValueChange={value => changeCost(index, { amount: value })} /></label>
                         {editing || invoice.draft.pricingMode === "per-item-v1" ? <LineSalePrice cost={cost} ar={ar} disabled={!editing || busy} onChange={patch => changeCost(index, patch)} /> : <p className="text-xs text-slate-500 sm:col-span-2">{label("سعر البيع في النسخة القديمة مسجل كإجمالي، وليس موزعًا على البنود.", "The legacy selling price is recorded as a total, without individual line prices.")}</p>}
@@ -444,9 +432,7 @@ export function ShipmentInvoiceEditor({ id }: { id: string }) {
                         <button type="button" className={buttonClass + " self-end text-rose-700"} onClick={() => { const next = structuredClone(draft); next.stages[stage].costs.splice(index, 1); change(next); setExpandedCostId(null) }}>{label("حذف البند", "Remove item")}</button>
                       </div>
                       <p className="mt-3 text-xs text-slate-500">{label("أضيف بواسطة", "Added by")} <bdi>{cost.createdBy}</bdi> · {cost.createdAt ? new Date(cost.createdAt).toLocaleString(ar ? "ar-EG" : "en-GB", { hour12: true }) : label("لم يُحفظ بعد", "Not saved yet")}</p>
-                    </div>
-                  )}
-                </div>
+                </InvoiceItemAccordion>
               )
             })}
             </div>

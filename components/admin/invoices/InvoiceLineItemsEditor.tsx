@@ -1,6 +1,8 @@
 "use client"
 
 import { useLocale } from "next-intl"
+import { useState } from "react"
+import { InvoiceItemAccordion } from "./InvoiceItemAccordion"
 import { Plus, Trash2, Sparkles } from "lucide-react"
 import { RawInvoiceItemInput } from "@/lib/engine/invoice-calculator"
 
@@ -17,6 +19,7 @@ export function InvoiceLineItemsEditor({
 }: InvoiceLineItemsEditorProps) {
   const locale = useLocale()
   const isAr = locale === "ar"
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(0)
 
   const presets = [
     { en: "Ocean Freight 40ft HC Container", ar: "شحن بحري حاوية 40 قدم عالية السقف" },
@@ -37,6 +40,7 @@ export function InvoiceLineItemsEditor({
   }
 
   const handleAddItem = () => {
+    setExpandedIndex(items.length)
     onChange([
       ...items,
       { description: "", quantity: 1, unitPrice: 0 },
@@ -46,6 +50,7 @@ export function InvoiceLineItemsEditor({
   const handleRemoveItem = (index: number) => {
     if (items.length <= 1) return
     const updated = items.filter((_, i) => i !== index)
+    setExpandedIndex(current => current === null ? null : current === index ? null : current > index ? current - 1 : current)
     onChange(updated)
   }
 
@@ -76,9 +81,13 @@ export function InvoiceLineItemsEditor({
           const rowTotal = Math.round((qty * price) * 100) / 100
 
           return (
-            <div
+            <InvoiceItemAccordion
               key={idx}
-              className="p-3.5 bg-slate-50 dark:bg-app-subtle/60 rounded-2xl border border-slate-200 dark:border-app-border-strong/80 space-y-3"
+              expanded={expandedIndex === idx}
+              keepMounted
+              onToggle={() => setExpandedIndex(expandedIndex === idx ? null : idx)}
+              title={item.description?.trim() || (isAr ? `بند #${idx + 1}` : `Item #${idx + 1}`)}
+              summary={<>{isAr ? "بيع" : "Sale"}: <bdi dir="ltr">{rowTotal.toFixed(2)} {currency}</bdi></>}
             >
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                 {/* Description & Preset selector */}
@@ -114,6 +123,7 @@ export function InvoiceLineItemsEditor({
                   <input
                     type="text"
                     required
+                    onInvalid={() => setExpandedIndex(idx)}
                     value={item.description}
                     onChange={(e) => handleItemChange(idx, "description", e.target.value)}
                     placeholder={isAr ? "مثال: شحن بحري حاوية 40 قدم مع التخليص" : "e.g. Ocean Freight 40ft HC with Clearance"}
@@ -131,6 +141,7 @@ export function InvoiceLineItemsEditor({
                     min="0.01"
                     step="any"
                     required
+                    onInvalid={() => setExpandedIndex(idx)}
                     value={item.quantity}
                     onChange={(e) => handleItemChange(idx, "quantity", e.target.value)}
                     className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
@@ -147,6 +158,7 @@ export function InvoiceLineItemsEditor({
                     min="0"
                     step="0.01"
                     required
+                    onInvalid={() => setExpandedIndex(idx)}
                     value={item.unitPrice}
                     onChange={(e) => handleItemChange(idx, "unitPrice", e.target.value)}
                     className="w-full px-3 py-2 text-sm bg-white dark:bg-app-card border border-slate-200 dark:border-app-border-strong rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none dark:text-app-text"
@@ -174,7 +186,7 @@ export function InvoiceLineItemsEditor({
                   )}
                 </div>
               </div>
-            </div>
+            </InvoiceItemAccordion>
           )
         })}
       </div>

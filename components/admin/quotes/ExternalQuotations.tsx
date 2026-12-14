@@ -5,11 +5,19 @@ import { useLocale } from "next-intl"
 import { FileSpreadsheet } from "lucide-react"
 import { Link } from "@/navigation"
 import type { QuickQuoteData } from "@/types/quick-quote"
-import { QuotationInvitations } from "./QuotationInvitations"
+import { QuotationEditor, type ExternalQuoteEditorInput } from "./QuotationEditor"
 
 const endpoint = "/api/admin/external-quotations"
 type Inquiry = { id: string; created_at: string; replied_at: string | null; contact: QuickQuoteData }
 type Queue = { pending: number; requests: Inquiry[] }
+function serviceKey(value: string) {
+  if (/sea|ocean|بحري/i.test(value)) return "sea_freight"
+  if (/air|جوي/i.test(value)) return "air_freight"
+  if (/customs|جمرك/i.test(value)) return "customs_clearance"
+  if (/land|road|بري/i.test(value)) return "land_freight"
+  if (/warehous|تخزين/i.test(value)) return "warehousing"
+  return "general_inquiry"
+}
 
 export function ExternalQuotationsCard() {
   const ar = useLocale() === "ar"
@@ -48,6 +56,7 @@ export function ExternalQuotationsQueue() {
   const [ready, setReady] = useState<{ id: string; link: string } | null>(null)
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState("")
+  const [operationId, setOperationId] = useState("")
   const load = useCallback(async () => {
     try {
       const response = await fetch(endpoint, { cache: "no-store" })
@@ -74,6 +83,24 @@ export function ExternalQuotationsQueue() {
     finally { setSending(false) }
   }
 
+  const editing = queue?.requests.find(inquiry => inquiry.id === selected && !inquiry.replied_at)
+  if (editing?.contact.email && ready?.id !== editing.id) {
+    const contact = editing.contact
+    const save: ExternalQuoteEditorInput["onSave"] = async input => {
+      const response = await fetch("/api/admin/quotation-invitations", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...input, operationId, email: contact.email, companyName: (contact.fullName || contact.email || "").slice(0, 200), subject: contact.shipmentType, origin: contact.from, destination: contact.to }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.path) throw new Error(result.error || "Invitation link unavailable")
+      setReady({ id: editing.id, link: `${window.location.origin}/${locale}${result.path}` })
+    }
+    return <QuotationEditor key={editing.id} id={editing.id} external={{
+      companyName: contact.fullName || contact.email || "", email: contact.email || "", phone: contact.phone,
+      subject: contact.shipmentType, serviceKey: serviceKey(contact.shipmentType), onSave: save, onClose: () => setSelected(""),
+    }} />
+  }
+
   return <section className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6" dir={ar ? "rtl" : "ltr"}>
     <div className="flex items-center justify-between gap-3">
       <h1 className="text-xl font-bold">{ar ? "عروض الأسعار الخارجية" : "External Quotations"}</h1>
@@ -92,8 +119,7 @@ export function ExternalQuotationsQueue() {
         <p dir="auto" className="text-sm">{contact.from} → {contact.to} · {contact.shipmentType}</p>
         <p dir="ltr" className="break-all text-start text-sm">{[contact.email, contact.phone].filter(Boolean).join(" · ")}</p>
         {contact.cargo && <p dir="auto" className="whitespace-pre-wrap break-words text-sm">{contact.cargo}</p>}
-        {!inquiry.replied_at && (contact.email ? <button type="button" disabled={sending} className="nl-filter px-4" onClick={() => { setSelected(selected === inquiry.id ? "" : inquiry.id); setReady(null) }}>{ar ? "تجهيز رد بعرض سعر" : "Prepare a quotation reply"}</button> : <p className="text-sm">{ar ? "لا يوجد بريد مسجل لإرسال رابط العرض." : "No recipient email was provided."}</p>)}
-        {!inquiry.replied_at && selected === inquiry.id && ready?.id !== inquiry.id && contact.email && <QuotationInvitations reply={{ email: contact.email, companyName: contact.fullName, subject: contact.shipmentType, insert: link => setReady({ id: inquiry.id, link }) }} />}
+        {!inquiry.replied_at && ready?.id !== inquiry.id && (contact.email ? <button type="button" disabled={sending || Boolean(ready)} className="nl-filter px-4" onClick={() => { setOperationId(crypto.randomUUID()); setSelected(inquiry.id) }}>{ar ? "تجهيز رد بعرض سعر" : "Prepare a quotation reply"}</button> : <p className="text-sm">{ar ? "لا يوجد بريد مسجل لإرسال رابط العرض." : "No recipient email was provided."}</p>)}
         {!inquiry.replied_at && ready?.id === inquiry.id && <button type="button" disabled={sending} className="rounded-xl bg-primary-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50" onClick={() => void sendReply(inquiry.id)}>{ar ? "إرسال رابط العرض بالبريد" : "Email the quotation link"}</button>}
       </article>
     })}

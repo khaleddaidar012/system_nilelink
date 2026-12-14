@@ -31,7 +31,7 @@ import {
   Info,
 } from "lucide-react"
 import { ProgressivePriceEditor } from "@/components/admin/requests/ProgressivePriceEditor"
-import { progressivePricingSchema,priceQuoteRows,type ProgressivePricing } from "@/lib/finance/progressive-pricing"
+import { progressivePricingSchema,priceQuoteRows,type ProgressivePricing,type QuotePriceRow } from "@/lib/finance/progressive-pricing"
 import { Button } from "@/components/ui/Button"
 import { toast } from "sonner"
 import { Link } from "@/navigation"
@@ -112,7 +112,7 @@ export interface ExternalQuoteEditorInput {
   phone: string
   subject: string
   serviceKey: string
-  onSave: (input: { currency: string; validUntil: string; notes: string; operationType: string; items: { serviceKey: string; description: string; price: number }[] }) => Promise<void>
+  onSave: (input: { currency: string; validUntil: string; notes: string; operationType: string; items: { serviceKey: string; description: string; price: number; breakdown: QuotePriceRow[] }[] }) => Promise<void>
   onClose: () => void
 }
 export function QuotationEditor({ id, external }: { id: string; external?: ExternalQuoteEditorInput }) {
@@ -315,6 +315,12 @@ export function QuotationEditor({ id, external }: { id: string; external?: Exter
             serviceKey: line.serviceKey,
             description: (line.breakdown.map(row => row.description.trim()).filter(Boolean).join(" · ") || (isAr ? line.serviceLabelAr : line.serviceLabelEn)).slice(0, 300),
             price: Number(line.finalPrice.toFixed(2)),
+            breakdown: line.breakdown.map(row => ({
+              description: row.description.trim(),
+              basePrice: Number(row.basePrice) || 0,
+              additionalCharges: Number(row.additionalCharges) || 0,
+              progressivePricing: row.progressivePricing,
+            })),
           })),
         })
         return
@@ -759,7 +765,7 @@ export function QuotationEditor({ id, external }: { id: string; external?: Exter
                                       </div>
                                     </div>
                                   </div>
-                                  {!external && <ProgressivePriceEditor value={leg.progressivePricing} ar={isAr} currency={currency} onChange={value=>changeProgressive(service._id,leg.id,value)} />}
+                                  <ProgressivePriceEditor value={leg.progressivePricing} ar={isAr} currency={currency} onChange={value=>changeProgressive(service._id,leg.id,value)} />
                                 </div>
                               ))}
 

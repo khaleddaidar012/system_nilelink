@@ -1,4 +1,6 @@
 import mongoose, { Schema, Document as MongooseDoc, Model } from "mongoose"
+import type { ProgressivePricing } from "../finance/progressive-pricing"
+import type { PricingTier } from "../shipments/accounting"
 
 export interface IQuoteItemAudit {
   updatedBy: mongoose.Types.ObjectId
@@ -12,6 +14,7 @@ export interface IQuoteItemBreakdown {
   description: string
   basePrice: number
   additionalCharges: number
+  progressivePricing?: ProgressivePricing
 }
 
 export interface IQuoteItem extends MongooseDoc {
@@ -24,6 +27,8 @@ export interface IQuoteItem extends MongooseDoc {
   finalPrice: number
   currency: string
   breakdown: IQuoteItemBreakdown[]
+  isTiered?: boolean
+  tiers?: PricingTier[]
   note?: string
   auditTrail: IQuoteItemAudit[]
   createdAt: Date
@@ -46,6 +51,7 @@ const QuoteItemBreakdownSchema = new Schema<IQuoteItemBreakdown>(
     description: { type: String, required: true },
     basePrice: { type: Number, required: true },
     additionalCharges: { type: Number, default: 0 },
+    progressivePricing: { type: Schema.Types.Mixed },
   },
   { _id: false }
 )
@@ -92,6 +98,8 @@ const QuoteItemSchema = new Schema<IQuoteItem>(
       type: [QuoteItemBreakdownSchema],
       default: [],
     },
+    isTiered: { type: Boolean, default: false },
+    tiers: { type: [Schema.Types.Mixed], default: [] },
     note: {
       type: String,
       default: "",

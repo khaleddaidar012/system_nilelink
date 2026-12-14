@@ -27,6 +27,7 @@ export interface SendEmailOptions {
   replyTo?: string
   attachments?: EmailAttachment[]
   idempotencyKey?: string
+  includeSignature?: boolean
   /** Language of the message content, independent of the sending host's locale. */
   locale?: "ar" | "en"
 }

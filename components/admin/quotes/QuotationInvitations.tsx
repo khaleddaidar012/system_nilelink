@@ -9,7 +9,7 @@ type Saved = { _id: string; companyName: string; email: string; subject: string;
 const field = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white'
 const blankRow = (): Row => ({ serviceKey: 'general_inquiry', description: '', price: '' })
 
-export function QuotationInvitations() {
+export function QuotationInvitations({ reply }: { reply?: { email: string; subject: string; insert: (url: string) => void } } = {}) {
   const locale = useLocale(), ar = locale === 'ar', tr = (a: string, e: string) => ar ? a : e
   const [rows, setRows] = useState<Saved[]>([]), [open, setOpen] = useState(false), [busy, setBusy] = useState(false)
   const [error, setError] = useState(''), [listError, setListError] = useState(false), [loaded, setLoaded] = useState(false), [share, setShare] = useState(''), [copied, setCopied] = useState(false), [saved, setSaved] = useState(false)
@@ -24,13 +24,18 @@ export function QuotationInvitations() {
       setRows(data.invitations); setLoaded(true)
     } catch { setListError(true) }
   }
-  useEffect(() => { void load() }, [])
+  const replyMode = Boolean(reply)
+  useEffect(() => { if (!replyMode) void load() }, [replyMode])
   const change = (name: keyof typeof form, value: string) => setForm(f => ({ ...f, [name]: value }))
   function start() {
     setOperationId(crypto.randomUUID()); setSaved(false); setError(''); setShare(''); setCopied(false)
-    setItems([blankRow()]); setForm({ email: '', companyName: '', subject: '', notes: '', currency: 'EGP', validUntil: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10), operationType: 'none', origin: '', destination: '' }); setOpen(true)
+    setItems([blankRow()]); setForm({ email: reply?.email || '', companyName: '', subject: reply?.subject.slice(0, 200) || '', notes: '', currency: 'EGP', validUntil: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10), operationType: 'none', origin: '', destination: '' }); setOpen(true)
   }
-  function showLink(path: string) { setShare(`${window.location.origin}/${locale}${path}`); setCopied(false) }
+  function showLink(path: string) {
+    const url = `${window.location.origin}/${locale}${path}`
+    if (reply) { reply.insert(url); return }
+    setShare(url); setCopied(false)
+  }
   async function save(event: React.FormEvent) {
     event.preventDefault(); if (busy || saved) return
     setBusy(true); setError('')
@@ -41,7 +46,7 @@ export function QuotationInvitations() {
       setSaved(true)
       if (data.path) showLink(data.path)
       else setError(tr('العرض محفوظ بالفعل. استخدم «رابط بديل» من القائمة لاستعادته.', 'Offer already saved. Use “Replacement link” in the list to obtain a new link.'))
-      await load()
+      if (!replyMode) await load()
     } catch (e) { setError(e instanceof Error ? e.message : tr('تعذّر الحفظ', 'Could not save')) }
     finally { setBusy(false) }
   }
@@ -68,6 +73,6 @@ export function QuotationInvitations() {
       <button type="button" disabled={items.length >= services.length} className="text-sm font-bold text-primary-600" onClick={() => setItems(all => [...all, blankRow()])}>{tr('إضافة خدمة', 'Add service')}</button><label className="block space-y-2 text-sm"><span>{tr('الشروط والملاحظات', 'Terms and notes')}</span><textarea rows={3} maxLength={3000} className={field} value={form.notes} onChange={e => change('notes', e.target.value)} /></label>
       <p className="text-sm font-bold">{tr('الإجمالي:', 'Total:')} <bdi>{(items.reduce((s, i) => s + Math.round(Number(i.price || 0) * 100), 0) / 100).toLocaleString(locale)} {form.currency}</bdi></p><p className="text-xs text-slate-500">{tr('مدة صلاحية العرض بحد أقصى 30 يومًا. الحساب النهائي يحسبه الخادم.', 'Offers are valid for up to 30 days. The server calculates the final total.')}</p>
     </fieldset><div className="flex gap-3"><button type="submit" disabled={busy || saved} className="rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{busy ? tr('جارٍ الحفظ…', 'Saving…') : saved ? tr('تم الحفظ', 'Saved') : tr('حفظ وتجهيز رابط التسجيل', 'Save & prepare registration link')}</button><button type="button" className="text-sm underline" onClick={() => setOpen(false)}>{tr('إغلاق النموذج', 'Close form')}</button></div></form>}
-    <div className="mt-5">{listError ? <button type="button" onClick={() => void load()} className="text-sm underline">{tr('تعذّر تحميل الدعوات — إعادة المحاولة', 'Invitations unavailable — retry')}</button> : !loaded ? <p role="status" className="text-xs text-slate-500">{tr('جارٍ التحميل…', 'Loading…')}</p> : rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-start text-xs"><thead><tr>{[tr('المستلم', 'Recipient'), tr('العرض', 'Offer'), tr('الإجمالي', 'Total'), tr('الحالة', 'Status'), tr('الإجراء', 'Action')].map(h => <th key={h} className="p-3 text-start">{h}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row._id} className="border-t border-slate-100 dark:border-slate-700"><td className="p-3"><strong>{row.companyName}</strong><bdi className="mt-1 block">{row.email}</bdi></td><td className="p-3">{row.subject}<small className="mt-1 block text-slate-500">{tr('ساري حتى', 'Valid until')} {new Date(row.validUntil).toLocaleDateString(locale)}</small></td><td className="p-3"><bdi>{row.totalAmount.toLocaleString(locale)} {row.currency}</bdi></td><td className="p-3">{row.status === 'claimed' ? tr('مرتبط بحساب العميل', 'Linked to customer') : Date.parse(row.validUntil) <= Date.now() ? tr('منتهي', 'Expired') : tr('بانتظار التسجيل والتفعيل', 'Awaiting verified account')}</td><td className="p-3">{row.status === 'pending' && Date.parse(row.validUntil) > Date.now() && <><button disabled={busy} type="button" className="font-bold text-primary-600 underline" onClick={() => void replaceLink(row._id)}>{tr('إنشاء رابط بديل', 'Replacement link')}</button><small className="mt-1 block text-slate-500">{tr('يلغي الرابط السابق', 'Invalidates the previous link')}</small></>}</td></tr>)}</tbody></table></div> : <p className="text-xs text-slate-500">{tr('لا توجد دعوات عروض أسعار بعد.', 'No quotation invitations yet.')}</p>}</div>
+    {!replyMode && <div className="mt-5">{listError ? <button type="button" onClick={() => void load()} className="text-sm underline">{tr('تعذّر تحميل الدعوات — إعادة المحاولة', 'Invitations unavailable — retry')}</button> : !loaded ? <p role="status" className="text-xs text-slate-500">{tr('جارٍ التحميل…', 'Loading…')}</p> : rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-start text-xs"><thead><tr>{[tr('المستلم', 'Recipient'), tr('العرض', 'Offer'), tr('الإجمالي', 'Total'), tr('الحالة', 'Status'), tr('الإجراء', 'Action')].map(h => <th key={h} className="p-3 text-start">{h}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row._id} className="border-t border-slate-100 dark:border-slate-700"><td className="p-3"><strong>{row.companyName}</strong><bdi className="mt-1 block">{row.email}</bdi></td><td className="p-3">{row.subject}<small className="mt-1 block text-slate-500">{tr('ساري حتى', 'Valid until')} {new Date(row.validUntil).toLocaleDateString(locale)}</small></td><td className="p-3"><bdi>{row.totalAmount.toLocaleString(locale)} {row.currency}</bdi></td><td className="p-3">{row.status === 'claimed' ? tr('مرتبط بحساب العميل', 'Linked to customer') : Date.parse(row.validUntil) <= Date.now() ? tr('منتهي', 'Expired') : tr('بانتظار التسجيل والتفعيل', 'Awaiting verified account')}</td><td className="p-3">{row.status === 'pending' && Date.parse(row.validUntil) > Date.now() && <><button disabled={busy} type="button" className="font-bold text-primary-600 underline" onClick={() => void replaceLink(row._id)}>{tr('إنشاء رابط بديل', 'Replacement link')}</button><small className="mt-1 block text-slate-500">{tr('يلغي الرابط السابق', 'Invalidates the previous link')}</small></>}</td></tr>)}</tbody></table></div> : <p className="text-xs text-slate-500">{tr('لا توجد دعوات عروض أسعار بعد.', 'No quotation invitations yet.')}</p>}</div>}
   </section>
 }

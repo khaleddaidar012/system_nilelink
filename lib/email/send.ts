@@ -18,8 +18,8 @@ export async function sendEmailWithReceipt(options: SendEmailOptions): Promise<s
   const textMain = sourceText.slice(0, quotedTextIndex(sourceText))
   const htmlAlreadySigned = htmlMain.includes('data-nilelink-signature="v1"') || htmlMain.includes("wa.me/201000018549") || htmlMain.includes("data-nilelink-signature=v1")
   const textAlreadySigned = textMain.includes("https://nilelinklogistics.com/ar/request-quote") || textMain.includes("https://nilelinklogistics.com/en/request-quote") || textMain.includes("wa.me/201000018549")
-  const html = htmlAlreadySigned ? options.html : insertBeforeQuotedContent(options.html, signature.html)
-  const text = textAlreadySigned ? sourceText : insertBeforeQuotedText(sourceText, signature.text)
+  const html = options.includeSignature === false || htmlAlreadySigned ? options.html : insertBeforeQuotedContent(options.html, signature.html)
+  const text = options.includeSignature === false || textAlreadySigned ? sourceText : insertBeforeQuotedText(sourceText, signature.text)
 
   const result = await provider.send({
     to: options.to || config.to,

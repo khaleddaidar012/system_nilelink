@@ -8,6 +8,7 @@ import { sealMailboxPassword, openMailboxPassword, type SealedMailboxPassword } 
 import { checkRateLimit } from "../auth/rate-limiter"
 import { WorkflowStore, WorkflowError } from "../workflows/runtime"
 import type { StoredUser } from "../db/repositories/users"
+import { isReadOnlyDesigner } from "../auth/staff-categories"
 
 interface Profile { email: string; password: SealedMailboxPassword; connectedAt: string }
 interface MailboxUser extends StoredUser { mailbox?: Profile }
@@ -63,6 +64,7 @@ export async function handleMailboxRequest(request: Request, overrides: Override
       await update(); return json({ success: true, connected: false })
     }
     const employeeName = [user.firstName, user.lastName].map(value => String(value || "").trim()).filter(Boolean).join(" ") || null
+    const canPrepareQuotation = !isReadOnlyDesigner(user)
     if (action === "status" && (!available || !user.mailbox)) return json({ available, connected: !!user.mailbox, email: user.mailbox?.email || null, employeeName, unread: 0, needsServerSetup: !available })
     if (!available) fail("MAILBOX_NOT_CONFIGURED", 503)
     if (action === "connect") {
@@ -101,7 +103,7 @@ export async function handleMailboxRequest(request: Request, overrides: Override
       delete payload.locale
     } else fail("INVALID_REQUEST", 400)
     const result = await gateway<Record<string, unknown>>(env, { ...payload!, ...credentials })
-    if (action === "status") return json({ available: true, connected: true, email: user.mailbox.email, employeeName, unread: result.unread, needsServerSetup: false })
+    if (action === "status") return json({ available: true, connected: true, email: user.mailbox.email, employeeName, canPrepareQuotation, unread: result.unread, needsServerSetup: false })
     if (action === "attachment") {
       if (typeof result.base64 !== "string" || result.base64.length > 7000000 || typeof result.filename !== "string") fail("INVALID_AGENT_RESPONSE", 502)
       const name = result.filename.replace(/[\r\n/\\\x00-\x1f]/g, "_").slice(0, 180)

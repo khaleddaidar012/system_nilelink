@@ -3,6 +3,7 @@ import Image from "next/image"
 type LockupProps = {
   tone?: "on-dark" | "on-light"
   compact?: boolean
+  wordmarkHidden?: boolean
   size?: "sm" | "md" | "lg"
   className?: string
 }
@@ -28,6 +29,7 @@ const subtitleSizes = {
 export function NileLinkBrandLockup({
   tone = "on-dark",
   compact = false,
+  wordmarkHidden = false,
   size = "md",
   className = "",
 }: LockupProps) {
@@ -44,14 +46,14 @@ export function NileLinkBrandLockup({
     <span className={`inline-flex shrink-0 items-center gap-2.5 select-none ${className}`} dir="ltr">
       <Image
         src="/brand/nilelink/logos/mark-primary.svg"
-        alt={compact ? "NileLink Logistics" : ""}
+        alt={compact || wordmarkHidden ? "NileLink Logistics" : ""}
         width={555}
         height={555}
         priority
         className={`${markSizes[size]} shrink-0 object-contain`}
       />
       {!compact && (
-        <span className="inline-flex flex-col justify-center leading-none">
+        <span aria-hidden={wordmarkHidden} className={`inline-flex flex-col justify-center leading-none transition-opacity duration-200 motion-reduce:transition-none ${wordmarkHidden ? "opacity-0" : "opacity-100"}`}>
           <Image
             src={wordmarkSrc}
             alt="NileLink Logistics"

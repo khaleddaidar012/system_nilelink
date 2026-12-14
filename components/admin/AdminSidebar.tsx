@@ -53,12 +53,17 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileToggle = useRef<HTMLButtonElement>(null)
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const scheduleHover = (next: boolean) => {
-    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current)
+  const cancelCollapse = () => {
+    if (hoverTimerRef.current === null) return
+    clearTimeout(hoverTimerRef.current)
+    hoverTimerRef.current = null
+  }
+  const scheduleCollapse = () => {
+    cancelCollapse()
     hoverTimerRef.current = setTimeout(() => {
-      setHovered(next)
+      setHovered(false)
       hoverTimerRef.current = null
-    }, next ? 90 : 180)
+    }, 160)
   }
   useEffect(() => () => { if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current) }, [])
   const desktop = useSyncExternalStore(subscribeToDesktop, () => window.matchMedia(desktopQuery).matches, () => false)
@@ -218,23 +223,28 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
           mobileToggle.current?.focus()
         }
       }}
-      onPointerOver={event => {
-        if (event.pointerType === "mouse" && !(event.target as Element).closest("[data-sidebar-lock]")) {
-          scheduleHover(true)
-        }
+      onPointerEnter={event => {
+        if (event.pointerType !== "mouse" || !desktop) return
+        cancelCollapse()
+        if (!(event.target as Element).closest("[data-sidebar-lock]")) setHovered(true)
       }}
-      onPointerLeave={() => scheduleHover(false)}
+      onPointerOver={event => {
+        if (event.pointerType === "mouse" && desktop && !hovered && !(event.target as Element).closest("[data-sidebar-lock]")) setHovered(true)
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType === "mouse" && desktop) scheduleCollapse()
+      }}
       onFocusCapture={event => { if (!(event.target as Element).closest("[data-sidebar-lock]")) setFocused((event.target as Element).matches(":focus-visible")) }}
       onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false) }}
       className={cn(
-        "nl-sidebar admin-sidebar absolute inset-y-0 start-0 z-30 flex h-dvh shrink-0 flex-col overflow-x-hidden transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] motion-reduce:transition-none",
-        collapsed ? "w-16 md:w-[72px]" : "w-56 max-w-[calc(100vw-2rem)] md:w-64",
+        "nl-sidebar admin-sidebar absolute inset-y-0 start-0 z-30 flex h-dvh max-w-[calc(100vw-2rem)] shrink-0 flex-col overflow-x-hidden transition-[width,box-shadow] duration-300 ease-in-out motion-reduce:transition-none",
+        collapsed ? "w-16 md:w-[72px]" : "w-56 md:w-64",
         floatingExpand && "shadow-2xl shadow-black/25"
       )}
     >
       {/* Brand Header */}
       <div className="nl-sidebar-heading flex h-16 shrink-0 items-center overflow-hidden border-b px-3.5 md:px-4" dir="ltr">
-        <NileLinkBrandLockup tone="on-dark" compact={collapsed} size="sm" />
+        <NileLinkBrandLockup tone="on-dark" size="sm" wordmarkHidden={collapsed} />
       </div>
 
       <div data-sidebar-lock className={cn("nl-sidebar-heading flex shrink-0 items-center border-b py-1.5 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", collapsed ? "justify-center px-1" : "justify-end px-3")}>

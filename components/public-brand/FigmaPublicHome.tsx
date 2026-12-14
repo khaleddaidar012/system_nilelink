@@ -6,7 +6,6 @@ import { useEffect, useState, type FormEvent } from "react"
 import Image from "next/image"
 import {
   ArrowRight,
-  ArrowUp,
   Check,
   ChevronDown,
   FileText,
@@ -27,7 +26,7 @@ import { internalArabicFont } from "@/components/internal-brand/foundations"
 import { ThemeModeSelect } from "@/components/layout/ThemeModeSelect"
 
 type AccountRole = "customer" | "customer_admin" | "staff" | "super_admin"
-type TravelMode = "sea" | "air" | "land" | "unsure"
+type TravelMode = "sea" | "air" | "land" | "customs_clearance" | "unsure"
 
 const languageNames: Record<string, string> = {
   en: "English",
@@ -268,6 +267,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
     sea: { ar: "شحن بحري", en: "Sea freight" },
     air: { ar: "شحن جوي", en: "Air freight" },
     land: { ar: "نقل بري", en: "Land" },
+    customs_clearance: { ar: "تخليص جمركي", en: "Customs clearance" },
     unsure: { ar: "غير متأكد", en: "Not sure" },
   }
 
@@ -411,18 +411,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
           </div>
         </div>
 
-        {/* Live Status Ticker Strip */}
-        <div className="border-t border-white/10 bg-[#121211] px-4 py-1.5 text-[11px] font-medium tracking-wide text-white/70">
-          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2 sm:px-4">
-            <span className="inline-flex items-center gap-2 font-mono" dir="ltr">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D96B38]" />
-              NLLU 503080-0 · LBG1 · SEA · DAMIETTA → HAMBURG
-            </span>
-            <span className="hidden text-white/50 sm:inline">
-              {ar ? "دمياط · الإسكندرية · بورسعيد · السخنة · مطار القاهرة" : "Damietta · Alexandria · Port Said · Sokhna · Cairo Airport"}
-            </span>
-          </div>
-        </div>
+
       </header>
 
       {/* Mobile Full-Screen Dark Menu Drawer (matching Figma States & overlays) */}
@@ -1128,14 +1117,15 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
 
                   <div>
                     <p className="mb-2 text-xs font-medium text-[#141413]/70">
-                      {ar ? "كيف تفضّل شحنها؟" : "How should it travel?"}
+                      {ar ? "ما الخدمة المطلوبة؟" : "Which service do you need?"}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {(["sea", "air", "land", "unsure"] as TravelMode[]).map((key) => (
+                      {(Object.keys(modeLabels) as TravelMode[]).map((key) => (
                         <button
                           key={key}
                           type="button"
                           onClick={() => setMode(key)}
+                          aria-pressed={mode === key}
                           className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
                             mode === key
                               ? "bg-[#141413] text-white"
@@ -1312,20 +1302,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
             </div>
           </div>
 
-          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/50">
-            <div className="flex flex-wrap items-center gap-4">
-              <NileLinkBrandLockup tone="on-dark" size="sm" />
-              <span>© 2026 Nile Link Logistics</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="inline-flex items-center gap-1.5 text-white/70 transition hover:text-white"
-            >
-              <span>{ar ? "العودة للأعلى" : "Back to top"}</span>
-              <ArrowUp className="h-3.5 w-3.5" />
-            </button>
-          </div>
+
         </div>
       </footer>
     </div>

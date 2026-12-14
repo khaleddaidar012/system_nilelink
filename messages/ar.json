@@ -876,7 +876,7 @@
         "select_container_type": "اختر نوع الحاوية",
         "select_container_size": "اختر مقاس الحاوية",
         "container_types": {
-          "dry": "حاوية جافة (Dry)",
+          "dry": "حاوية جافة (DR / Dry)",
           "reefer": "حاوية مبردة (Reefer)",
           "open_top": "مفتوحة السقف (Open Top)",
           "flat_rack": "مسطحة (Flat Rack)",

@@ -876,7 +876,7 @@
         "select_container_type": "Select container type",
         "select_container_size": "Select container size",
         "container_types": {
-          "dry": "Dry Container",
+          "dry": "DR — Dry Container",
           "reefer": "Reefer Container",
           "open_top": "Open Top",
           "flat_rack": "Flat Rack",

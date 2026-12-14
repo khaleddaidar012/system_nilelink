@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react"
 import { AdminHeader } from "@/components/admin/AdminHeader"
+import { ShipmentTableScroll } from "./ShipmentTableScroll"
 import { Link } from "@/navigation"
 import {
   useAdminRole,
@@ -775,7 +776,7 @@ export function ShipmentRegister() {
             </div>
           </div>
 
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={label("نتائج الشحنات", "Shipment results")}>
+          <ShipmentTableScroll ar={arabic}>
             <table className="w-full whitespace-nowrap text-start text-sm">
               <thead className="nl-table-head">
                 <tr>
@@ -855,7 +856,7 @@ export function ShipmentRegister() {
                 })}
               </tbody>
             </table>
-          </div>
+          </ShipmentTableScroll>
           {!result?.records.length && (
             <div className="p-8 text-center text-sm" role={loadError ? "alert" : "status"}>
               {loadError

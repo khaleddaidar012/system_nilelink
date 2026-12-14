@@ -64,14 +64,10 @@ export function ProfessionalPrintPage({
       <article className="nl-print-sheet">
         <header className="nl-print-header">
           <div className="nl-print-brand">
-            {ar ? (
-              <div className="nl-print-brand-lockup">
-                <img src="/brand/nilelink/logos/mark-primary.svg" width="48" height="48" alt="" />
-                <strong>نايل لينك لوجستكس</strong>
-              </div>
-            ) : (
-              <img src="/brand/nilelink/logos/lockup-en-on-light.png" width="220" alt="Nile Link Logistics Services" />
-            )}
+            <div className="nl-print-brand-lockup">
+              <img src="/brand/nilelink/logos/mark-primary.svg" width="48" height="48" alt="" />
+              <strong>{ar ? "نايل لينك لوجستكس" : "NileLink Logistics"}</strong>
+            </div>
             <span>{ar ? "مصر ← العالم" : "EGYPT → WORLD"}</span>
           </div>
           <div className="nl-print-document-heading">

@@ -9,7 +9,7 @@ type Saved = { _id: string; companyName: string; email: string; subject: string;
 const field = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white'
 const blankRow = (): Row => ({ serviceKey: 'general_inquiry', description: '', price: '' })
 
-export function QuotationInvitations({ reply }: { reply?: { email: string; subject: string; insert: (url: string) => void } } = {}) {
+export function QuotationInvitations({ reply }: { reply?: { email: string; subject: string; companyName?: string; insert: (url: string) => void } } = {}) {
   const locale = useLocale(), ar = locale === 'ar', tr = (a: string, e: string) => ar ? a : e
   const [rows, setRows] = useState<Saved[]>([]), [open, setOpen] = useState(false), [busy, setBusy] = useState(false)
   const [error, setError] = useState(''), [listError, setListError] = useState(false), [loaded, setLoaded] = useState(false), [share, setShare] = useState(''), [copied, setCopied] = useState(false), [saved, setSaved] = useState(false)
@@ -29,7 +29,7 @@ export function QuotationInvitations({ reply }: { reply?: { email: string; subje
   const change = (name: keyof typeof form, value: string) => setForm(f => ({ ...f, [name]: value }))
   function start() {
     setOperationId(crypto.randomUUID()); setSaved(false); setError(''); setShare(''); setCopied(false)
-    setItems([blankRow()]); setForm({ email: reply?.email || '', companyName: '', subject: reply?.subject.slice(0, 200) || '', notes: '', currency: 'EGP', validUntil: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10), operationType: 'none', origin: '', destination: '' }); setOpen(true)
+    setItems([blankRow()]); setForm({ email: reply?.email || '', companyName: reply?.companyName || '', subject: reply?.subject.slice(0, 200) || '', notes: '', currency: 'EGP', validUntil: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10), operationType: 'none', origin: '', destination: '' }); setOpen(true)
   }
   function showLink(path: string) {
     const url = `${window.location.origin}/${locale}${path}`

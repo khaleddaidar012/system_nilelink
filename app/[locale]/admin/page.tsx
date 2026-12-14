@@ -1,5 +1,6 @@
 "use client"
 import {DriveStatusCard} from "@/components/admin/drive/DriveStatusCard"
+import { ExternalQuotationsCard } from "@/components/admin/quotes/ExternalQuotations"
 import {canDrive} from "@/lib/drive/permissions"
 
 import { useState } from "react"
@@ -40,6 +41,7 @@ export default function AdminDashboardPage() {
   const simpleView = useSimpleAdminExperience()
   const role = useAdminRole()
   const navPerms = useAdminNavPermissions()
+  const canReplyExternalQuotes = !navPerms.readOnly && (role === "super_admin" || navPerms.canReplyExternalQuotes === true)
   const canManageBackups = useCanManageAdminBackups()
 
   const canViewShipmentData = useCanViewShipmentData()
@@ -62,6 +64,7 @@ export default function AdminDashboardPage() {
     const canSeeQuotes = isAdmin || !isAccountsOnly
 
     const actions: WorkspaceAction[] = [
+      ...(canReplyExternalQuotes ? [{ href: "/admin/external-quotations", title: isAr ? "عروض الأسعار الخارجية" : "External Quotations", icon: FileSpreadsheet, group: "daily" as const, tone: "amber" as const }] : []),
       ...(canDrive({ role, staffPermissions: navPerms }, "access") ? [{
         href: "/admin/drive",
         title: isAr ? "ملفات الشركة" : "NileLink Drive",
@@ -128,6 +131,7 @@ export default function AdminDashboardPage() {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {sectionActions.map(action => {
                 if(action.href === "/admin/drive") return <DriveStatusCard key={action.href}/>
+                if(action.href === "/admin/external-quotations") return <ExternalQuotationsCard key={action.href}/>
                 const Icon = action.icon
                 const count = counts[action.href.replace("/admin/", "")] || 0
                 return <Link key={action.href} href={action.href} className="nl-card group flex min-h-32 min-w-0 flex-col justify-between p-4 transition-colors hover:border-[var(--nl-accent)]">
@@ -155,6 +159,7 @@ export default function AdminDashboardPage() {
 
       <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-6 p-4 sm:p-8">
         {canDrive({role,staffPermissions:navPerms},"access") && <div className="max-w-sm"><DriveStatusCard/></div>}
+        {canReplyExternalQuotes && <div className="max-w-sm"><ExternalQuotationsCard /></div>}
         {canAccessAccounts && <Link href="/admin/shipment-invoices" className="nl-card flex max-w-sm items-center gap-3 p-5 font-bold hover:border-[var(--nl-accent)]">
           <Receipt className="h-5 w-5 text-emerald-600" />{isAr ? "الحسابات" : "Accounts"}<ArrowUpRight className="ms-auto h-4 w-4" />
         </Link>}

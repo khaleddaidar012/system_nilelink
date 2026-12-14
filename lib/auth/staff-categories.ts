@@ -108,7 +108,7 @@ export function sanitizeStaffPermissions<T extends object>(permissions: T): T {
   const bag = permissions as PermissionBag
   const category = normalizeStaffCategory(bag.staffCategory)
   if (category === "designer") {
-    return { ...bag, ...DESIGNER_PRESET } as T
+    return { ...bag, ...DESIGNER_PRESET, canReplyExternalQuotes: false } as T
   }
   if (category !== "operations") return permissions
   const next: PermissionBag = { ...bag }

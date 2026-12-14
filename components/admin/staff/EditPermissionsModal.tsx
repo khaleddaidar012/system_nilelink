@@ -46,6 +46,7 @@ export interface StaffItem {
     canSendAlerts: boolean
     canReviewDocuments: boolean
     canManageCustomers: boolean
+    canReplyExternalQuotes?: boolean
     canUseTieredPricing?: boolean
     issueTaxInvoice?: boolean
     createInvoice?: boolean
@@ -95,6 +96,7 @@ export function EditPermissionsModal({
   const [canManageCustomers, setCanManageCustomers] = useState(
     staff?.staffPermissions?.canManageCustomers ?? false
   )
+  const [canReplyExternalQuotes, setCanReplyExternalQuotes] = useState(staff?.staffPermissions?.canReplyExternalQuotes ?? false)
   const [issueTaxInvoice, setIssueTaxInvoice] = useState(
     staff?.staffPermissions?.issueTaxInvoice ?? false
   )
@@ -165,6 +167,7 @@ export function EditPermissionsModal({
                 canSendAlerts,
                 canReviewDocuments,
                 canManageCustomers,
+                canReplyExternalQuotes,
                 canUseTieredPricing: isOperations ? false : canUseTieredPricing,
                 issueTaxInvoice: isOperations ? false : issueTaxInvoice,
                 createInvoice: isOperations ? false : createInvoice,
@@ -213,6 +216,15 @@ export function EditPermissionsModal({
       description: isAr
         ? "فحص مستندات الامتثال وتحديد الصلاحية واعتماد أو رفض الملفات"
         : "Verify compliance files, set validity dates, and approve or reject uploads",
+    },
+    {
+      id: "canReplyExternalQuotes",
+      checked: canReplyExternalQuotes,
+      onChange: setCanReplyExternalQuotes,
+      icon: FileCheck,
+      iconTone: "text-amber-600",
+      title: isAr ? "الرد على عروض الأسعار الخارجية" : "Reply to external quotations",
+      description: isAr ? "فتح طلبات الموقع الخارجي وإرسال رابط عرض السعر" : "Open website inquiries and send quotation links",
     },
     {
       id: "canManageCustomers",

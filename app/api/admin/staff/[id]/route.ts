@@ -27,6 +27,7 @@ const updateStaffSchema = z.object({
       canSendAlerts: z.boolean().optional(),
       canReviewDocuments: z.boolean().optional(),
       canManageCustomers: z.boolean().optional(),
+      canReplyExternalQuotes: z.boolean().optional(),
       canUseTieredPricing: z.boolean().optional(),
       issueTaxInvoice: z.boolean().optional(),
       createInvoice: z.boolean().optional(),
@@ -102,6 +103,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
           parsed.data.staffPermissions.canSendAlerts ?? targetStaff.staffPermissions?.canSendAlerts ?? true,
         canReviewDocuments:
           parsed.data.staffPermissions.canReviewDocuments ?? targetStaff.staffPermissions?.canReviewDocuments ?? true,
+        canReplyExternalQuotes: parsed.data.staffPermissions.canReplyExternalQuotes ?? targetStaff.staffPermissions?.canReplyExternalQuotes ?? false,
         canManageCustomers:
           parsed.data.staffPermissions.canManageCustomers ?? targetStaff.staffPermissions?.canManageCustomers ?? false,
         issueTaxInvoice:

@@ -8,6 +8,7 @@ export interface IStaffPermissions {
   canSendAlerts: boolean
   canReviewDocuments: boolean
   canManageCustomers: boolean
+  canReplyExternalQuotes?: boolean
   issueTaxInvoice?: boolean
   createInvoice?: boolean
   editInvoice?: boolean
@@ -125,6 +126,7 @@ const UserSchema = new Schema<IUser>(
       canSendAlerts: { type: Boolean, default: true },
       canReviewDocuments: { type: Boolean, default: true },
       canManageCustomers: { type: Boolean, default: false },
+      canReplyExternalQuotes: { type: Boolean, default: false },
       canUseTieredPricing: { type: Boolean, default: false },
       issueTaxInvoice: { type: Boolean, default: false },
       createInvoice: { type: Boolean, default: true },

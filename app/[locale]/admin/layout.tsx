@@ -46,6 +46,7 @@ export default async function AdminLayout({ children }: Props) {
     readOnly: isDesigner,
     canSendAlerts: livePermissions?.canSendAlerts ?? session.staffPermissions?.canSendAlerts,
     canReviewDocuments: livePermissions?.canReviewDocuments ?? session.staffPermissions?.canReviewDocuments,
+    canReplyExternalQuotes: livePermissions?.canReplyExternalQuotes === true,
     canManageCustomers: livePermissions?.canManageCustomers ?? session.staffPermissions?.canManageCustomers,
     createInvoice: livePermissions?.createInvoice ?? session.staffPermissions?.createInvoice,
     viewCustomerStatements: livePermissions?.viewCustomerStatements ?? session.staffPermissions?.viewCustomerStatements,

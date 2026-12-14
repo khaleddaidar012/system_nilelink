@@ -9,6 +9,7 @@ export interface AdminNavPermissions {
   canSendAlerts?: boolean
   canReviewDocuments?: boolean
   canManageCustomers?: boolean
+  canReplyExternalQuotes?: boolean
   createInvoice?: boolean
   viewCustomerStatements?: boolean
   exportCustomerStatements?: boolean

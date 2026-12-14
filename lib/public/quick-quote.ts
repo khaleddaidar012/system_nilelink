@@ -1,4 +1,4 @@
-import {quickQuoteSchema} from "@/types/quick-quote"
+import {quickQuoteSchema, type QuickQuoteData} from "@/types/quick-quote"
 
 type Message = {subject: string; html: string; text: string; replyTo?: string; idempotencyKey: string}
 type Delivery = (message: Message) => Promise<string>
@@ -6,7 +6,7 @@ const escape = (value: string) => value.replace(/[&<>"']/g, character => ({"&": 
 const json = (body: unknown, status: number) => Response.json(body, {status, headers: {"Cache-Control": "no-store"}})
 
 // Delivery is injected so contract tests never contact a real email provider.
-export function createQuickQuoteHandler(deliver: Delivery) {
+export function createQuickQuoteHandler(deliver: Delivery, record?: (key: string, fingerprint: string, data: QuickQuoteData) => Promise<boolean>) {
   return async function POST(request: Request) {
     try {
       const key = request.headers.get("Idempotency-Key") || ""
@@ -21,6 +21,7 @@ export function createQuickQuoteHandler(deliver: Delivery) {
       const data = parsed.data
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(data)))
       const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("")
+      if (record && !await record(key.toLowerCase(), fingerprint, data)) return json({success: false, code: "REQUEST_CONFLICT"}, 409)
       const rows: Array<[string, string]> = [
         ...(data.fullName ? [["Full Name", data.fullName] as [string, string]] : []),
         ...(data.email ? [["Email", data.email] as [string, string]] : []),

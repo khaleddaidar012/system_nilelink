@@ -1,32 +1,41 @@
 .nl-internal .nl-sidebar {
-  border-inline-end: 1px solid var(--nl-mute);
-  background: var(--nl-steel);
-  color: var(--nl-chalk);
+  border-inline-end: 1px solid #2c2825;
+  background: #161616;
+  color: #f2eee6;
 }
 
-.nl-sidebar .nl-sidebar-heading { border-color: var(--nl-mute); }
-.nl-sidebar .nl-sidebar-muted { color: var(--nl-chalk); opacity: .76; }
+.nl-sidebar .nl-sidebar-heading { border-color: #2c2825; }
+.nl-sidebar .nl-sidebar-muted { color: #f2eee6; opacity: .76; }
 
 .nl-sidebar .nl-nav-link {
-  color: var(--nl-chalk);
+  color: #f2eee6;
   border-radius: var(--nl-radius-sm);
 }
 
-.nl-sidebar .nl-nav-link:hover { background: var(--nl-mute); }
-.nl-sidebar .nl-nav-link[data-active="true"] { background: var(--nl-corten); }
+.nl-sidebar .nl-nav-link:hover { background: #262320; }
+.nl-sidebar .nl-nav-link[data-active="true"] { background: #a4492a; color: #f2eee6; }
 .nl-sidebar .nl-nav-link:focus-visible,
 .nl-sidebar .nl-sidebar-control:focus-visible {
   outline: 2px solid var(--nl-ember);
   outline-offset: -2px;
 }
 
-.nl-sidebar .nl-sidebar-control { color: var(--nl-chalk); }
-.nl-sidebar .nl-sidebar-control:hover { background: var(--nl-mute); }
+.nl-sidebar .nl-sidebar-control { color: #f2eee6; }
+.nl-sidebar .nl-sidebar-control:hover { background: #262320; }
 
-.nl-internal .nl-topbar,
+.nl-internal .nl-topbar {
+  border-color: var(--nl-border);
+  background: var(--nl-bg-canvas);
+  color: var(--nl-text);
+}
+
+.dark .nl-internal .nl-topbar {
+  background: var(--nl-bg-surface);
+}
+
 .nl-internal .nl-bottom-nav {
   border-color: var(--nl-border);
-  background: var(--nl-surface-alt);
+  background: var(--nl-bg-card);
   color: var(--nl-text);
 }
 

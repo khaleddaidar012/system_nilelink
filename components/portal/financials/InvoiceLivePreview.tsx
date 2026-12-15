@@ -79,16 +79,16 @@ export function InvoiceLivePreview({ invoice }: InvoiceLivePreviewProps) {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       {/* Top Actions & Summary (Hidden during Print) */}
-      <div className="nilelink-no-print flex flex-col items-start justify-between rounded-2xl border border-secondary-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center dark:border-app-border-strong dark:bg-app-card print:hidden">
+      <div className="nilelink-no-print flex flex-col items-start justify-between rounded-2xl border border-[var(--nl-border)] bg-white p-4 shadow-sm sm:flex-row sm:items-center dark:border-[#2c2825] dark:bg-[#1e1c1a] print:hidden">
         <div className="mb-4 flex items-center gap-4 sm:mb-0">
           <InvoiceStatusBadge status={invoice.status} />
-          <div className="text-sm font-bold text-secondary-900 dark:text-app-text tabular-nums">
+          <div className="text-sm font-bold text-[var(--nl-text)] tabular-nums">
             <bdi dir="ltr">{percentage}%</bdi> {t("portal.financials.metrics.paid") || "Paid"}
           </div>
-          <div className="hidden h-2 w-32 overflow-hidden rounded-full bg-secondary-100 sm:block dark:bg-app-subtle">
+          <div className="hidden h-2 w-32 overflow-hidden rounded-full bg-[var(--nl-bg-subtle)] sm:block">
             <div
               className={`h-full rounded-full transition-all ${
-                percentage === 100 ? "bg-emerald-500" : percentage > 0 ? "bg-blue-500" : "bg-transparent"
+                percentage === 100 ? "bg-emerald-500" : percentage > 0 ? "bg-[#0284c7]" : "bg-transparent"
               }`}
               style={{ width: `${percentage}%` }}
             />
@@ -99,27 +99,27 @@ export function InvoiceLivePreview({ invoice }: InvoiceLivePreviewProps) {
           <button
             type="button"
             onClick={handleCopyLink}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-xl bg-white px-3 py-2 text-sm font-semibold text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 hover:bg-secondary-50 sm:flex-none dark:bg-app-subtle dark:text-app-text dark:ring-secondary-700"
+            className="nl-control inline-flex flex-1 cursor-pointer items-center justify-center px-3 py-2 text-xs font-semibold hover:bg-[var(--nl-bg-surface)] sm:flex-none"
           >
-            <LinkIcon className="h-4 w-4 text-secondary-500 sm:mr-1.5 rtl:sm:mr-0 rtl:sm:ml-1.5" />
+            <LinkIcon className="h-3.5 w-3.5 text-[var(--nl-text-muted)] sm:mr-1.5 rtl:sm:mr-0 rtl:sm:ml-1.5" />
             <span className="hidden sm:inline">{t("portal.financials.actions.copyLink") || "Copy Link"}</span>
           </button>
 
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-xl bg-white px-3 py-2 text-sm font-semibold text-secondary-900 shadow-sm ring-1 ring-inset ring-secondary-300 hover:bg-secondary-50 sm:flex-none dark:bg-app-subtle dark:text-app-text dark:ring-secondary-700"
+            className="nl-control inline-flex flex-1 cursor-pointer items-center justify-center px-3 py-2 text-xs font-semibold hover:bg-[var(--nl-bg-surface)] sm:flex-none"
           >
-            <Printer className="h-4 w-4 text-secondary-500 sm:mr-1.5 rtl:sm:mr-0 rtl:sm:ml-1.5" />
+            <Printer className="h-3.5 w-3.5 text-[var(--nl-text-muted)] sm:mr-1.5 rtl:sm:mr-0 rtl:sm:ml-1.5" />
             <span className="hidden sm:inline">{t("portal.financials.actions.print") || "Print"}</span>
           </button>
 
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center rounded-xl bg-primary-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-primary-500 sm:flex-none"
+            className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg bg-[#0284c7] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#0369a1] sm:flex-none"
           >
-            <Download className="h-4 w-4 sm:mr-1.5 rtl:sm:mr-0 rtl:sm:ml-1.5" />
+            <Download className="h-3.5 w-3.5 sm:mr-1.5 rtl:sm:mr-0 rtl:sm:ml-1.5" />
             <span className="hidden sm:inline">{t("portal.financials.actions.downloadPdf") || "Download PDF"}</span>
           </button>
         </div>

@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl"
 import { CONTAINER_TYPES, CONTAINER_SIZES } from "@/lib/container-options"
 import { PortalHeader } from "@/components/portal/PortalHeader"
 import { toast } from "sonner"
-import { Loader2, ArrowLeft, FileText } from "lucide-react"
+import { Loader2, ArrowLeft, FileText, Send, UploadCloud } from "lucide-react"
 import { portalRequestServiceQuery, selectedPortalRequestServices } from "@/lib/requests/portal-request-services"
 import { serviceLabels } from "@/lib/requests/progress"
 import { RequestWizardSteps } from "@/components/portal/requests/RequestWizardSteps"
@@ -133,75 +133,75 @@ export default function RequestDetailsPage() {
         subtitle={t("portal.requests.details.subtitle") || "Provide the necessary details for your selected services."}
       />
 
-      <form onSubmit={handleSubmit} className="nl-request-form mx-auto grid w-full min-w-0 max-w-[var(--nl-grid-content-max)] grid-cols-[minmax(0,1fr)] items-start gap-4 p-4 sm:p-8 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
-        <div className="xl:col-span-2"><RequestWizardSteps current="details" /></div>
+      <form onSubmit={handleSubmit} className="nl-request-form mx-auto w-full min-w-0 max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:p-8">
+        <RequestWizardSteps current="details" />
         <div className="min-w-0 space-y-4">
           {/* Global Details */}
-          <div className="nl-card p-4 sm:p-6">
-            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-              <FileText className="text-primary-600" />
+          <div className="nl-card p-5 sm:p-6">
+            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-[var(--nl-text)]">
+              <FileText className="h-4 w-4 text-[var(--nl-accent)]" />
               {t("portal.requests.details.general_info") || "General Information"}
             </h2>
             <div className="space-y-4">
               <div>
-                <label htmlFor="request-subject" className="block text-sm font-medium mb-1">{t("portal.requests.details.subject") || "Subject *"}</label>
+                <label htmlFor="request-subject" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.subject") || "Subject *"}</label>
                 <input
                   required
                   id="request-subject"
-                    name="subject"
+                  name="subject"
                   value={formData.subject}
                   onChange={handleGlobalChange}
-                  className="w-full min-w-0 p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                  className="w-full min-w-0 px-3 py-2.5 text-sm"
                   placeholder={t("portal.requests.details.subject_placeholder") || "Brief title for your request"}
                 />
               </div>
               <div>
-                <label htmlFor="request-description" className="block text-sm font-medium mb-1">{t("portal.requests.details.description") || "Description *"}</label>
+                <label htmlFor="request-description" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.description") || "Description *"}</label>
                 <textarea
                   required
                   id="request-description"
-                    name="description"
+                  name="description"
                   value={formData.description}
                   onChange={handleGlobalChange}
                   rows={4}
-                  className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-3 py-2.5 text-sm"
                   placeholder={t("portal.requests.details.description_placeholder") || "Detailed description of your overall requirements..."}
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="request-origin" className="block text-sm font-medium mb-1">{t("portal.requests.details.origin") || "Origin / Pickup"}</label>
+                  <label htmlFor="request-origin" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.origin") || "Origin / Pickup"}</label>
                   <input
                     id="request-origin"
                     name="origin"
                     value={formData.origin}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2.5 text-sm"
                     placeholder={t("portal.requests.details.origin_placeholder") || "E.g., Shanghai Port, CN"}
                   />
                 </div>
                 <div>
-                  <label htmlFor="request-destination" className="block text-sm font-medium mb-1">{t("portal.requests.details.destination") || "Destination / Delivery"}</label>
+                  <label htmlFor="request-destination" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.destination") || "Destination / Delivery"}</label>
                   <input
                     id="request-destination"
                     name="destination"
                     value={formData.destination}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2.5 text-sm"
                     placeholder={t("portal.requests.details.destination_placeholder") || "E.g., Alexandria, EG"}
                   />
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="request-operationType" className="block text-sm font-medium mb-1">{t("portal.requests.details.operation_type") || "Operation Type"}</label>
+                  <label htmlFor="request-operationType" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.operation_type") || "Operation Type"}</label>
                   <select
                     id="request-operationType"
                     name="operationType"
                     required
                     value={formData.operationType}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2.5 text-sm"
                   >
                     <option value="" disabled>{t("portal.requests.details.options.choose_operation")}</option>
                     <option value="import">{t("portal.requests.details.options.import") || "Import"}</option>
@@ -210,13 +210,13 @@ export default function RequestDetailsPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="request-containerType" className="block text-sm font-medium mb-1">{t("portal.requests.details.container_type")}</label>
+                  <label htmlFor="request-containerType" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.container_type")}</label>
                   <select
                     id="request-containerType"
                     name="containerType"
                     value={formData.containerType}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2.5 text-sm"
                   >
                     <option value="">{t("portal.requests.details.select_container_type")}</option>
                     {CONTAINER_TYPES.map(type => <option key={type} value={type}>{t(`portal.requests.details.container_types.${type}`)}</option>)}
@@ -225,49 +225,49 @@ export default function RequestDetailsPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="request-weight" className="block text-sm font-medium mb-1">{t("portal.requests.details.weight") || "Weight (kg)"}</label>
+                  <label htmlFor="request-weight" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.weight") || "Weight (kg)"}</label>
                   <input
                     type="number"
                     id="request-weight"
                     name="weight"
                     value={formData.weight}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label htmlFor="request-containerSize" className="block text-sm font-medium mb-1">{t("portal.requests.details.container_size")}</label>
+                  <label htmlFor="request-containerSize" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.container_size")}</label>
                   <select
                     id="request-containerSize"
                     name="containerSize"
                     value={formData.containerSize}
                     onChange={handleGlobalChange}
-                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2.5 text-sm"
                   >
                     <option value="">{t("portal.requests.details.select_container_size")}</option>
                     {CONTAINER_SIZES.map(size => <option key={size} value={size}>{t(`portal.requests.details.container_sizes.${size}`)}</option>)}
                   </select>
                 </div>
               </div>
+              {hasContainers && <div className="pt-1"><ContainerCountPicker value={containerCount} onChange={setContainerCount} /></div>}
             </div>
           </div>
 
-          {hasContainers&&<div className="nl-card p-4 sm:p-6"><ContainerCountPicker value={containerCount} onChange={setContainerCount}/></div>}
           {/* Dynamic Details per selected service */}
           {services.map((serviceId) => (
             serviceId === "general_inquiry" ? null : (
-            <div key={serviceId} className="nl-card p-4 sm:p-6">
-              <h2 className="text-lg font-bold mb-4 capitalize">
+            <div key={serviceId} className="nl-card p-5 sm:p-6">
+              <h2 className="text-base font-bold mb-3 capitalize text-[var(--nl-text)]">
                 {t(`portal.requests.new.${serviceId}`) || serviceId.replace("_", " ")} {t("common.details") || "Details"}
               </h2>
               <div className="grid grid-cols-1 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">{t("portal.requests.details.notes") || "Additional Notes"}</label>
+                  <label className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">{t("portal.requests.details.notes") || "Additional Notes"}</label>
                   <textarea
                     value={serviceDetails[serviceId]?.notes || ""}
                     onChange={(e) => handleServiceChange(serviceId, "notes", e.target.value)}
                     rows={2}
-                    className="w-full p-3 border rounded-lg dark:bg-app-subtle dark:border-app-border-strong focus:ring-2 focus:ring-primary-500"
+                    className="w-full px-3 py-2.5 text-sm"
                     placeholder={t("portal.requests.details.notes_placeholder") || "Specific requirements for this service..."}
                   />
                 </div>
@@ -276,11 +276,12 @@ export default function RequestDetailsPage() {
             )
           ))}
 
-          <div className="nl-card p-4 sm:p-6">
-            <h2 className="text-lg font-bold mb-2">{t("portal.requests.details.shipment_invoice")}</h2>
-            <p id="invoice-help" className="text-sm text-secondary-500 mb-4">{t("portal.requests.details.invoice_hint")}</p>
-            <label className="nl-action inline-flex cursor-pointer items-center gap-2 px-5 py-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--nl-accent)]">
-              {t("portal.requests.details.upload_invoice")}
+          <div className="nl-card p-5 sm:p-6">
+            <h2 className="text-base font-bold mb-1 text-[var(--nl-text)]">{t("portal.requests.details.shipment_invoice")}</h2>
+            <p id="invoice-help" className="text-xs text-[var(--nl-text-muted)] mb-4">{t("portal.requests.details.invoice_hint")}</p>
+            <label className="nl-action inline-flex cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--nl-accent)]">
+              <UploadCloud className="h-4 w-4" />
+              <span>{t("portal.requests.details.upload_invoice")}</span>
               <input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={loading} aria-describedby="invoice-help" onChange={(e) => {
                 const file = e.target.files?.[0]
                 e.target.value = ""
@@ -294,35 +295,42 @@ export default function RequestDetailsPage() {
             </label>
             {shipmentInvoice && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm" aria-live="polite">
               <bdi className="min-w-0 break-all">{shipmentInvoice.name}</bdi>
-              <button type="button" disabled={loading} onClick={() => setShipmentInvoice(null)} className="p-2 text-red-600">{t("portal.requests.details.remove_invoice")}</button>
+              <button type="button" disabled={loading} onClick={() => setShipmentInvoice(null)} className="p-2 text-rose-600">{t("portal.requests.details.remove_invoice")}</button>
             </div>}
           </div>
 
+          <section className="nl-card space-y-4 p-5 sm:p-6">
+            <div>
+              <h2 className="text-xs font-semibold text-[var(--nl-text-muted)]">{ar ? "الخدمات المختارة" : "Selected services"}</h2>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {services.map(service => (
+                  <li key={service} className="inline-flex items-center rounded-full border border-[var(--nl-accent)]/25 bg-[var(--nl-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--nl-accent)]">
+                    {serviceLabels[service]?.[ar ? 0 : 1] ?? service}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {error && <p role="alert" className="nl-alert p-3 text-sm text-rose-700 dark:text-rose-300">{error}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nl-border)] pt-4">
+              <Link
+                href={`/portal/requests/new?${serviceQuery}`}
+                className="nl-control inline-flex items-center gap-1.5 px-4 text-xs font-semibold hover:bg-[var(--nl-bg-surface)]"
+              >
+                <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+                <span>{t("portal.requests.details.back") || "Back"}</span>
+              </Link>
+              <button
+                type="submit"
+                disabled={loading}
+                aria-busy={loading}
+                className="nl-action inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold"
+              >
+                {loading ? <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" /> : <Send aria-hidden="true" className="h-4 w-4" />}
+                {loading ? (t("portal.requests.details.submitting") || "Submitting...") : (t("portal.requests.details.submit") || "Submit Request")}
+              </button>
+            </div>
+          </section>
         </div>
-
-        <aside className="nl-card space-y-4 p-5">
-          <h2 className="text-base font-semibold">{ar ? "الخدمات المختارة" : "Selected services"}</h2>
-          <ul className="space-y-2 text-sm">
-            {services.map(service => <li key={service}>{serviceLabels[service]?.[ar ? 0 : 1] ?? service}</li>)}
-          </ul>
-          {error && <p role="alert" className="nl-alert p-3 text-sm text-rose-700 dark:text-rose-300">{error}</p>}
-          <Link
-            href={`/portal/requests/new?${serviceQuery}`}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--nl-accent)]"
-          >
-            <ArrowLeft className="mr-2 h-5 w-5 rtl:ml-2 rtl:mr-0 rtl:rotate-180" />
-            {t("portal.requests.details.back") || "Back"}
-          </Link>
-          <button
-            type="submit"
-            disabled={loading}
-            aria-busy={loading}
-            className="nl-action flex min-h-11 w-full items-center justify-center gap-2 px-4 py-3 font-semibold"
-          >
-            {loading ? <Loader2 aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" /> : null}
-            {loading ? (t("portal.requests.details.submitting") || "Submitting...") : (t("portal.requests.details.submit") || "Submit Request")}
-          </button>
-        </aside>
       </form>
     </div>
   )

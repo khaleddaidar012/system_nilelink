@@ -1,5 +1,4 @@
 "use client"
-import {serviceStyle} from "@/lib/requests/service-colors"
 import {FinalShipmentDocuments} from "@/components/portal/requests/FinalShipmentDocuments"
 import {RequestTimeline} from "@/components/portal/requests/RequestTimeline"
 
@@ -140,12 +139,19 @@ export default function RequestDetailsAndDocumentsPage() {
       />
 
       <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-4 p-4 sm:p-8">
-        <div className="nl-card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="nl-card flex flex-wrap items-center justify-between gap-3 p-5">
           <div className="min-w-0">
-            <bdi dir="ltr" className="block break-all font-mono text-sm">{request.trackingNumber}</bdi>
-            <p dir="auto" className="mt-1 break-words font-semibold">{request.subject}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <bdi dir="ltr" className="block break-all font-mono text-sm font-bold text-[var(--nl-accent)]">{request.trackingNumber}</bdi>
+              {request.status && (
+                <span className="inline-flex items-center rounded-full border border-[#35587a]/30 bg-[#35587a]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#35587a] dark:border-[#93b4d4]/30 dark:bg-[#93b4d4]/15 dark:text-[#93b4d4]">
+                  {t.has(`portal.requests.status_${request.status}`) ? t(`portal.requests.status_${request.status}`) : request.status.replace(/_/g, " ")}
+                </span>
+              )}
+            </div>
+            <p dir="auto" className="mt-1 break-words font-bold text-[var(--nl-text)]">{request.subject}</p>
           </div>
-          <Link href={returnHref} className="nl-control inline-flex items-center px-3 text-sm font-semibold">
+          <Link href={returnHref} className="nl-control inline-flex items-center px-3.5 text-xs font-semibold hover:bg-[var(--nl-bg-surface)]">
             {isAr ? "العودة إلى الطلبات" : "Back to requests"}
           </Link>
         </div>
@@ -193,20 +199,25 @@ export default function RequestDetailsAndDocumentsPage() {
 
             {/* Services Summary */}
             <div className="nl-card p-5 sm:p-6">
-              <h2 className="text-xl font-bold mb-4">{t("portal.requests.details.requested_services") || "Requested Services"}</h2>
+              <h2 className="text-base font-bold mb-4 text-[var(--nl-text)]">{t("portal.requests.details.requested_services") || "Requested Services"}</h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleServices.map((service: any) => (
-                  <div key={service._id} style={serviceStyle(service.serviceKey)} className="service-skin service-panel rounded-xl border p-4">
-                    <h3 className="font-bold text-lg capitalize mb-2">
+                  <div key={service._id} className="rounded-xl border border-[var(--nl-border)] bg-[var(--nl-bg-surface)] p-4">
+                    <h3 className="font-bold text-sm capitalize text-[var(--nl-text)]">
                       {t(`portal.requests.new.${service.serviceKey}`) === `portal.requests.new.${service.serviceKey}` ? service.serviceKey.replace(/_/g, " ") : t(`portal.requests.new.${service.serviceKey}`)}
                     </h3>
-                    <div className="text-sm text-secondary-600 dark:text-app-text-secondary space-y-1">
-                      <p><span className="font-semibold">{t("portal.requests.details.status")}</span> {serviceStatusLabels[service.status]?.[isAr ? 0 : 1] ?? (t.has(`portal.requests.status_${service.status}`) ? t(`portal.requests.status_${service.status}`) : (isAr ? "قيد المراجعة" : "Under review"))}</p>
-                      {service.details?.containerType && <div><span className="font-semibold">{t("portal.requests.details.container_type")}:</span> {t.has(`portal.requests.details.container_types.${service.details.containerType}`) ? t(`portal.requests.details.container_types.${service.details.containerType}`) : service.details.containerType}</div>}
-                      {service.details?.containerSize && <div><span className="font-semibold">{t("portal.requests.details.container_size")}:</span> {t.has(`portal.requests.details.container_sizes.${service.details.containerSize}`) ? t(`portal.requests.details.container_sizes.${service.details.containerSize}`) : service.details.containerSize}</div>}
-                      {service.details?.origin && <p><span className="font-semibold">{t("portal.requests.details.origin")}:</span> {service.details.origin}</p>}
-                      {service.details?.destination && <p><span className="font-semibold">{t("portal.requests.details.destination")}:</span> {service.details.destination}</p>}
-                    </div>
+                    <span className={cn(
+                      "mt-1 inline-block text-xs font-semibold",
+                      service.status === "completed" ? "text-[#2f6b45] dark:text-[#7fc79a]" : "text-[#9a6412] dark:text-[#e3ad55]"
+                    )}>
+                      {serviceStatusLabels[service.status]?.[isAr ? 0 : 1] ?? (t.has(`portal.requests.status_${service.status}`) ? t(`portal.requests.status_${service.status}`) : (isAr ? "قيد المراجعة" : "Under review"))}
+                    </span>
+                    <dl className="mt-3 space-y-1.5 border-t border-[var(--nl-border)] pt-2.5 text-xs">
+                      {service.details?.containerType && <div className="flex justify-between gap-2"><dt className="text-[var(--nl-text-muted)]">{t("portal.requests.details.container_type")}</dt><dd className="font-semibold text-[var(--nl-text)]">{t.has(`portal.requests.details.container_types.${service.details.containerType}`) ? t(`portal.requests.details.container_types.${service.details.containerType}`) : service.details.containerType}</dd></div>}
+                      {service.details?.containerSize && <div className="flex justify-between gap-2"><dt className="text-[var(--nl-text-muted)]">{t("portal.requests.details.container_size")}</dt><dd className="font-semibold text-[var(--nl-text)]">{t.has(`portal.requests.details.container_sizes.${service.details.containerSize}`) ? t(`portal.requests.details.container_sizes.${service.details.containerSize}`) : service.details.containerSize}</dd></div>}
+                      {service.details?.origin && <div className="flex justify-between gap-2"><dt className="text-[var(--nl-text-muted)]">{t("portal.requests.details.origin")}</dt><dd className="font-semibold text-[var(--nl-text)]">{service.details.origin}</dd></div>}
+                      {service.details?.destination && <div className="flex justify-between gap-2"><dt className="text-[var(--nl-text-muted)]">{t("portal.requests.details.destination")}</dt><dd className="font-semibold text-[var(--nl-text)]">{service.details.destination}</dd></div>}
+                    </dl>
                   </div>
                 ))}
               </div>

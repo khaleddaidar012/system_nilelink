@@ -77,8 +77,8 @@
     --nl-text: var(--nl-text-primary);
     --nl-text-muted: var(--nl-text-secondary);
     --nl-accent: var(--nl-accent-default);
-    --nl-accent-hover: #a4492a;
-    --nl-on-accent: #f2eee6;
+    --nl-accent-hover: #c9683e;
+    --nl-on-accent: #161616;
     --nl-success: var(--nl-status-positive);
   }
 

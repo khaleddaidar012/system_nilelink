@@ -1,20 +1,28 @@
-.nl-internal :is(.nl-control, .nl-filter, .nl-card, .nl-dialog, .nl-table-panel) {
+.nl-internal :is(.nl-control, .nl-filter) {
   border: 1px solid var(--nl-border);
-  background-color: var(--nl-surface);
+  background-color: var(--nl-bg-card);
+  color: var(--nl-text);
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+}
+
+.nl-internal :is(.nl-card, .nl-dialog, .nl-table-panel) {
+  border: 1px solid var(--nl-border);
+  background-color: var(--nl-bg-card);
   color: var(--nl-text);
 }
 
-.nl-internal :is(.nl-control, .nl-filter) {
-  min-block-size: 2.75rem;
-  max-inline-size: 100%;
+.nl-internal :is(.nl-card, .nl-table-panel) {
+  box-shadow: 0 1px 2px rgb(22 22 22 / 4%);
 }
 
 .nl-internal .nl-control { border-radius: var(--nl-radius-sm); }
 .nl-internal .nl-filter { border-radius: var(--nl-radius-pill); }
 .nl-internal .nl-filter[aria-pressed="true"] {
   border-color: var(--nl-accent);
-  background-color: var(--nl-surface-alt);
-  color: var(--nl-text);
+  background-color: var(--nl-accent-soft);
+  color: var(--nl-accent);
+  font-weight: 600;
 }
 
 .nl-internal :is(.nl-card, .nl-dialog, .nl-table-panel) {
@@ -44,7 +52,7 @@
 }
 
 .nl-internal :is(.nl-action, [data-nl-button="primary"]) {
-  background-color: var(--nl-corten);
+  background-color: var(--nl-accent);
   color: var(--nl-on-accent);
 }
 

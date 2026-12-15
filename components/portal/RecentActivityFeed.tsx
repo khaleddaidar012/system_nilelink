@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations, useLocale } from "next-intl"
-import { Clock, FileText, CheckCircle2, AlertTriangle, Send, CreditCard, ShieldCheck } from "lucide-react"
+import { FileText, CheckCircle2, AlertTriangle, Send, CreditCard, ShieldCheck } from "lucide-react"
+import { Link } from "@/navigation"
 import { usePortal } from "./PortalContext"
 
 interface ActivityItem {
@@ -113,7 +114,7 @@ export function RecentActivityFeed() {
   }
 
   const getLocalizedDescription = (act: ActivityItem) => {
-    let desc = act.description
+    const desc = act.description
     const uploadMatch = desc.match(/(.*?) uploaded (\d+) new document\(s\) for verification\./i)
     if (uploadMatch && locale === "ar") {
       return `قامت شركة ${uploadMatch[1]} برفع ${uploadMatch[2]} مستند(ات) للمراجعة والتوثيق.`
@@ -123,12 +124,14 @@ export function RecentActivityFeed() {
 
 
   return (
-    <div className="nl-card p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-bold text-slate-900 dark:text-app-text">
+    <div className="nl-card flex h-full flex-col p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-bold text-[var(--nl-text)]">
           {t("portal.dashboard.recentActivity") || "Recent Activity Timeline"}
         </h3>
-        <Clock className="h-4 w-4 text-slate-400" />
+        <Link href="/portal/notifications" className="text-xs font-semibold text-[var(--nl-text-muted)] hover:text-[var(--nl-accent)] hover:underline">
+          {locale === "ar" ? "عرض الكل" : "View all"}
+        </Link>
       </div>
 
       {loading ? (
@@ -148,20 +151,22 @@ export function RecentActivityFeed() {
           {t("portal.dashboard.noActivity") || "No recent activity recorded."}
         </div>
       ) : (
-        <div className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-3.5 before:w-0.5 before:bg-secondary-200 dark:before:bg-app-subtle rtl:before:right-3.5 rtl:before:left-auto">
+        <div className="relative space-y-4 before:absolute before:top-2 before:bottom-2 before:left-3.5 before:w-0.5 before:bg-[var(--nl-border)] rtl:before:right-3.5 rtl:before:left-auto">
           {activities.map((act) => (
             <div key={act.id} className="relative flex items-start gap-3 pl-8 rtl:pr-8 rtl:pl-0">
-              <div className="absolute top-0.5 left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-white ring-4 ring-white dark:bg-app-card dark:ring-secondary-900 rtl:right-1.5 rtl:left-auto">
+              <div className="absolute top-0.5 left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--nl-bg-card)] ring-4 ring-[var(--nl-bg-card)] rtl:right-1.5 rtl:left-auto">
                 {getIcon(act.type)}
               </div>
-              <div className="flex-1">
-                <p className="text-xs font-semibold text-secondary-900 dark:text-app-text">
-                  {getLocalizedTitle(act)}
-                </p>
-                <p className="mt-0.5 text-[11px] text-secondary-500 line-clamp-2">
-                  {getLocalizedDescription(act)}
-                </p>
-                <span className="mt-1 block text-[10px] text-secondary-400">
+              <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-[var(--nl-text)]">
+                    {getLocalizedTitle(act)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[var(--nl-text-muted)] line-clamp-2">
+                    {getLocalizedDescription(act)}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[10px] text-[var(--nl-text-tertiary)]">
                   {act.timeAgo}
                 </span>
               </div>

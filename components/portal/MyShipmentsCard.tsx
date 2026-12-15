@@ -149,27 +149,27 @@ export function MyShipmentsCard() {
       className="nl-card overflow-hidden"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-secondary-100 px-5 py-4 dark:border-app-border-strong">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--nl-border)] px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
-            <Ship className="h-5 w-5" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nl-bg-surface)] text-[var(--nl-text)]">
+            <Ship className="h-5 w-5 text-[var(--nl-accent)]" />
           </div>
           <div>
-            <h2 className="text-base font-extrabold text-secondary-900 dark:text-app-text">
+            <h2 className="text-base font-extrabold text-[var(--nl-text)]">
               {label("شحناتي", "My Shipments")}
             </h2>
-            <p className="text-xs text-secondary-500 dark:text-app-text-secondary">
+            <p className="text-xs text-[var(--nl-text-muted)]">
               {label("تابع شحناتك النشطة والسابقة والبحث الذكي حسب الفترة", "Track your shipments with smart keyword & date range search")}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
-            <Ship className="h-3.5 w-3.5" />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nl-border)] bg-[var(--nl-bg-surface)] px-3 py-1 text-xs font-bold text-[var(--nl-text)]">
+            <Ship className="h-3.5 w-3.5 text-[var(--nl-text-muted)]" />
             <bdi dir="ltr">{data?.total ?? 0}</bdi> {label("شحنة", "shipments")}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-            <Container className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--nl-border)] bg-[var(--nl-bg-surface)] px-3 py-1 text-xs font-bold text-[var(--nl-text)]">
+            <Container className="h-3.5 w-3.5 text-[var(--nl-text-muted)]" />
             <bdi dir="ltr">{data?.containers ?? 0}</bdi> {label("حاوية", "containers")}
           </span>
           <button type="button" disabled={loading || printLoading || !data?.total} onClick={() => void preparePrint()} className="nl-control inline-flex items-center gap-1.5 px-3 text-xs font-semibold disabled:opacity-50">
@@ -178,10 +178,10 @@ export function MyShipmentsCard() {
         </div>
       </div>
 
-      {/* Smart Search & Date Range Filter Bar (Task 37) */}
-      <div className="space-y-3 border-b border-secondary-100 bg-secondary-50/50 px-5 py-3.5 dark:border-app-border-strong dark:bg-app-canvas/40">
+      {/* Smart Search & Date Range Filter Bar */}
+      <div className="space-y-3 border-b border-[var(--nl-border)] bg-[var(--nl-bg-surface)]/60 px-5 py-3.5">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
+          <label className="space-y-1 text-xs font-bold text-[var(--nl-text-muted)]">
             <span className="flex items-center gap-1"><Search className="h-3.5 w-3.5" />{label("بحث ذكي في شحناتي", "Smart search")}</span>
             <input
               type="text"
@@ -189,25 +189,25 @@ export function MyShipmentsCard() {
               maxLength={200}
               onChange={e => { setQ(e.target.value); setPage(1) }}
               placeholder={label("رقم الحجز، UCR، الخط الملاحي، الميناء…", "Booking, UCR, shipping line, port…")}
-              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
+              className="nl-control w-full px-3 py-2 text-xs focus:outline-none"
             />
           </label>
-          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
+          <label className="space-y-1 text-xs font-bold text-[var(--nl-text-muted)]">
             <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{label("من تاريخ", "From date")}</span>
             <input
               type="date"
               value={dateFrom}
               onChange={e => { setDateFrom(e.target.value); setActivePreset("all"); setPage(1) }}
-              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
+              className="nl-control w-full px-3 py-2 text-xs focus:outline-none"
             />
           </label>
-          <label className="space-y-1 text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
+          <label className="space-y-1 text-xs font-bold text-[var(--nl-text-muted)]">
             <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{label("إلى تاريخ", "To date")}</span>
             <input
               type="date"
               value={dateTo}
               onChange={e => { setDateTo(e.target.value); setActivePreset("all"); setPage(1) }}
-              className="w-full rounded-xl border border-secondary-200 bg-white px-3 py-2 text-xs text-secondary-900 focus:border-primary-500 focus:outline-none dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
+              className="nl-control w-full px-3 py-2 text-xs focus:outline-none"
             />
           </label>
         </div>
@@ -218,10 +218,10 @@ export function MyShipmentsCard() {
                 key={p.key}
                 type="button"
                 onClick={() => applyPreset(p.key)}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                className={`rounded-full border px-3 py-1 text-[11px] font-bold transition ${
                   activePreset === p.key && (p.key !== "all" || (!dateFrom && !dateTo))
-                    ? "border-primary-600 bg-primary-600 text-white"
-                    : "border-secondary-200 bg-white text-secondary-700 hover:bg-secondary-100 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
+                    ? "border-[#161616] bg-[#161616] text-[#f2eee6] dark:border-[#f2eee6] dark:bg-[#f2eee6] dark:text-[#161616]"
+                    : "border-[var(--nl-border)] bg-[var(--nl-bg-card)] text-[var(--nl-text-muted)] hover:bg-[var(--nl-bg-surface)]"
                 }`}
               >
                 {label(p.ar, p.en)}
@@ -232,7 +232,7 @@ export function MyShipmentsCard() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-lg border border-secondary-200 bg-white px-2.5 py-1 text-[11px] font-bold text-secondary-700 hover:bg-secondary-100 dark:border-app-border-strong dark:bg-app-card dark:text-app-text-secondary"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--nl-border)] bg-[var(--nl-bg-card)] px-2.5 py-1 text-[11px] font-bold text-[var(--nl-text-muted)] hover:bg-[var(--nl-bg-surface)]"
             >
               <X className="h-3 w-3" />
               {label("مسح الفلاتر", "Clear filters")}
@@ -244,13 +244,13 @@ export function MyShipmentsCard() {
       {/* Shipments List */}
       <div className="p-4 sm:p-5">
         {loading ? (
-          <p className="py-8 text-center text-sm text-secondary-500">{label("جارٍ تحميل شحناتك…", "Loading your shipments…")}</p>
+          <p className="py-8 text-center text-sm text-[var(--nl-text-muted)]">{label("جارٍ تحميل شحناتك…", "Loading your shipments…")}</p>
         ) : error ? (
           <p role="alert" className="py-8 text-center text-sm text-rose-600">{label("تعذّر تحميل الشحنات حاليًا.", "Unable to load shipments right now.")}</p>
         ) : !data?.shipments.length ? (
           <div className="py-10 text-center">
-            <Ship className="mx-auto mb-2 h-8 w-8 text-secondary-300 dark:text-app-text-tertiary" />
-            <p className="text-sm font-semibold text-secondary-700 dark:text-app-text-secondary">
+            <Ship className="mx-auto mb-2 h-8 w-8 text-[var(--nl-text-tertiary)]" />
+            <p className="text-sm font-semibold text-[var(--nl-text-muted)]">
               {hasFilters
                 ? label("لا توجد شحنات مطابقة للبحث أو الفترة المحددة.", "No shipments match your search or selected period.")
                 : label("لا توجد شحنات مسجلة لحسابك حتى الآن.", "No shipments are registered for your account yet.")}
@@ -259,17 +259,48 @@ export function MyShipmentsCard() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="mt-3 rounded-lg bg-primary-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-primary-700"
+                className="nl-action mt-3 px-4 py-1.5 text-xs font-bold"
               >
                 {label("عرض كل شحناتي", "Show all my shipments")}
               </button>
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="space-y-2.5 md:hidden">
+            {data.shipments.map(s => (
+              <div key={s.id} className="rounded-xl border border-[var(--nl-border)] bg-[var(--nl-bg-surface)] p-3.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <bdi dir="ltr" className="font-mono font-bold text-[var(--nl-accent)]">{s.booking || "—"}</bdi>
+                  <bdi dir="ltr" className="tabular-nums text-[var(--nl-text-muted)]">{s.shipmentDate || "—"}</bdi>
+                </div>
+                <p className="text-xs font-medium text-[var(--nl-text)]">
+                  {s.portOfLoading || s.portOfDischarge ? `${s.portOfLoading || "—"} → ${s.portOfDischarge || "—"}` : "—"}
+                </p>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  {s.publishedInvoice ? (
+                    <Link
+                      href={s.publishedInvoice.token ? `/invoice/${s.publishedInvoice.token}` : "/portal/financials"}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--nl-text-muted)] hover:text-[var(--nl-accent)] hover:underline"
+                    >
+                      <span>{label("الفاتورة", "Invoice")} · <bdi dir="ltr">{s.publishedInvoice.invoiceNumber}</bdi></span>
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  ) : (
+                    <span className="text-[11px] text-[var(--nl-text-tertiary)]">—</span>
+                  )}
+                  <button type="button" onClick={() => void preparePrint(s)} className="nl-control inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold" aria-label={label("طباعة بيانات الشحنة", "Print shipment details")}>
+                    <Printer className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full whitespace-nowrap text-start text-xs sm:text-sm">
-              <thead>
-                <tr className="border-b border-secondary-200 text-xs text-secondary-500 dark:border-app-border-strong dark:text-app-text-secondary">
+              <thead className="nl-table-head text-[11px] font-bold uppercase tracking-wider">
+                <tr className="border-b border-[var(--nl-border)]">
                   <th className="px-3 py-2.5 text-start">{label("التاريخ", "Date")}</th>
                   <th className="px-3 py-2.5 text-start">{label("رقم الحجز", "Booking")}</th>
                   <th className="px-3 py-2.5 text-start">{label("الخط الملاحي", "Shipping Line")}</th>
@@ -281,12 +312,12 @@ export function MyShipmentsCard() {
               </thead>
               <tbody>
                 {data.shipments.map(s => (
-                  <tr key={s.id} className="border-b border-secondary-100 last:border-0 dark:border-app-border-strong/80">
-                    <td className="px-3 py-3 tabular-nums"><bdi dir="ltr">{s.shipmentDate || "—"}</bdi></td>
-                    <td className="px-3 py-3 font-bold text-secondary-900 dark:text-app-text">
+                  <tr key={s.id} className="border-b border-[var(--nl-border)] last:border-0 hover:bg-[var(--nl-bg-surface)]/50">
+                    <td className="px-3 py-3 tabular-nums text-[var(--nl-text-muted)]"><bdi dir="ltr">{s.shipmentDate || "—"}</bdi></td>
+                    <td className="px-3 py-3 font-mono font-bold text-[var(--nl-accent)]">
                       <bdi dir="ltr">{s.booking || "—"}</bdi>
                       {s.number46 && (
-                        <span className="ms-1.5 rounded bg-secondary-100 px-1.5 py-0.5 text-[10px] font-semibold text-secondary-600 dark:bg-app-subtle dark:text-app-text-secondary">
+                        <span className="ms-1.5 rounded bg-[var(--nl-bg-surface)] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[var(--nl-text-muted)]">
                           46: <bdi dir="ltr">{s.number46}</bdi>
                         </span>
                       )}
@@ -295,8 +326,8 @@ export function MyShipmentsCard() {
                     <td className="px-3 py-3 tabular-nums">
                       <bdi dir="ltr">{s.containerCount}{s.containerSize ? ` × ${s.containerSize}` : ""}</bdi>
                     </td>
-                    <td className="px-3 py-3"><bdi dir="ltr">{s.ucr || "—"}</bdi></td>
-                    <td className="px-3 py-3 text-xs text-secondary-600 dark:text-app-text-secondary">
+                    <td className="px-3 py-3 font-mono text-xs"><bdi dir="ltr">{s.ucr || "—"}</bdi></td>
+                    <td className="px-3 py-3 text-xs text-[var(--nl-text-muted)]">
                       {s.portOfLoading || s.portOfDischarge
                         ? `${s.portOfLoading || "—"} → ${s.portOfDischarge || "—"}`
                         : "—"}
@@ -307,14 +338,14 @@ export function MyShipmentsCard() {
                       {s.publishedInvoice ? (
                         <Link
                           href={s.publishedInvoice.token ? `/invoice/${s.publishedInvoice.token}` : "/portal/financials"}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          className="inline-flex items-center gap-1 font-mono text-xs font-bold text-[var(--nl-accent)] hover:underline"
                         >
                           <Receipt className="h-3.5 w-3.5" />
                           <bdi dir="ltr">{s.publishedInvoice.invoiceNumber}</bdi>
                           <ExternalLink className="h-3 w-3" />
                         </Link>
                       ) : (
-                        <span className="text-xs text-secondary-400">—</span>
+                        <span className="text-xs text-[var(--nl-text-tertiary)]">—</span>
                       )}
                       </div>
                     </td>
@@ -323,6 +354,7 @@ export function MyShipmentsCard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {pageCount > 1 && (

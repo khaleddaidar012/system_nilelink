@@ -51,6 +51,12 @@ export default function PortalProfilePage() {
       ? (tabParam as any)
       : "corporate"
   )
+
+  useEffect(() => {
+    if (tabParam === "channels" || tabParam === "security" || tabParam === "compliance" || tabParam === "corporate") {
+      setActiveTab(tabParam)
+    }
+  }, [tabParam])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
 
@@ -405,27 +411,33 @@ export default function PortalProfilePage() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
+                  <label className="mb-1.5 block text-xs font-bold text-[var(--nl-text-muted)]">
                     {locale === "ar" ? "رقم السجل التجاري (مغلق)" : "Commercial Register No. (Locked)"}
                   </label>
-                  <input
-                    type="text"
-                    disabled
-                    value={commercialRegisterNumber || "—"}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-100/60 p-2.5 text-xs font-semibold text-secondary-500 dark:border-app-border-strong dark:bg-app-subtle/40"
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      disabled
+                      value={commercialRegisterNumber || "—"}
+                      className="w-full rounded-xl border border-[var(--nl-border)] bg-[var(--nl-bg-surface)] p-2.5 pe-9 text-xs font-semibold text-[var(--nl-text-muted)]"
+                    />
+                    <Lock className="pointer-events-none absolute top-1/2 end-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--nl-text-tertiary)]" />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-secondary-700 dark:text-app-text-secondary">
+                  <label className="mb-1.5 block text-xs font-bold text-[var(--nl-text-muted)]">
                     {locale === "ar" ? "رقم البطاقة الضريبية (مغلق)" : "Tax Card No. (Locked)"}
                   </label>
-                  <input
-                    type="text"
-                    disabled
-                    value={taxCardNumber || "—"}
-                    className="w-full rounded-xl border border-secondary-200 bg-secondary-100/60 p-2.5 text-xs font-semibold text-secondary-500 dark:border-app-border-strong dark:bg-app-subtle/40"
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      disabled
+                      value={taxCardNumber || "—"}
+                      className="w-full rounded-xl border border-[var(--nl-border)] bg-[var(--nl-bg-surface)] p-2.5 pe-9 text-xs font-semibold text-[var(--nl-text-muted)]"
+                    />
+                    <Lock className="pointer-events-none absolute top-1/2 end-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--nl-text-tertiary)]" />
+                  </div>
                 </div>
 
                 <div>
@@ -467,11 +479,11 @@ export default function PortalProfilePage() {
                 </div>
               </div>
 
-              <div className="mt-6 flex justify-end">
+              <div className="mt-6 flex justify-start">
                 <Button
                   type="submit"
                   disabled={savingProfile}
-                  className="rounded-xl bg-primary-600 px-5 text-xs font-bold text-white shadow hover:bg-primary-700"
+                  className="nl-action px-5 text-xs font-bold"
                 >
                   {savingProfile ? (
                     <span className="flex items-center gap-2">
@@ -479,7 +491,10 @@ export default function PortalProfilePage() {
                       <span>{locale === "ar" ? "جاري الحفظ..." : "Saving..."}</span>
                     </span>
                   ) : (
-                    <span>{locale === "ar" ? "حفظ التعديلات المؤسسية" : "Save Company Changes"}</span>
+                    <span className="flex items-center gap-1.5">
+                      <Check className="h-3.5 w-3.5" />
+                      <span>{locale === "ar" ? "حفظ التعديلات المؤسسية" : "Save Company Changes"}</span>
+                    </span>
                   )}
                 </Button>
               </div>
@@ -612,7 +627,7 @@ export default function PortalProfilePage() {
                       <Link href="/portal/verification">
                         <Button
                           size="sm"
-                          className="rounded-xl bg-primary-600 text-xs font-bold text-white shadow hover:bg-primary-700"
+                          className="nl-action px-4 text-xs font-bold"
                         >
                           <span>{t("portal.channels.verifyNow") || (locale === "ar" ? "توثيق البريد الآن" : "Verify Email Now")}</span>
                           <ArrowRight className="ml-1.5 h-3.5 w-3.5 rtl:mr-1.5 rtl:ml-0 rtl:rotate-180" />
@@ -683,7 +698,7 @@ export default function PortalProfilePage() {
                       <Link href="/portal/verification?channel=whatsapp#whatsapp-verification">
                         <Button
                           size="sm"
-                          className="rounded-xl bg-emerald-600 text-xs font-bold text-white shadow hover:bg-emerald-700"
+                          className="nl-action px-4 text-xs font-bold"
                         >
                           <span>{t("portal.channels.verifyNow") || (locale === "ar" ? "توثيق الواتساب الآن" : "Verify WhatsApp Now")}</span>
                           <ArrowRight className="ml-1.5 h-3.5 w-3.5 rtl:mr-1.5 rtl:ml-0 rtl:rotate-180" />
@@ -699,7 +714,7 @@ export default function PortalProfilePage() {
 
         {/* Tab 3: Security, Username & Password Management */}
         {activeTab === "security" && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="space-y-6">
             {/* Account Manager & Username Box */}
             <form
               onSubmit={handleSaveCorporateProfile}
@@ -818,7 +833,7 @@ export default function PortalProfilePage() {
                   <Button
                     type="submit"
                     disabled={savingProfile}
-                    className="w-full rounded-xl bg-primary-600 text-xs font-bold text-white shadow hover:bg-primary-700"
+                    className="nl-action w-full text-xs font-bold"
                   >
                     {savingProfile ? "Saving..." : locale === "ar" ? "حفظ اسم المستخدم والبيانات" : "Save Username & Contact"}
                   </Button>
@@ -907,7 +922,7 @@ export default function PortalProfilePage() {
                   <Button
                     type="submit"
                     disabled={savingPassword}
-                    className="w-full rounded-xl bg-primary-600 text-xs font-bold text-white shadow hover:bg-primary-700"
+                    className="nl-action w-full text-xs font-bold"
                   >
                     {savingPassword ? "Updating..." : locale === "ar" ? "تحديث كلمة المرور" : "Update Password"}
                   </Button>

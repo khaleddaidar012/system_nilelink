@@ -171,33 +171,35 @@ export function DocumentTable({ onRenewClick, onPreviewClick }: DocumentTablePro
           {t("documents.loading")}
         </div>
       ) : documents.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {documents.map(doc => {
             const category = categories.find(item => item.id === doc.category)?.label ?? (doc.category || "—").replaceAll("_", " ")
             const canRenew = onRenewClick && ["expiring_soon", "expired", "rejected"].includes(doc.status)
 
             return (
-              <li key={doc.id} className="nl-card flex min-w-0 flex-col gap-4 p-4">
+              <li key={doc.id} className="nl-card flex min-w-0 flex-col gap-4 p-5">
                 <div className="flex items-start gap-3">
-                  <FileText aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--nl-accent)]" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nl-accent-soft)] text-[var(--nl-accent)]">
+                    <FileText aria-hidden="true" className="h-5 w-5" />
+                  </div>
                   <div className="min-w-0">
-                    <h3 dir="auto" className="font-semibold">{doc.title || doc.fileName}</h3>
+                    <h3 dir="auto" className="font-semibold text-[var(--nl-text)]">{doc.title || doc.fileName}</h3>
                     <p className="nl-state mt-1 text-xs"><bdi>{category}</bdi> · <bdi>{(doc.fileSize / (1024 * 1024)).toFixed(2)} MB</bdi></p>
                   </div>
                 </div>
                 <div><ExpiryStatusBadge status={doc.status} expiryDate={doc.expiryDate} /></div>
-                <dl className="grid grid-cols-2 gap-3 border-t pt-3 text-xs">
-                  <div><dt className="nl-state">{ar ? "تاريخ الإصدار" : "Issued"}</dt><dd className="mt-1"><bdi>{formatDate(doc.startDate)}</bdi></dd></div>
-                  <div><dt className="nl-state">{ar ? "تاريخ الانتهاء" : "Expires"}</dt><dd className="mt-1"><bdi>{formatDate(doc.expiryDate)}</bdi></dd></div>
+                <dl className="grid grid-cols-2 gap-3 border-t border-[var(--nl-border)] pt-3 text-xs">
+                  <div><dt className="nl-state">{ar ? "تاريخ الإصدار" : "Issued"}</dt><dd className="mt-1 font-medium"><bdi>{formatDate(doc.startDate)}</bdi></dd></div>
+                  <div><dt className="nl-state">{ar ? "تاريخ الانتهاء" : "Expires"}</dt><dd className="mt-1 font-medium"><bdi>{formatDate(doc.expiryDate)}</bdi></dd></div>
                 </dl>
                 {doc.rejectionReason && <button type="button" className="self-start text-start text-sm text-rose-700 underline dark:text-rose-300" onClick={() => setRejectionTarget(doc)}>
                   <AlertCircle aria-hidden="true" className="me-1 inline h-4 w-4" />{ar ? "سبب الرفض" : "Rejection reason"}
                 </button>}
-                <div className="mt-auto flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => setPreviewDoc(doc)} className="nl-control inline-flex items-center gap-1.5 px-2 text-xs">
+                <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--nl-border)] pt-3">
+                  <button type="button" onClick={() => setPreviewDoc(doc)} className="nl-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold">
                     <Eye aria-hidden="true" className="h-4 w-4" />{t("documents.table.preview")}
                   </button>
-                  <a href={"/api/portal/documents/" + encodeURIComponent(doc.id) + "/download"} target="_blank" rel="noreferrer" className="nl-control inline-flex items-center gap-1.5 px-2 text-xs">
+                  <a href={"/api/portal/documents/" + encodeURIComponent(doc.id) + "/download"} target="_blank" rel="noreferrer" className="nl-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold">
                     <Download aria-hidden="true" className="h-4 w-4" />{t("documents.table.download")}
                   </a>
                   {canRenew && <Button type="button" size="sm" onClick={() => onRenewClick(doc)}>{t("documents.table.renew")}</Button>}

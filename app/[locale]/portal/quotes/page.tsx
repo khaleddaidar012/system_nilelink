@@ -10,6 +10,7 @@ import { QuoteSummaryCards } from "@/components/portal/quotes/QuoteSummaryCards"
 import { QuotesToolbar } from "@/components/portal/quotes/QuotesToolbar"
 import { QuotesTable } from "@/components/portal/quotes/QuotesTable"
 import { QuoteDetailsModal } from "@/components/portal/quotes/QuoteDetailsModal"
+import { QuoteStatusBadge } from "@/components/portal/quotes/QuoteStatusBadge"
 import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 import { Printer } from "lucide-react"
 
@@ -104,8 +105,19 @@ export default function PortalQuotesPage() {
           <p>{ar ? "تعذّر تحديث عروض الأسعار." : "Unable to refresh quotations."}</p>
           <button type="button" className="nl-control px-3" onClick={() => void fetchQuotes()}>{ar ? "إعادة المحاولة" : "Retry"}</button>
         </div> : <QuoteSummaryCards data={summaryData} loading={loading} />}
-        <div className="flex justify-end"><button type="button" disabled={loading||filteredQuotes.length===0} onClick={()=>setPrintList(true)} className="nl-control inline-flex items-center gap-1.5 px-3 text-xs font-semibold disabled:opacity-50"><Printer className="h-3.5 w-3.5" />{ar?"معاينة وطباعة النتائج":"Preview / print matches"}</button></div>
         <div className="nl-table-panel overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--nl-border)] px-5 py-4">
+            <div>
+              <h2 className="text-sm font-bold text-[var(--nl-text)]">{ar ? "عروض أسعار الشحن" : "Shipping quotes"}</h2>
+              <p className="mt-0.5 text-xs text-[var(--nl-text-muted)]">
+                {ar ? `${filteredQuotes.length} عرض أسعار مرسل لشركتك` : `${filteredQuotes.length} quotes sent to your company`}
+              </p>
+            </div>
+            <button type="button" disabled={loading || filteredQuotes.length === 0} onClick={() => setPrintList(true)} className="nl-control inline-flex items-center gap-1.5 px-3 text-xs font-semibold disabled:opacity-50">
+              <Printer className="h-3.5 w-3.5" />
+              {ar ? "معاينة وطباعة النتائج" : "Preview / print matches"}
+            </button>
+          </div>
           <QuotesToolbar 
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
@@ -121,12 +133,21 @@ export default function PortalQuotesPage() {
         </div>
         {filteredQuotes.filter(quote => ["accepted", "partially_accepted"].includes(quote.status) && quote.requestId).map(quote => {
           const requestId = quote.requestId._id || quote.requestId
+          const reqRef = quote.requestNumber || quote.requestId?.trackingNumber || quote.quoteNumber
           return (
-            <section key={quote._id} className="nl-card space-y-3 p-4">
-              <Link className="text-sm font-semibold text-[var(--nl-accent)] hover:underline" href={`/portal/requests/${requestId}`}>
-                <bdi>{quote.requestNumber || quote.quoteNumber}</bdi>
-              </Link>
-              <RequestTracking requestId={requestId} />
+            <section key={quote._id} className="nl-card space-y-4 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <Link className="text-sm font-bold text-[var(--nl-text)] hover:text-[var(--nl-accent)] hover:underline" href={`/portal/requests/${requestId}`}>
+                    {ar ? "الطلب" : "Request"} <bdi dir="ltr">{reqRef}</bdi> · {ar ? "مراحل التنفيذ" : "Milestones"}
+                  </Link>
+                  <p className="mt-0.5 font-mono text-xs text-[var(--nl-text-muted)]">
+                    {ar ? "مرتبط بعرض" : "Linked to"} <bdi dir="ltr">{quote.quoteNumber}</bdi>
+                  </p>
+                </div>
+                <QuoteStatusBadge status={quote.status} />
+              </div>
+              <RequestTracking requestId={requestId} compactGrid />
             </section>
           )
         })}

@@ -29,13 +29,6 @@ export default async function PortalLayout({ children }: Props) {
       <OnboardingTour />
       <PortalGlobalLoader />
       <div className={`nl-internal ${internalArabicFont.variable} relative flex min-h-screen dark:text-app-text`}>
-        {/* Ambient Dark Mode Radial Lighting & Depth Effects */}
-        <div className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block">
-          <div className="absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full bg-primary-500/10 blur-[130px]" />
-          <div className="absolute top-1/3 -right-40 h-[500px] w-[500px] rounded-full bg-app-accent/8 blur-[140px]" />
-          <div className="absolute -bottom-40 left-1/3 h-[500px] w-[500px] rounded-full bg-app-accent/8 blur-[140px]" />
-        </div>
-
         <PortalSidebar />
         <div className="relative z-10 flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
           <main className="min-w-0 flex-1">{children}</main>

@@ -193,7 +193,7 @@ export function AccountHealthAlertBanner() {
             <Link href="/portal/documents">
               <Button
                 size="sm"
-                className="shrink-0 rounded-xl bg-primary-600 font-black text-white shadow-md shadow-primary-500/20 transition-all hover:bg-primary-700 hover:shadow-primary-500/30"
+                className="nl-action shrink-0 px-4 text-xs font-bold"
               >
                 <UploadCloud className="mr-1.5 h-4 w-4 rtl:mr-0 rtl:ml-1.5" />
                 <span>{t("portal.healthBanners.uploadDocsBtn") || "رفع المستندات الآن"}</span>
@@ -229,7 +229,7 @@ export function AccountHealthAlertBanner() {
           <Link href="/portal/documents">
             <Button
               size="sm"
-              className="shrink-0 rounded-xl bg-primary-600 font-black text-white shadow-md shadow-primary-500/20 transition-all hover:bg-primary-700 hover:shadow-primary-500/30"
+              className="nl-action shrink-0 px-4 text-xs font-bold"
             >
               <UploadCloud className="mr-1.5 h-4 w-4 rtl:mr-0 rtl:ml-1.5" />
               <span>{t("portal.healthBanners.uploadDocsBtn") || "رفع المستندات الآن"}</span>
@@ -243,16 +243,16 @@ export function AccountHealthAlertBanner() {
   // 3. ACTIVE & FULLY COMPLIANT STATE
   if (customer.accountStatus === "active") {
     return (
-      <div className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent p-5 text-emerald-950 shadow-sm dark:text-emerald-200">
+      <div className="flex items-center justify-between rounded-xl border border-emerald-600/25 bg-emerald-50/80 px-5 py-4 text-emerald-950 dark:border-emerald-500/25 dark:bg-emerald-950/25 dark:text-emerald-200">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 shadow-sm">
-            <ShieldCheck className="h-6 w-6" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-[#2f6b45] dark:text-[#7fc79a]">
+            <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
+            <h2 className="text-sm font-bold text-[#2f6b45] dark:text-[#7fc79a]">
               {t("portal.healthBanners.allValid") || "جميع مستندات الشركة معتمدة وسارية المفعول"}
             </h2>
-            <p className="mt-0.5 text-xs text-emerald-700/90 dark:text-emerald-400/90">
+            <p className="mt-0.5 text-xs text-[#2f6b45]/85 dark:text-[#7fc79a]/85">
               {t("portal.healthBanners.allValidSub") || "حساب شركتكم متوافق بالكامل مع متطلبات التخليص الجمركي البحري."}
             </p>
           </div>

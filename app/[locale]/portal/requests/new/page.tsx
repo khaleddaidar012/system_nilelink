@@ -1,8 +1,7 @@
 "use client"
 
-import {serviceStyle} from "@/lib/requests/service-colors"
 import { useSearchParams } from "next/navigation"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { PortalHeader } from "@/components/portal/PortalHeader"
 import { Ship, Plane, Truck, ShieldCheck, Factory, MessageSquare, ArrowRight, Check } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -71,6 +70,7 @@ const servicesList = [
 
 export default function NewRequestCardsPage() {
   const t = useTranslations()
+  const ar = useLocale() === "ar"
   const params = useSearchParams()
   const selectedServices = selectedPortalRequestServices(params.getAll("services"))
 
@@ -85,55 +85,63 @@ export default function NewRequestCardsPage() {
   return (
     <div className="flex flex-col">
       <PortalHeader
-        title={t("portal.requests.new.title") || "Select Required Services"}
-        subtitle={t("portal.requests.new.subtitle") || "You can select one or multiple services for this request."}
+        title={t("portal.requests.new.title") || "Select a Service"}
+        subtitle={t("portal.requests.new.subtitle") || "Choose the type of logistics operation you need."}
       />
 
-      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] p-4 sm:p-8">
+      <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-5 p-4 sm:p-8">
         <RequestWizardSteps current="services" />
-        <div className="my-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-secondary-500">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium text-[var(--nl-text-muted)]">
             {selectedServices.length} {t("portal.requests.new.selected_count") || "service(s) selected"}
           </p>
           {selectedServices.length > 0 ? <Link
             href={`/portal/requests/new/details?${portalRequestServiceQuery(selectedServices)}`}
-            className="nl-action inline-flex items-center gap-2 px-5 py-2.5 font-semibold"
+            className="nl-action inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
           >
-            {t("portal.requests.new.continue") || "Continue"}
-            <ArrowRight className="ml-2 h-5 w-5 rtl:mr-2 rtl:ml-0 rtl:rotate-180" />
-          </Link> : <button type="button" disabled className="nl-action px-5 py-2.5 font-semibold">
-            {t("portal.requests.new.continue") || "Continue"}
+            <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+            <span>{t("portal.requests.new.continue") || "Continue to Details"}</span>
+          </Link> : <button type="button" disabled className="nl-action inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold">
+            <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+            <span>{t("portal.requests.new.continue") || "Continue to Details"}</span>
           </button>}
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 mb-8">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 mb-8">
           {servicesList.map((service) => {
             const isSelected = selectedServices.some(key => key === service.id)
             return (
               <button
                 key={service.id}
                 type="button"
-                style={serviceStyle(service.id)}
                 aria-pressed={isSelected}
                 onClick={() => toggleService(service.id)}
                 className={cn(
-                  "service-skin service-panel service-choice group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-6 shadow-sm transition-all text-start",
-                  isSelected ? "shadow-md" : "hover:shadow-md hover:-translate-y-1",
+                  "service-choice group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-6 text-start transition-all",
+                  isSelected
+                    ? "border-[var(--nl-accent)] bg-[var(--nl-accent-soft)] shadow-sm"
+                    : "border-[var(--nl-border)] bg-[var(--nl-bg-card)] hover:border-[var(--nl-border-strong)] hover:shadow-sm",
                 )}
               >
                 {isSelected && (
-                  <div className={cn("absolute top-4 right-4 rtl:left-4 rtl:right-auto rounded-full p-1")}>
-                    <Check size={16} strokeWidth={3} />
-                  </div>
+                  <span className="absolute top-4 end-4 inline-flex items-center gap-1 rounded-full bg-[var(--nl-accent)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--nl-on-accent)]">
+                    <Check size={12} strokeWidth={3} />
+                    <span>{ar ? "مختار" : "Selected"}</span>
+                  </span>
                 )}
                 <div>
-                  <div className={cn("mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl")}>
-                    <service.icon className="h-6 w-6" />
+                  <div className={cn(
+                    "mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl",
+                    isSelected
+                      ? "bg-[var(--nl-accent)]/15 text-[var(--nl-accent)]"
+                      : "bg-[#35587a]/10 text-[#35587a] dark:bg-[#93b4d4]/15 dark:text-[#93b4d4]"
+                  )}>
+                    <service.icon className="h-5 w-5" />
                   </div>
-                  <h3 className="mb-2 text-lg font-bold">
+                  <h3 className="mb-1.5 text-base font-bold text-[var(--nl-text)]">
                     {t.has(service.titleKey) ? t(service.titleKey) : service.defaultTitle}
                   </h3>
-                  <p className="text-sm">
+                  <p className="text-xs leading-relaxed text-[var(--nl-text-muted)]">
                     {t.has(service.descKey) ? t(service.descKey) : service.defaultDesc}
                   </p>
                 </div>

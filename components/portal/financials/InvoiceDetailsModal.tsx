@@ -68,14 +68,15 @@ export function InvoiceDetailsModal({ isOpen, onClose, invoiceToken }: InvoiceDe
                 <div className="absolute right-4 top-4 z-10 rtl:right-auto rtl:left-4">
                   <button
                     type="button"
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary-900/10 text-secondary-500 hover:bg-secondary-900/20 focus:outline-none dark:bg-black/40 dark:text-app-text-secondary dark:hover:bg-black/60 backdrop-blur-md"
+                    aria-label={ar ? "إغلاق" : "Close"}
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#161616] shadow-md transition-colors hover:bg-[#e8e2d7] focus:outline-none dark:bg-[#262320] dark:text-[#f2eee6] dark:hover:bg-[#2e2a26]"
                     onClick={onClose}
                   >
-                    <X className="h-5 w-5" />
+                    <X className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div className="bg-slate-50/50 p-4 sm:p-8 md:p-12 dark:bg-app-canvas max-h-[90vh] overflow-y-auto">
+                <div className="max-h-[90vh] overflow-y-auto bg-[#f2eee6] p-4 sm:p-8 md:p-10 dark:bg-[#161616]">
                   {loading ? (
                     <div className="flex flex-col items-center justify-center py-40">
                       <RefreshCw className="h-8 w-8 animate-spin text-primary-500 mb-4" />

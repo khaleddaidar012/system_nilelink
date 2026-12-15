@@ -22,7 +22,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20" role="status">
-        <div className="h-8 w-8 motion-safe:animate-spin rounded-full border-4 border-primary-200 border-t-primary-600"></div>
+        <div className="h-8 w-8 motion-safe:animate-spin rounded-full border-4 border-[var(--nl-accent-soft)] border-t-[var(--nl-accent)]"></div>
         <p className="mt-4 text-sm font-medium text-secondary-500">{t("portal.financials.loading") || "Loading invoices..."}</p>
       </div>
     )
@@ -77,7 +77,7 @@ export function InvoicesTable({ invoices, loading, onViewDetails }: InvoicesTabl
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <FileText className="h-4 w-4 text-secondary-400" />
-                      <span className="font-mono font-bold text-primary-600 dark:text-primary-400">
+                      <span className="font-mono font-bold text-[var(--nl-accent)]">
                         <bdi dir="ltr">{inv.referenceNumber || inv.invoiceNumber}</bdi>
                       </span>
                     </div>

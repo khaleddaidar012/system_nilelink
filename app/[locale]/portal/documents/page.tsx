@@ -51,7 +51,7 @@ export default function PortalDocumentsPage() {
             aria-expanded={showUploadModal}
             aria-controls={showUploadModal ? "company-document-upload" : undefined}
             onClick={() => setShowUploadModal(!showUploadModal)}
-            className="bg-primary-600 font-semibold text-white shadow hover:bg-primary-700"
+            className="nl-action inline-flex items-center px-4 py-2 text-xs font-semibold"
           >
             <UploadCloud className="mr-1.5 h-4 w-4 rtl:mr-0 rtl:ml-1.5" />
             <span>

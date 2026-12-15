@@ -112,15 +112,15 @@ export default function PortalNotificationsPage() {
                 
                 return (
                 <section key={n._id}>
-                {showDate && <h3 className="nl-state mb-2 text-xs font-semibold">{day}</h3>}
+                {showDate && <h3 className="mb-2 mt-2 text-[11px] font-bold uppercase tracking-wider text-[var(--nl-text-muted)]">{day}</h3>}
                 <Wrapper
                   {...(isClickable ? { href: n.actionUrl } : {})}
                   className={`flex items-start gap-3.5 rounded-xl border p-4 transition-colors ${
-                    isClickable ? "hover:border-primary-300 cursor-pointer dark:hover:border-primary-700" : ""
+                    isClickable ? "hover:border-[var(--nl-accent)] cursor-pointer" : ""
                   } ${
                     !n.isRead
-                      ? "border-primary-200 bg-primary-50/40 dark:border-primary-900/40 dark:bg-primary-950/20"
-                      : "border-secondary-200/60 bg-white dark:border-app-border-strong dark:bg-app-card"
+                      ? "border-[var(--nl-accent)]/30 bg-[var(--nl-accent-soft)]/45"
+                      : "border-[var(--nl-border)] bg-[var(--nl-bg-card)]"
                   }`}
                 >
                   <div className="mt-0.5">{getSeverityIcon(n.severity)}</div>

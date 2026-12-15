@@ -3,7 +3,7 @@
   max-inline-size: 100%;
   border: 1px solid var(--nl-border);
   border-radius: var(--nl-radius-sm);
-  background-color: var(--nl-surface);
+  background-color: var(--nl-bg-card);
   color: var(--nl-text);
 }
 

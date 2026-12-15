@@ -68,10 +68,7 @@ export function FinancialsSummaryCards({ data, count, loading }: FinancialsSumma
       {cards.map((card, i) => (
         <div 
           key={i} 
-          className={cn(
-            "nl-card min-w-0 p-5 sm:p-6",
-            card.border
-          )}
+          className="nl-card min-w-0 p-5 sm:p-6"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">

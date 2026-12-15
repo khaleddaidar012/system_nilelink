@@ -20,20 +20,20 @@ export function PortalHeader({ title, subtitle }: PortalHeaderProps) {
   const { customer } = usePortal()
 
   return (
-    <header className="nl-topbar sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-6">
-      <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-3">
-        <div className="min-w-0">
-          <h1 className="text-sm font-bold text-slate-900 dark:text-app-text sm:text-lg truncate flex items-center gap-2">
+    <header className="nl-topbar sticky top-0 z-30 flex min-h-16 flex-col items-stretch justify-between gap-2 border-b px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
+      <div className="flex min-w-0 items-center gap-3 sm:flex-[1_1_12rem]">
+        <div className="min-w-0 flex-1">
+          <h1 className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-[var(--nl-text)] sm:text-lg">
             <span className="min-w-0 truncate">{title || (customer ? customer.companyName : "Client Portal")}</span>
             {customer && <CompanyStatusBadge status={customer.accountStatus} />}
           </h1>
           {subtitle && (
-            <p className="hidden sm:block text-xs text-secondary-500 dark:text-app-text-secondary line-clamp-1">{subtitle}</p>
+            <p className="hidden sm:block text-xs text-[var(--nl-text-muted)] line-clamp-1">{subtitle}</p>
           )}
         </div>
       </div>
 
-      <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:gap-3">
+      <div className="flex max-w-full flex-wrap items-center justify-between gap-1.5 sm:justify-end sm:gap-2.5">
         <InternalLanguageSelect />
 
         {/* Notifications Popover */}

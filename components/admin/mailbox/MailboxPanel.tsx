@@ -579,7 +579,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                             : !showHtml && "rounded-es-sm border border-slate-200/90 bg-white text-slate-900 dark:border-app-border-strong dark:bg-app-card dark:text-app-text"
                         )}
                       >
-                        <EmailBody html={msg.html} hideCompanySignature={/^NileLink — (?:Quick Quote from|New quick quote inquiry)/i.test(msg.subject || "")} text={main || msg.text} title={msg.subject || (ar ? "محتوى البريد" : "Email content")} emptyText={ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text."} />
+                        <EmailBody html={msg.html} hideCompanySignature={/^NileLink(?: Logistics)? — (?:Quick Quote from|New quick quote inquiry)/i.test(msg.subject || "")} text={main || msg.text} title={msg.subject || (ar ? "محتوى البريد" : "Email content")} emptyText={ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text."} />
 
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           {quoted && !showHtml && (
@@ -674,7 +674,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
               <button onClick={() => { readSequence.current++; setMessage(null) }} className={cn(buttonClass, "mb-4 lg:hidden")}><ArrowLeft className="h-4 w-4" />{ar ? "العودة للرسائل" : "Back to messages"}</button>
               <div className="flex flex-wrap justify-between gap-3"><h2 className="break-words text-xl font-bold">{message.subject || (ar ? "بدون عنوان" : "No subject")}</h2><button className={buttonClass} onClick={() => compose(true)}><Reply className="h-4 w-4" />{ar ? "رد" : "Reply"}</button></div>
               <div className="my-4 space-y-1 border-b border-slate-100 pb-4 text-xs text-slate-500 dark:border-app-border-strong"><p dir="auto">{ar ? "من: " : "From: "}{message.from.map(a => `${a.name} <${a.address}>`).join(", ")}</p><p dir="auto">{ar ? "إلى: " : "To: "}{message.to.map(a => a.address).join(", ")}</p>{message.date && <p>{new Date(message.date).toLocaleString(locale)}</p>}</div>
-              <EmailBody html={message.html} hideCompanySignature={/^NileLink — (?:Quick Quote from|New quick quote inquiry)/i.test(message.subject || "")} text={message.text} title={message.subject || (ar ? "محتوى البريد" : "Email content")} emptyText={ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text."} />
+              <EmailBody html={message.html} hideCompanySignature={/^NileLink(?: Logistics)? — (?:Quick Quote from|New quick quote inquiry)/i.test(message.subject || "")} text={message.text} title={message.subject || (ar ? "محتوى البريد" : "Email content")} emptyText={ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text."} />
               {message.attachments.length > 0 && <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-app-border-strong">{message.attachments.map(a => <a key={a.index} className={buttonClass} href={`/api/admin/mailbox?action=attachment&folder=${encodeURIComponent(folder)}&uid=${message.uid}&uidValidity=${listing?.uidValidity}&index=${a.index}`}><Paperclip className="h-4 w-4" />{a.name} · {Math.ceil(a.size / 1024)} KB</a>)}</div>}
             </div>
           )}

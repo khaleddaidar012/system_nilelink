@@ -23,7 +23,7 @@ export function ContactMap() {
               allowFullScreen
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              title="NileLink Damietta Office Location"
+              title="NileLink Logistics Damietta Office Location"
             />
           </div>
         </motion.div>

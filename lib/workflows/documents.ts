@@ -169,7 +169,7 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
       if (!queued) reject(503, "Warning request needs review")
       const escape = (value: string) => value.replace(/[&<>"']/g, item => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[item]!)
       let receipt: string
-      try { receipt = await sendEmailWithReceipt({ to: customer.data.contactEmail, subject: "NileLink — Document renewal required", html: `<p>${escape(String(note.message))}</p>`, idempotencyKey: `nilelink-warning-${note._id}` }) }
+      try { receipt = await sendEmailWithReceipt({ to: customer.data.contactEmail, subject: "NileLink Logistics — Document renewal required", html: `<p>${escape(String(note.message))}</p>`, idempotencyKey: `nilelink-warning-${note._id}` }) }
       catch { await store.commit({ updates: [{ before: queued, patch: { emailStatus: "uncertain" } }] }); reject(503, "Email outcome needs review; do not resend automatically") }
       await store.commit({ updates: [{ before: queued, patch: { emailStatus: "sent", emailReceiptId: receipt, sentAt: now() } }] })
       return response({ success: true, queued: false, notificationId: note._id, message: "Email accepted by provider" })

@@ -21,8 +21,8 @@ const cairo = Cairo({
 export const metadata: Metadata = {
   metadataBase: new URL(PUBLIC_SITE_ORIGIN),
   title: {
-    default: "NileLink | Global Logistics Solutions",
-    template: "%s | NileLink",
+    default: "NileLink Logistics | Global Logistics Solutions",
+    template: "%s | NileLink Logistics",
   },
   description:
     PUBLIC_SITE_DESCRIPTION,
@@ -31,18 +31,18 @@ export const metadata: Metadata = {
     "logistics Egypt",
     "sea freight",
     "air freight",
-    "NileLink",
+    "NileLink Logistics",
     "shipping company",
     "international shipping",
   ],
-  authors: [{ name: "NileLink" }],
-  creator: "NileLink",
-  publisher: "NileLink",
+  authors: [{ name: "NileLink Logistics" }],
+  creator: "NileLink Logistics",
+  publisher: "NileLink Logistics",
   openGraph: {
     type: "website",
     locale: "en_US",
-    siteName: "NileLink",
-    title: "NileLink | Global Logistics Solutions",
+    siteName: "NileLink Logistics",
+    title: "NileLink Logistics | Global Logistics Solutions",
     description:
       PUBLIC_SITE_DESCRIPTION,
     images: [
@@ -50,13 +50,13 @@ export const metadata: Metadata = {
         url: PUBLIC_SHARE_IMAGE,
         width: 1200,
         height: 630,
-        alt: "NileLink - Global Logistics Solutions",
+        alt: "NileLink Logistics - Global Logistics Solutions",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "NileLink | Global Logistics Solutions",
+    title: "NileLink Logistics | Global Logistics Solutions",
     description:
       PUBLIC_SITE_DESCRIPTION,
   },

@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
       ...(canReplyExternalQuotes ? [{ href: "/admin/external-quotations", title: isAr ? "عروض الأسعار الخارجية" : "External Quotations", icon: FileSpreadsheet, group: "daily" as const, tone: "amber" as const }] : []),
       ...(canDrive({ role, staffPermissions: navPerms }, "access") ? [{
         href: "/admin/drive",
-        title: isAr ? "ملفات الشركة" : "NileLink Drive",
+        title: isAr ? "ملفات الشركة — نايل لينك لوجستكس" : "NileLink Logistics Drive",
         detail: isAr ? "رفع وتنظيم ومشاركة ملفات الشركة بأمان." : "Upload, organize and securely share company files.",
         icon: FolderOpen,
         group: "daily" as const,

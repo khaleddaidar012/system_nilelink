@@ -2,8 +2,8 @@ import { Metadata } from "next"
 import { VerificationFlow } from "@/components/portal/verification/VerificationFlow"
 
 export const metadata: Metadata = {
-  title: "Account Verification | NileLink Maritime & Logistics",
-  description: "Verify your corporate email and WhatsApp phone number for NileLink Client Portal services",
+  title: "Account Verification | NileLink Logistics",
+  description: "Verify your corporate email and WhatsApp phone number for NileLink Logistics Client Portal services",
 }
 
 export default function VerificationPage() {

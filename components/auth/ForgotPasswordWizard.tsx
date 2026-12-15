@@ -214,7 +214,7 @@ export function ForgotPasswordWizard() {
         </h1>
         <p className="mt-1 text-xs text-secondary-600 dark:text-app-text-secondary">
           {t("auth.forgotPassword.subtitle") ||
-            "Recover your NileLink account via Email or WhatsApp verification"}
+            "Recover your NileLink Logistics account via Email or WhatsApp verification"}
         </p>
       </div>
 

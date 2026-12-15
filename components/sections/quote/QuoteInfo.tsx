@@ -17,7 +17,7 @@ export function QuoteInfo() {
       className="space-y-6"
     >
       <div className="rounded-2xl border border-secondary-200 bg-white p-6 shadow-premium dark:border-app-border-strong dark:bg-app-card">
-        <h3 className="mb-4 text-lg font-bold text-secondary-900 dark:text-app-text">NileLink</h3>
+        <h3 className="mb-4 text-lg font-bold text-secondary-900 dark:text-app-text">NileLink Logistics</h3>
         <p className="mb-6 text-sm text-secondary-500">{t("tagline")}</p>
 
         <div className="space-y-5">

@@ -72,7 +72,7 @@ const FALLBACK_CATEGORIES: DocumentCategoryOption[] = [
     key: "contract",
     nameEn: "Freight & Logistics Agreement",
     nameAr: "عقد خدمات الشحن واللوجستيات",
-    description: "Master service agreement signed with NileLink",
+    description: "Master service agreement signed with NileLink Logistics",
     isMandatory: false,
   },
   {

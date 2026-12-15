@@ -331,7 +331,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
       {/* Top Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-[#141413]/10 bg-[#F4F1EA]/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-8">
-          <Link href="/" className="shrink-0" aria-label={ar ? "الرئيسية — نايل لينك" : "NileLink Home"}>
+          <Link href="/" className="shrink-0" aria-label={ar ? "الرئيسية — نايل لينك لوجستكس" : "NileLink Logistics Home"}>
             <NileLinkBrandLockup tone="on-light" size="sm" className="nl-public-home-logo" />
           </Link>
 
@@ -471,7 +471,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
       <section className="relative isolate flex min-h-[84vh] items-end overflow-hidden bg-[#121211] pb-14 pt-20 text-white sm:pb-20 sm:pt-28">
         <Image
           src="/images/hero-ship-bg.webp"
-          alt={ar ? "سفينة حاويات نايل لينك" : "NileLink container vessel"}
+          alt={ar ? "سفينة حاويات نايل لينك لوجستكس" : "NileLink Logistics container vessel"}
           fill
           priority
           sizes="100vw"
@@ -569,7 +569,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
             <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-[#141413] shadow-lg sm:aspect-[4/3] lg:aspect-[4/5]">
               <Image
                 src="/images/hero-bg.webp"
-                alt={ar ? "ساحة حاويات نايل لينك" : "Container terminal operations"}
+                alt={ar ? "ساحة حاويات نايل لينك لوجستكس" : "Container terminal operations"}
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"
                 className="object-cover"
@@ -850,7 +850,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
               />
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-medium text-[#141413]/50">
-                  {ar ? "نايل لينك لوجستيكس · الآن" : "Nile Link Logistics · now"}
+                  {ar ? "نايل لينك لوجستكس · الآن" : "NileLink Logistics · now"}
                 </p>
                 <p className="text-sm font-semibold text-[#141413]">
                   {ar ? "وصلت شحنتك إلى ميناء شنغهاي" : "Your shipment has arrived at Shanghai Port"}
@@ -919,7 +919,7 @@ export function FigmaPublicHome({ locale }: { locale: "ar" | "en" }) {
       <section className="bg-[#F4F1EA] py-16 sm:py-24">
         <div className="mx-auto max-w-[1360px] px-4 sm:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C2522B]">
-            {ar ? "لماذا نايل لينك" : "Why Nile Link"}
+            {ar ? "لماذا نايل لينك لوجستكس" : "Why NileLink Logistics"}
           </p>
           <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-[#141413] sm:text-5xl">
             {ar ? "الجسر الذي يربط كل خطوة في شحنتك." : "The bridge that holds the shipment together."}

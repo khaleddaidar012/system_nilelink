@@ -216,7 +216,7 @@ export async function POST(req: NextRequest, { params }: Props) {
           title: status === "approved" ? "Document Approved" : "Document Verification Notice",
           message:
             status === "approved"
-              ? `Your document "${document.title || "Certificate"}" was approved by NileLink staff.`
+              ? `Your document "${document.title || "Certificate"}" was approved by NileLink Logistics staff.`
               : `Your document "${document.title || "Certificate"}" was rejected. Reason: ${sanitizedRejectionReason || "Requirements not met"}`,
           channel: "in_app",
           type: status === "approved" ? "document_approved" : "document_rejected",

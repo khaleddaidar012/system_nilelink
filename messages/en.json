@@ -45,12 +45,12 @@
   "hero": {
     "title": "Global Logistics Solutions",
     "subtitle": "Freight and customs from Damietta",
-    "description": "Reliable sea, air, and land freight services across the globe. NileLink delivers excellence in every shipment.",
+    "description": "Reliable sea, air, and land freight services across the globe. NileLink Logistics delivers excellence in every shipment.",
     "ctaQuote": "Get a Quote",
     "ctaServices": "Our Services"
   },
   "aboutPreview": {
-    "subtitle": "About NileLink",
+    "subtitle": "About NileLink Logistics",
     "title": "Your Trusted Partner in Global Logistics",
     "description": "Freight and customs from Damietta. Send your shipment details for an itemized quote with clear inclusions and exclusions.",
     "learnMore": "Learn More About Us"
@@ -154,8 +154,8 @@
     "learnMore": "Learn More"
   },
   "whyChooseUs": {
-    "subtitle": "Why Choose NileLink",
-    "title": "The NileLink Advantage",
+    "subtitle": "Why Choose NileLink Logistics",
+    "title": "The NileLink Logistics Advantage",
     "globalReach": {
       "title": "Route review",
       "description": "We review the origin, destination and feasibility."
@@ -211,12 +211,12 @@
   },
   "about": {
     "hero": {
-      "title": "About NileLink",
+      "title": "About NileLink Logistics",
       "description": "How we work: shipment details first, a clear quote and updates you can follow."
     },
     "whoWeAre": {
       "title": "Who We Are",
-      "description1": "NileLink coordinates sea, air and land freight and customs from Damietta.",
+      "description1": "NileLink Logistics coordinates sea, air and land freight and customs from Damietta.",
       "description2": "Send the origin, destination, cargo type and quantity. We review the details and prepare a quote listing each cost, what is included and what is excluded. After confirmation, follow your shipment updates."
     },
     "mission": {
@@ -259,8 +259,8 @@
   "contact": {
     "hero": {
       "title": "Contact Us",
-      "companyName": "Nile Link Logistics Services",
-      "description": "Contact NileLink about freight and customs from Damietta, or to follow up on your inquiry."
+      "companyName": "NileLink Logistics",
+      "description": "Contact NileLink Logistics about freight and customs from Damietta, or to follow up on your inquiry."
     },
     "hq": "Head Office",
     "hqAddressStreet": "Entrance to Al-Ananiyah Road, opposite the Ice Factory",
@@ -373,7 +373,7 @@
     }
   },
   "footer": {
-    "description": "Your trusted partner in global logistics. NileLink provides comprehensive sea, air, and land freight solutions with a commitment to excellence.",
+    "description": "Your trusted partner in global logistics. NileLink Logistics provides comprehensive sea, air, and land freight solutions with a commitment to excellence.",
     "quickLinks": "Quick Links",
     "services": "Our Services",
     "contact": "Contact Info",
@@ -405,7 +405,7 @@
     },
     "register": {
       "title": "Register New Company Account",
-      "subtitle": "Register your enterprise for NileLink digital freight & document compliance",
+      "subtitle": "Register your enterprise for NileLink Logistics digital freight & document compliance",
       "tab": "Register Company",
       "companySection": "Company Legal Information",
       "companyName": "Legal Company Name",
@@ -460,7 +460,7 @@
     },
     "forgotPassword": {
       "title": "Reset Your Password",
-      "subtitle": "Recover your NileLink account via Email or WhatsApp verification",
+      "subtitle": "Recover your NileLink Logistics account via Email or WhatsApp verification",
       "chooseChannel": "Choose Recovery Channel",
       "emailChannel": "Email Address",
       "emailChannelDesc": "Receive a 6-digit security code to your registered email",
@@ -1400,7 +1400,7 @@
     "other": "Other reason (specified in notes)"
   },
   "publicHome": {
-    "homeLabel": "NileLink home",
+    "homeLabel": "NileLink Logistics home",
     "navigationLabel": "Main navigation",
     "services": "Services",
     "howWeWork": "How we work",
@@ -1487,7 +1487,7 @@
     "warehouseAlt": "Warehouse aisles and stored goods.",
     "estimates": "Indicative comparisons only. Route, cargo and schedules determine your final quote and transit time.",
     "contactChannels": "Ways to reach us",
-    "mapTitle": "NileLink Damietta office location",
+    "mapTitle": "NileLink Logistics Damietta office location",
     "regions": {
       "northAmerica": "North America",
       "europe": "Europe",

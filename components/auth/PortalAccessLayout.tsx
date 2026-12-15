@@ -14,7 +14,7 @@ export function PortalAccessLayout({ locale, children }: { locale: string; child
     <div className={`nl-internal nl-access ${internalArabicFont.variable} grid min-h-dvh lg:grid-cols-[43%_1fr]`}>
       <aside className="nl-access-image relative isolate hidden min-h-dvh flex-col justify-between p-10 lg:flex xl:p-14">
         <Image src="/images/hero-ship-bg.webp" alt="" fill sizes="43vw" priority className="-z-20 object-cover object-[68%_center]" />
-        <Link href="/" className="w-fit" aria-label={ar ? "موقع نايل لينك" : "NileLink website"}>
+        <Link href="/" className="w-fit" aria-label={ar ? "موقع نايل لينك لوجستكس" : "NileLink Logistics website"}>
           <NileLinkBrandLockup tone="on-dark" size="lg" />
         </Link>
         <div className="max-w-md">
@@ -26,7 +26,7 @@ export function PortalAccessLayout({ locale, children }: { locale: string; child
       </aside>
       <section className="flex min-w-0 flex-col px-5 py-5 sm:px-10">
         <div className="nl-topbar flex items-center justify-between gap-3 lg:justify-end">
-          <Link href="/" className="lg:hidden" aria-label={ar ? "موقع نايل لينك" : "NileLink website"}>
+          <Link href="/" className="lg:hidden" aria-label={ar ? "موقع نايل لينك لوجستكس" : "NileLink Logistics website"}>
             <NileLinkBrandLockup tone="on-light" size="sm" />
           </Link>
           <div className="flex items-center gap-2">

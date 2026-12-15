@@ -220,7 +220,7 @@ export async function POST(req: NextRequest) {
       recipientUserId: session.userId,
       targetAudience: "customer",
       title: `تم رفع ${files.length} مستند(ات) بنجاح`,
-      message: `تم رفع مستنداتك وهي الآن قيد المراجعة من قِبَل فريق نايل لينك. سيتم إشعارك عند اتخاذ أي إجراء.`,
+      message: `تم رفع مستنداتك وهي الآن قيد المراجعة من قِبَل فريق نايل لينك لوجستكس. سيتم إشعارك عند اتخاذ أي إجراء.`,
       channel: "in_app",
       type: "document_uploaded",
       severity: "normal",

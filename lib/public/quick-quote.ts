@@ -88,8 +88,8 @@ export function createQuickQuoteHandler(deliver: Delivery, record?: (key: string
 
       const receipt = await deliver({
         subject: data.fullName
-          ? `NileLink — Quick Quote from ${data.fullName} (${data.from} → ${data.to})`
-          : `NileLink — New quick quote inquiry (${data.from} → ${data.to})`,
+          ? `NileLink Logistics — Quick Quote from ${data.fullName} (${data.from} → ${data.to})`
+          : `NileLink Logistics — New quick quote inquiry (${data.from} → ${data.to})`,
         text,
         html,
         ...(data.email ? {replyTo: data.email} : {}),

@@ -44,20 +44,20 @@
   "hero": {
     "title": "Globale Logistiklösungen",
     "subtitle": "Fracht und Zoll ab Damietta",
-    "description": "Zuverlässige See-, Luft- und Landfrachtdienste weltweit. NileLink liefert Exzellenz in jeder Sendung.",
+    "description": "Zuverlässige See-, Luft- und Landfrachtdienste weltweit. NileLink Logistics liefert Exzellenz in jeder Sendung.",
     "ctaQuote": "Angebot einholen",
     "ctaServices": "Unsere Leistungen"
   },
   "aboutPreview": {
-    "subtitle": "Über NileLink",
+    "subtitle": "Über NileLink Logistics",
     "title": "Ihr vertrauenswürdiger Partner für globale Logistik",
-    "description": "Bei NileLink sind wir eine führende Kraft in der Speditionsbranche, die sich der Bereitstellung unübertroffener Logistiklösungen verschrieben hat. Mit einer reichen Geschichte und einem Engagement für Exzellenz ist es unsere Mission, zuverlässige und innovative Dienstleistungen anzubieten, die Unternehmen befähigen, die Komplexität des globalen Handels zu meistern.",
+    "description": "Bei NileLink Logistics sind wir eine führende Kraft in der Speditionsbranche, die sich der Bereitstellung unübertroffener Logistiklösungen verschrieben hat. Mit einer reichen Geschichte und einem Engagement für Exzellenz ist es unsere Mission, zuverlässige und innovative Dienstleistungen anzubieten, die Unternehmen befähigen, die Komplexität des globalen Handels zu meistern.",
     "learnMore": "Mehr erfahren"
   },
   "services": {
     "subtitle": "Unsere Leistungen",
     "title": "Umfassende Logistiklösungen",
-    "description": "NileLink verpflichtet sich, seinen Kunden die besten und kosteneffektivsten Dienstleistungen zu bieten, um alle logistischen Anforderungen zu erfüllen.",
+    "description": "NileLink Logistics verpflichtet sich, seinen Kunden die besten und kosteneffektivsten Dienstleistungen zu bieten, um alle logistischen Anforderungen zu erfüllen.",
     "seaFreight": {
       "title": "Seefracht",
       "description": "Kosteneffiziente und vielseitige Versandlösung für große oder sperrige Sendungen. Bietet FCL- und LCL-Containeroptionen mit globaler Abdeckung durch strategische Partnerschaften.",
@@ -153,7 +153,7 @@
     "learnMore": "Mehr erfahren"
   },
   "whyChooseUs": {
-    "subtitle": "Warum NileLink wählen",
+    "subtitle": "Warum NileLink Logistics wählen",
     "title": "Der NileLink-Vorteil",
     "globalReach": {
       "title": "Globale Reichweite",
@@ -210,17 +210,17 @@
   },
   "about": {
     "hero": {
-      "title": "Über NileLink",
+      "title": "Über NileLink Logistics",
       "description": "Entdecken Sie unsere Geschichte, Mission und unser Engagement für Exzellenz in der globalen Logistik."
     },
     "whoWeAre": {
       "title": "Wer wir sind",
-      "description1": "Bei NileLink sind wir eine führende Kraft in der Speditionsbranche, die sich der Bereitstellung unübertroffener Logistiklösungen verschrieben hat.",
-      "description2": "Mit einer reichen Geschichte und einem Engagement für Exzellenz ist es unsere Mission, zuverlässige und innovative Dienstleistungen anzubieten. Unterstützt von einem Team erfahrener Profis und strategischer Partnerschaften steht NileLink als vertrauenswürdiger Partner bei der Optimierung von Lieferketten."
+      "description1": "Bei NileLink Logistics sind wir eine führende Kraft in der Speditionsbranche, die sich der Bereitstellung unübertroffener Logistiklösungen verschrieben hat.",
+      "description2": "Mit einer reichen Geschichte und einem Engagement für Exzellenz ist es unsere Mission, zuverlässige und innovative Dienstleistungen anzubieten. Unterstützt von einem Team erfahrener Profis und strategischer Partnerschaften steht NileLink Logistics als vertrauenswürdiger Partner bei der Optimierung von Lieferketten."
     },
     "mission": {
       "title": "Unsere Mission",
-      "description": "NileLink ist bestrebt, Unternehmen durch nahtlose globale Logistiklösungen zu stärken. Unsere Mission ist es, der vertrauenswürdige Partner zu sein, der innovative und zuverlässige Speditionsdienste bietet."
+      "description": "NileLink Logistics ist bestrebt, Unternehmen durch nahtlose globale Logistiklösungen zu stärken. Unsere Mission ist es, der vertrauenswürdige Partner zu sein, der innovative und zuverlässige Speditionsdienste bietet."
     },
     "vision": {
       "title": "Unsere Vision",
@@ -258,7 +258,7 @@
   "contact": {
     "hero": {
       "title": "Kontakt",
-      "companyName": "Nile Link Logistics Services",
+      "companyName": "NileLink Logistics",
       "description": "Ihr zuverlässiger Logistikpartner für zuverlässige See-, Luft- und Landfrachtdienste in Ägypten und weltweit."
     },
     "hq": "Hauptsitz",
@@ -368,7 +368,7 @@
     }
   },
   "footer": {
-    "description": "Ihr vertrauenswürdiger Partner in der globalen Logistik. NileLink bietet umfassende See-, Luft- und Landfrachtlösungen mit einem Engagement für Exzellenz.",
+    "description": "Ihr vertrauenswürdiger Partner in der globalen Logistik. NileLink Logistics bietet umfassende See-, Luft- und Landfrachtlösungen mit einem Engagement für Exzellenz.",
     "quickLinks": "Schnelllinks",
     "services": "Unsere Leistungen",
     "contact": "Contact Us",

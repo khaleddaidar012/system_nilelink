@@ -42,7 +42,7 @@ export function getStatementEmailTemplate(options: StatementEmailTemplateOptions
 <body>
   <div class="card">
     <div class="header">
-      <h1>شركة نايل لينك للخدمات اللوجستية</h1>
+      <h1>شركة نايل لينك لوجستكس</h1>
       <p>Nile Link Logistics S.A.E — الإدارة المالية وإدارة الحسابات</p>
     </div>
     <div class="content">

@@ -97,7 +97,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
   const canSeeQuotes = isAdmin || !isAccountsOnly
 
   const coreNavItems = [
-    ...(canDrive({role,staffPermissions:permissions},"access") ? [{href:"/admin/drive", label:isAr?"ملفات الشركة":"NileLink Drive",icon:FolderOpen}] : []),
+    ...(canDrive({role,staffPermissions:permissions},"access") ? [{href:"/admin/drive", label:isAr?"ملفات الشركة — نايل لينك لوجستكس":"NileLink Logistics Drive",icon:FolderOpen}] : []),
     {
       href: "/admin",
       label: isAr ? "نظرة عامة" : "Overview",

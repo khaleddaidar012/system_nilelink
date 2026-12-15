@@ -44,20 +44,20 @@
   "hero": {
     "title": "全球物流解决方案",
     "subtitle": "达米埃塔货运与清关",
-    "description": "值得信赖的海运、空运和陆运服务，覆盖全球。NileLink 在每一批货物中提供卓越品质。",
+    "description": "值得信赖的海运、空运和陆运服务，覆盖全球。NileLink Logistics 在每一批货物中提供卓越品质。",
     "ctaQuote": "获取报价",
     "ctaServices": "我们的服务"
   },
   "aboutPreview": {
-    "subtitle": "关于 NileLink",
+    "subtitle": "关于 NileLink Logistics",
     "title": "您在全球物流中值得信赖的合作伙伴",
-    "description": "在 NileLink，我们是货运代理行业的领先力量，致力于提供无与伦比的物流解决方案。凭借丰富的历史和对卓越的承诺，我们的使命是提供可靠和创新的服务，使企业能够应对全球贸易的复杂性。",
+    "description": "在 NileLink Logistics，我们是货运代理行业的领先力量，致力于提供无与伦比的物流解决方案。凭借丰富的历史和对卓越的承诺，我们的使命是提供可靠和创新的服务，使企业能够应对全球贸易的复杂性。",
     "learnMore": "了解更多"
   },
   "services": {
     "subtitle": "我们的服务",
     "title": "全面的物流解决方案",
-    "description": "NileLink 致力于为客户提供最佳且最具成本效益的服务，以满足所有物流需求。",
+    "description": "NileLink Logistics 致力于为客户提供最佳且最具成本效益的服务，以满足所有物流需求。",
     "seaFreight": {
       "title": "海运",
       "description": "为大宗或笨重货物提供经济实惠且多功能的运输解决方案。通过战略合作伙伴关系提供整箱和拼箱集装箱选项，覆盖全球。",
@@ -153,8 +153,8 @@
     "learnMore": "了解更多"
   },
   "whyChooseUs": {
-    "subtitle": "为什么选择 NileLink",
-    "title": "NileLink 的优势",
+    "subtitle": "为什么选择 NileLink Logistics",
+    "title": "NileLink Logistics 的优势",
     "globalReach": {
       "title": "全球覆盖",
       "description": "利用我们广泛的分销网络和合作伙伴关系，在全球范围内实现顺畅的物流运营。"
@@ -210,17 +210,17 @@
   },
   "about": {
     "hero": {
-      "title": "关于 NileLink",
+      "title": "关于 NileLink Logistics",
       "description": "了解我们的故事、使命以及对全球物流卓越的承诺。"
     },
     "whoWeAre": {
       "title": "关于我们",
-      "description1": "在 NileLink，我们是货运代理行业的领先力量，致力于提供无与伦比的物流解决方案。",
-      "description2": "凭借丰富的历史和对卓越的承诺，我们的使命是提供可靠和创新的服务。在经验丰富的专业人士和战略合作伙伴的支持下，NileLink 是优化供应链的可信合作伙伴。"
+      "description1": "在 NileLink Logistics，我们是货运代理行业的领先力量，致力于提供无与伦比的物流解决方案。",
+      "description2": "凭借丰富的历史和对卓越的承诺，我们的使命是提供可靠和创新的服务。在经验丰富的专业人士和战略合作伙伴的支持下，NileLink Logistics 是优化供应链的可信合作伙伴。"
     },
     "mission": {
       "title": "我们的使命",
-      "description": "NileLink 致力于通过无缝的全球物流解决方案赋能企业。我们的使命是成为您值得信赖的合作伙伴，提供创新可靠的货运服务。"
+      "description": "NileLink Logistics 致力于通过无缝的全球物流解决方案赋能企业。我们的使命是成为您值得信赖的合作伙伴，提供创新可靠的货运服务。"
     },
     "vision": {
       "title": "我们的愿景",
@@ -258,7 +258,7 @@
   "contact": {
     "hero": {
       "title": "联系我们",
-      "companyName": "Nile Link Logistics Services",
+      "companyName": "NileLink Logistics",
       "description": "您值得信赖的物流合作伙伴，为埃及和全球提供可靠的海运、空运和陆运解决方案。"
     },
     "hq": "总部",
@@ -368,7 +368,7 @@
     }
   },
   "footer": {
-    "description": "您在全球物流中值得信赖的合作伙伴。NileLink 提供全面的海运、空运和陆运解决方案，致力于卓越服务。",
+    "description": "您在全球物流中值得信赖的合作伙伴。NileLink Logistics 提供全面的海运、空运和陆运解决方案，致力于卓越服务。",
     "quickLinks": "快速链接",
     "services": "我们的服务",
     "contact": "Contact Us",
@@ -399,7 +399,7 @@
     },
     "register": {
       "title": "注册新企业账户",
-      "subtitle": "注册您的企业以使用 NileLink 数字化货运与文件合规服务",
+      "subtitle": "注册您的企业以使用 NileLink Logistics 数字化货运与文件合规服务",
       "tab": "注册企业账户",
       "companySection": "企业法律信息",
       "companyName": "法定企业名称",
@@ -442,7 +442,7 @@
     },
     "forgotPassword": {
       "title": "重置密码",
-      "subtitle": "通过邮箱或 WhatsApp 验证找回您的 NileLink 账户",
+      "subtitle": "通过邮箱或 WhatsApp 验证找回您的 NileLink Logistics 账户",
       "chooseChannel": "选择找回渠道",
       "emailChannel": "电子邮箱",
       "emailChannelDesc": "接收发送至您注册邮箱的 6 位安全验证码",

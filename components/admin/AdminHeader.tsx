@@ -79,7 +79,7 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
           {/* Staff Role Badge */}
           <div className="hidden items-center gap-2 rounded-xl border border-primary-500/30 bg-primary-50 px-3 py-1.5 text-xs text-primary-700 shadow-sm sm:flex dark:bg-primary-950/40 dark:text-primary-300">
             <Shield className="h-3.5 w-3.5 text-primary-600 dark:text-primary-400" />
-            <span className="font-bold">{locale === "ar" ? "نايل لينك لوجستك" : "NileLink Logistics"}</span>
+            <span className="font-bold">{locale === "ar" ? "نايل لينك لوجستكس" : "NileLink Logistics"}</span>
           </div>
         </div>
       </header>

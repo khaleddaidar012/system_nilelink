@@ -81,7 +81,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     // 4. Send Email with Attached PDF
     await sendEmail({
       to: targetEmail,
-      subject: `كشف حساب مالي — ${statement.customer.companyName} — نايل لينك اللوجستية`,
+      subject: `كشف حساب مالي — ${statement.customer.companyName} — نايل لينك لوجستكس`,
       html: emailHtml,
       locale: "ar",
       attachments: [

@@ -31,7 +31,7 @@ export function AdminMetricCards({ metrics }: AdminMetricsProps) {
     {
       title: t("admin.dashboard.pendingReview") || "Review Queue",
       value: metrics.pendingReviewDocs,
-      subtitle: "Awaiting NileLink inspector review",
+      subtitle: "Awaiting NileLink Logistics inspector review",
       icon: FileCheck,
       color: "text-indigo-400 bg-indigo-950/50 border-indigo-800/40",
       glow: "hover:border-indigo-700/60",

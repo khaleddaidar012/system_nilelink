@@ -88,7 +88,7 @@ export function ProfessionalPrintPage({
         <section className="nl-print-content">{children}</section>
 
         <footer className="nl-print-footer">
-          <span>{footerNote || (ar ? "نايل لينك للخدمات اللوجستية · دمياط، مصر" : "Nile Link Logistics Services · Damietta, Egypt")}</span>
+          <span>{footerNote || (ar ? "نايل لينك لوجستكس · دمياط، مصر" : "NileLink Logistics · Damietta, Egypt")}</span>
           <span>{generatedLabel ? `${ar ? "تاريخ الإصدار" : "Generated"}: ${generatedLabel}` : ""}</span>
         </footer>
       </article>

@@ -5,7 +5,7 @@ import { DashboardClient } from "./components/DashboardClient"
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "Analytics Dashboard | NileLink",
+  title: "Analytics Dashboard | NileLink Logistics",
   description: "Internal analytics dashboard for NileLink Logistics",
 }
 

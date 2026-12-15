@@ -109,7 +109,7 @@ export function ShipmentServicesSummary({ operations }: ShipmentServicesSummaryP
             </h3>
             <p className="mt-0.5 text-xs text-[var(--nl-text-muted)]">
               {locale === "ar"
-                ? "باقات الشحن والتخليص الجمركي المعتمدة في عقد NileLink"
+                ? "باقات الشحن والتخليص الجمركي المعتمدة في عقد NileLink Logistics"
                 : "Active enterprise shipping & supply chain solutions under contract"}
             </p>
           </div>

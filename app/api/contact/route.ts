@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
       subject: sanitized.subject,
       message: sanitized.message,
       submittedAt,
-      siteName: "NileLink",
+      siteName: "NileLink Logistics",
     })
 
     await sendEmail({

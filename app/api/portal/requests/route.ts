@@ -183,7 +183,7 @@ export async function POST(req: NextRequest) {
       recipientUserId: session.userId,
       targetAudience: "customer",
       title: `تم استلام طلبك بنجاح — ${trackingNumber}`,
-      message: `تم تقديم طلب الخدمة الخاص بك (${serviceNames.join("، ")}) وهو الآن قيد المراجعة من قِبَل فريق نايل لينك.`,
+      message: `تم تقديم طلب الخدمة الخاص بك (${serviceNames.join("، ")}) وهو الآن قيد المراجعة من قِبَل فريق نايل لينك لوجستكس.`,
       channel: "in_app",
       type: "request_update",
       severity: "normal",

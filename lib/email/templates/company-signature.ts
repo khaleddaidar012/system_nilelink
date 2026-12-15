@@ -18,8 +18,8 @@ export interface CompanyEmailSignatureProfile {
 
 const SIGNATURE_COPY = {
   ar: {
-    companyName: "نايل لينك للخدمات اللوجستية",
-    logoAlt: "نايل لينك للخدمات اللوجستية",
+    companyName: "نايل لينك لوجستكس",
+    logoAlt: "نايل لينك لوجستكس",
     service: "شحن بحري وجوي وبري • تخليص جمركي • من الباب للباب من جميع الموانئ المصرية",
     promise: "كل تكلفة في سطر لوحدها — قبل تحرك الشحنة.",
     whatsapp: "واتساب: 0100 001 8549",
@@ -31,8 +31,8 @@ const SIGNATURE_COPY = {
     font: "Tahoma, Arial, sans-serif",
   },
   en: {
-    companyName: "Nile Link Logistics Services",
-    logoAlt: "Nile Link Logistics Services",
+    companyName: "NileLink Logistics",
+    logoAlt: "NileLink Logistics",
     service: "Sea, air and road freight • Customs clearance • Door-to-door from all Egyptian ports",
     promise: "Every cost has its own line — before the cargo moves.",
     whatsapp: "WhatsApp: 0100 001 8549",

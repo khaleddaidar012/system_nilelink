@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
       to: sanitized.to,
       notes: sanitized.notes,
       submittedAt,
-      siteName: "NileLink",
+      siteName: "NileLink Logistics",
     })
 
     await sendEmail({

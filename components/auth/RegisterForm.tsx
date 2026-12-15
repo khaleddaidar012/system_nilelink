@@ -171,7 +171,7 @@ export function RegisterForm() {
           {t("auth.register.title") || "Create Enterprise Account"}
         </h1>
         <p className="mt-1 text-sm text-secondary-600 dark:text-app-text-secondary">
-          {t("auth.register.subtitle") || "Register your company for NileLink digital freight & document services"}
+          {t("auth.register.subtitle") || "Register your company for NileLink Logistics digital freight & document services"}
         </p>
       </div>
 

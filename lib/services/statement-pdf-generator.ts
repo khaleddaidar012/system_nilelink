@@ -216,7 +216,7 @@ export async function generateCustomerStatementPdfBuffer(
 
     // Footer signature notice
     doc.strokeColor("#f1f5f9").lineWidth(1).moveTo(35, 785).lineTo(560, 785).stroke()
-    const disclaimer = formatTextForPdf("كشف حساب آلي معتمد صادر من شركة نايل لينك للخدمات اللوجستية • Nile Link Logistics S.A.E")
+    const disclaimer = formatTextForPdf("كشف حساب آلي معتمد صادر من شركة نايل لينك لوجستكس • Nile Link Logistics S.A.E")
     doc
       .font("AppFont")
       .fillColor("#94a3b8")

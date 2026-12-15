@@ -9,7 +9,7 @@ export default function ChatPage() {
     <div className="flex flex-col">
       <PortalHeader
         title={ar ? "المحادثات" : "Messages"}
-        subtitle={ar ? "اجمع كل محادثاتك مع فريق نايل لينك في مكان واحد" : "Keep every conversation with the Nile Link team together"}
+        subtitle={ar ? "اجمع كل محادثاتك مع فريق نايل لينك لوجستكس في مكان واحد" : "Keep every conversation with the NileLink Logistics team together"}
       />
       <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] p-3 sm:p-5">
         <ChatWorkspace portal />

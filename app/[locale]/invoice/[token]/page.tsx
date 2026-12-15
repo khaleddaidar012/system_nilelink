@@ -61,7 +61,7 @@ export default function PublicInvoicePage() {
       <div className="w-full max-w-4xl mx-auto flex justify-between items-center mb-8 px-4">
         <div className="flex items-center gap-2 text-primary-600">
           <Building2 className="h-6 w-6" />
-          <span className="text-lg font-black tracking-tighter uppercase">NileLink</span>
+          <span className="text-lg font-black tracking-tighter uppercase">NileLink Logistics</span>
         </div>
         <div className="text-xs font-bold text-secondary-400 uppercase tracking-widest">
           {ar ? "عرض الفاتورة" : "Invoice view"}

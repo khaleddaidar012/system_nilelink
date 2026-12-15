@@ -81,14 +81,14 @@ export function generateQuoteEmail(data: QuoteEmailData): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>New Quote Request - NileLink</title>
+  <title>New Quote Request - NileLink Logistics</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
   <table style="width: 100%; max-width: 600px; margin: 0 auto; background-color: #ffffff; border-collapse: collapse;">
     <tr>
       <td style="background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%); padding: 32px 40px; text-align: center; border-radius: 0;">
         <div style="margin-bottom: 8px;">
-          <span style="font-size: 36px; font-weight: 800; color: #ffffff; letter-spacing: 1px;">NileLink</span>
+          <span style="font-size: 36px; font-weight: 800; color: #ffffff; letter-spacing: 1px;">NileLink Logistics</span>
         </div>
         <p style="margin: 0; color: rgba(255,255,255,0.8); font-size: 13px; letter-spacing: 2px; text-transform: uppercase;">Global Logistics Solutions</p>
       </td>

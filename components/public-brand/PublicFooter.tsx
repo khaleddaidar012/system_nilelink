@@ -39,7 +39,7 @@ export function PublicFooter({locale, topTarget="public-home-title"}: {locale: "
             <a href={CONTACT.LINKEDIN} target="_blank" rel="noopener noreferrer">LinkedIn</a>
           </div></nav>
         </div>
-        <div className={styles.bottom}><p>© 2026 NileLink. {t("footer.copyright")}</p><Link href="/contact">{f("policyInquiry")}</Link><a href={`#${topTarget}`}>{f("backToTop")}</a></div>
+        <div className={styles.bottom}><p>© 2026 NileLink Logistics. {t("footer.copyright")}</p><Link href="/contact">{f("policyInquiry")}</Link><a href={`#${topTarget}`}>{f("backToTop")}</a></div>
       </BrandContainer>
       <div className={styles.pattern} aria-hidden="true"><Image src="/brand/nilelink/logos/mark-primary.svg" width={96} height={96} alt=""/></div>
     </footer>

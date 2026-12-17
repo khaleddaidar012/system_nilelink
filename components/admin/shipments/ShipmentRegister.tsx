@@ -576,11 +576,21 @@ export function ShipmentRegister() {
                       max={field.type === "number" ? 10000 : undefined}
                       maxLength={field.type === "text" ? 200 : undefined}
                       list={suggestionField ? `shipment-options-${suggestionField}` : undefined}
-                      value={(field.key === "container_count" && draft.containers.length ? draft.containers.length : draft[field.key]) || ""}
-                      readOnly={field.key === "container_count" && draft.containers.length > 0}
+                      value={field.key === "container_count" ? (draft.container_count || "") : draft[field.key]}
                       onChange={event => {
                         const value = event.target.value
-                        setDraft(previous => previous && { ...previous, [field.key]: field.type === "number" ? Number(value) : value })
+                        if (field.key === "container_count") {
+                          const parsed = Math.min(50, Math.max(0, Number(value) || 0))
+                          setDraft(previous => {
+                            if (!previous) return previous
+                            const nextContainers = Array.from({ length: parsed }, (_, idx) =>
+                              previous.containers[idx] || { number: "", driver_number: "", truck_number: "" }
+                            )
+                            return { ...previous, container_count: parsed, containers: nextContainers }
+                          })
+                          return
+                        }
+                        setDraft(previous => previous && { ...previous, [field.key]: value })
                       }}
                     />
                     {suggestionField && (
@@ -619,11 +629,15 @@ export function ShipmentRegister() {
                 <div key={index} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
                   {containerFields.map(field => (
                     <label key={field.key} className="space-y-1 text-sm">
-                      <span>{label(field.ar, field.en)} {index + 1}</span>
+                      <span>
+                        {field.key === "number"
+                          ? label(`الحاوية رقم ${index + 1} — رقم الحاوية (اختياري)`, `Container #${index + 1} — Container Number (Optional)`)
+                          : `${label(field.ar, field.en)} ${index + 1}`}
+                      </span>
                       <input
                         className={inputClass}
-                        required={field.key === "number"}
                         maxLength={200}
+                        placeholder={field.key === "number" ? label("اختياري", "Optional") : undefined}
                         value={container[field.key]}
                         onChange={event => {
                           const value = event.target.value

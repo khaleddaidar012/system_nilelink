@@ -24,13 +24,13 @@ const shipmentSchema = z.object({
   item_name: text,
   hs_code: text,
   containers: z.array(z.object({
-    number: text.min(1),
+    number: text,
     driver_number: text,
     truck_number: text,
-  })).max(100).refine(rows =>
-    new Set(rows.map(row => row.number.toUpperCase())).size === rows.length,
-    "Container numbers must be unique within a shipment"
-  ).optional(),
+  })).max(100).refine(rows => {
+    const filled = rows.map(row => row.number.trim().toUpperCase()).filter(Boolean)
+    return new Set(filled).size === filled.length
+  }, "Container numbers must be unique within a shipment").optional(),
 })
 const saveSchema = z.object({
   id: z.uuid(),

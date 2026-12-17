@@ -409,6 +409,44 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     const quote=acceptedQuote
     const quoteUpdate=quote&&["sent","accepted","partially_accepted"].includes(quote.data.status)?[{before:quote,patch:{complianceReference:requesting?null:{type:"UCR",number:parsed.data.value},complianceUpdatedAt:now()}}]:[]
     await store.commit({checks:[actor.snapshot,...services],updates:[{before:parent,patch:{...patch,timeline:[...(parent.data.timeline||[]),timeline(actor,parent.data.status,title,message)]}},...quoteUpdate],inserts:[{table:"notifications",data:notifyRequest(parent,title,message,{targetAudience:staffAction?"customer":"all_staff",actionUrl:`/${staffAction?"portal":"admin"}/requests/${parent.id}`})}]})
+    // Task 80: Automatically register (or update idempotently) shipment in `shipment_records` as soon as UCR is entered
+    if(!requesting && parsed.data.value){
+      try{
+        const customerRow = await store.db.prepare("SELECT companyName FROM customers WHERE id = ? LIMIT 1").bind(parent.data.customerId).first<{ companyName?: string }>()
+        const shipperName = String(customerRow?.companyName || "").trim()
+        const todayIso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Cairo" }).format(new Date())
+        const bookingFallback = String(parent.data.trackingNumber || parsed.data.value).slice(0, 200)
+        const containerCountVal = Math.max(1, Number(parent.data.details?.containerCount || 1))
+        const existingShip = await store.db.prepare(
+          "SELECT id FROM shipment_records WHERE lower(ucr)=lower(?) OR lower(booking)=lower(?) LIMIT 1"
+        ).bind(parsed.data.value, bookingFallback).first<{ id: string }>()
+        if(existingShip?.id){
+          await store.db.prepare(
+            "UPDATE shipment_records SET ucr=?, shipper=CASE WHEN shipper='' THEN ? ELSE shipper END, updated_at=datetime('now') WHERE id=?"
+          ).bind(parsed.data.value, shipperName, existingShip.id).run()
+        } else {
+          await store.db.prepare(
+            `INSERT INTO shipment_records (
+              id, revision, shipment_date, booking, number_46, ucr, shipping_line,
+              container_count, container_size, export_invoice, broker, shipper,
+              port_of_loading, port_of_discharge, item_name, hs_code, containers_json
+            ) VALUES (?, 1, ?, ?, '', ?, '', ?, ?, '', '', ?, ?, ?, '', '', '[]')`
+          ).bind(
+            crypto.randomUUID(),
+            todayIso,
+            bookingFallback,
+            parsed.data.value,
+            containerCountVal,
+            String(parent.data.details?.containerSize || ""),
+            shipperName,
+            String(parent.data.details?.origin || ""),
+            String(parent.data.details?.destination || "")
+          ).run()
+        }
+      } catch {
+        // Auto-registration must never block UCR saving if schema differs
+      }
+    }
     return response({success:true})
   }
   if (action === "admin-request-workflow") {

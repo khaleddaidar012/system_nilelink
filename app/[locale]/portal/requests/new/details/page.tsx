@@ -25,6 +25,9 @@ export default function RequestDetailsPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [shipmentInvoice, setShipmentInvoice] = useState<File | null>(null)
+  const [invoiceNumber, setInvoiceNumber] = useState("")
+  const [bookingFile, setBookingFile] = useState<File | null>(null)
+  const [otherDocs, setOtherDocs] = useState<File[]>([])
 
   const [formData, setFormData] = useState({
     subject: "",
@@ -97,17 +100,32 @@ export default function RequestDetailsPage() {
 
       const data = await res.json()
       if (res.ok && data.success) {
+        const docsToUpload: Array<{ file: File; title: string }> = []
         if (shipmentInvoice) {
+          const invTitle = invoiceNumber.trim()
+            ? `${t("portal.requests.details.shipment_invoice")} #${invoiceNumber.trim()}`
+            : t("portal.requests.details.shipment_invoice")
+          docsToUpload.push({ file: shipmentInvoice, title: invTitle })
+        }
+        if (bookingFile) {
+          docsToUpload.push({ file: bookingFile, title: ar ? "ملف Booking (PDF)" : "Booking Confirmation (PDF)" })
+        }
+        for (const extra of otherDocs) {
+          docsToUpload.push({ file: extra, title: extra.name })
+        }
+        if (docsToUpload.length > 0) {
           try {
             const upload = new FormData()
-            upload.append("files", shipmentInvoice)
-            upload.append("categories", "other")
-            upload.append("titles", t("portal.requests.details.shipment_invoice"))
+            for (const item of docsToUpload) {
+              upload.append("files", item.file)
+              upload.append("categories", "other")
+              upload.append("titles", item.title)
+            }
             upload.append("entityId", data.request._id)
             const uploadRes = await fetch("/api/portal/documents/upload", { method: "POST", body: upload })
             const uploadData = await uploadRes.json()
-            if (!uploadRes.ok || !uploadData.success) throw new Error("Invoice upload failed")
-            toast.success(t("portal.requests.details.invoice_uploaded"))
+            if (!uploadRes.ok || !uploadData.success) throw new Error("Documents upload failed")
+            toast.success(ar ? "تم إرسال الطلب ورفع المستندات بنجاح." : "Request submitted and documents uploaded.")
           } catch {
             toast.error(t("portal.requests.details.invoice_upload_failed"))
           }
@@ -276,27 +294,104 @@ export default function RequestDetailsPage() {
             )
           ))}
 
-          <div className="nl-card p-5 sm:p-6">
-            <h2 className="text-base font-bold mb-1 text-[var(--nl-text)]">{t("portal.requests.details.shipment_invoice")}</h2>
-            <p id="invoice-help" className="text-xs text-[var(--nl-text-muted)] mb-4">{t("portal.requests.details.invoice_hint")}</p>
-            <label className="nl-action inline-flex cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--nl-accent)]">
-              <UploadCloud className="h-4 w-4" />
-              <span>{t("portal.requests.details.upload_invoice")}</span>
-              <input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={loading} aria-describedby="invoice-help" onChange={(e) => {
-                const file = e.target.files?.[0]
-                e.target.value = ""
-                if (!file) return
-                if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size === 0 || file.size > 10 * 1024 * 1024) {
-                  toast.error(t("portal.requests.details.invoice_invalid"))
-                  return
-                }
-                setShipmentInvoice(file)
-              }} />
-            </label>
-            {shipmentInvoice && <div className="mt-3 flex flex-wrap items-center gap-3 text-sm" aria-live="polite">
-              <bdi className="min-w-0 break-all">{shipmentInvoice.name}</bdi>
-              <button type="button" disabled={loading} onClick={() => setShipmentInvoice(null)} className="p-2 text-rose-600">{t("portal.requests.details.remove_invoice")}</button>
+          <div className="nl-card space-y-5 p-5 sm:p-6">
+            <div>
+              <h2 className="text-base font-bold mb-1 text-[var(--nl-text)]">
+                {ar ? "مستندات الشحنة (اختياري): الفاتورة، Booking، ومستندات أخرى" : "Shipment Documents (Optional): Invoice, Booking & Others"}
+              </h2>
+              <p id="invoice-help" className="text-xs text-[var(--nl-text-muted)]">
+                {ar ? "يمكنك رفع الفاتورة (مع رقمها اختياريًا) وملف الـ Booking وأي مستندات أخرى الآن أو لاحقًا." : "Upload commercial invoice (optional invoice #), booking PDF, and any other supporting files now or later."}
+              </p>
+            </div>
+
+            {/* 1. Invoice + Optional Invoice Number */}
+            <div className="grid gap-3 sm:grid-cols-2 items-end">
+              <div>
+                <label htmlFor="request-invoice-number" className="block text-xs font-semibold mb-1.5 text-[var(--nl-text-muted)]">
+                  {ar ? "رقم الفاتورة (اختياري)" : "Invoice Number (Optional)"}
+                </label>
+                <input
+                  id="request-invoice-number"
+                  type="text"
+                  maxLength={80}
+                  dir="ltr"
+                  value={invoiceNumber}
+                  onChange={(e) => setInvoiceNumber(e.target.value)}
+                  placeholder="INV-2026-..."
+                  disabled={loading}
+                  className="w-full px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="nl-action inline-flex cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold">
+                  <UploadCloud className="h-4 w-4" />
+                  <span>{t("portal.requests.details.upload_invoice")}</span>
+                  <input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={loading} aria-describedby="invoice-help" onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ""
+                    if (!file) return
+                    if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size === 0 || file.size > 10 * 1024 * 1024) {
+                      toast.error(t("portal.requests.details.invoice_invalid"))
+                      return
+                    }
+                    setShipmentInvoice(file)
+                  }} />
+                </label>
+              </div>
+            </div>
+            {shipmentInvoice && <div className="flex flex-wrap items-center gap-3 text-xs" aria-live="polite">
+              <FileText className="h-4 w-4 text-primary-600" />
+              <bdi className="min-w-0 break-all font-semibold">{shipmentInvoice.name}</bdi>
+              <button type="button" disabled={loading} onClick={() => setShipmentInvoice(null)} className="text-rose-600 font-bold">{t("portal.requests.details.remove_invoice")}</button>
             </div>}
+
+            {/* 2. Booking PDF */}
+            <div className="border-t border-slate-200/70 pt-4 dark:border-slate-800">
+              <label className="nl-control inline-flex cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold">
+                <UploadCloud className="h-4 w-4" />
+                <span>{ar ? "رفع ملف Booking (PDF)" : "Upload Booking (PDF)"}</span>
+                <input type="file" className="sr-only" accept="application/pdf" disabled={loading} onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ""
+                  if (!file) return
+                  if (file.type !== "application/pdf" || file.size === 0 || file.size > 10 * 1024 * 1024) {
+                    toast.error(ar ? "يرجى اختيار ملف PDF صالح للـ Booking (حد أقصى 10MB)." : "Please select a valid PDF for Booking (max 10MB).")
+                    return
+                  }
+                  setBookingFile(file)
+                }} />
+              </label>
+              {bookingFile && <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+                <FileText className="h-4 w-4 text-sky-600" />
+                <bdi className="min-w-0 break-all font-semibold">{bookingFile.name}</bdi>
+                <button type="button" disabled={loading} onClick={() => setBookingFile(null)} className="text-rose-600 font-bold">{ar ? "حذف" : "Remove"}</button>
+              </div>}
+            </div>
+
+            {/* 3. Other Documents */}
+            <div className="border-t border-slate-200/70 pt-4 dark:border-slate-800">
+              <label className="nl-control inline-flex cursor-pointer items-center gap-2 px-4 py-2.5 text-xs font-semibold">
+                <UploadCloud className="h-4 w-4" />
+                <span>{ar ? "إضافة مستندات أخرى (Packing List, B/L...)" : "Attach Other Documents (Packing List, B/L...)"}</span>
+                <input type="file" multiple className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={loading} onChange={(e) => {
+                  const list = Array.from(e.target.files || [])
+                  e.target.value = ""
+                  const valid = list.filter((f) => ["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(f.type) && f.size > 0 && f.size <= 10 * 1024 * 1024)
+                  if (valid.length !== list.length) toast.error(ar ? "تم تجاهل بعض الملفات غير المدعومة أو الأكبر من 10MB." : "Some unsupported or >10MB files were skipped.")
+                  if (valid.length) setOtherDocs((prev) => [...prev, ...valid].slice(0, 8))
+                }} />
+              </label>
+              {otherDocs.length > 0 && (
+                <ul className="mt-2 space-y-1.5 text-xs">
+                  {otherDocs.map((f, idx) => (
+                    <li key={`${f.name}-${idx}`} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-1.5 dark:border-slate-700">
+                      <bdi className="truncate font-semibold">{f.name}</bdi>
+                      <button type="button" disabled={loading} onClick={() => setOtherDocs((prev) => prev.filter((_, i) => i !== idx))} className="text-rose-600 font-bold">{ar ? "حذف" : "Remove"}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
 
           <section className="nl-card space-y-4 p-5 sm:p-6">

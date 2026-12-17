@@ -37,7 +37,8 @@ function formatTextForPdf(text: string | null | undefined): { text: string; isRt
 export async function generateInvoicePdfBuffer(
   invoice: IInvoice,
   overrideType?: FinancialDocumentType,
-  suppliedAssets?: PdfAssets
+  suppliedAssets?: PdfAssets,
+  locale: "ar" | "en" = "en"
 ): Promise<Buffer> {
   const assets = suppliedAssets ?? await getPdfAssets("nilelink")
   return new Promise((resolve, reject) => {
@@ -55,9 +56,14 @@ export async function generateInvoicePdfBuffer(
 
     if (assets.logo) doc.image(assets.logo, 40, 43, { fit: [42, 42] })
     const brandX = assets.logo ? 92 : 40
-    const brandName = formatTextForPdf("نايل لينك لوجستكس").text
-    doc.font("AppFontBold").fontSize(16).fillColor("#161616").text(brandName, brandX, 45, { lineBreak: false })
-    doc.fontSize(9).fillColor("#A4492A").text("NILELINK LOGISTICS", brandX, 70, { lineBreak: false })
+    if (locale === "ar") {
+      const brandName = formatTextForPdf("نايل لينك لوجستكس").text
+      doc.font("AppFontBold").fontSize(16).fillColor("#161616").text(brandName, brandX, 45, { lineBreak: false })
+      doc.fontSize(9).fillColor("#A4492A").text("NILELINK LOGISTICS", brandX, 70, { lineBreak: false })
+    } else {
+      doc.font("AppFontBold").fontSize(16).fillColor("#161616").text("NileLink Logistics", brandX, 48, { lineBreak: false })
+      doc.font("AppFont").fontSize(9).fillColor("#A4492A").text("FREIGHT FORWARDING & CUSTOMS CLEARANCE", brandX, 70, { lineBreak: false })
+    }
 
     // Header Right: Title & Invoice Meta
     const activeDocType = overrideType || invoice.documentType || "statement"

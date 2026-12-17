@@ -72,7 +72,7 @@ export function InvoiceLivePreview({ invoice }: InvoiceLivePreviewProps) {
   }
 
   const handleDownloadPdf = () => {
-    const downloadUrl = `/api/portal/invoices/${invoice._id}/pdf`
+    const downloadUrl = `/api/portal/invoices/${invoice._id}/pdf?locale=${encodeURIComponent(locale)}`
     window.open(downloadUrl, "_blank", "noopener")
   }
 

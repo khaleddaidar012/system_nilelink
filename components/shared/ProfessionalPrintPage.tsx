@@ -3,6 +3,26 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useLocale } from "next-intl"
 import { FileDown, Printer } from "lucide-react"
+import { QRCodeSVG } from "qrcode.react"
+
+const PRESERVED_ACRONYMS = new Set([
+  "UCR", "FCL", "LCL", "CIF", "FOB", "CFR", "EXW", "DDP",
+  "EGP", "USD", "EUR", "GBP", "SAR", "AED", "PDF", "QR",
+  "HC", "AWB", "B/L", "VAT", "S.A.E", "ID", "NO.",
+])
+
+export function toTitleCaseEn(input: string): string {
+  return String(input || "")
+    .replace(/_/g, " ")
+    .split(/(\s+)/)
+    .map((part) => {
+      if (!part || /^\s+$/.test(part)) return part
+      const upper = part.toUpperCase()
+      if (PRESERVED_ACRONYMS.has(upper)) return upper
+      return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
+    })
+    .join("")
+}
 
 export interface ProfessionalPrintPageProps {
   title: string
@@ -13,6 +33,8 @@ export interface ProfessionalPrintPageProps {
   filters?: string[]
   orientation?: "portrait" | "landscape"
   footerNote?: string
+  whatsappQrUrl?: string
+  whatsappQrLabel?: string
   children: ReactNode
 }
 
@@ -25,6 +47,8 @@ export function ProfessionalPrintPage({
   filters = [],
   orientation = "portrait",
   footerNote,
+  whatsappQrUrl,
+  whatsappQrLabel,
   children,
 }: ProfessionalPrintPageProps) {
   const currentLocale = useLocale()
@@ -61,7 +85,7 @@ export function ProfessionalPrintPage({
         </button>
       </div>
 
-      <article className="nl-print-sheet">
+      <article className="nl-print-sheet select-text" style={{ userSelect: "text", WebkitUserSelect: "text" }}>
         <header className="nl-print-header">
           <div className="nl-print-brand">
             <div className="nl-print-brand-lockup">
@@ -88,8 +112,21 @@ export function ProfessionalPrintPage({
         <section className="nl-print-content">{children}</section>
 
         <footer className="nl-print-footer">
-          <span>{footerNote || (ar ? "نايل لينك لوجستكس · دمياط، مصر" : "NileLink Logistics · Damietta, Egypt")}</span>
-          <span>{generatedLabel ? `${ar ? "تاريخ الإصدار" : "Generated"}: ${generatedLabel}` : ""}</span>
+          <div className="flex flex-col gap-1">
+            <span>{footerNote || (ar ? "نايل لينك لوجستكس · دمياط، مصر" : "NileLink Logistics · Damietta, Egypt")}</span>
+            <span>{generatedLabel ? `${ar ? "تاريخ الإصدار" : "Generated"}: ${generatedLabel}` : ""}</span>
+          </div>
+          {whatsappQrUrl && (
+            <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
+              <div className="text-end text-[10px] leading-4 text-slate-600">
+                <strong className="block text-[11px] font-bold text-slate-900">
+                  {whatsappQrLabel || (ar ? "تواصل عبر واتساب" : "WhatsApp Support")}
+                </strong>
+                <span dir="ltr">+20 100 001 8549</span>
+              </div>
+              <QRCodeSVG value={whatsappQrUrl} size={68} level="M" bgColor="#FFFFFF" fgColor="#161616" />
+            </div>
+          )}
         </footer>
       </article>
     </main>

@@ -56,7 +56,8 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Invoice not found or unavailable" }, { status: 404 })
     }
 
-    const pdfBuffer = await generateInvoicePdfBuffer(invoice)
+    const localeParam = req.nextUrl.searchParams.get("locale") === "ar" ? "ar" : "en"
+    const pdfBuffer = await generateInvoicePdfBuffer(invoice, undefined, undefined, localeParam)
 
     return new Response(pdfBuffer as any, {
       status: 200,

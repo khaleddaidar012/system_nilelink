@@ -314,15 +314,6 @@ export function PortalSidebar() {
                     isActive ? "text-white" : "nl-sidebar-muted"
                   )}
                 />
-                {collapsed && item.badge && (
-                  <span
-                    className={cn(
-                      "absolute -top-1 -right-1 flex h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-slate-900",
-                      item.badgeColor?.includes("bg-") ? item.badgeColor.split(" ")[0] : "bg-rose-500",
-                      item.showPulse ? "animate-ping" : ""
-                    )}
-                  />
-                )}
               </div>
               {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
               {!collapsed && item.badge && (

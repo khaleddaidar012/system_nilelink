@@ -294,7 +294,11 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
               if (item.href === "/admin/mailbox") return (
                 <div key={item.href}>
                   <div data-active={isActive} className="nl-nav-link flex items-center text-xs font-semibold transition-colors">
-                  {collapsed ? <MailboxUnreadBadge ar={isAr} /> : <>
+                  {collapsed ? (
+                    <Link href={item.href} title={item.label} aria-label={item.label} aria-current={isActive ? "location" : undefined} className="nl-nav-link flex w-full items-center justify-center py-2">
+                      <item.icon className="h-4 w-4 shrink-0" />
+                    </Link>
+                  ) : <>
                     <Link href={item.href} aria-current={isActive ? "location" : undefined} className="nl-nav-link flex min-w-0 flex-1 items-center gap-3 py-2 ps-3.5 pe-1">
                       <item.icon className="h-4 w-4 shrink-0" /><span className="truncate">{item.label}</span>
                     </Link>
@@ -322,7 +326,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
                   >
                     {item.label}
                   </span>
-                  {(counts[item.href.replace("/admin/","")]??0)>0&&<span className={cn("inline-flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white transition-all duration-200",collapsed?"absolute end-1 top-0.5 scale-90":"ms-auto")}>{counts[item.href.replace("/admin/","")]>99?"99+":counts[item.href.replace("/admin/","")]}</span>}
+                  {!collapsed && (counts[item.href.replace("/admin/","")]??0)>0&&<span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white transition-all duration-200">{counts[item.href.replace("/admin/","")]>99?"99+":counts[item.href.replace("/admin/","")]}</span>}
                 </Link>
               )
             })}

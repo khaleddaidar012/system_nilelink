@@ -289,6 +289,9 @@ export function MyShipmentsCard() {
                   ) : (
                     <span className="text-[11px] text-[var(--nl-text-tertiary)]">—</span>
                   )}
+                  <Link href={`/portal/shipments/${s.id}`} className="rounded-lg bg-primary-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-primary-700">
+                    {label("التفاصيل", "Details")}
+                  </Link>
                   <button type="button" onClick={() => void preparePrint(s)} className="nl-control inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold" aria-label={label("طباعة بيانات الشحنة", "Print shipment details")}>
                     <Printer className="h-3.5 w-3.5" />
                   </button>
@@ -315,7 +318,9 @@ export function MyShipmentsCard() {
                   <tr key={s.id} className="border-b border-[var(--nl-border)] last:border-0 hover:bg-[var(--nl-bg-surface)]/50">
                     <td className="px-3 py-3 tabular-nums text-[var(--nl-text-muted)]"><bdi dir="ltr">{s.shipmentDate || "—"}</bdi></td>
                     <td className="px-3 py-3 font-mono font-bold text-[var(--nl-accent)]">
-                      <bdi dir="ltr">{s.booking || "—"}</bdi>
+                      <Link href={`/portal/shipments/${s.id}`} className="hover:underline">
+                        <bdi dir="ltr">{s.booking || "—"}</bdi>
+                      </Link>
                       {s.number46 && (
                         <span className="ms-1.5 rounded bg-[var(--nl-bg-surface)] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[var(--nl-text-muted)]">
                           46: <bdi dir="ltr">{s.number46}</bdi>

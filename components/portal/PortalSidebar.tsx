@@ -21,6 +21,7 @@ import {
   Clock,
   Radio,
   MessageSquare,
+  Ship,
 } from "lucide-react"
 import Image from "next/image"
 import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
@@ -68,6 +69,13 @@ export function PortalSidebar() {
       href: "/portal/requests",
       label: t("portal.sidebar.requests") || "Service Requests",
       icon: Send,
+      badge: null,
+    },
+    {
+      id: "shipments",
+      href: "/portal/shipments",
+      label: ar ? "الشحنات" : "Shipments",
+      icon: Ship,
       badge: null,
     },
     {

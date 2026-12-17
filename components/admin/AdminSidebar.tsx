@@ -104,6 +104,7 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
       icon: LayoutDashboard,
     },
     ...(canViewShipmentData ? [{ href: "/admin/coming-soon/shipments", label: isAr ? "بيانات الشحنات" : "Shipment data", icon: Ship }] : []),
+    ...(canViewShipmentData ? [{ href: "/admin/shipment-registry", label: isAr ? "سجل الشحنة" : "Shipment Registry", icon: History }] : []),
     ...((canAccessAccounts || canSeeCustomers) ? [{
       href: canSeeCustomers ? "/admin/customers" : "/admin/shipment-invoices",
       label: canAccessAccounts && canSeeCustomers

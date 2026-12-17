@@ -790,13 +790,16 @@ export function ShipmentRegister() {
             </div>
           </div>
 
-          <ShipmentTableScroll ar={arabic}>
-            <table className="w-full whitespace-nowrap text-start text-sm">
+          {/* Task 81: Compact key columns without horizontal slider — full details live in /admin/shipments/[id] */}
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-sm">
               <thead className="nl-table-head">
                 <tr>
-                  {shipmentFields.map(field => <th scope="col" className="px-3 py-3 text-start" key={field.key}>{label(field.ar, field.en)}</th>)}
-                  <th scope="col" className="px-3 py-3 text-start">{label("تفاصيل الحاويات", "Container details")}</th>
-                  <th scope="col" className="px-3 py-3 text-start">{label("الفواتير", "Invoices")}</th>
+                  <th scope="col" className="px-3 py-3 text-start">{label("رقم الحجز (Booking)", "Booking")}</th>
+                  <th scope="col" className="px-3 py-3 text-start">{label("رقم 46", "Number 46")}</th>
+                  <th scope="col" className="px-3 py-3 text-start">UCR</th>
+                  <th scope="col" className="px-3 py-3 text-start">{label("رقم الفاتورة", "Invoice No.")}</th>
+                  <th scope="col" className="px-3 py-3 text-start">{label("الحالة", "Status")}</th>
                   <th scope="col" className="px-3 py-3 text-start">{label("الإجراءات", "Actions")}</th>
                 </tr>
               </thead>
@@ -807,61 +810,54 @@ export function ShipmentRegister() {
                   const deletePending = wf?.deleteState === "pending_admin"
                   return (
                     <tr key={record.id} className="border-b border-slate-100 even:bg-slate-50 dark:border-app-border-strong dark:even:bg-app-card/50">
-                      {shipmentFields.map(field => <td className="px-3 py-3" key={field.key}><bdi>{record[field.key] || "—"}</bdi></td>)}
-                      <td className="px-3 py-3">
-                        {record.containers.length ? (
-                          <details>
-                            <summary className="cursor-pointer font-medium">{label("عرض الحاويات", "View containers")}</summary>
-                            <ul className="mt-2 space-y-2">
-                              {record.containers.map((row, index) => (
-                                <li key={index} className="rounded-md border border-slate-200 p-2 dark:border-app-border-strong">
-                                  {containerFields.map(field => (
-                                    <div key={field.key}>
-                                      {label(field.ar, field.en)} <bdi>{row[field.key] || "—"}</bdi>
-                                    </div>
-                                  ))}
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        ) : "—"}
+                      <td className="px-3 py-3 font-bold">
+                        <Link href={`/admin/shipments/${record.id}`} className="text-primary-700 hover:underline dark:text-primary-300">
+                          <bdi dir="ltr">{record.booking || "—"}</bdi>
+                        </Link>
+                        {record.shipper && <span className="block text-[11px] font-normal text-slate-500">{record.shipper}</span>}
                       </td>
+                      <td className="px-3 py-3 font-mono text-xs"><bdi dir="ltr">{record.number_46 || "—"}</bdi></td>
+                      <td className="px-3 py-3 font-mono text-xs"><bdi dir="ltr">{record.ucr || "—"}</bdi></td>
+                      <td className="px-3 py-3 font-mono text-xs"><bdi dir="ltr">{record.export_invoice || "—"}</bdi></td>
                       <td className="px-3 py-2">{renderInvoiceCell(record)}</td>
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <Link
+                            href={`/admin/shipments/${record.id}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-primary-700"
+                          >
+                            <Ship className="h-3.5 w-3.5" />
+                            {label("التفاصيل", "Details")}
+                          </Link>
                           <button type="button" className={buttonClass} disabled={Boolean(draft) || busyRowId === record.id} onClick={() => void openShipmentPrint(record)}>
                             <Printer className="h-3.5 w-3.5" />{label("طباعة", "Print")}
                           </button>
                           <button type="button" className={buttonClass} disabled={Boolean(draft) || busyRowId === record.id} onClick={() => edit(record)}>
                             <Pencil className="h-3.5 w-3.5" />{label("تعديل", "Edit")}
                           </button>
-
                           {canTransferToAccounts && (
                             <button
                               type="button"
                               disabled={busyRowId === record.id || transferPendingOrDone}
                               onClick={() => void submitTransferToAccounts(record)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                             >
                               <ArrowRightLeft className="h-3.5 w-3.5" />
                               {wf?.transferState === "approved"
-                                ? label("تم التحويل للحسابات", "Transferred")
+                                ? label("تم التحويل", "Transferred")
                                 : wf?.transferState === "pending_admin"
-                                  ? label("طلب تحويل معلّق", "Transfer Pending")
-                                  : label("طلب تحويل للحسابات", "Transfer to Accounts")}
+                                  ? label("معلّق", "Pending")
+                                  : label("تحويل", "Transfer")}
                             </button>
                           )}
-
                           <button
                             type="button"
                             disabled={busyRowId === record.id || (!isAdmin && deletePending)}
                             onClick={() => void handleDeleteOrRequestDelete(record)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            {!isAdmin && deletePending
-                              ? label("طلب حذف معلّق", "Delete Pending")
-                              : label("حذف", "Delete")}
+                            {!isAdmin && deletePending ? label("معلّق", "Pending") : label("حذف", "Delete")}
                           </button>
                         </div>
                       </td>
@@ -870,7 +866,7 @@ export function ShipmentRegister() {
                 })}
               </tbody>
             </table>
-          </ShipmentTableScroll>
+          </div>
           {!result?.records.length && (
             <div className="p-8 text-center text-sm" role={loadError ? "alert" : "status"}>
               {loadError

@@ -32,8 +32,20 @@ export default function PortalNotificationsPage() {
       const res = await fetch("/api/portal/notifications?limit=50", { cache: "no-store" })
       if (!res.ok) throw new Error("Unable to load notifications")
       const data = await res.json()
-      setNotifications(Array.isArray(data.notifications) ? data.notifications : [])
+      const list = Array.isArray(data.notifications) ? data.notifications : []
+      setNotifications(list)
       setLoadError(false)
+      // Task 90: Automatically clear unread badge as soon as the customer opens Notifications
+      if (list.some((n: any) => !n.isRead)) {
+        try {
+          await markPortalNotificationsRead()
+          setNotifications(list.map((n: any) => ({ ...n, isRead: true })))
+          setUnreadCount(0)
+          void refreshData()
+        } catch {
+          // Keep manual button available if background mark-read fails
+        }
+      }
     } catch { setLoadError(true) } finally {
       setLoading(false)
     }

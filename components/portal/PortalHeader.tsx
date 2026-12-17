@@ -9,6 +9,7 @@ import { AccountDropdown } from "./header/AccountDropdown"
 import { LiveIndicator } from "./header/LiveIndicator"
 import { ChatLink } from "@/components/chat/ChatLink"
 import { InternalLanguageSelect } from "@/components/internal-brand/InternalLanguageSelect"
+import { SystemPageNavBar } from "@/components/shared/SystemPageNavBar"
 
 interface PortalHeaderProps {
   title?: string
@@ -20,7 +21,8 @@ export function PortalHeader({ title, subtitle }: PortalHeaderProps) {
   const { customer } = usePortal()
 
   return (
-    <header className="nl-topbar sticky top-0 z-30 flex min-h-16 flex-col items-stretch justify-between gap-2 border-b px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
+    <>
+      <header className="nl-topbar sticky top-0 z-30 flex min-h-16 flex-col items-stretch justify-between gap-2 border-b px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
       <div className="flex min-w-0 items-center gap-3 sm:flex-[1_1_12rem]">
         <div className="min-w-0 flex-1">
           <h1 className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-[var(--nl-text)] sm:text-lg">
@@ -45,6 +47,8 @@ export function PortalHeader({ title, subtitle }: PortalHeaderProps) {
 
         <AccountDropdown />
       </div>
-    </header>
+      </header>
+      <SystemPageNavBar />
+    </>
   )
 }

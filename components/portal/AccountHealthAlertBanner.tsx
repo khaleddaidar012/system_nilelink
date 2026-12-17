@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslations, useLocale } from "next-intl"
 import {
   ShieldCheck,
@@ -28,6 +28,32 @@ export function AccountHealthAlertBanner() {
   const isEn = locale === "en"
   const { user, customer, documentStats, loading } = usePortal()
   const [isDismissed, setIsDismissed] = useState(false)
+  const [allValidDismissed, setAllValidDismissed] = useState(true)
+
+  const allValidStorageKey =
+    customer?.id && user?.id
+      ? `nilelink:all-docs-valid-dismissed:${customer.id}:${user.id}`
+      : null
+
+  useEffect(() => {
+    if (!allValidStorageKey || !customer) return
+    try {
+      if (customer.accountStatus === "active") {
+        const alreadySeen = window.localStorage.getItem(allValidStorageKey) === "1"
+        setAllValidDismissed(alreadySeen)
+        if (!alreadySeen) {
+          // Record first impression so it does not reappear on subsequent visits
+          window.localStorage.setItem(allValidStorageKey, "1")
+        }
+      } else {
+        // Reset if account status drops out of active, so re-verification can show it once again
+        window.localStorage.removeItem(allValidStorageKey)
+        setAllValidDismissed(false)
+      }
+    } catch {
+      setAllValidDismissed(false)
+    }
+  }, [allValidStorageKey, customer?.accountStatus])
 
   if (loading || !customer || !user) {
     return (
@@ -240,10 +266,19 @@ export function AccountHealthAlertBanner() {
     )
   }
 
-  // 3. ACTIVE & FULLY COMPLIANT STATE
+  // 3. ACTIVE & FULLY COMPLIANT STATE (shown once, dismissible permanently with ×)
   if (customer.accountStatus === "active") {
+    if (allValidDismissed) return null
+    const dismissAllValid = () => {
+      setAllValidDismissed(true)
+      if (allValidStorageKey) {
+        try {
+          window.localStorage.setItem(allValidStorageKey, "1")
+        } catch {}
+      }
+    }
     return (
-      <div className="flex items-center justify-between rounded-xl border border-emerald-600/25 bg-emerald-50/80 px-5 py-4 text-emerald-950 dark:border-emerald-500/25 dark:bg-emerald-950/25 dark:text-emerald-200">
+      <div className="relative flex items-center justify-between gap-3 rounded-xl border border-emerald-600/25 bg-emerald-50/80 px-5 py-4 pe-12 text-emerald-950 dark:border-emerald-500/25 dark:bg-emerald-950/25 dark:text-emerald-200">
         <div className="flex items-center gap-3.5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-[#2f6b45] dark:text-[#7fc79a]">
             <ShieldCheck className="h-5 w-5" />
@@ -257,6 +292,15 @@ export function AccountHealthAlertBanner() {
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={dismissAllValid}
+          aria-label={isEn ? "Close verification banner" : "إغلاق إشعار التوثيق"}
+          title={isEn ? "Close" : "إغلاق"}
+          className="absolute top-3 end-3 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600/10 text-[#2f6b45] transition-colors hover:bg-emerald-600/20 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 dark:text-[#7fc79a]"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
     )
   }

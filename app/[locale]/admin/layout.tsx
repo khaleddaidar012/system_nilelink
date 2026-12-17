@@ -9,6 +9,7 @@ import { WorkspaceActivity } from "@/components/admin/WorkspaceActivity"
 import { AdminSidebar } from "@/components/admin/AdminSidebar"
 import { ChatDeliveryObserver } from "@/components/chat/ChatDeliveryObserver"
 import { AdminExperienceProvider } from "@/components/admin/AdminExperienceContext"
+import { SilentAutoRefreshRunner } from "@/components/shared/SilentAutoRefreshRunner"
 
 type Props = {
   children: React.ReactNode
@@ -58,6 +59,7 @@ export default async function AdminLayout({ children }: Props) {
   return (
     <WorkspaceActivity><div className={`nl-internal ${internalArabicFont.variable} relative flex min-h-screen transition-colors duration-200`}>
       <ChatDeliveryObserver />
+      <SilentAutoRefreshRunner intervalMs={15000} />
       {/* Ambient Dark Mode Radial Lighting & Depth Effects */}
       <div className="pointer-events-none absolute inset-0 hidden overflow-hidden dark:block">
         <div className="absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full bg-app-accent/10 blur-[130px]" />

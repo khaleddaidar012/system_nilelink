@@ -8,6 +8,7 @@ import { MobileBottomNav } from "@/components/portal/MobileBottomNav"
 import { PortalGlobalLoader } from "@/components/portal/PortalGlobalLoader"
 import { ChatDeliveryObserver } from "@/components/chat/ChatDeliveryObserver"
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour"
+import { SilentAutoRefreshRunner } from "@/components/shared/SilentAutoRefreshRunner"
 import { internalArabicFont } from "@/components/internal-brand/foundations"
 import "@/components/portal/customer-workspace.css"
 
@@ -26,6 +27,7 @@ export default async function PortalLayout({ children }: Props) {
     <PortalProvider initialSession={session}>
       <QuotationInvitationObserver active={!!(await cookies()).get("nilelink_quote_invitation")?.value} />
       <ChatDeliveryObserver />
+      <SilentAutoRefreshRunner intervalMs={15000} />
       <OnboardingTour />
       <PortalGlobalLoader />
       <div className={`nl-internal ${internalArabicFont.variable} relative flex min-h-screen dark:text-app-text`}>

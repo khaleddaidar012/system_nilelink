@@ -9,6 +9,7 @@ import { ChatLink } from "@/components/chat/ChatLink"
 import { InternalLanguageSelect } from "@/components/internal-brand/InternalLanguageSelect"
 import { StaffChangePasswordModal } from "@/components/admin/StaffChangePasswordModal"
 import { useAdminNavPermissions, useAdminRole } from "@/components/admin/AdminExperienceContext"
+import { SystemPageNavBar } from "@/components/shared/SystemPageNavBar"
 
 interface AdminHeaderProps {
   title?: ReactNode
@@ -83,11 +84,7 @@ export function AdminHeader({ title, subtitle }: AdminHeaderProps) {
           </div>
         </div>
       </header>
-      {pathname.startsWith("/admin/") && (
-        <div className="px-4 pt-4 sm:px-6">
-          <AdminHomeLink />
-        </div>
-      )}
+      {pathname.startsWith("/admin/") && <SystemPageNavBar />}
       <StaffChangePasswordModal isOpen={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </>
   )

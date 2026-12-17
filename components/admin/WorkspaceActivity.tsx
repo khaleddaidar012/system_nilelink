@@ -28,11 +28,12 @@ export function WorkspaceActivity({ children }: { children: React.ReactNode }) {
     }
     void refresh().catch(() => {})
     const poll = () => { void refresh().catch(() => {}) }
-    const timer = window.setInterval(poll, 30000)
+    const timer = window.setInterval(poll, 15000)
     window.addEventListener("focus", poll)
     document.addEventListener("visibilitychange", poll)
-    window.addEventListener("nilelink-workspace-updates",poll)
-    return () => { disposed = true; window.clearInterval(timer); window.removeEventListener("focus", poll); document.removeEventListener("visibilitychange", poll);window.removeEventListener("nilelink-workspace-updates",poll) }
+    window.addEventListener("nilelink-workspace-updates", poll)
+    window.addEventListener("nilelink:silent-refresh", poll)
+    return () => { disposed = true; window.clearInterval(timer); window.removeEventListener("focus", poll); document.removeEventListener("visibilitychange", poll); window.removeEventListener("nilelink-workspace-updates", poll); window.removeEventListener("nilelink:silent-refresh", poll) }
   }, [pathname])
   return <WorkspaceContext.Provider value={counts}>{children}</WorkspaceContext.Provider>
 }

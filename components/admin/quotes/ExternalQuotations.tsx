@@ -6,6 +6,8 @@ import { FileSpreadsheet } from "lucide-react"
 import { Link } from "@/navigation"
 import type { QuickQuoteData } from "@/types/quick-quote"
 import { QuotationEditor, type ExternalQuoteEditorInput } from "./QuotationEditor"
+import { SystemPageNavBar } from "@/components/shared/SystemPageNavBar"
+import { useSilentAutoRefresh } from "@/lib/hooks/useSilentAutoRefresh"
 
 const endpoint = "/api/admin/external-quotations"
 type Inquiry = { id: string; created_at: string; replied_at: string | null; contact: QuickQuoteData }
@@ -33,7 +35,7 @@ export function ExternalQuotationsCard() {
       } catch { /* A later refresh will retry. */ }
     }
     void refresh()
-    const timer = window.setInterval(refresh, 30000)
+    const timer = window.setInterval(refresh, 15000)
     document.addEventListener("visibilitychange", refresh)
     return () => { controller.abort(); clearInterval(timer); document.removeEventListener("visibilitychange", refresh) }
   }, [])
@@ -66,6 +68,7 @@ export function ExternalQuotationsQueue() {
     } catch { setError(ar ? "تعذّر فتح طلبات التسعير أو ليس لديك صلاحية." : "Inquiries are unavailable or access is restricted.") }
   }, [ar])
   useEffect(() => { void load() }, [load])
+  useSilentAutoRefresh(() => load(), { intervalMs: 15000, enabled: !selected })
 
   async function sendReply(id: string) {
     if (sending || ready?.id !== id) return
@@ -102,6 +105,7 @@ export function ExternalQuotationsQueue() {
   }
 
   return <section className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6" dir={ar ? "rtl" : "ltr"}>
+    <SystemPageNavBar className="px-0 pt-0" />
     <div className="flex items-center justify-between gap-3">
       <h1 className="text-xl font-bold">{ar ? "عروض الأسعار الخارجية" : "External Quotations"}</h1>
       <button type="button" className="nl-filter px-4" onClick={() => void load()}>{ar ? "تحديث" : "Refresh"}</button>

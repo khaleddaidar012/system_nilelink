@@ -22,7 +22,12 @@ export function groupTimelineEvents<T extends HistoryEvent>(events: T[], service
       if (stageMatch) {
         const label = stageMatch[1]
         const matches = available.filter(serviceKey => serviceStages({ serviceKey }).some(stage =>
-          [stage.labelAr, stage.labelEn, ...(stage.stageKey === "release" ? ["تسليم إذن الإفراج", "Issuing release permit"] : [])].some(text => normalize(text) === label)))
+          [
+            stage.labelAr,
+            stage.labelEn,
+            ...(stage.stageKey === "release" ? ["تسليم إذن الإفراج", "Issuing release permit"] : []),
+            ...(stage.stageKey === "certificate" ? ["فتح شهادة الاستيراد (نموذج 46)", "Opening import certificate (Form 46)"] : []),
+          ].some(text => normalize(text) === label)))
         if (matches.length === 1) key = matches[0]
         // Shared labels (e.g. delivery in sea and air) need an immediately
         // preceding recognized stage of the same service, otherwise stay general.

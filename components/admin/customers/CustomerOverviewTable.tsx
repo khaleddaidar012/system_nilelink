@@ -15,6 +15,9 @@ import {
   RefreshCw,
   SlidersHorizontal,
   Printer,
+  Users,
+  LayoutGrid,
+  List,
 } from "lucide-react"
 import { useAdminNavPermissions, useAdminRole } from "@/components/admin/AdminExperienceContext"
 import { Button } from "@/components/ui/Button"
@@ -36,6 +39,7 @@ export interface CustomerAdminItem {
   expiredCount: number
   pendingCount: number
   maxAllowed: number
+  subAccountsCount?: number
   createdAt: string
 }
 
@@ -54,6 +58,7 @@ export function CustomerOverviewTable() {
   const [statusFilter, setStatusFilter] = useState("all")
   const [warningModalTarget, setWarningModalTarget] = useState<CustomerAdminItem | null>(null)
   const [printReport, setPrintReport] = useState<{ customer?: CustomerAdminItem; customers: CustomerAdminItem[] } | null>(null)
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards")
 
   const isAr = locale === "ar"
 
@@ -142,7 +147,27 @@ export function CustomerOverviewTable() {
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-secondary-200 bg-white p-0.5 dark:border-app-border-strong dark:bg-app-card">
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${viewMode === "cards" ? "bg-primary-600 text-white" : "text-secondary-600 hover:bg-secondary-50 dark:text-app-text-secondary dark:hover:bg-app-subtle"}`}
+              aria-label={isAr ? "عرض كروت" : "Cards view"}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span>{isAr ? "كروت" : "Cards"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${viewMode === "table" ? "bg-primary-600 text-white" : "text-secondary-600 hover:bg-secondary-50 dark:text-app-text-secondary dark:hover:bg-app-subtle"}`}
+              aria-label={isAr ? "عرض جدول" : "Table view"}
+            >
+              <List className="h-3.5 w-3.5" />
+              <span>{isAr ? "جدول" : "Table"}</span>
+            </button>
+          </div>
           <Button variant="outline" size="sm" disabled={loading || customers.length === 0} onClick={() => setPrintReport({ customers })} className="border-secondary-200 bg-white dark:border-app-border-strong dark:bg-app-card">
             <Printer className="h-3.5 w-3.5" /><span className="ms-1.5">{isAr ? "طباعة النتائج" : "Print matches"}</span>
           </Button>
@@ -170,7 +195,121 @@ export function CustomerOverviewTable() {
         </div>
       </div>
 
-      {/* Table Canvas */}
+      {/* Company Cards View */}
+      {viewMode === "cards" ? (
+        loading ? (
+          <div className="nl-card flex items-center justify-center gap-2 py-14 text-secondary-400">
+            <RefreshCw className="h-4 w-4 animate-spin text-primary-500" />
+            <span className="text-sm">{t("common.loading") || "Loading customer overview..."}</span>
+          </div>
+        ) : loadError ? (
+          <div className="nl-card p-8 text-center">
+            <p role="alert">{locale === "ar" ? "تعذر تحميل الشركات. حاول التحديث." : "Could not load companies. Try refreshing."}</p>
+          </div>
+        ) : customers.length === 0 ? (
+          <div className="nl-card py-14 text-center text-secondary-400">
+            <Building2 className="mx-auto h-8 w-8 text-secondary-300 dark:text-app-text-tertiary" />
+            <p className="mt-2 text-sm font-bold text-secondary-700 dark:text-app-text-secondary">
+              {t("admin.customers.noCustomers") || "No customers found"}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {customers.map((cust) => (
+              <div
+                key={cust.id}
+                onClick={() => handleRowClick(cust)}
+                className="nl-card group flex cursor-pointer flex-col justify-between gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-md dark:hover:border-primary-700"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 transition-transform group-hover:scale-105 dark:bg-primary-950/60 dark:text-primary-400">
+                        <Building2 className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-secondary-900 dark:text-app-text">
+                          {cust.companyName}
+                        </p>
+                        {cust.customerCode && (
+                          <bdi dir="ltr" className="block text-xs font-mono text-primary-600 dark:text-primary-300">
+                            {cust.customerCode}
+                          </bdi>
+                        )}
+                      </div>
+                    </div>
+                    {renderStatusBadge(cust.accountStatus, cust.statusReason)}
+                  </div>
+
+                  <p className="truncate text-[11px] text-secondary-500">
+                    CR: {cust.commercialRegisterNumber || "—"} • {cust.contactEmail || "—"}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-secondary-100 px-2.5 py-1 font-semibold text-secondary-700 dark:bg-app-subtle dark:text-app-text-secondary">
+                      {isAr ? "المستندات:" : "Docs:"} {cust.totalDocs}/{cust.maxAllowed}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                      <Users className="h-3 w-3" />
+                      <span>
+                        {cust.subAccountsCount ?? 0} {isAr ? "حساب فرعي" : "sub-accounts"}
+                      </span>
+                    </span>
+                    {cust.expiredCount > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
+                        <AlertOctagon className="h-3 w-3" />
+                        {cust.expiredCount}
+                      </span>
+                    )}
+                    {cust.expiringCount > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 font-bold text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
+                        <Clock className="h-3 w-3" />
+                        {cust.expiringCount}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  className="flex items-center justify-between gap-2 border-t border-secondary-100 pt-3 dark:border-app-border-strong"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleRowClick(cust)}
+                    className="rounded-xl border-secondary-200 bg-white text-xs font-semibold text-secondary-700 hover:bg-secondary-50 dark:border-app-border-strong dark:bg-app-subtle dark:text-app-text-secondary"
+                  >
+                    <SlidersHorizontal className="me-1.5 h-3.5 w-3.5" />
+                    <span>{isAr ? "فتح الشركة والحسابات" : "Open Company"}</span>
+                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPrintReport({ customer: cust, customers: [cust] })}
+                      className="rounded-xl border-secondary-200 bg-white dark:border-app-border-strong dark:bg-app-subtle"
+                      title={isAr ? "طباعة ملف العميل" : "Print customer profile"}
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                    </Button>
+                    {canWarn && (cust.expiringCount > 0 || cust.expiredCount > 0) && (
+                      <Button
+                        size="sm"
+                        onClick={() => setWarningModalTarget(cust)}
+                        className="rounded-xl bg-amber-600 text-xs font-semibold text-white hover:bg-amber-700"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
+      /* Table Canvas */
       <div className="nl-table-panel min-w-0 overflow-hidden">
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-busy={loading} aria-label={locale === "ar" ? "الشركات" : "Companies"}>
           <table className="w-full min-w-[42rem] text-start text-xs">
@@ -296,6 +435,7 @@ export function CustomerOverviewTable() {
           </table>
         </div>
       </div>
+      )}
 
       {/* Manual Warning Modal */}
       {warningModalTarget && (

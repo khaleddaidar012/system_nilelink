@@ -359,6 +359,81 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ local
               </div>
             </div>
 
+            {/* Company Employee Sub-Accounts Mini Cards */}
+            {(() => {
+              const subAccounts = (data.users || []).filter((u: any) => Boolean(u.isSubAccount))
+              return (
+                <div className="nl-card min-w-0 p-4 sm:p-5">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-primary-600 dark:text-primary-400" />
+                      <h3 className="text-sm font-bold text-secondary-900 dark:text-app-text">
+                        {isEn ? "Employee Sub-Accounts" : "الحسابات الفرعية لموظفي الشركة"}
+                      </h3>
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                        {subAccounts.length}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-secondary-500">
+                      {isEn
+                        ? "Verified directly by the main company account"
+                        : "يتم توثيقها مباشرة من الحساب الرئيسي للشركة"}
+                    </span>
+                  </div>
+
+                  {subAccounts.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-secondary-200 px-4 py-3 text-xs text-secondary-500 dark:border-app-border-strong">
+                      {isEn
+                        ? "This company has not created any employee sub-accounts yet."
+                        : "لم تقم هذه الشركة بإنشاء أي حسابات فرعية للموظفين بعد."}
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {subAccounts.map((sub: any) => {
+                        const isSuspended = sub.status === "suspended"
+                        const isVerified = Boolean(sub.verifiedByCompany || sub.emailVerified) && !isSuspended
+                        return (
+                          <div
+                            key={sub.id}
+                            className="flex flex-col justify-between gap-2 rounded-xl border border-secondary-200/80 bg-secondary-50/50 p-3.5 dark:border-app-border-strong dark:bg-app-subtle/40"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-bold text-secondary-900 dark:text-app-text">
+                                  {sub.name}
+                                </p>
+                                {sub.jobTitle && (
+                                  <p className="truncate text-[11px] text-secondary-500">{sub.jobTitle}</p>
+                                )}
+                              </div>
+                              {isSuspended ? (
+                                <span className="shrink-0 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                                  {isEn ? "Suspended" : "موقوف"}
+                                </span>
+                              ) : isVerified ? (
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                  <ShieldCheck className="h-3 w-3" />
+                                  {isEn ? "Verified by Company" : "موثق من الشركة"}
+                                </span>
+                              ) : (
+                                <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                  {isEn ? "Pending" : "بانتظار التوثيق"}
+                                </span>
+                              )}
+                            </div>
+                            <div className="space-y-0.5 text-[11px] text-secondary-600 dark:text-app-text-secondary">
+                              <p className="truncate" dir="ltr">{sub.email}</p>
+                              {sub.phone && <p dir="ltr">{sub.phone}</p>}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
+
             {/* Navigation Tabs */}
             <div className="flex flex-wrap gap-2 border-b border-[var(--nl-border)] pb-2">
               <button

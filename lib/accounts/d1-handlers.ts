@@ -70,6 +70,7 @@ function userView(user: StoredUser) {
     firstName: user.firstName, lastName: user.lastName, phone: user.phone,
     avatarUrl: user.avatarUrl, hasCompletedOnboarding: user.hasCompletedOnboarding, status: user.status, staffPermissions: user.staffPermissions,
     emailVerified: !!user.emailVerified, whatsappVerified: !!user.whatsappVerified,
+    isSubAccount: Boolean(user.isSubAccount), verifiedByCompany: Boolean(user.verifiedByCompany),
   }
 }
 function customerView(customer: AccountCustomer, admin = false) {
@@ -412,8 +413,9 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
           return json({ success: true, customers: customers.slice(0, 30).map(customer => ({ id: customer._id, ...selectFields(customer, ["customerCode", "companyName", "commercialRegisterNumber", "contactEmail", "contactPhone", "address", "city", "country"]) })) })
         }
         const enriched = await Promise.all(customers.map(async customer => {
-          const docs = await repository.customerDocuments(customer._id)
-          return { ...customerView(customer), totalDocs: docs.length, expiringCount: docs.filter(doc => doc.status === "expiring_soon").length, expiredCount: docs.filter(doc => doc.status === "expired").length, pendingCount: docs.filter(doc => doc.status === "pending_review").length, maxAllowed: customer.maxAllowedDocuments || 20 }
+          const [docs, members] = await Promise.all([repository.customerDocuments(customer._id), repository.customerUsers(customer._id)])
+          const subAccountsCount = members.filter(member => Boolean(member.isSubAccount)).length
+          return { ...customerView(customer), subAccountsCount, totalDocs: docs.length, expiringCount: docs.filter(doc => doc.status === "expiring_soon").length, expiredCount: docs.filter(doc => doc.status === "expired").length, pendingCount: docs.filter(doc => doc.status === "pending_review").length, maxAllowed: customer.maxAllowedDocuments || 20 }
         }))
         return json({ customers: enriched, total: enriched.length })
       }
@@ -441,7 +443,7 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
         const statKeys = { approved: "approvedDocs", expiring_soon: "expiringDocs", expired: "expiredDocs", pending_review: "pendingDocs", rejected: "rejectedDocs" } as const
         for (const doc of documents) if (Object.hasOwn(statKeys, doc.status)) stats[statKeys[doc.status as keyof typeof statKeys]]++
         return json({ success: true, currentUserRole: user.role, customer: customerView(customer.value, true),
-          users: contacts.map(contact => ({ id: contact._id, name: `${contact.firstName} ${contact.lastName}`, ...selectFields(contact, ["email", "phone", "role", "status", "emailVerified", "whatsappVerified", "lastLoginAt"]) })), complianceStats: stats,
+          users: contacts.map(contact => ({ id: contact._id, name: `${contact.firstName} ${contact.lastName}`, isSubAccount: Boolean(contact.isSubAccount), verifiedByCompany: Boolean(contact.verifiedByCompany), verifiedByCompanyAt: contact.verifiedByCompanyAt || null, jobTitle: typeof contact.jobTitle === "string" ? contact.jobTitle : "", ...selectFields(contact, ["email", "phone", "role", "status", "emailVerified", "whatsappVerified", "lastLoginAt"]) })), complianceStats: stats,
           documents: documents.map(doc => ({ id: doc._id, ...selectFields(doc, ["title", "category", "fileName", "fileUrl", "fileSize", "mimeType", "status", "startDate", "expiryDate", "warningEscalationTier", "rejectionReason", "reviewNotes", "createdAt"]) })),
           recentInvoices: invoices.map(invoice => ({ id: invoice._id, invoiceNumber: invoice.invoiceNumber, amount: invoice.totalAmount, currency: invoice.currency, status: invoice.status, dueDate: invoice.dueDate })) })
       }

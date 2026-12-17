@@ -16,6 +16,8 @@ export interface PortalUser {
   hasCompletedOnboarding?: boolean
   emailVerified: boolean
   whatsappVerified?: boolean
+  isSubAccount?: boolean
+  verifiedByCompany?: boolean
 }
 
 export interface PortalCustomer {

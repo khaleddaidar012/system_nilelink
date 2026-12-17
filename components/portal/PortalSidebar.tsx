@@ -22,6 +22,7 @@ import {
   Radio,
   MessageSquare,
   Ship,
+  Users,
 } from "lucide-react"
 import Image from "next/image"
 import { NileLinkBrandLockup } from "@/components/internal-brand/NileLinkBrandLockup"
@@ -78,6 +79,17 @@ export function PortalSidebar() {
       icon: Ship,
       badge: null,
     },
+    ...(!user?.isSubAccount
+      ? [
+          {
+            id: "sub-accounts",
+            href: "/portal/sub-accounts",
+            label: ar ? "الحسابات الفرعية" : "Sub-Accounts",
+            icon: Users,
+            badge: null,
+          },
+        ]
+      : []),
     {
       id: "quotes",
       href: "/portal/quotes",

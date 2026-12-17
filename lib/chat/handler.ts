@@ -9,6 +9,85 @@ const headers = { "cache-control":"private, no-store", "x-content-type-options":
 const json = (value:unknown,status=200)=>Response.json(value,{status,headers})
 const person = (data:Record<string,any>)=>({id:data._id,name:`${data.firstName||""} ${data.lastName||""}`.trim()||data.username||"User",username:data.username||"",role:data.role,status:data.status})
 const memberId = (room:string,user:string)=>`${room}:${user}`
+const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "audio/webm",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/wav",
+  "audio/aac",
+  "application/pdf",
+  "text/plain",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+])
+
+async function ensureAttachmentsTable(db: D1Binding) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS chat_attachments (
+    id TEXT PRIMARY KEY NOT NULL,
+    conversationId TEXT NOT NULL,
+    senderId TEXT NOT NULL,
+    mimeType TEXT NOT NULL,
+    fileName TEXT NOT NULL,
+    fileSize INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    dataBase64 TEXT NOT NULL,
+    createdAt TEXT NOT NULL
+  )`).run()
+}
+
+function normalizeMime(raw: string): string {
+  return (raw || "").split(";")[0].trim().toLowerCase()
+}
+
+function attachmentKind(mime: string): "image" | "audio" | "file" {
+  if (mime.startsWith("image/")) return "image"
+  if (mime.startsWith("audio/")) return "audio"
+  return "file"
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64")
+  let binary = ""
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(binary)
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(b64, "base64"))
+  const binary = atob(b64)
+  const out = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i)
+  return out
+}
+
+function sanitizeAttachmentName(name: string): string {
+  return (name || "attachment").replace(/[/\\?%*:|"<>]/g, "_").slice(0, 120)
+}
+
+function sanitizeMessage(raw: Record<string, any>) {
+  if (raw.deletedAt) {
+    return {
+      ...raw,
+      text: "",
+      attachment: null,
+      isDeleted: true,
+    }
+  }
+  return {
+    ...raw,
+    isDeleted: false,
+  }
+}
+
 const positive = (value:string|null,fallback=0)=>{
   if(value===null)return fallback
   const parsed=Number(value);if(!Number.isSafeInteger(parsed)||parsed<0)reject(400,"Invalid cursor")
@@ -64,16 +143,115 @@ export async function chatRequest(db:D1Binding,request:Request):Promise<Response
         })
         return json({conversations,user:person(user)})
       }
+      if(action==="attachment") {
+        const attachmentId=(url.searchParams.get("id")||"").trim()
+        if(!attachmentId||attachmentId.length>120)reject(400,"Invalid attachment")
+        await ensureAttachmentsTable(db)
+        const row=await db.prepare("SELECT id,conversationId,mimeType,fileName,dataBase64 FROM chat_attachments WHERE id=?").bind(attachmentId).first<{id:string;conversationId:string;mimeType:string;fileName:string;dataBase64:string}>()
+        if(!row)reject(404,"Attachment not found")
+        await access(store,actor,row.conversationId)
+        const bytes=base64ToBytes(row.dataBase64)
+        const safeName=sanitizeAttachmentName(row.fileName)
+        return new Response(new Uint8Array(bytes).buffer,{
+          status:200,
+          headers:{
+            "content-type":row.mimeType||"application/octet-stream",
+            "content-disposition":`inline; filename="${safeName}"`,
+            "cache-control":"private, max-age=3600",
+            "x-content-type-options":"nosniff",
+          },
+        })
+      }
       if(action==="messages") {
         const id=url.searchParams.get("conversationId")||"",{room}=await access(store,actor,id)
         const after=positive(url.searchParams.get("after")),before=positive(url.searchParams.get("before"))
+        const updatedAfter=(url.searchParams.get("updatedAfter")||"").trim()
         if(after&&before)reject(400,"Choose one cursor")
-        const rows=await db.prepare(`SELECT data FROM chat_messages WHERE conversationId=? ${after?"AND sequence>?":before?"AND sequence<?":""} ORDER BY sequence ${after?"ASC":"DESC"} LIMIT 50`).bind(id,...(after?[after]:before?[before]:[])).all<{data:string}>()
-        const messages=rows.results.map(row=>JSON.parse(row.data));if(!after)messages.reverse()
+        let rows:{results:{data:string}[]}
+        if(after) {
+          if(updatedAfter) {
+            rows=await db.prepare(`SELECT data FROM chat_messages WHERE conversationId=? AND (sequence>? OR json_extract(data,'$.updatedAt')>?) ORDER BY sequence ASC LIMIT 100`).bind(id,after,updatedAfter).all<{data:string}>()
+          } else {
+            rows=await db.prepare(`SELECT data FROM chat_messages WHERE conversationId=? AND sequence>? ORDER BY sequence ASC LIMIT 50`).bind(id,after).all<{data:string}>()
+          }
+        } else if(before) {
+          rows=await db.prepare(`SELECT data FROM chat_messages WHERE conversationId=? AND sequence<? ORDER BY sequence DESC LIMIT 50`).bind(id,before).all<{data:string}>()
+        } else {
+          rows=await db.prepare(`SELECT data FROM chat_messages WHERE conversationId=? ORDER BY sequence DESC LIMIT 50`).bind(id).all<{data:string}>()
+        }
+        const messages=rows.results.map(row=>sanitizeMessage(JSON.parse(row.data)));if(!after)messages.reverse()
         const members=await store.list("chat_members","conversationId=?",[id])
-        return json({messages,lastSequence:room.data.lastSequence||0,hasMore:messages.length===50,readBy:members.map(m=>({userId:m.data.userId,sequence:m.data.lastReadSequence||0,deliveredSequence:Math.max(m.data.lastDeliveredSequence||0,m.data.lastReadSequence||0)}))})
+        return json({messages,serverTime:new Date().toISOString(),lastSequence:room.data.lastSequence||0,hasMore:messages.length===50,readBy:members.map(m=>({userId:m.data.userId,sequence:m.data.lastReadSequence||0,deliveredSequence:Math.max(m.data.lastDeliveredSequence||0,m.data.lastReadSequence||0)}))})
       }
       reject(400,"Unknown chat action")
+    }
+    const contentType=(request.headers.get("content-type")||"").toLowerCase()
+    if(contentType.includes("multipart/form-data")) {
+      const form=await request.formData()
+      const conversationId=String(form.get("conversationId")||"").trim()
+      const clientMessageId=String(form.get("clientMessageId")||"").trim()
+      const caption=String(form.get("text")||"").trim().slice(0,4000)
+      const replyToId=String(form.get("replyTo")||"").trim()||undefined
+      const durationRaw=Number(form.get("durationSec")||0)
+      const durationSec=Number.isFinite(durationRaw)&&durationRaw>0?Math.min(600,Math.round(durationRaw)):undefined
+      const file=form.get("file")
+      if(!conversationId||!clientMessageId||!z.uuid().safeParse(clientMessageId).success)reject(400,"Invalid attachment request")
+      if(!(file instanceof File)||file.size<=0)reject(400,"Attachment file is required")
+      if(file.size>MAX_ATTACHMENT_BYTES)reject(413,"Attachment exceeds 4 MB limit")
+      const mime=normalizeMime(file.type||"application/octet-stream")
+      if(!ALLOWED_MIME_TYPES.has(mime))reject(400,"Unsupported file type")
+      const {room,member}=await access(store,actor,conversationId)
+      const existingReplay=await store.list("chat_messages","senderId=? AND clientMessageId=?",[user._id,clientMessageId])
+      if(existingReplay.length)return json({message:sanitizeMessage(existingReplay[0].data),replayed:true})
+      const members=await people(store,conversationId)
+      if(room.data.kind==="direct"&&members.some(p=>p.status!=="active"))reject(409,"The other account is unavailable")
+      let replyTo=null
+      if(replyToId){
+        const replied=await store.read("chat_messages",replyToId)
+        if(!replied||replied.data.conversationId!==conversationId)reject(400,"Reply is outside this conversation")
+        const previewText=replied.data.deletedAt?"":String(replied.data.text||replied.data.attachment?.name||"").slice(0,160)
+        replyTo={id:replied.id,name:replied.data.sender.name,text:previewText}
+      }
+      await ensureAttachmentsTable(db)
+      const bytes=new Uint8Array(await file.arrayBuffer())
+      const attId=crypto.randomUUID()
+      const kind=attachmentKind(mime)
+      const safeName=sanitizeAttachmentName(file.name||(kind==="audio"?"voice-note.webm":kind==="image"?"image.png":"file"))
+      const now=new Date().toISOString()
+      const attachment={
+        id:attId,
+        name:safeName,
+        mimeType:mime,
+        size:bytes.byteLength,
+        kind,
+        ...(durationSec?{durationSec}:{}),
+        url:`/api/chat?action=attachment&id=${encodeURIComponent(attId)}`,
+      }
+      const summaryLabel=caption||(kind==="audio"?"🎤 Voice message":kind==="image"?"📷 Image":`📎 ${safeName}`)
+      const message=timestamped({
+        conversationId,
+        senderId:user._id,
+        sender:person(user),
+        recipientIds:members.filter(p=>p.id!==user._id).map(p=>p.id),
+        clientMessageId,
+        text:caption,
+        attachment,
+        sequence:Number(room.data.lastSequence||0)+1,
+        replyTo,
+      })
+      await store.commit({
+        checks:[actor.snapshot,member],
+        updates:[
+          {before:room,patch:{lastSequence:message.sequence,lastMessage:summaryLabel.slice(0,120),lastSenderId:user._id}},
+          {before:member,patch:{lastReadSequence:message.sequence}},
+        ],
+        inserts:[{table:"chat_messages",data:message}],
+        extra:[
+          db.prepare("INSERT INTO chat_attachments (id,conversationId,senderId,mimeType,fileName,fileSize,kind,dataBase64,createdAt) VALUES (?,?,?,?,?,?,?,?,?)")
+            .bind(attId,conversationId,user._id,mime,safeName,bytes.byteLength,kind,bytesToBase64(bytes),now),
+        ],
+      })
+      return json({message:sanitizeMessage(message)},201)
     }
     const raw=await request.text();if(raw.length>16000)reject(413,"Message is too large")
     let input;try{input=JSON.parse(raw)}catch{reject(400,"Invalid input")}
@@ -131,6 +309,51 @@ export async function chatRequest(db:D1Binding,request:Request):Promise<Response
       try{await store.commit({checks:[actor.snapshot,member],updates:[{before:room,patch:{lastSequence:message.sequence,lastMessage:data.text.slice(0,120),lastSenderId:user._id}},{before:member,patch:{lastReadSequence:message.sequence}}],inserts:[{table:"chat_messages",data:message}]})}
       catch(error){const previous=await replay();if(previous)return previous;throw error}
       return json({message},201)
+    }
+    if(input.action==="edit") {
+      const parsed=z.object({action:z.literal("edit"),conversationId:z.string(),messageId:z.string().min(1).max(150),text:z.string().trim().min(1).max(4000)}).strict().safeParse(input)
+      if(!parsed.success)reject(400,"Write a message of up to 4000 characters")
+      const existing=await store.read("chat_messages",parsed.data.messageId)
+      if(!existing||existing.data.conversationId!==id)reject(404,"Message not found")
+      if(existing.data.senderId!==user._id)reject(403,"You can only edit your own messages")
+      if(existing.data.deletedAt)reject(409,"Deleted messages cannot be edited")
+      const now=new Date().toISOString()
+      const isLatest=Number(existing.data.sequence||0)===Number(room.data.lastSequence||0)
+      await store.commit({
+        checks:[actor.snapshot,member,existing],
+        updates:[
+          {before:existing,patch:{text:parsed.data.text,editedAt:now,updatedAt:now}},
+          ...(isLatest?[{before:room,patch:{lastMessage:parsed.data.text.slice(0,120)}}]:[]),
+        ],
+      })
+      const updated=sanitizeMessage({...existing.data,text:parsed.data.text,editedAt:now,updatedAt:now})
+      return json({message:updated})
+    }
+    if(input.action==="delete") {
+      const parsed=z.object({action:z.literal("delete"),conversationId:z.string(),messageId:z.string().min(1).max(150)}).strict().safeParse(input)
+      if(!parsed.success)reject(400,"Invalid delete request")
+      const existing=await store.read("chat_messages",parsed.data.messageId)
+      if(!existing||existing.data.conversationId!==id)reject(404,"Message not found")
+      if(existing.data.senderId!==user._id&&user.role!=="super_admin")reject(403,"You can only delete your own messages")
+      if(existing.data.deletedAt)return json({message:sanitizeMessage(existing.data)})
+      const now=new Date().toISOString()
+      const isLatest=Number(existing.data.sequence||0)===Number(room.data.lastSequence||0)
+      const attachmentId=existing.data.attachment?.id
+      const extra=[]
+      if(attachmentId) {
+        await ensureAttachmentsTable(db)
+        extra.push(db.prepare("DELETE FROM chat_attachments WHERE id=?").bind(attachmentId))
+      }
+      await store.commit({
+        checks:[actor.snapshot,member,existing],
+        updates:[
+          {before:existing,patch:{text:"",attachment:null,deletedAt:now,deletedBy:user._id,updatedAt:now}},
+          ...(isLatest?[{before:room,patch:{lastMessage:"[deleted]"}}]:[]),
+        ],
+        extra,
+      })
+      const updated=sanitizeMessage({...existing.data,text:"",attachment:null,deletedAt:now,deletedBy:user._id,updatedAt:now})
+      return json({message:updated})
     }
     if(input.action==="read") {
       const value=input.sequence;if(!Number.isSafeInteger(value)||value<0||value>Number(room.data.lastSequence||0))reject(400,"Invalid read marker")

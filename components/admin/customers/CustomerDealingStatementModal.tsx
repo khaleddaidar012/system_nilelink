@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import logoImg from "@/public/images/logo.png"
+import logoImg from "@/public/brand/nilelink/logos/print-lockup-en.png"
 import { Printer, X, CheckCircle2, Clock, AlertTriangle, XCircle } from "lucide-react"
 import { formatEnglishDate, toEnglishDigits } from "@/components/shared/ProfessionalOnePageInvoice"
 
@@ -145,15 +145,7 @@ export function CustomerDealingStatementModal({ isOpen, onClose, ar, customer, d
           >
             {/* Header with Official Logo */}
             <div className="flex items-center justify-between gap-4 border-b-2 border-primary-600 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="relative h-12 w-20 shrink-0">
-                  <Image src={logoImg} alt="NileLink Logistics" fill sizes="80px" className="object-contain" priority />
-                </div>
-                <div dir="ltr" className="leading-tight">
-                  <p className="text-base font-black tracking-wider text-slate-900 uppercase">NILELINK LOGISTICS</p>
-                  <p className="text-[11px] font-semibold text-slate-500">Freight Forwarding & Customs Clearance</p>
-                </div>
-              </div>
+              <Image src={logoImg} alt="NileLink Logistics" className="h-auto w-[196px] max-w-[45%] object-contain" priority />
               <div className="text-end">
                 <h2 className="text-lg font-black text-primary-700">
                   {label("بيان تعامل عميل", "CUSTOMER DEALING STATEMENT")}

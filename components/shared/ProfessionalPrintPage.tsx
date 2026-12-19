@@ -88,11 +88,7 @@ export function ProfessionalPrintPage({
       <article className="nl-print-sheet select-text" style={{ userSelect: "text", WebkitUserSelect: "text" }}>
         <header className="nl-print-header">
           <div className="nl-print-brand">
-            <div className="nl-print-brand-lockup">
-              <img src="/brand/nilelink/logos/mark-primary.svg" width="48" height="48" alt="" />
-              <strong>{ar ? "نايل لينك لوجستكس" : "NileLink Logistics"}</strong>
-            </div>
-            <span>{ar ? "مصر ← العالم" : "EGYPT → WORLD"}</span>
+            <img src="/brand/nilelink/logos/print-lockup-en.svg" width="196" height="48" alt="NileLink Logistics" />
           </div>
           <div className="nl-print-document-heading">
             <h1>{title}</h1>

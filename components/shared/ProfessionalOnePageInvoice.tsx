@@ -2,7 +2,7 @@
 
 import { Fragment, useRef } from "react"
 import Image from "next/image"
-import logoImg from "@/public/brand/nilelink/logos/mark-primary.png"
+import logoImg from "@/public/brand/nilelink/logos/print-lockup-en.png"
 import { Printer } from "lucide-react"
 import type { InvoiceGroup } from "@/lib/shipments/accounting"
 
@@ -88,7 +88,7 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
   const ar = props.ar
   const label = (a: string, e: string) => (ar ? a : e)
   const origin = window.location.origin
-  const logoSrc = `${origin}/brand/nilelink/logos/mark-primary.png`
+  const logoSrc = `${origin}/brand/nilelink/logos/print-lockup-en.png`
 
   const containerDisplay =
     props.containerCount && props.containerSize
@@ -191,8 +191,6 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
   .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #A4492A; padding-bottom: 8px; }
   .brand { display: flex; align-items: center; gap: 10px; direction: inherit; }
   .brand img { height: 40px; width: auto; object-fit: contain; }
-  .brand-name { font-size: 15px; font-weight: 900; letter-spacing: 0.06em; color: #0f172a; }
-  .brand-sub { font-size: 10px; color: #64748b; font-weight: 600; }
   .title-box { text-align: end; }
   .title-box h1 { margin: 0; font-size: 16px; font-weight: 900; color: #873A23; }
   .title-box .inv-no { margin-top: 2px; font-size: 11px; font-weight: 800; color: #1e293b; }
@@ -232,11 +230,7 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
   <div id="sheet" class="sheet">
     <header class="hdr">
       <div class="brand">
-        <img src="${logoSrc}" alt="" />
-        <div>
-          <div class="brand-name">${ar ? "نايل لينك لوجستكس" : "NileLink Logistics"}</div>
-          <div class="brand-sub">${ar ? "الشحن والتخليص الجمركي" : "Freight Forwarding &amp; Customs Clearance"}</div>
-        </div>
+        <img src="${logoSrc}" alt="NileLink Logistics" />
       </div>
       <div class="title-box">
         <h1>${escapeHtml(label("فاتورة خدمات لوجستية", "LOGISTICS SERVICE INVOICE"))}</h1>
@@ -363,15 +357,7 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
       >
         {/* Header with Official Logo */}
         <div className="flex items-center justify-between gap-4 border-b-2 border-[#A4492A] pb-4">
-          <div className="flex items-center gap-3">
-            <div className="relative h-12 w-12 shrink-0">
-              <Image src={logoImg} alt="" fill sizes="48px" className="object-contain" priority />
-            </div>
-            <div className="leading-tight">
-              <p className="text-base font-black tracking-wider text-slate-900">{label("نايل لينك لوجستكس", "NileLink Logistics")}</p>
-              <p className="text-[11px] font-semibold text-slate-500">{label("الشحن والتخليص الجمركي", "Freight Forwarding & Customs Clearance")}</p>
-            </div>
-          </div>
+          <Image src={logoImg} alt="NileLink Logistics" className="h-auto w-[196px] max-w-[45%] object-contain" priority />
 
           <div className="text-end">
             <h2 className="text-lg font-black text-[#873A23]">

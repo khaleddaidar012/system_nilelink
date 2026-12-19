@@ -6,7 +6,7 @@ export interface PdfAssetBinding { fetch(input: string): Promise<Response> }
 type PdfLogo = "legacy" | "nilelink"
 const logoPaths: Record<PdfLogo, string> = {
   legacy: "images/logo.png",
-  nilelink: "brand/nilelink/logos/mark-primary.png",
+  nilelink: "brand/nilelink/logos/print-lockup-en.png",
 }
 
 /** Fixed asset paths only: never fetch a URL supplied by a customer or invoice. */

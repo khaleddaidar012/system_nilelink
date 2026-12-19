@@ -54,15 +54,10 @@ export async function generateInvoicePdfBuffer(
 
     doc.rect(40, 30, 515, 4).fill("#A4492A")
 
-    if (assets.logo) doc.image(assets.logo, 40, 43, { fit: [42, 42] })
-    const brandX = assets.logo ? 92 : 40
-    if (locale === "ar") {
-      const brandName = formatTextForPdf("نايل لينك لوجستكس").text
-      doc.font("AppFontBold").fontSize(16).fillColor("#161616").text(brandName, brandX, 45, { lineBreak: false })
-      doc.fontSize(9).fillColor("#A4492A").text("NILELINK LOGISTICS", brandX, 70, { lineBreak: false })
+    if (assets.logo) {
+      doc.image(assets.logo, 40, 43, { fit: [185, 45] })
     } else {
-      doc.font("AppFontBold").fontSize(16).fillColor("#161616").text("NileLink Logistics", brandX, 48, { lineBreak: false })
-      doc.font("AppFont").fontSize(9).fillColor("#A4492A").text("FREIGHT FORWARDING & CUSTOMS CLEARANCE", brandX, 70, { lineBreak: false })
+      doc.font("AppFontBold").fontSize(16).fillColor("#161616").text("NileLink Logistics", 40, 48, { lineBreak: false })
     }
 
     // Header Right: Title & Invoice Meta

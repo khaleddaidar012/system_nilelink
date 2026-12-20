@@ -267,7 +267,7 @@ export default function AdminRequestsPage() {
       const services = record.services?.filter((service: any) => typeof service === "object" && service.serviceKey).map((service: any) => SERVICE_LABELS[service.serviceKey] || service.serviceKey.replace(/_/g, " "))
       return services?.length ? services.join("، ") : SERVICE_LABELS[record.serviceType] || record.serviceType?.replace(/_/g, " ") || "—"
     }
-    return <ProfessionalPrintPage title={printReport.title} filters={printReport.filters} orientation="landscape" footerNote={isAr ? "بيانات تشغيلية للاستخدام الداخلي · لا تتضمن الملاحظات الداخلية" : "Operational report · Internal notes excluded"}>
+    return <ProfessionalPrintPage onBack={() => setPrintReport(null)} title={printReport.title} filters={printReport.filters} orientation="landscape" footerNote={isAr ? "بيانات تشغيلية للاستخدام الداخلي · لا تتضمن الملاحظات الداخلية" : "Operational report · Internal notes excluded"}>
       <div className="nl-print-summary"><span>{isAr ? `عدد الطلبات: ${printReport.records.length}` : `Requests: ${printReport.records.length}`}</span></div>
       <table><thead><tr>{[isAr ? "العميل" : "Customer", isAr ? "رقم التتبع" : "Tracking", isAr ? "الموضوع" : "Subject", isAr ? "الخدمات" : "Services", isAr ? "الحالة" : "Status", isAr ? "تاريخ التقديم" : "Submitted"].map(value => <th key={value}>{value}</th>)}</tr></thead>
         <tbody>{printReport.records.map(record => <tr key={record._id}>
@@ -284,7 +284,6 @@ export default function AdminRequestsPage() {
           {[...printReport.records[0].timeline].sort((a: any, b: any) => String(a.createdAt || "").localeCompare(String(b.createdAt || ""))).map((event: any, index: number) => <tr key={event.eventId || `${event.status}-${event.createdAt}-${index}`}><td dir="ltr">{event.createdAt ? new Date(event.createdAt).toLocaleString(isAr ? "ar-EG" : "en-US") : "—"}</td><td>{getStatusBadge(event.status).label}</td><td>{event.title || "—"}</td></tr>)}
         </tbody></table>
       </section>}
-      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{isAr ? "العودة لقائمة الطلبات" : "Back to requests"}</button></div>
     </ProfessionalPrintPage>
   }
 

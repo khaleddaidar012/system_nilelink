@@ -130,7 +130,7 @@ export function QuoteDetails({ quote, onQuoteUpdated, onClose }: QuoteDetailsMod
                 disabled={!!loadingAction} onClick={handleReject}>{t("portal.quotes.actions.reject")}</Button>
             </>
           ) : <QuoteStatusBadge status={quote.status} />}
-          <Link href={`/portal/quotes/${quote._id}?print=1`} target="_blank" className="nl-control inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md border px-3 text-sm">
+          <Link href={`/portal/quotes/${quote._id}?print=1&previewTab=1`} target="_blank" rel="noopener" className="nl-control inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md border px-3 text-sm">
             <Printer aria-hidden="true" className="h-4 w-4" />{isAr ? "طباعة" : "Print"}
           </Link>
         </aside>

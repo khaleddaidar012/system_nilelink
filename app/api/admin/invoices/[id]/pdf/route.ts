@@ -48,7 +48,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
       }
     }
 
-    const pdfBuffer = await generateInvoicePdfBuffer(invoice, requestedType || undefined)
+    const pdfBuffer = await generateInvoicePdfBuffer(invoice, requestedType || undefined, undefined, searchParams.get("locale") === "ar" ? "ar" : "en")
 
     const filename = `${effectiveType}_${invoice.invoiceNumber}.pdf`
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Fragment } from "react"
 import { useLocale } from "next-intl"
+import { Link } from "@/navigation"
 import { Dialog, Transition } from "@headlessui/react"
 import {
   X,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { AdminInvoiceStatusBadge } from "./AdminInvoiceStatusBadge"
+import { InvoicePdfPreview } from "./InvoicePdfPreview"
 import { getDocumentTypeMeta } from "@/lib/services/document-type-helper"
 import { FinancialDocumentType } from "@/lib/models/Invoice"
 
@@ -29,6 +31,7 @@ interface InvoiceReviewDrawerProps {
   isOpen: boolean
   onClose: () => void
   invoice: any
+  startInPreview?: boolean
   onStatusUpdated?: (updatedInvoice: any) => void
   onOpenEdit?: (invoiceId: string) => void
   onOpenSend?: (invoice: any) => void
@@ -38,6 +41,7 @@ export function InvoiceReviewDrawer({
   isOpen,
   onClose,
   invoice,
+  startInPreview = false,
   onStatusUpdated,
   onOpenEdit,
   onOpenSend,
@@ -49,6 +53,7 @@ export function InvoiceReviewDrawer({
   const [cancelling, setCancelling] = useState(false)
   const [showCancelPrompt, setShowCancelPrompt] = useState(false)
   const [cancelReason, setCancelReason] = useState("")
+  const [showPreview, setShowPreview] = useState(startInPreview)
 
   const [docType, setDocType] = useState<FinancialDocumentType>(invoice?.documentType || "statement")
   const [canIssueTaxInvoice, setCanIssueTaxInvoice] = useState(false)
@@ -77,8 +82,9 @@ export function InvoiceReviewDrawer({
   if (!invoice) return null
 
   const isDraft = invoice.status === "draft"
-  const isConfirmed = invoice.status === "confirmed"
+  const isAccounting = Boolean(invoice.shipmentRecordId || invoice.requestAccounting)
   const isCancelled = invoice.status === "cancelled"
+  const pdfUrl = `/api/admin/invoices/${invoice._id}/pdf?type=${docType}&locale=${isAr ? "ar" : "en"}`
 
   const handleConfirm = async () => {
     setConfirming(true)
@@ -136,11 +142,7 @@ export function InvoiceReviewDrawer({
   }
 
   const handleDownloadPdf = () => {
-    window.open(`/api/admin/invoices/${invoice._id}/pdf?type=${docType}&t=${Date.now()}`, "_blank")
-  }
-
-  const handlePrint = () => {
-    window.open(`/api/admin/invoices/${invoice._id}/pdf?type=${docType}&t=${Date.now()}`, "_blank")
+    window.open(pdfUrl, "_blank", "noopener,noreferrer")
   }
 
   return (
@@ -169,7 +171,7 @@ export function InvoiceReviewDrawer({
               leaveFrom="opacity-100 translate-y-0 sm:scale-100"
               leaveTo="opacity-0 translate-y-4 sm:scale-95"
             >
-              <Dialog.Panel className="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all w-full max-w-4xl dark:bg-app-card border border-slate-200 dark:border-app-border-strong text-slate-900 dark:text-app-text my-8">
+              <Dialog.Panel dir={isAr ? "rtl" : "ltr"} className="relative my-8 w-full max-w-4xl transform overflow-hidden rounded-2xl border border-slate-200 bg-white text-start text-slate-900 shadow-2xl transition-all dark:border-app-border-strong dark:bg-app-card dark:text-app-text">
                 {/* Header Ribbon */}
                 <div className="px-6 py-4 border-b border-slate-200 dark:border-app-border-strong flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-app-subtle/40">
                   <div className="flex items-center gap-3">
@@ -178,16 +180,16 @@ export function InvoiceReviewDrawer({
                       {isAr ? getDocumentTypeMeta(invoice.documentType).shortLabelAr : getDocumentTypeMeta(invoice.documentType).shortLabelEn}
                     </span>
                     <div>
-                      <h3 className="text-lg font-black font-mono text-slate-900 dark:text-app-text">
+                      <Dialog.Title className="text-lg font-black font-mono text-slate-900 dark:text-app-text">
                         {invoice.invoiceNumber}
-                      </h3>
+                      </Dialog.Title>
                       <p className="text-xs text-slate-500">
                         {invoice.customerSnapshot?.companyName || invoice.customerId?.companyName}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {/* Document Type Selector for export */}
                     <div className="flex items-center bg-white dark:bg-app-subtle border border-slate-200 dark:border-app-border-strong rounded-lg p-0.5 text-xs shadow-xs">
                       <button
@@ -232,9 +234,9 @@ export function InvoiceReviewDrawer({
 
                     <button
                       type="button"
-                      onClick={handlePrint}
+                      onClick={() => setShowPreview(true)}
                       className="p-2 text-slate-500 hover:text-slate-700 dark:text-app-text-secondary dark:hover:text-app-text-secondary rounded-lg hover:bg-slate-100 dark:hover:bg-app-subtle transition-colors"
-                      title={isAr ? "طباعة" : "Print"}
+                      title={isAr ? "معاينة الطباعة" : "Print preview"}
                     >
                       <Printer className="w-4 h-4" />
                     </button>
@@ -249,15 +251,29 @@ export function InvoiceReviewDrawer({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 dark:hover:bg-app-subtle transition-colors"
+                      aria-label={isAr ? "إغلاق المعاينة" : "Close preview"}
+                      className="inline-flex items-center gap-1.5 rounded-lg p-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:text-app-text-secondary dark:hover:bg-app-subtle"
                     >
-                      <X className="w-5 h-5" />
+                      <X aria-hidden="true" className="size-4" />
+                      {isAr ? "إغلاق" : "Close"}
                     </button>
                   </div>
                 </div>
 
+                {showPreview && <InvoicePdfPreview key={pdfUrl} url={pdfUrl} invoiceNumber={invoice.invoiceNumber || invoice._id} />}
+                {showPreview && !isAccounting && (
+                  <button type="button" onClick={() => setShowPreview(false)} className="nl-control mx-4 mb-4 px-3 py-2 text-sm">
+                    {isAr ? "تفاصيل الفاتورة" : "Invoice details"}
+                  </button>
+                )}
+                {isAccounting && (
+                  <Link href={`/admin/shipment-invoices/${invoice._id}`} className="nl-control mx-4 mb-4 inline-flex px-3 py-2 text-sm">
+                    {isAr ? "فتح تفاصيل الفاتورة" : "Open invoice workspace"}
+                  </Link>
+                )}
+
                 {/* Body Content */}
-                <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+                <div hidden={showPreview || isAccounting} className="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
                   {/* Draft Notice Banner */}
                   {isDraft && (
                     <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-3">
@@ -452,7 +468,7 @@ export function InvoiceReviewDrawer({
                 </div>
 
                 {/* Footer Controls */}
-                <div className="px-6 py-4 border-t border-slate-200 dark:border-app-border-strong flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-app-subtle/40">
+                <div className={isAccounting ? "hidden" : "flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-6 py-4 dark:border-app-border-strong dark:bg-app-subtle/40"}>
                   <div className="flex items-center gap-2">
                     {!isCancelled && (
                       <button

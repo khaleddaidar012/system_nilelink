@@ -7,10 +7,16 @@ import { serviceLabels } from "@/lib/requests/progress"
 import { executionServices } from "@/lib/requests/execution"
 import { serviceStages } from "@/lib/requests/tracking"
 import { ServiceProgress } from "./ServiceProgress"
+import { usePortal } from "@/components/portal/PortalContext"
 
 export function RequestTracking({ requestId, compactGrid = false }: { requestId: string; compactGrid?: boolean }) {
+  return <TrackingContent key={requestId} requestId={requestId} compactGrid={compactGrid} />
+}
+
+function TrackingContent({ requestId, compactGrid }: { requestId: string; compactGrid: boolean }) {
   const ar = useLocale() === "ar"
-  const [rows, setRows] = useState<any[]>([])
+  const { user } = usePortal()
+  const [rows, setRows] = useState<any[] | null>(null)
   const [error, setError] = useState(false)
 
   const load = useCallback(async () => {
@@ -34,6 +40,8 @@ export function RequestTracking({ requestId, compactGrid = false }: { requestId:
       </button>
     )
   }
+
+  if (!rows) return <p role="status" className="text-sm">{ar ? "جاري تحميل مراحل التنفيذ" : "Loading execution stages"}</p>
 
   const mappedServices = rows.map(row => ({
     _id: row.serviceId,
@@ -90,5 +98,5 @@ export function RequestTracking({ requestId, compactGrid = false }: { requestId:
     )
   }
 
-  return <div className="space-y-3"><ServiceProgress services={mappedServices} /></div>
+  return <div className="space-y-3"><ServiceProgress services={mappedServices} requestId={requestId} viewerId={user?.id} /></div>
 }

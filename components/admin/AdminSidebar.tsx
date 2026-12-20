@@ -97,12 +97,12 @@ export function AdminSidebar({ role = "staff", permissions = {}, canManageBackup
   const canSeeQuotes = isAdmin || !isAccountsOnly
 
   const coreNavItems = [
-    ...(canDrive({role,staffPermissions:permissions},"access") ? [{href:"/admin/drive", label:isAr?"ملفات الشركة — نايل لينك لوجستكس":"NileLink Logistics Drive",icon:FolderOpen}] : []),
     {
       href: "/admin",
       label: isAr ? "نظرة عامة" : "Overview",
       icon: LayoutDashboard,
     },
+    ...(canDrive({role,staffPermissions:permissions},"access") ? [{href:"/admin/drive", label:isAr?"ملفات الشركة — نايل لينك لوجستكس":"NileLink Logistics Drive",icon:FolderOpen}] : []),
     ...(canViewShipmentData ? [{ href: "/admin/coming-soon/shipments", label: isAr ? "بيانات الشحنات" : "Shipment data", icon: Ship }] : []),
     ...(canViewShipmentData ? [{ href: "/admin/shipment-registry", label: isAr ? "سجل الشحنة" : "Shipment Registry", icon: History }] : []),
     ...((canAccessAccounts || canSeeCustomers) ? [{

@@ -6,6 +6,7 @@ import { getD1, requireD1Success } from "@/lib/db/d1"
 import { shipmentFields, shipmentSuggestionFields, type ShipmentRecord } from "@/lib/shipments/fields"
 import { matchesSmartQuery } from "@/lib/shipments/smart-search"
 import { getShipmentStatusSummaryMap, insertNotificationRow } from "@/lib/workflows/staff-requests"
+import { linkedShipmentId, shipmentExecutionMap } from "@/lib/shipments/request-shipment"
 
 const text = z.string().trim().max(200)
 const shipmentSchema = z.object({
@@ -58,14 +59,15 @@ export async function GET(request: NextRequest) {
     const requestId = request.nextUrl.searchParams.get("requestId")
     if ([customerId, requestId].some(value => value && !/^[a-f\d]{24}$/i.test(value))) return NextResponse.json({ error: "Invalid customer or request ID" }, { status: 400 })
     const db = await getD1()
-    const rows = await db.prepare(`SELECT s.id,s.booking,s.shipper,i.customerId,r.id AS requestId,r.trackingNumber AS requestNumber,
+    const rows = await db.prepare(`SELECT s.id,s.booking,s.shipper,coalesce(r.customerId,i.customerId) AS customerId,r.id AS requestId,r.trackingNumber AS requestNumber,
         json_extract(c.data,'$.customerCode') AS customerCode,c.companyName AS customerName
       FROM shipment_records s
       LEFT JOIN invoices i ON json_extract(i.data,'$.shipmentRecordId')=s.id
-      LEFT JOIN customers c ON c.id=i.customerId
-      LEFT JOIN customer_requests r ON r.id=i.relatedRequestId AND r.customerId=i.customerId
-      WHERE (? IS NULL OR s.id=?) AND (? IS NULL OR i.customerId IS NULL OR i.customerId=?)
-        AND (? IS NULL OR i.relatedRequestId IS NULL OR i.relatedRequestId=?)
+      LEFT JOIN customer_requests r ON ${linkedShipmentId}=s.id
+        OR (r.id=i.relatedRequestId AND r.customerId=i.customerId AND ${linkedShipmentId} IS NULL)
+      LEFT JOIN customers c ON c.id=coalesce(r.customerId,i.customerId)
+      WHERE (? IS NULL OR s.id=?) AND (? IS NULL OR coalesce(r.customerId,i.customerId) IS NULL OR coalesce(r.customerId,i.customerId)=?)
+        AND (? IS NULL OR coalesce(r.id,i.relatedRequestId) IS NULL OR coalesce(r.id,i.relatedRequestId)=?)
         AND (?='' OR instr(lower(s.booking || ' ' || s.shipper || ' ' || coalesce(r.trackingNumber,'') || ' ' || coalesce(json_extract(r.data,'$.previousTrackingNumbers'),'') || ' ' || coalesce(json_extract(r.data,'$.legacyTrackingNumber'),'') || ' ' || coalesce(json_extract(c.data,'$.legacyCustomerCode'),'') || ' ' || coalesce(json_extract(c.data,'$.customerCode'),'') || ' ' || coalesce(c.companyName,'')),lower(?))>0)
       ORDER BY s.shipment_date DESC,s.id DESC LIMIT 25`).bind(id,id,customerId,customerId,requestId,requestId,search,search).all()
     return NextResponse.json({ records: requireD1Success(rows).results }, { headers: { "Cache-Control": "private, no-store" } })
@@ -186,14 +188,16 @@ export async function GET(request: NextRequest) {
     containers = Number(totalsRow?.containers || 0)
   }
 
-  const workflowMap = await getShipmentStatusSummaryMap(
-    db,
-    pageRecords.map(r => r.id)
-  )
+  const ids = pageRecords.map(record => record.id)
+  const [workflowMap, executionMap] = await Promise.all([
+    getShipmentStatusSummaryMap(db, ids),
+    shipmentExecutionMap(db, ids),
+  ])
 
   return NextResponse.json({
     records: pageRecords.map(record => ({
       ...record,
+      execution: executionMap.get(record.id) ?? null,
       workflow: workflowMap[record.id] || {
         transferState: null,
         deleteState: null,
@@ -308,7 +312,12 @@ export async function DELETE(request: NextRequest) {
   if (publishedInv) {
     return NextResponse.json({ error: "Cannot delete a shipment with a published invoice" }, { status: 409 })
   }
-  const res = requireD1Success(await db.prepare(`DELETE FROM shipment_records WHERE id = ?`).bind(id).run())
-  if (!res.meta.changes) return NextResponse.json({ error: "Shipment not found" }, { status: 404 })
+  const res = requireD1Success(await db.prepare(`DELETE FROM shipment_records WHERE id = ?
+    AND NOT EXISTS (SELECT 1 FROM customer_requests r WHERE ${linkedShipmentId} = shipment_records.id)`).bind(id).run())
+  if (!res.meta.changes) {
+    const existing = await db.prepare("SELECT id FROM shipment_records WHERE id = ?").bind(id).first()
+    return existing ? NextResponse.json({ error: "Cannot delete a shipment linked to a service request" }, { status: 409 })
+      : NextResponse.json({ error: "Shipment not found" }, { status: 404 })
+  }
   return NextResponse.json({ success: true })
 }

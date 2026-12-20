@@ -7,6 +7,7 @@ import { serviceLabels } from "@/lib/requests/progress"
 import { ServiceTracker } from "./ServiceTracker"
 import type { ServiceStage } from "@/lib/requests/tracking"
 import { Link } from "@/navigation"
+import { ExecutionPanel, useExecutionAccordion } from "@/components/shared/ExecutionAccordion"
 
 export function PublishedInvoiceLink({ invoice }: { invoice?: { token: string; invoiceNumber: string; referenceNumber?: string } | null }) {
   const ar = useLocale() === "ar"
@@ -21,10 +22,21 @@ export function PublishedInvoiceLink({ invoice }: { invoice?: { token: string; i
   )
 }
 
-export function ServiceProgress({ services, compact = false }: { services: { _id: string; serviceKey: string; status: string; trackingStages?: ServiceStage[] }[]; compact?: boolean }) {
+export function ServiceProgress({ services, compact = false, requestId, viewerId }: {
+  services: { _id: string; serviceKey: string; status: string; trackingStages?: ServiceStage[] }[]
+  compact?: boolean
+  requestId?: string
+  viewerId?: string
+}) {
   const ar = useLocale() === "ar"
   const lang = ar ? 0 : 1
   const ordered = executionServices(services)
+  const current = ordered.find(service => !service.executionLocked && !service.executionCompleted)?._id ?? null
+  const { open, toggle } = useExecutionAccordion(
+    requestId && viewerId ? `customer:${viewerId}:${requestId}` : undefined,
+    ordered.map(service => service._id),
+    current,
+  )
 
   const rows = ordered.map(service => {
     const stages = serviceStages(service)
@@ -75,11 +87,10 @@ export function ServiceProgress({ services, compact = false }: { services: { _id
       )}
       {rows.map(({ service, stages, completed, label, status }) => (
         <div key={service._id} className="nl-card p-5">
-          <div className="mb-3">
-            <h3 className="text-sm font-bold text-[var(--nl-text)]">{service.executionOrder}. {label}</h3>
-            <p className="mt-0.5 text-xs text-[var(--nl-text-muted)]">{status} · {completed}/{stages.length}</p>
-          </div>
-          <ServiceTracker service={service} />
+          <ExecutionPanel title={`${service.executionOrder}. ${label}`} status={`${status} · ${completed}/${stages.length}`}
+            open={open === service._id} onToggle={() => toggle(service._id)}>
+            <ServiceTracker service={service} />
+          </ExecutionPanel>
         </div>
       ))}
     </section>

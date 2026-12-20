@@ -39,6 +39,7 @@ export default function PortalShipmentDetailPage() {
   if (printMode && shipment) {
     return (
       <ProfessionalPrintPage
+        onBack={() => setPrintMode(false)}
         title={tr("تفاصيل الشحنة", "Shipment Details")}
         recordNumber={shipment.booking || shipment.ucr || shipment.id}
         footerNote={tr("نايل لينك لوجستكس · نسخة العميل", "NileLink Logistics · Customer Copy")}
@@ -57,11 +58,6 @@ export default function PortalShipmentDetailPage() {
         {shipment.containerNumbers?.length > 0 && (
           <p className="text-sm"><strong>{tr("أرقام الحاويات:", "Container Numbers:")}</strong> {shipment.containerNumbers.join(" · ")}</p>
         )}
-        <div className="nl-no-print mt-4 flex justify-end">
-          <button type="button" onClick={() => setPrintMode(false)} className="rounded-lg border px-3 py-2 text-sm">
-            {tr("العودة لتفاصيل الشحنة", "Back to shipment")}
-          </button>
-        </div>
       </ProfessionalPrintPage>
     )
   }

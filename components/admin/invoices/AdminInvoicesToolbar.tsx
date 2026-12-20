@@ -1,7 +1,7 @@
 "use client"
 
 import { useLocale } from "next-intl"
-import { Search, RefreshCw, Filter } from "lucide-react"
+import { Search, RefreshCw } from "lucide-react"
 
 interface AdminInvoicesToolbarProps {
   searchQuery: string
@@ -46,26 +46,28 @@ export function AdminInvoicesToolbar({
   ]
 
   return (
-    <div className="nl-card flex min-w-0 flex-col items-stretch justify-between gap-3 p-4 md:flex-row md:items-center">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-app-border-strong">
       {/* Search Input */}
-      <div className="relative flex-1 max-w-md">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3 rtl:left-auto rtl:right-3" />
+      <div className="relative min-w-0 flex-[1_1_18rem]">
+        <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
+          aria-label={isAr ? "بحث في الفواتير" : "Search invoices"}
           placeholder={isAr ? "بحث برقم الفاتورة، اسم العميل، رقم الشحنة..." : "Search by invoice #, customer name, tracking #..."}
           className="nl-control w-full py-2 ps-9 pe-4 text-sm"
         />
       </div>
 
       {/* Filter Tabs & Refresh */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {onDocumentTypeChange && (
           <select
             value={documentTypeFilter}
             onChange={(e) => onDocumentTypeChange(e.target.value)}
-            className="nl-control px-3 py-2 text-xs font-semibold"
+            aria-label={isAr ? "نوع المستند" : "Document type"}
+            className="nl-control max-w-full px-3 py-2 text-xs font-semibold"
           >
             {documentTypeOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -78,7 +80,8 @@ export function AdminInvoicesToolbar({
         <select
           value={statusFilter}
           onChange={(e) => onStatusChange(e.target.value)}
-          className="nl-control px-3 py-2 text-xs font-semibold"
+          aria-label={isAr ? "حالة الفاتورة" : "Invoice status"}
+          className="nl-control max-w-full px-3 py-2 text-xs font-semibold"
         >
           {statusOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>

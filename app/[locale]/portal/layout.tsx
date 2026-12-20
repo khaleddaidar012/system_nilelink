@@ -5,7 +5,6 @@ import { getServerSession } from "@/lib/auth/token-service"
 import { PortalProvider } from "@/components/portal/PortalContext"
 import { PortalSidebar } from "@/components/portal/PortalSidebar"
 import { MobileBottomNav } from "@/components/portal/MobileBottomNav"
-import { PortalGlobalLoader } from "@/components/portal/PortalGlobalLoader"
 import { ChatDeliveryObserver } from "@/components/chat/ChatDeliveryObserver"
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour"
 import { SilentAutoRefreshRunner } from "@/components/shared/SilentAutoRefreshRunner"
@@ -29,7 +28,6 @@ export default async function PortalLayout({ children }: Props) {
       <ChatDeliveryObserver />
       <SilentAutoRefreshRunner intervalMs={15000} />
       <OnboardingTour />
-      <PortalGlobalLoader />
       <div className={`nl-internal ${internalArabicFont.variable} relative flex min-h-screen dark:text-app-text`}>
         <PortalSidebar />
         <div className="relative z-10 flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">

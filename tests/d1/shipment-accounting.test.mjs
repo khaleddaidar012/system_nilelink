@@ -399,7 +399,7 @@ test('direct non-customs processing is optional for assigned staff while histori
   assert.equal((await dispatch({action:'admin-request-confirm',id:id(40),request:request(admin,{})})).status,200)
   assert.equal((await dispatch({action:'quote-accept',id:id(42),request:request(customer,{})})).status,409)
   await value(await dispatch({action:'admin-request-compliance',id:id(40),request:request(admin,{complianceType:'ACID',complianceNumber:'TEST-COMPLIANCE-ONLY'})}))
-  assert.equal((await dispatch({action:'admin-request-confirm',id:id(40),request:request(staff,{})})).status,409)
+  assert.equal((await dispatch({action:'admin-request-confirm',id:id(40),request:request(staff,{})})).status,403)
   assert.equal((await store.read('customer_requests',id(40))).data.status,'processing')
   settings=await value(await workflow(admin))
   assert.equal((await workflow(admin,{quoteRequired:true,revision:settings.revision})).status,409)
@@ -492,14 +492,14 @@ test('export confirmation permits pending UCR while the customs stage requires i
   await insert('customer_requests',timestamped({_id:id(43),customerId:id(1),trackingNumber:'EXPORT-DIRECT',services:[id(143)],status:'submitted',operationType:'export',quoteRequired:false,assignedStaffId:id(4),complianceNumber:''}))
   await insert('request_services',timestamped({_id:id(143),requestId:id(43),serviceKey:'customs_clearance',status:'pending'}))
   const confirm=cookie=>dispatch({action:'admin-request-confirm',id:id(43),request:request(cookie,{})})
-  await value(await confirm(staff))
+  await value(await confirm(admin))
   const finishUcr=async()=>{
     const service=await store.read('request_services',id(143))
     return dispatch({action:'admin-request-tracking',id:id(43),request:request(staff,{serviceId:service.id,stageKey:serviceStages(service.data)[0].stageKey,status:'completed',revision:service.revision,staffNote:'UCR stage fixture'})})
   }
   assert.equal((await finishUcr()).status,409)
   await value(await dispatch({action:'admin-request-compliance',id:id(43),request:request(admin,{complianceType:'ACID',complianceNumber:'TEST-ONLY'})}))
-  assert.equal((await confirm(staff)).status,409) // It is already processing; confirmation is not repeated.
+  assert.equal((await confirm(admin)).status,409) // It is already processing; confirmation is not repeated.
   await value(await dispatch({action:'admin-request-compliance',id:id(43),request:request(admin,{complianceType:'UCR',complianceNumber:'TEST-UCR-ONLY'})}))
   await value(await finishUcr())
   const row=await store.read('customer_requests',id(43))

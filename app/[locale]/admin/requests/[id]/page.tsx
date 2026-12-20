@@ -97,8 +97,8 @@ export default function AdminRequestDetailPage() {
     freight_booking: { ar: "حجز شحن", en: "Freight Booking" },
   }
 
-  const fetchRequestAndPrices = async () => {
-    setLoading(true)
+  const fetchRequestAndPrices = async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       // 1. Fetch Request
       const res = await fetch(`/api/admin/requests/${id}`)
@@ -126,7 +126,7 @@ export default function AdminRequestDetailPage() {
     } catch {
       toast.error(isAr ? "فشل تحميل تفاصيل الطلب أو الأسعار." : "Failed to fetch request details or prices.")
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 
@@ -343,7 +343,7 @@ export default function AdminRequestDetailPage() {
               })()}
             </div>
 
-            <StageManager requestId={request._id} onUpdated={fetchRequestAndPrices} />
+            <StageManager key={request._id} requestId={request._id} onUpdated={() => { void fetchRequestAndPrices(true) }} />
             <FinalShipmentDocuments requestId={request._id} updatedAt={request.updatedAt} admin onUpdated={fetchRequestAndPrices} />
             <RequestTimeline services={request.services||[]} events={request.timeline||[]} admin />
 

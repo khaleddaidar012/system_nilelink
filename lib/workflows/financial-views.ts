@@ -1,4 +1,6 @@
 import {isAccountingInvoice} from "../shipments/invoice-kind"
+import { accountingDraft, customerInvoiceGroups, customerSaleItems, totals, type Accounting } from "../shipments/accounting"
+import { canAccessAccounts } from "../auth/accounts-access"
 import { WorkflowStore, actorFor, fields, reject, requireCustomer, requireStaff, response } from "./runtime"
 import type { Actor, Data, WorkflowInput } from "./runtime"
 import { minorUnits } from "./finance"
@@ -8,9 +10,9 @@ import { getDocumentTitle } from "../services/document-type-helper"
 import type { ICustomerStatement, ICustomerLedgerEntry } from "../../types/customer-statement"
 
 export const financialRenderers = {
-  async invoice(data: Data, type?: "invoice" | "statement" | "tax_invoice"): Promise<Uint8Array> {
+  async invoice(data: Data, type?: "invoice" | "statement" | "tax_invoice", locale?: "ar" | "en"): Promise<Uint8Array> {
     const { generateInvoicePdfBuffer } = await import("../services/invoice-pdf-generator")
-    return generateInvoicePdfBuffer(data as any, type)
+    return generateInvoicePdfBuffer(data as any, type, undefined, locale)
   },
   async statement(data: ICustomerStatement): Promise<Uint8Array> {
     const { generateCustomerStatementPdfBuffer } = await import("../services/statement-pdf-generator")
@@ -114,13 +116,27 @@ export async function handleFinancialViews(store: WorkflowStore, actor: Actor, a
     const row = args.id ? await store.read("invoices", args.id) : null
     if (!row || (!admin && (!visibleInvoice(row.data) || row.data.customerId !== actor.customer!.id))) reject(404, "Invoice not found")
     const invoice = row.data
-    const override = admin ? new URL(args.request.url).searchParams.get("type") : null
+    const params = new URL(args.request.url).searchParams
+    const override = admin ? params.get("type") : null
     const type = override || invoice.documentType || "statement"
     if (!["statement", "invoice", "tax_invoice"].includes(type)) reject(400, "Invalid document type")
     if (admin && (type === "tax_invoice" || invoice.documentType === "tax_invoice")) invoicePermission(actor, "issueTaxInvoice")
     // Rendering consumes immutable snapshots; never substitutes another customer's live details.
     const customer = !invoice.customerSnapshot && invoice.customerId ? await store.read("customers", invoice.customerId) : null
-    return pdf(await financialRenderers.invoice(clientInvoice(invoice, customer?.data), type as any), `${type}_${invoice.invoiceNumber}`, admin)
+    const printData = clientInvoice(invoice, customer?.data)
+    if (admin && invoice.status === "draft" && isAccountingInvoice(invoice) && invoice.shipmentAccounting) {
+      if (!canAccessAccounts(actor.user)) reject(403, "Accounts access required")
+      const draft = accountingDraft(invoice.shipmentAccounting as Accounting)
+      const total = Number(totals(draft, invoice.currency).customerTotal)
+      printData.groups = draft.pricingMode === "per-item-v1" ? customerInvoiceGroups(draft, invoice.currency) : []
+      printData.items = customerSaleItems(draft, invoice.currency).map(item => ({
+        description: item.description, quantity: 1, unitPrice: Number(item.amount), total: Number(item.amount),
+      }))
+      printData.subtotal = printData.totalAmount = printData.remainingAmount = total
+      printData.notes = draft.notes
+    }
+    const locale = admin && params.get("locale") === "ar" ? "ar" : "en"
+    return pdf(await financialRenderers.invoice(printData, type, locale), `${type}_${invoice.invoiceNumber}`, admin)
   }
   return reject(404, "Unknown financial view")
 }

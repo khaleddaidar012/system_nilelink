@@ -27,7 +27,7 @@ export async function generateCustomerStatementPdfBuffer(
   statement: ICustomerStatement,
   suppliedAssets?: PdfAssets
 ): Promise<Buffer> {
-  const assets = suppliedAssets ?? await getPdfAssets()
+  const assets = suppliedAssets ?? await getPdfAssets("nilelink")
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 35, font: assets.regular as unknown as string })
     const buffers: Buffer[] = []
@@ -40,13 +40,13 @@ export async function generateCustomerStatementPdfBuffer(
     doc.registerFont("AppFontBold", assets.bold)
 
     // Top Brand Bar
-    doc.rect(35, 25, 525, 4).fill("#2563eb")
+    doc.rect(35, 25, 525, 4).fill("#A4492A")
 
     // 1. Header & Brand Logo
     const logo = assets.logo
     if (logo) {
       try {
-        doc.image(logo, 35, 36, { height: 40 })
+        doc.image(logo, 35, 36, { fit: [185, 40] })
       } catch {
         doc.font("AppFontBold").fontSize(16).fillColor("#0f172a").text("NILE LINK LOGISTICS", 35, 38)
       }

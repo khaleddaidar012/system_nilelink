@@ -330,7 +330,12 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         )
       }
-      requireD1Success(await db.prepare(`DELETE FROM shipment_records WHERE id = ?`).bind(row.shipment_id).run())
+      const deleted = requireD1Success(await db.prepare(`DELETE FROM shipment_records WHERE id = ?
+        AND NOT EXISTS (SELECT 1 FROM customer_requests r WHERE json_extract(r.data, '$.shipmentRecordId') = shipment_records.id)`)
+        .bind(row.shipment_id).run())
+      if (!deleted.meta.changes && await db.prepare("SELECT id FROM shipment_records WHERE id = ?").bind(row.shipment_id).first()) {
+        return NextResponse.json({ error: "Cannot delete a shipment linked to a service request" }, { status: 409 })
+      }
     }
 
     requireD1Success(

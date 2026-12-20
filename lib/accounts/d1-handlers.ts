@@ -11,7 +11,6 @@ import {
 } from "../auth/token-service"
 import { hashPassword, verifyPassword, generateSecureToken } from "../auth/password"
 import { sanitizeStaffPermissions } from "../auth/staff-categories"
-import { manualWhatsappCode } from "../auth/manual-whatsapp-code"
 import { checkRateLimit, resetRateLimit } from "../auth/rate-limiter"
 import { dispatchOtpNotification, generateNumericOtp } from "../auth/otp-service"
 import type { SendOtpOptions, DispatchResult } from "../auth/otp-service"
@@ -119,9 +118,9 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
 
   async function issueOtp(loaded: VersionedUser, channel: "email" | "whatsapp", purpose: "account_verification" | "password_reset") {
     if (channel !== "email" && channel !== "whatsapp") return fail(400, "Invalid verification channel")
-    if (channel === "whatsapp" && purpose === "account_verification") {
-      if (!manualWhatsappCode(loaded.user.phone || "")) return fail(400, "A valid registered phone number is required")
-      return { success: true, channel, manual: true, expiresInSeconds: 0 }
+    if (channel === "whatsapp" && purpose === "account_verification" &&
+      !checkRateLimit("d1-whatsapp-send:" + loaded.user._id, { windowMs: 60_000, maxAttempts: 1 }).allowed) {
+      return fail(429, "Wait one minute before requesting a new WhatsApp code")
     }
     const code = generateNumericOtp(6)
     const expires = new Date(Date.now() + 600_000).toISOString()
@@ -134,17 +133,12 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
     await repository.patchUser(loaded, patch)
     const result = await sendOtp({ to: recipient, channel, code, purpose, recipientName: `${loaded.user.firstName} ${loaded.user.lastName}` })
     if (!result.success) return fail(502, "Failed to dispatch verification code")
-    return { success: true, channel, previewCode: result.previewCode, expiresInSeconds: 600 }
+    return { success: true, channel, previewCode: channel === "email" ? result.previewCode : undefined, expiresInSeconds: 600 }
   }
 
   function verifyCode(loaded: VersionedUser, channel: "email" | "whatsapp", code: string, reset = false) {
     const user = loaded.user
     if (channel !== "email" && channel !== "whatsapp") return fail(400, "Invalid verification channel")
-    if (!reset && channel === "whatsapp") {
-      const expected = manualWhatsappCode(user.phone || "")
-      if (!expected || !/^\d{6}$/.test(code.trim()) || expected !== code.trim()) return fail(400, "Invalid verification code")
-      return
-    }
     const expected = reset ? user.passwordResetOtp : channel === "email" ? user.emailVerificationOtp : user.whatsappVerificationCode
     const expires = reset ? user.passwordResetOtpExpires : channel === "email" ? user.emailVerificationOtpExpires : user.whatsappVerificationExpires
     if ((reset && user.passwordResetChannel !== channel) || !expected || expected !== code.trim()
@@ -195,7 +189,7 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
         let verificationEmailSent = false
         if (liveEmailConfigured()) {
           const link = `${process.env.NEXT_PUBLIC_APP_URL}/ar/verify-email?token=${encodeURIComponent(user.emailVerificationToken as string)}`
-          try { await sendEmailWithReceipt({ to: user.email, subject: "NileLink — Verify your email", html: `<p>Welcome to NileLink.</p><p><a href="${link}">Verify your email address</a></p>`, idempotencyKey: `nilelink-register-${user._id}` }); verificationEmailSent = true } catch { /* Account is created; the user can request a fresh verification code. */ }
+          try { await sendEmailWithReceipt({ to: user.email, subject: "NileLink Logistics — Verify your email", html: `<p>Welcome to NileLink Logistics.</p><p><a href="${link}">Verify your email address</a></p>`, idempotencyKey: `nilelink-register-${user._id}` }); verificationEmailSent = true } catch { /* Account is created; the user can request a fresh verification code. */ }
         }
         return withCookies(json({ success: true, message: "Account registered successfully", user: {
           ...userView(user), customerId: customer._id, companyName: customer.companyName, accountStatus: customer.accountStatus,
@@ -222,7 +216,7 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
           await repository.patchUser(loaded, { passwordResetToken: token, passwordResetExpires: new Date(Date.now() + 3600000).toISOString() })
           if (liveEmailConfigured()) {
             const link = `${process.env.NEXT_PUBLIC_APP_URL}/ar/reset-password?token=${encodeURIComponent(token)}`
-            try { await sendEmailWithReceipt({ to: loaded.user.email, subject: "NileLink — Reset your password", html: `<p>A password reset was requested for your account.</p><p><a href="${link}">Reset your password</a></p><p>This link expires in one hour. Ignore this email if you did not request it.</p>` }) }
+            try { await sendEmailWithReceipt({ to: loaded.user.email, subject: "NileLink Logistics — Reset your password", html: `<p>A password reset was requested for your account.</p><p><a href="${link}">Reset your password</a></p><p>This link expires in one hour. Ignore this email if you did not request it.</p>` }) }
             catch { return fail(502, "Password reset email could not be sent. Try again later.") }
           }
         }
@@ -326,7 +320,7 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
         Object.assign(user, patch)
         const result = await sendOtp({ to: input.channel === "email" ? email : input.newValue, channel: input.channel, code, purpose: "account_verification", recipientName: `${user.firstName} ${user.lastName}` })
         if (!result.success) return fail(502, "Contact updated; verification delivery failed. Request a new code.")
-        return withCookies(json({ success: true, channel: input.channel, newValue: input.channel === "email" ? email : user.phone, message: "Contact updated successfully. Fresh verification code sent.", previewCode: result.previewCode, expiresInSeconds: 600 }), user, customer?.value)
+        return withCookies(json({ success: true, channel: input.channel, newValue: input.channel === "email" ? email : user.phone, message: "Contact updated successfully. Fresh verification code sent.", previewCode: input.channel === "email" ? result.previewCode : undefined, expiresInSeconds: 600 }), user, customer?.value)
       }
 
       if (action === "me" || action === "profile-get" || action === "profile-put") {

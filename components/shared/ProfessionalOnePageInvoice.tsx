@@ -2,7 +2,7 @@
 
 import { Fragment, useRef } from "react"
 import Image from "next/image"
-import logoImg from "@/public/brand/nilelink/logos/mark-primary.png"
+import { PRINT_BRAND_LOGO_PATH, PRINT_BRAND_NAME } from "@/lib/print/brand"
 import { Printer } from "lucide-react"
 import type { InvoiceGroup } from "@/lib/shipments/accounting"
 
@@ -88,7 +88,7 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
   const ar = props.ar
   const label = (a: string, e: string) => (ar ? a : e)
   const origin = window.location.origin
-  const logoSrc = `${origin}/brand/nilelink/logos/mark-primary.png`
+  const logoSrc = `${origin}${PRINT_BRAND_LOGO_PATH}`
 
   const containerDisplay =
     props.containerCount && props.containerSize
@@ -188,12 +188,10 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body { margin: 0; padding: 0; background: #fff; color: #0f172a; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
   .sheet { width: 194mm; margin: 0 auto; padding: 2mm 0; }
-  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #A4492A; padding-bottom: 8px; }
-  .brand { display: flex; align-items: center; gap: 10px; direction: inherit; }
-  .brand img { height: 40px; width: auto; object-fit: contain; }
-  .brand-name { font-size: 15px; font-weight: 900; letter-spacing: 0.06em; color: #0f172a; }
-  .brand-sub { font-size: 10px; color: #64748b; font-weight: 600; }
-  .title-box { text-align: end; }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #A4492A; padding-bottom: 8px; }
+  .brand { flex: 0 0 196px; max-width: 45%; }
+  .brand img { display: block; width: 100%; height: auto; }
+  .title-box { min-width: 0; text-align: end; overflow-wrap: anywhere; }
   .title-box h1 { margin: 0; font-size: 16px; font-weight: 900; color: #873A23; }
   .title-box .inv-no { margin-top: 2px; font-size: 11px; font-weight: 800; color: #1e293b; }
   .title-box .inv-dt { font-size: 10px; color: #64748b; }
@@ -232,11 +230,7 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
   <div id="sheet" class="sheet">
     <header class="hdr">
       <div class="brand">
-        <img src="${logoSrc}" alt="" />
-        <div>
-          <div class="brand-name">${ar ? "نايل لينك لوجستكس" : "NileLink Logistics"}</div>
-          <div class="brand-sub">${ar ? "الشحن والتخليص الجمركي" : "Freight Forwarding &amp; Customs Clearance"}</div>
-        </div>
+        <img src="${logoSrc}" width="196" height="48" alt="${PRINT_BRAND_NAME}" />
       </div>
       <div class="title-box">
         <h1>${escapeHtml(label("فاتورة خدمات لوجستية", "LOGISTICS SERVICE INVOICE"))}</h1>
@@ -362,18 +356,10 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
         className="mx-auto w-full max-w-[210mm] rounded-2xl border border-[#E5DFD3] bg-white p-6 text-slate-900 shadow-sm sm:p-8"
       >
         {/* Header with Official Logo */}
-        <div className="flex items-center justify-between gap-4 border-b-2 border-[#A4492A] pb-4">
-          <div className="flex items-center gap-3">
-            <div className="relative h-12 w-12 shrink-0">
-              <Image src={logoImg} alt="" fill sizes="48px" className="object-contain" priority />
-            </div>
-            <div className="leading-tight">
-              <p className="text-base font-black tracking-wider text-slate-900">{label("نايل لينك لوجستكس", "NileLink Logistics")}</p>
-              <p className="text-[11px] font-semibold text-slate-500">{label("الشحن والتخليص الجمركي", "Freight Forwarding & Customs Clearance")}</p>
-            </div>
-          </div>
+        <div className="flex items-start justify-between gap-4 border-b-2 border-[#A4492A] pb-4">
+          <Image src={PRINT_BRAND_LOGO_PATH} alt={PRINT_BRAND_NAME} width={196} height={48} className="h-auto w-[196px] max-w-[45%]" unoptimized priority />
 
-          <div className="text-end">
+          <div className="min-w-0 text-end [overflow-wrap:anywhere]">
             <h2 className="text-lg font-black text-[#873A23]">
               {label("فاتورة خدمات لوجستية", "LOGISTICS SERVICE INVOICE")}
             </h2>

@@ -103,7 +103,7 @@ export default function PortalFinancialsPage() {
       const key = `portal.financials.status.${status}`
       return t.has(key) ? t(key) : status.replace(/_/g, " ")
     }
-    return <ProfessionalPrintPage title={ar ? "سجل الفواتير والمدفوعات" : "Invoice & Payment History"} filters={printReport.filters} orientation="landscape" footerNote={ar ? "بيانات حسابك فقط · لا تتضمن الملاحظات الداخلية" : "Your account only · Internal notes excluded"}>
+    return <ProfessionalPrintPage onBack={() => setPrintReport(null)} title={ar ? "سجل الفواتير والمدفوعات" : "Invoice & Payment History"} filters={printReport.filters} orientation="landscape" footerNote={ar ? "بيانات حسابك فقط · لا تتضمن الملاحظات الداخلية" : "Your account only · Internal notes excluded"}>
       <div className="nl-print-summary"><span>{ar ? `الفواتير: ${printReport.invoices.length}` : `Invoices: ${printReport.invoices.length}`}</span><span>{ar ? `المدفوعات: ${printReport.payments.length}` : `Payments: ${printReport.payments.length}`}</span></div>
       <h2 className="mb-2 text-sm font-bold">{ar ? "الفواتير" : "Invoices"}</h2>
       <table><thead><tr>{[ar ? "رقم الفاتورة" : "Invoice", ar ? "تاريخ الإصدار" : "Issue date", ar ? "الاستحقاق" : "Due date", ar ? "الإجمالي" : "Total", ar ? "المدفوع" : "Paid", ar ? "المتبقي" : "Remaining", ar ? "الحالة" : "Status"].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>
@@ -111,21 +111,19 @@ export default function PortalFinancialsPage() {
       </tbody></table>
       <h2 className="mb-2 mt-5 text-sm font-bold">{ar ? "سجل المدفوعات" : "Payment history"}</h2>
       {printReport.payments.length ? <table><thead><tr>{[ar ? "التاريخ" : "Date", ar ? "رقم الفاتورة" : "Invoice", ar ? "المرجع" : "Reference", ar ? "طريقة الدفع" : "Method", ar ? "المبلغ" : "Amount"].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{printReport.payments.map((payment, index) => <tr key={payment._id || `${payment.invoiceNumber}-${index}`}><td dir="ltr">{payment.paymentDate ? new Date(payment.paymentDate).toLocaleDateString(ar ? "ar-EG" : "en-US") : "—"}</td><td dir="ltr">{payment.invoiceNumber || "—"}</td><td dir="ltr">{payment.referenceNumber || "—"}</td><td>{payment.paymentMethod?.replace(/_/g, " ") || "—"}</td><td>{Number(payment.amount || 0).toLocaleString(ar ? "ar-EG" : "en-US", { minimumFractionDigits: 2 })} {payment.currency || payment.invoiceCurrency || "EGP"}</td></tr>)}</tbody></table> : <p className="text-xs">{ar ? "لا توجد مدفوعات ضمن الفواتير المطابقة." : "No payments found for the matching invoices."}</p>}
-      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{ar ? "العودة للماليات" : "Back to financials"}</button></div>
     </ProfessionalPrintPage>
   }
 
   if (statementPreview) {
     const summary = statementPreview.summary
     const money = (value: number) => Number(value || 0).toLocaleString(ar ? "ar-EG" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + summary.currency
-    return <ProfessionalPrintPage title={ar ? "كشف حساب العميل" : "Customer Account Statement"} customerName={statementPreview.customer?.companyName} dateRange={(statementPreview.period?.from || (ar ? "من البداية" : "Beginning")) + " — " + (statementPreview.period?.to || (ar ? "حتى اليوم" : "Today"))} filters={[summary.currency]} footerNote={ar ? "نايل لينك لوجستكس · كشف حساب خاص بحسابك" : "NileLink Logistics · Statement for your account only"}>
+    return <ProfessionalPrintPage onBack={() => setStatementPreview(null)} title={ar ? "كشف حساب العميل" : "Customer Account Statement"} customerName={statementPreview.customer?.companyName} dateRange={(statementPreview.period?.from || (ar ? "من البداية" : "Beginning")) + " — " + (statementPreview.period?.to || (ar ? "حتى اليوم" : "Today"))} filters={[summary.currency]} footerNote={ar ? "نايل لينك لوجستكس · كشف حساب خاص بحسابك" : "NileLink Logistics · Statement for your account only"}>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[{ title: ar ? "الرصيد الافتتاحي" : "Opening balance", value: summary.openingBalance }, { title: ar ? "إجمالي المدين" : "Total charges", value: summary.totalDebit }, { title: ar ? "إجمالي الدائن" : "Total payments", value: summary.totalCredit }, { title: ar ? "الرصيد الختامي" : "Closing balance", value: summary.closingBalance }].map(item => <div key={item.title} className="nl-print-keep-together border p-3"><div className="text-xs text-slate-500">{item.title}</div><strong>{money(item.value)}</strong></div>)}
       </div>
       <table><thead><tr>{[ar ? "التاريخ" : "Date", ar ? "البيان" : "Description", ar ? "المرجع" : "Reference", ar ? "مدين" : "Debit", ar ? "دائن" : "Credit", ar ? "الرصيد" : "Balance"].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>
         {statementPreview.entries.map((entry: any, index: number) => <tr key={entry.id || index}><td dir="ltr">{entry.date ? new Date(entry.date).toLocaleDateString(ar ? "ar-EG" : "en-US") : "—"}</td><td>{entry.description || "—"}</td><td dir="ltr">{entry.reference || "—"}</td><td>{entry.debit ? money(entry.debit) : "—"}</td><td>{entry.credit ? money(entry.credit) : "—"}</td><td>{money(entry.balance)}</td></tr>)}
       </tbody></table>
-      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setStatementPreview(null)}>{ar ? "العودة للماليات" : "Back to financials"}</button></div>
     </ProfessionalPrintPage>
   }
 

@@ -4,6 +4,7 @@ import { getDocumentTypeMeta } from "@/lib/services/document-type-helper"
 import { getPdfAssets } from "./pdf-assets"
 import type { PdfAssets } from "./pdf-assets"
 import { shapeArabicText } from "naqqash"
+import { PRINT_BRAND_NAME } from "../print/brand"
 
 /**
  * Handles Arabic cursive text shaping and visual right-to-left layout
@@ -54,43 +55,37 @@ export async function generateInvoicePdfBuffer(
 
     doc.rect(40, 30, 515, 4).fill("#A4492A")
 
-    if (assets.logo) doc.image(assets.logo, 40, 43, { fit: [42, 42] })
-    const brandX = assets.logo ? 92 : 40
-    if (locale === "ar") {
-      const brandName = formatTextForPdf("نايل لينك لوجستكس").text
-      doc.font("AppFontBold").fontSize(16).fillColor("#161616").text(brandName, brandX, 45, { lineBreak: false })
-      doc.fontSize(9).fillColor("#A4492A").text("NILELINK LOGISTICS", brandX, 70, { lineBreak: false })
+    if (assets.logo) {
+      doc.image(assets.logo, 40, 43, { fit: [185, 45] })
     } else {
-      doc.font("AppFontBold").fontSize(16).fillColor("#161616").text("NileLink Logistics", brandX, 48, { lineBreak: false })
-      doc.font("AppFont").fontSize(9).fillColor("#A4492A").text("FREIGHT FORWARDING & CUSTOMS CLEARANCE", brandX, 70, { lineBreak: false })
+      doc.font("AppFontBold").fontSize(16).fillColor("#161616").text(PRINT_BRAND_NAME, 40, 48, { lineBreak: false })
     }
 
     // Header Right: Title & Invoice Meta
     const activeDocType = overrideType || invoice.documentType || "statement"
     const docMeta = getDocumentTypeMeta(activeDocType)
 
-    doc.font("AppFontBold").fontSize(14).fillColor("#161616").text(docMeta.titleEn, 280, 42, { align: "right", width: 275 })
-    doc.font("AppFont").fontSize(9).fillColor("#5F574F").text(`Doc No: ${invoice.invoiceNumber}`, 280, 62, { align: "right", width: 275 })
-    if (invoice.referenceNumber && invoice.referenceNumber !== invoice.invoiceNumber) {
-      doc.text(`Reference: ${invoice.referenceNumber}`, 40, 100, { width: 235 })
-    }
-    doc.text(
-      `Issue Date: ${invoice.issueDate ? new Date(invoice.issueDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "-"}`,
-      280,
-      76,
-      { align: "right", width: 275 }
-    )
-    doc.text(
-      `Due Date: ${invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "-"}`,
-      280,
-      90,
-      { align: "right", width: 275 }
-    )
+    const metadata = { align: "right", width: 245, lineGap: 2 } as const
+    const formatDate = (date: IInvoice["issueDate"] | undefined) => date
+      ? new Date(date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })
+      : "—"
+    doc.font("AppFontBold").fontSize(14).fillColor("#161616")
+      .text(formatTextForPdf(locale === "ar" ? docMeta.titleAr : docMeta.titleEn).text, 310, 42, metadata)
+    doc.font("AppFont").fontSize(9).fillColor("#5F574F")
+    doc.text(`Doc No: ${invoice.invoiceNumber}`, 310, doc.y, metadata)
+    doc.text(`Issue Date: ${formatDate(invoice.issueDate)}`, 310, doc.y, metadata)
+    doc.text(`Due Date: ${formatDate(invoice.dueDate)}`, 310, doc.y, metadata)
     doc
       .font("AppFontBold")
       .fontSize(9)
-      .fillColor(invoice.status === "paid" ? "#16a34a" : "#161616")
-      .text(`Status: ${invoice.status.toUpperCase()}`, 280, 104, { align: "right", width: 275 })
+      .fillColor(invoice.status === "draft" ? "#92400e" : invoice.status === "paid" ? "#16a34a" : "#161616")
+      .text(invoice.status === "draft"
+        ? formatTextForPdf(locale === "ar" ? "مسودة — غير معتمدة" : "DRAFT — NOT APPROVED").text
+        : `Status: ${invoice.status.toUpperCase()}`, 310, doc.y, metadata)
+    if (invoice.referenceNumber && invoice.referenceNumber !== invoice.invoiceNumber) {
+      doc.font("AppFont").fillColor("#5F574F").text(`Reference: ${invoice.referenceNumber}`, 310, doc.y, metadata)
+    }
+    const metadataBottom = doc.y
 
     // Issuer Info (Positioned safely below the logo with ample spacing)
     const issuer = invoice.issuerSnapshot || {
@@ -100,13 +95,21 @@ export async function generateInvoicePdfBuffer(
       email: "info@nilelinklogistics.com",
     }
 
-    doc.font("AppFontBold").fontSize(9.5).fillColor("#161616").text(issuer.legalName, 40, 96)
-    doc.font("AppFont").fontSize(8).fillColor("#5F574F").text(issuer.address, 40, 110, { width: 260, lineGap: 1.5 })
-    const contactY = issuer.address && issuer.address.includes("\n") ? 134 : 122
-    doc.text(`Email: ${issuer.email} | Phone: ${issuer.phone}`, 40, contactY)
+    const issuerColumn = { width: 240, lineGap: 2 }
+    const issuerName = formatTextForPdf(issuer.legalName)
+    doc.font("AppFontBold").fontSize(9.5).fillColor("#161616")
+      .text(issuerName.text, 40, 96, { ...issuerColumn, align: issuerName.isRtl ? "right" : "left" })
+    doc.font("AppFont").fontSize(8).fillColor("#5F574F")
+    for (const line of (issuer.address || "").split(/\r?\n/)) {
+      const address = formatTextForPdf(line)
+      if (address.text) doc.text(address.text, 40, doc.y, { ...issuerColumn, align: address.isRtl ? "right" : "left" })
+    }
+    doc.text(`Email: ${issuer.email} | Phone: ${issuer.phone}`, 40, doc.y, issuerColumn)
 
     // Divider Line
-    doc.strokeColor("#D6CEC1").lineWidth(1).moveTo(40, 154).lineTo(555, 154).stroke()
+    const dividerY = Math.max(154, doc.y + 12, metadataBottom + 12)
+    const headerOffset = dividerY - 154
+    doc.strokeColor("#D6CEC1").lineWidth(1).moveTo(40, dividerY).lineTo(555, dividerY).stroke()
 
     // 2. Billed To & Shipment Information
     const customer = invoice.customerSnapshot || (invoice as any).customerId || {}
@@ -115,32 +118,38 @@ export async function generateInvoicePdfBuffer(
     const customerNameFormatted = formatTextForPdf(customer.companyName || "N/A")
     const customerAddressFormatted = formatTextForPdf(customer.address || "Egypt")
 
-    doc.font("AppFontBold").fontSize(10).fillColor("#161616").text("BILLED TO:", 40, 166)
-    doc.font("AppFontBold").fontSize(9.5).fillColor("#161616").text(customerNameFormatted.text, 40, 180, {
+    doc.font("AppFontBold").fontSize(10).fillColor("#161616").text("BILLED TO:", 40, 166 + headerOffset)
+    doc.font("AppFontBold").fontSize(9.5).fillColor("#161616").text(customerNameFormatted.text, 40, doc.y + 2, {
       width: 250,
       align: customerNameFormatted.isRtl ? "right" : "left",
     })
-    doc.font("AppFont").fontSize(8.5).fillColor("#5F574F").text(customerAddressFormatted.text, 40, 194, {
+    doc.font("AppFont").fontSize(8.5).fillColor("#5F574F").text(customerAddressFormatted.text, 40, doc.y + 2, {
       width: 250,
       align: customerAddressFormatted.isRtl ? "right" : "left",
     })
-    doc.text(`Tax ID / CR: ${customer.taxCardNumber || customer.commercialRegisterNumber || "N/A"}`, 40, 206)
-    doc.text(`Contact: ${customer.contactEmail || "N/A"} | ${customer.contactPhone || ""}`, 40, 218)
+    doc.text(`Tax ID / CR: ${customer.taxCardNumber || customer.commercialRegisterNumber || "N/A"}`, 40, doc.y + 2, { width: 250 })
+    doc.text(`Contact: ${customer.contactEmail || "N/A"} | ${customer.contactPhone || ""}`, 40, doc.y + 2, { width: 250 })
+    const customerBottom = doc.y
 
     if (shipment) {
-      doc.font("AppFontBold").fontSize(10).fillColor("#161616").text("SHIPMENT & COMPLIANCE:", 320, 166)
-      doc.font("AppFont").fontSize(9).fillColor("#5F574F").text(`Tracking Ref: ${shipment.trackingNumber || "N/A"}`, 320, 180)
-      doc.text(`Service: ${shipment.serviceType || "Freight Logistics"}`, 320, 193)
+      const shipmentColumn = { width: 235, lineGap: 2 }
+      doc.font("AppFontBold").fontSize(10).fillColor("#161616").text("SHIPMENT & COMPLIANCE:", 320, 166 + headerOffset, shipmentColumn)
+      doc.font("AppFont").fontSize(9).fillColor("#5F574F").text(`Tracking Ref: ${shipment.trackingNumber || "N/A"}`, 320, doc.y, shipmentColumn)
+      doc.text(`Service: ${shipment.serviceType || "Freight Logistics"}`, 320, doc.y, shipmentColumn)
       if (shipment.complianceNumber) {
-        doc.text(`ACID / UCR: ${shipment.complianceNumber}`, 320, 205)
+        doc.text(`ACID / UCR: ${shipment.complianceNumber}`, 320, doc.y, shipmentColumn)
       }
       if (shipment.origin || shipment.destination) {
-        doc.text(`Route: ${shipment.origin || "-"} -> ${shipment.destination || "-"}`, 320, 217)
+        doc.text(`Route: ${shipment.origin || "-"} -> ${shipment.destination || "-"}`, 320, doc.y, shipmentColumn)
       }
     }
 
     // 3. Line Items Table Header
-    const tableTop = 246
+    let tableTop = Math.max(246 + headerOffset, customerBottom + 14, doc.y + 14)
+    if (tableTop > 690) {
+      doc.addPage()
+      tableTop = 50
+    }
     doc.rect(40, tableTop, 515, 22).fill("#E5DFD3")
     doc.font("AppFontBold").fillColor("#161616").fontSize(8.5).text("DESCRIPTION", 50, tableTop + 6)
     if (!invoice.groups?.length) {
@@ -284,7 +293,9 @@ export async function generateInvoicePdfBuffer(
     // Footer signature notice
     doc.strokeColor("#F2EEE6").lineWidth(1).moveTo(40, 780).lineTo(555, 780).stroke()
     const footerNotice =
-      activeDocType === "tax_invoice"
+      invoice.status === "draft"
+        ? (locale === "ar" ? "مسودة للاستخدام الداخلي" : "Draft for internal use")
+        : activeDocType === "tax_invoice"
         ? "Nile Link Logistics S.A.E • Official Approved Tax Invoice issued under Egyptian VAT Regulations • Registered in Egypt"
         : activeDocType === "statement"
           ? "Nile Link Logistics S.A.E • Computer-generated Customer Account Statement • Registered in Egypt"

@@ -14,6 +14,9 @@ import { validShippingOperation } from "../requests/operation-type"
 import {progressivePricingSchema,priceQuoteRows} from "../finance/progressive-pricing"
 import {minor,decimal} from "../shipments/accounting"
 import {serviceStages} from "../requests/tracking"
+import { canLinkRequestShipment, planRequestShipment } from "../shipments/request-shipment"
+import type { D1Statement } from "../db/d1"
+import { canAccessShipmentData } from "../auth/shipment-access"
 
 const createSchema = z.object({
   services: z.array(z.object({ serviceKey: z.string().trim().min(1), details: z.any().optional() })).min(1).max(20),
@@ -350,7 +353,7 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
   if(action==="request-tracking"||action==="admin-request-tracking"){
     const all=await requestServices(store,parent),ordered=executionServices(all.map(row=>row.data) as any[],parent.data.acceptedServiceIds)
     const services=ordered.map(row=>all.find(service=>service.id===row._id)!)
-    if(http.method==="GET")return response({canManage:staffAction&&canOperateRequest(actor,parent.data),canReconcile:staffAction&&actor.user.role==="super_admin",requestRevision:parent.revision,processing:parent.data.status==="processing",completed:parent.data.status==="completed",needsReconciliation:parent.data.status!=="completed"&&ordered.length>0&&ordered.every(s=>s.executionCompleted),serviceTracking:services.map((service,index)=>{const stages=serviceStages(service.data as any);return {...fields(ordered[index],["executionOrder","executionLocked","waitingForService"]),serviceId:service.id,serviceKey:service.data.serviceKey,revision:service.revision,stages,currentStageIndex:stages.findIndex(stage=>stage.status!=="completed"),isCompleted:ordered[index].executionCompleted}})})
+    if(http.method==="GET")return response({...(staffAction ? { viewerId: actor.user._id } : {}),canManage:staffAction&&canOperateRequest(actor,parent.data),canReconcile:staffAction&&actor.user.role==="super_admin",requestRevision:parent.revision,processing:parent.data.status==="processing",completed:parent.data.status==="completed",needsReconciliation:parent.data.status!=="completed"&&ordered.length>0&&ordered.every(s=>s.executionCompleted),serviceTracking:services.map((service,index)=>{const stages=serviceStages(service.data as any);return {...fields(ordered[index],["executionOrder","executionLocked","waitingForService"]),serviceId:service.id,serviceKey:service.data.serviceKey,revision:service.revision,stages,currentStageIndex:stages.findIndex(stage=>stage.status!=="completed"),isCompleted:ordered[index].executionCompleted}})})
     if(!staffAction||!canOperateRequest(actor,parent.data))reject(403,"Only an authorized employee may update service stages")
     if(http.headers.get("origin")!==url.origin)reject(403,"Invalid origin")
     if(!["processing","completed"].includes(parent.data.status))reject(409,"Begin processing before updating service stages")
@@ -408,52 +411,23 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     const message=requesting?`يرجى تقديم رقم UCR للطلب ${parent.data.trackingNumber}.`:`${parent.data.trackingNumber} — UCR: ${parsed.data.value}`
     const quote=acceptedQuote
     const quoteUpdate=quote&&["sent","accepted","partially_accepted"].includes(quote.data.status)?[{before:quote,patch:{complianceReference:requesting?null:{type:"UCR",number:parsed.data.value},complianceUpdatedAt:now()}}]:[]
-    await store.commit({checks:[actor.snapshot,...services],updates:[{before:parent,patch:{...patch,timeline:[...(parent.data.timeline||[]),timeline(actor,parent.data.status,title,message)]}},...quoteUpdate],inserts:[{table:"notifications",data:notifyRequest(parent,title,message,{targetAudience:staffAction?"customer":"all_staff",actionUrl:`/${staffAction?"portal":"admin"}/requests/${parent.id}`})}]})
-    // Task 80: Automatically register (or update idempotently) shipment in `shipment_records` as soon as UCR is entered
-    if(!requesting && parsed.data.value){
-      try{
-        const customerRow = await store.db.prepare("SELECT companyName FROM customers WHERE id = ? LIMIT 1").bind(parent.data.customerId).first<{ companyName?: string }>()
-        const shipperName = String(customerRow?.companyName || "").trim()
-        const todayIso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Cairo" }).format(new Date())
-        const bookingFallback = String(parent.data.trackingNumber || parsed.data.value).slice(0, 200)
-        const containerCountVal = Math.max(1, Number(parent.data.details?.containerCount || 1))
-        const existingShip = await store.db.prepare(
-          "SELECT id FROM shipment_records WHERE lower(ucr)=lower(?) OR lower(booking)=lower(?) LIMIT 1"
-        ).bind(parsed.data.value, bookingFallback).first<{ id: string }>()
-        if(existingShip?.id){
-          await store.db.prepare(
-            "UPDATE shipment_records SET ucr=?, shipper=CASE WHEN shipper='' THEN ? ELSE shipper END, updated_at=datetime('now') WHERE id=?"
-          ).bind(parsed.data.value, shipperName, existingShip.id).run()
-        } else {
-          await store.db.prepare(
-            `INSERT INTO shipment_records (
-              id, revision, shipment_date, booking, number_46, ucr, shipping_line,
-              container_count, container_size, export_invoice, broker, shipper,
-              port_of_loading, port_of_discharge, item_name, hs_code, containers_json
-            ) VALUES (?, 1, ?, ?, '', ?, '', ?, ?, '', '', ?, ?, ?, '', '', '[]')`
-          ).bind(
-            crypto.randomUUID(),
-            todayIso,
-            bookingFallback,
-            parsed.data.value,
-            containerCountVal,
-            String(parent.data.details?.containerSize || ""),
-            shipperName,
-            String(parent.data.details?.origin || ""),
-            String(parent.data.details?.destination || "")
-          ).run()
-        }
-      } catch {
-        // Auto-registration must never block UCR saving if schema differs
-      }
-    }
+    const shipmentWrite = !requesting && parsed.data.value && parent.data.shipmentRecordId
+      ? [store.db.prepare(`UPDATE shipment_records SET ucr = ?, revision = revision + 1 WHERE id = ?`)
+        .bind(parsed.data.value, parent.data.shipmentRecordId)]
+      : []
+    await store.commit({extra:shipmentWrite,checks:[actor.snapshot,...services],updates:[{before:parent,patch:{...patch,timeline:[...(parent.data.timeline||[]),timeline(actor,parent.data.status,title,message)]}},...quoteUpdate],inserts:[{table:"notifications",data:notifyRequest(parent,title,message,{targetAudience:staffAction?"customer":"all_staff",actionUrl:`/${staffAction?"portal":"admin"}/requests/${parent.id}`})}]})
     return response({success:true})
   }
   if (action === "admin-request-workflow") {
     const canManage = canOperateRequest(actor, parent.data)
     if (http.method === "GET") {
       const staffOptions=actor.user.role==="super_admin"?(await store.list("users","role IN ('staff','super_admin') AND status='active'",[],"id")).map(row=>({_id:row.id,name:`${row.data.firstName} ${row.data.lastName}`.trim()})):[]
-      return response({ canManage, canAssign:actor.user.role==="super_admin", staffOptions, quoteRequired: parent.data.quoteRequired !== false, revision: parent.revision,
+      const shipment = parent.data.shipmentRecordId
+        ? await store.db.prepare("SELECT id FROM shipment_records WHERE id = ?").bind(parent.data.shipmentRecordId).first<{ id: string }>()
+        : null
+      return response({ canManage, canLinkShipment: canLinkRequestShipment(actor, parent.data),
+        shipmentId: canAccessShipmentData(actor.user) ? shipment?.id ?? null : null,
+        canAssign:actor.user.role==="super_admin", staffOptions, quoteRequired: parent.data.quoteRequired !== false, revision: parent.revision,
         services:(await requestServices(store,parent)).map(row=>({_id:row.id,serviceKey:row.data.serviceKey,status:row.data.status,revision:row.revision,timeline:row.data.timeline??[]})) }, 200)
     }
     if (!canManage) reject(403, "Only an administrator or the assigned employee can change the request workflow")
@@ -503,13 +477,14 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     }
     return response({ success: true, data })
   }
-  const input = action === "admin-request-confirm" ? {} : await body(args)
+  const input = ["admin-request-confirm", "admin-request-shipment"].includes(action) ? {} : await body(args)
   if(["admin-request-status","admin-request-compliance","admin-request-confirm","admin-request-schedule"].includes(action)&&!canOperateRequest(actor,parent.data))reject(403,"Only an administrator or the assigned employee can update this request")
   let patch: Record<string, any> = {}
   let title = "Request Update"
   let message = "Your request has been updated."
   let targetAudience = "customer"
   const checks = [actor.snapshot]
+  let extra: D1Statement[] = []
   if (action === "admin-request-status") {
     if(!canOperateRequest(actor,parent.data)) reject(403,"Only an administrator or the assigned employee can update the request")
     if (!requestStatuses.includes(input.status)) reject(400, "Invalid status")
@@ -525,17 +500,33 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
       patch = { complianceType: input.complianceType, complianceNumber: input.complianceNumber.trim() }
       title = `${input.complianceType} Issued`; message = `The ${input.complianceType} number has been issued: ${patch.complianceNumber}.`
     } else { title = `${input.complianceType} Requested`; message = `Customer requested the ${input.complianceType} number for ${parent.data.trackingNumber}.`; targetAudience = "all_staff" }
-  } else if (action === "admin-request-confirm") {
+  } else if (action === "admin-request-shipment" || action === "admin-request-confirm") {
+    if (!canLinkRequestShipment(actor, parent.data)) reject(403, "Shipment operations permission required")
+    if (action === "admin-request-shipment") {
+      if (http.method !== "POST" || http.headers.get("origin") !== url.origin) reject(403, "Invalid request")
+      if (!["processing", "completed"].includes(parent.data.status)) reject(409, "Confirm processing before adding a shipment")
+      if (parent.data.shipmentRecordId) {
+        const shipment = await store.db.prepare("SELECT id FROM shipment_records WHERE id = ?").bind(parent.data.shipmentRecordId).first<{ id: string }>()
+        if (!shipment) reject(409, "Shipment link needs review")
+        return response({ success: true, shipmentId: shipment.id })
+      }
+      const plan = await planRequestShipment(store, actor, parent, await requestServices(store, parent))
+      await store.commit({ checks: [actor.snapshot, ...plan.checks], updates: [{ before: parent, patch: { shipmentRecordId: plan.shipmentId } }], extra: plan.extra,
+        inserts: [{ table: "notifications", data: notifyRequest(parent, "تم ربط الشحنة / Shipment linked", parent.data.trackingNumber, { actionUrl: "/portal#my-shipments" }) }] })
+      return response({ success: true, shipmentId: plan.shipmentId })
+    }
     if (parent.data.quoteRequired === false) {
-      if (!canOperateRequest(actor, parent.data)) reject(403, "Only an administrator or the assigned employee can begin direct processing")
       if (["processing", "completed", "cancelled"].includes(parent.data.status)) reject(409, "Request is already processing or closed")
-
     } else {
       const quote = await latestQuote(store, parent.id)
       if (parent.data.status !== "quote_accepted" || !quote || !["accepted","partially_accepted"].includes(quote.data.status) || quote.data.customerId !== parent.data.customerId) reject(409, "Request has no accepted quotation ready for confirmation")
       checks.push(quote)
     }
-    patch.status = "processing"; title = "Order Confirmed & Processing Started"; message = `Your order ${parent.data.trackingNumber} is now actively processing.`
+    const plan = await planRequestShipment(store, actor, parent, await requestServices(store, parent))
+    checks.push(...plan.checks)
+    extra = plan.extra
+    patch = { status: "processing", shipmentRecordId: plan.shipmentId }
+    title = "Order Confirmed & Processing Started"; message = `Your order ${parent.data.trackingNumber} is now actively processing.`
   } else if (action === "admin-request-schedule") {
     if (parent.data.quoteRequired === false) reject(409, "This request uses direct processing without a quotation")
     if (closed(parent)) reject(409, "Request no longer accepts quotations")
@@ -546,6 +537,6 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     title = "Schedule & Quote Provided"; message = `A schedule has been provided for ${parent.data.trackingNumber}.`
   } else return reject(503, "Workflow has not been converted")
   patch.timeline = [...(parent.data.timeline || []), timeline(actor, patch.status || parent.data.status, title, message)]
-  await store.commit({ checks, updates: [{ before: parent, patch }], inserts: [{ table: "notifications", data: notifyRequest(parent, title, message, { targetAudience, actionUrl: targetAudience === "all_staff" ? `/admin/requests/${parent.id}` : "/portal/requests" }) }] })
+  await store.commit({ checks, extra, updates: [{ before: parent, patch }], inserts: [{ table: "notifications", data: notifyRequest(parent, title, message, { targetAudience, actionUrl: targetAudience === "all_staff" ? `/admin/requests/${parent.id}` : "/portal/requests" }) }] })
   return response({ success: true, request: { ...parent.data, ...patch }, ...(patch.complianceNumber ? { complianceNumber: patch.complianceNumber } : {}) })
 }

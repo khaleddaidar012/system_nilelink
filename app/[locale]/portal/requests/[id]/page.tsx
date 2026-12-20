@@ -35,7 +35,7 @@ export default function RequestDetailsAndDocumentsPage() {
   const [quoteItems, setQuoteItems] = useState<any[]>([])
   const selectedServices=selection && selection.quoteId===quote?._id?selection.keys:[...new Set(quoteItems.map(item=>String(item.serviceKey)))]
   const [loading, setLoading] = useState(true)
-  const { refreshData } = usePortal()
+  const { refreshData, user } = usePortal()
 
   useEffect(() => {
     if (params.id) {
@@ -158,7 +158,7 @@ export default function RequestDetailsAndDocumentsPage() {
 
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
           <div className="min-w-0 space-y-4">
-            <ServiceProgress services={visibleServices} />
+            <ServiceProgress key={request._id} services={visibleServices} requestId={request._id} viewerId={user?.id} />
             {/* Quotation & Offer */}
             {quote && !["accepted","partially_accepted"].includes(quote.status) && (
               <div className="nl-card p-5 sm:p-6">

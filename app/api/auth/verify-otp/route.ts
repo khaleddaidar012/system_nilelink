@@ -3,7 +3,8 @@ import { handleD1AccountAction } from "@/lib/accounts/d1-handlers"
 import { NextRequest, NextResponse } from "next/server"
 import { connectDB } from "@/lib/mongodb"
 import { User, Customer } from "@/lib/models"
-import { manualWhatsappCode } from "@/lib/auth/manual-whatsapp-code"
+import { verifyUserOtp } from "@/lib/auth/otp-service"
+import { checkRateLimit } from "@/lib/auth/rate-limiter"
 import {
   getSessionFromRequest,
   createAccessToken,
@@ -67,10 +68,10 @@ export async function POST(req: NextRequest) {
       user.emailVerificationOtpExpires = undefined
       await user.save()
     } else if (channel === "whatsapp") {
-      const expectedCode = manualWhatsappCode(user.phone || "")
-      const isMatch = expectedCode !== null && cleanCode === expectedCode
-
-      if (!isMatch) {
+      if (!checkRateLimit("mongo-whatsapp-verify:" + session.userId, { windowMs: 600_000, maxAttempts: 10 }).allowed) {
+        return NextResponse.json({ error: "Too many verification attempts" }, { status: 429 })
+      }
+      if (!verifyUserOtp(user, "whatsapp", cleanCode, "account_verification").valid) {
         return NextResponse.json(
           { error: "رمز التفعيل غير صحيح. يرجى التأكد من الرمز الذي تم إرساله إليك عبر الواتساب." },
           { status: 400 }
@@ -78,7 +79,7 @@ export async function POST(req: NextRequest) {
       }
 
       user.whatsappVerified = true
-      // Clear legacy fields if they exist
+      // Consume the single-use code
       user.whatsappVerificationCode = undefined
       user.whatsappVerificationExpires = undefined
       await user.save()

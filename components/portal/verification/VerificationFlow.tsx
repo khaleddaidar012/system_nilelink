@@ -55,17 +55,6 @@ export function VerificationFlow() {
     }
   }
 
-  // WhatsApp verification message per language
-  const whatsappMessages: Record<string, string> = {
-    ar: `مرحبا نايل لينك، انا اريد توثيق حسابي على المنصة وهذا هو رقم الواتس الخاص بي: ${"PHONE_PLACEHOLDER"}`,
-    en: `Hello NileLink, I would like to verify my account on the platform. My WhatsApp number is: ${"PHONE_PLACEHOLDER"}`,
-    fr: `Bonjour NileLink, je souhaite vérifier mon compte sur la plateforme. Mon numéro WhatsApp est : ${"PHONE_PLACEHOLDER"}`,
-    de: `Hallo NileLink, ich möchte mein Konto auf der Plattform verifizieren. Meine WhatsApp-Nummer lautet: ${"PHONE_PLACEHOLDER"}`,
-    it: `Ciao NileLink, vorrei verificare il mio account sulla piattaforma. Il mio numero WhatsApp è: ${"PHONE_PLACEHOLDER"}`,
-    zh: `您好 NileLink，我想在平台上验证我的账户。我的 WhatsApp 号码是：${"PHONE_PLACEHOLDER"}`,
-    bg: `Здравейте NileLink, искам да верифицирам акаунта си в платформата. Моят WhatsApp номер е: ${"PHONE_PLACEHOLDER"}`,
-  }
-
   const [loadingInitial, setLoadingInitial] = useState(true)
   const [userStatus, setUserStatus] = useState<UserStatus>({
     email: "",
@@ -95,7 +84,6 @@ export function VerificationFlow() {
   const [whatsappCooldown, setWhatsappCooldown] = useState(0)
   const [whatsappError, setWhatsappError] = useState<string | null>(null)
   const [whatsappSuccess, setWhatsappSuccess] = useState<string | null>(null)
-  const [whatsappPreviewCode, setWhatsappPreviewCode] = useState<string | null>(null)
   const [showWhatsappDrawer, setShowWhatsappDrawer] = useState(false)
 
   // Input refs
@@ -111,7 +99,6 @@ export function VerificationFlow() {
     const setError = isEmail ? setEmailError : setWhatsappError
     const setSuccess = isEmail ? setEmailSuccess : setWhatsappSuccess
     const setCooldown = isEmail ? setEmailCooldown : setWhatsappCooldown
-    const setPreview = isEmail ? setEmailPreviewCode : setWhatsappPreviewCode
 
     setLoading(true)
     setError(null)
@@ -136,12 +123,12 @@ export function VerificationFlow() {
         )
       } else {
         setSuccess(
-          "تم تجهيز طلب التوثيق اليدوي. أدخل الكود الذي يقدمه موظف الشركة (6 أرقام)."
+          "تم إرسال رمز التحقق إلى رقم واتساب المسجل. أدخل الرمز المكوّن من 6 أرقام."
         )
       }
       setCooldown(60)
-      if (data.previewCode) {
-        setPreview(data.previewCode)
+      if (isEmail && data.previewCode) {
+        setEmailPreviewCode(data.previewCode)
       }
       if (isEmail) {
         setTimeout(() => {
@@ -155,17 +142,10 @@ export function VerificationFlow() {
     }
   }
 
-  // Trigger WhatsApp Flow (open chat, start OTP/cooldown, scroll to input)
+  // Send a WhatsApp code and open the verification inputs
   const handleTriggerWhatsappFlow = async () => {
     setShowWhatsappDrawer(true)
-    const cleanPhone = userStatus.phone || ""
-    const msg = (whatsappMessages[locale] || whatsappMessages["ar"]).replace("PHONE_PLACEHOLDER", cleanPhone)
-    const waUrl = `https://wa.me/201000018549?text=${encodeURIComponent(msg)}`
-    if (typeof window !== "undefined") {
-      window.open(waUrl, "_blank", "noopener,noreferrer")
-    }
-
-    if (whatsappCooldown <= 0) {
+    if (!isSendingWhatsappOtp && whatsappCooldown <= 0) {
       await handleSendOtp("whatsapp")
     }
 
@@ -338,7 +318,7 @@ export function VerificationFlow() {
     const setSuccess = isEmail ? setEmailSuccess : setWhatsappSuccess
 
     if (!(isEmail ? /^\d{6}$/ : /^\d{6}$/).test(code)) {
-      setError(isEmail ? "الرجاء إدخال كود البريد المكون من 6 أرقام كاملاً." : "الرجاء إدخال كود التوثيق اليدوي كاملاً (6 أرقام).")
+      setError(isEmail ? "الرجاء إدخال كود البريد المكون من 6 أرقام كاملاً." : "الرجاء إدخال رمز واتساب كاملاً (6 أرقام).")
       return
     }
 
@@ -405,7 +385,7 @@ export function VerificationFlow() {
           {userStatus.emailVerified ? userStatus.whatsappVerified ? "قنوات الاتصال موثّقة" : "توثيق واتساب الآن" : "توثيق البريد الإلكتروني للعمل"}
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-app-text-secondary max-w-lg mx-auto leading-relaxed">
-          {userStatus.emailVerified ? userStatus.whatsappVerified ? "تم توثيق البريد الإلكتروني ورقم واتساب بنجاح." : "تم توثيق بريدك الإلكتروني. أكمل توثيق رقم واتساب لاستلام تحديثات الشحن والتنبيهات." : "خطوة واحدة إجبارية لاستكمال إعداد حسابك في منصة نيل لينك واستلام التنبيهات والفواتير الجمركية الرسمية"}
+          {userStatus.emailVerified ? userStatus.whatsappVerified ? "تم توثيق البريد الإلكتروني ورقم واتساب بنجاح." : "تم توثيق بريدك الإلكتروني. أكمل توثيق رقم واتساب لاستلام تحديثات الشحن والتنبيهات." : "خطوة واحدة إجبارية لاستكمال إعداد حسابك في منصة نايل لينك لوجستكس واستلام التنبيهات والفواتير الجمركية الرسمية"}
         </p>
       </motion.div>
 
@@ -568,6 +548,7 @@ export function VerificationFlow() {
                 <button
                   type="button"
                   onClick={handleTriggerWhatsappFlow}
+                  disabled={isSendingWhatsappOtp}
                   className="inline-flex items-center justify-center rounded-xl border border-emerald-500/30 bg-white px-6 py-2 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-app-card dark:text-emerald-400 dark:border-emerald-900 w-full sm:w-auto transition-all"
                 >
                   <Phone className="mr-2 h-4 w-4 text-emerald-500 rtl:mr-0 rtl:ml-2" />
@@ -741,6 +722,7 @@ export function VerificationFlow() {
               <button
                 type="button"
                 onClick={handleTriggerWhatsappFlow}
+                disabled={isSendingWhatsappOtp}
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition-colors hover:bg-emerald-700"
               >
                 توثيق الواتساب
@@ -781,7 +763,7 @@ export function VerificationFlow() {
                   <span className="font-mono text-emerald-600 dark:text-emerald-400" dir="ltr">{userStatus.phone}</span>
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-app-text-secondary max-w-md leading-relaxed">
-                  اطلب كود التوثيق اليدوي من موظف الشركة عبر واتساب، ثم أدخله بالأسفل (6 أرقام). لا يتم إرسال رسالة تلقائيًا.
+                  هنبعت رمز التحقق على واتساب. أدخل الرمز المكوّن من 6 أرقام خلال 10 دقائق.
                 </p>
 
                 <div className="mt-3 flex items-center gap-2">
@@ -794,10 +776,11 @@ export function VerificationFlow() {
                     <button
                       type="button"
                       onClick={handleTriggerWhatsappFlow}
+                      disabled={isSendingWhatsappOtp}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-white px-3.5 py-1.5 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-app-card dark:text-emerald-300 transition-colors"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
-                      <span>إعادة فتح الواتساب وطلب الكود</span>
+                      <span>إرسال رمز واتساب</span>
                     </button>
                   )}
                 </div>

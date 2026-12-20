@@ -1,12 +1,13 @@
 import fs from "node:fs/promises"
 import path from "node:path"
+import { PRINT_BRAND_LOGO_PATH } from "../print/brand"
 
 export interface PdfAssets { regular: Buffer; bold: Buffer; logo?: Buffer }
 export interface PdfAssetBinding { fetch(input: string): Promise<Response> }
 type PdfLogo = "legacy" | "nilelink"
 const logoPaths: Record<PdfLogo, string> = {
   legacy: "images/logo.png",
-  nilelink: "brand/nilelink/logos/mark-primary.png",
+  nilelink: PRINT_BRAND_LOGO_PATH.slice(1),
 }
 
 /** Fixed asset paths only: never fetch a URL supplied by a customer or invoice. */

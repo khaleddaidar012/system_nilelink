@@ -5,9 +5,15 @@ import { connectDB } from "@/lib/mongodb"
 import { CustomerRequest, Quote, Notification } from "@/lib/models"
 import { getSessionFromRequest } from "@/lib/auth/token-service"
 import mongoose from "mongoose"
+import { canAccessShipmentData } from "@/lib/auth/shipment-access"
+import { isReadOnlyDesigner, staffCategoryOf } from "@/lib/auth/staff-categories"
+import { User } from "@/lib/models/User"
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    if (req.headers.get("origin") !== req.nextUrl.origin) {
+      return NextResponse.json({ error: "Invalid origin" }, { status: 403 })
+    }
     const session = await getSessionFromRequest(req)
     if (!session || (session.role !== "staff" && session.role !== "super_admin")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -29,6 +35,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const request = await CustomerRequest.findById(id)
     if (!request) {
       return NextResponse.json({ error: "Request not found" }, { status: 404 })
+    }
+    const employee = await User.findById(session.userId).select("role status email staffPermissions").lean()
+    const category = staffCategoryOf(employee)
+    if (!employee || !canAccessShipmentData(employee) || isReadOnlyDesigner(employee) ||
+      (employee.role !== "super_admin" && ((category && category !== "operations") ||
+        (request.assignedStaffId && String(request.assignedStaffId) !== session.userId)))) {
+      return NextResponse.json({ error: "Shipment operations permission required" }, { status: 403 })
     }
 
     if (request.status !== "quote_accepted") {

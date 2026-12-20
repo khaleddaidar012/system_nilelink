@@ -30,6 +30,9 @@ import { resolveDatePreset, type DateRangePreset } from "@/lib/shipments/smart-s
 import { CountryPortPicker } from "./CountryPortPicker"
 import { ShippingLineCombobox } from "./ShippingLineCombobox"
 import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
+import { useSearchParams } from "next/navigation"
+import { ShipmentExecutionBadge } from "@/components/shared/ShipmentExecutionBadge"
+import type { ShipmentExecutionStatus } from "@/lib/shipments/request-shipment"
 
 const inputClass = "nl-control w-full min-w-0 px-3 py-2 text-sm"
 const buttonClass = "inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45 dark:border-app-border-strong"
@@ -42,7 +45,7 @@ type ShipmentWorkflowMeta = {
   invoiceApprovalPending: boolean
 }
 
-type ShipmentRowWithMeta = ShipmentRecord & { workflow?: ShipmentWorkflowMeta }
+type ShipmentRowWithMeta = ShipmentRecord & { workflow?: ShipmentWorkflowMeta; execution?: { requestId: string; status: ShipmentExecutionStatus | null } | null }
 
 function newShipment(): ShipmentRecord {
   return {
@@ -70,6 +73,7 @@ type RegisterResult = { records: ShipmentRowWithMeta[]; total: number; container
 type ShipmentPrintReport = { records: ShipmentRowWithMeta[]; filters: string[]; title: string }
 
 export function ShipmentRegister() {
+  const selectedShipment = useSearchParams().get("shipment")
   const role = useAdminRole()
   const isAdmin = role === "super_admin"
   const canAccessAccounts = useCanAccessAccounts()
@@ -86,6 +90,7 @@ export function ShipmentRegister() {
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
   const [refresh, setRefresh] = useState(0)
+  const [liveRefresh, setLiveRefresh] = useState(0)
   const [result, setResult] = useState<RegisterResult | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [printReport, setPrintReport] = useState<ShipmentPrintReport | null>(null)
@@ -101,7 +106,18 @@ export function ShipmentRegister() {
   const [catalogueError, setCatalogueError] = useState(false)
   const [catalogueRetry, setCatalogueRetry] = useState(0)
   const formRef = useRef<HTMLFormElement>(null)
+  const lastQuery = useRef("")
   const draftId = draft?.id
+
+  useEffect(() => {
+    const refreshRegister = () => { if (!document.hidden) setLiveRefresh(value => value + 1) }
+    document.addEventListener("visibilitychange", refreshRegister)
+    const timer = window.setInterval(refreshRegister, 30_000)
+    return () => {
+      document.removeEventListener("visibilitychange", refreshRegister)
+      window.clearInterval(timer)
+    }
+  }, [])
 
   // Load shipper/customer filter options on mount
   useEffect(() => {
@@ -137,8 +153,13 @@ export function ShipmentRegister() {
       dateTo,
       page: String(page),
     })
+    if (selectedShipment) query.set("id", selectedShipment)
     setLoadError(false)
-    setResult(null)
+    const queryKey = `${query}:${refresh}`
+    if (lastQuery.current !== queryKey) {
+      lastQuery.current = queryKey
+      setResult(null)
+    }
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch(`/api/admin/shipments?${query}`, { signal: controller.signal })
@@ -153,7 +174,7 @@ export function ShipmentRegister() {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [search, shipperFilter, dateFrom, dateTo, page, refresh])
+  }, [search, shipperFilter, dateFrom, dateTo, page, refresh, liveRefresh, selectedShipment])
 
   function applyPreset(preset: DateRangePreset) {
     const range = resolveDatePreset(preset)
@@ -371,7 +392,7 @@ export function ShipmentRegister() {
       ["container_count", label("الحاويات", "Containers")], ["port_of_loading", label("ميناء الشحن", "Loading port")],
       ["port_of_discharge", label("ميناء الوصول", "Discharge port")],
     ] as const
-    return <ProfessionalPrintPage title={printReport.title} filters={printReport.filters} orientation="landscape" footerNote={label("بيانات تشغيلية للاستخدام الداخلي", "Operational report · Internal use")}>
+    return <ProfessionalPrintPage onBack={() => setPrintReport(null)} title={printReport.title} filters={printReport.filters} orientation="landscape" footerNote={label("بيانات تشغيلية للاستخدام الداخلي", "Operational report · Internal use")}>
       <div className="mb-3 flex items-center justify-between text-xs text-slate-600">
         <span>{label(`عدد الشحنات: ${printReport.records.length}`, `Shipments: ${printReport.records.length}`)}</span>
         {printReport.records.length === 1 && <span dir="ltr">{printReport.records[0].id}</span>}
@@ -389,7 +410,6 @@ export function ShipmentRegister() {
           {printReport.records[0].containers.length ? <table className="mt-2"><thead><tr>{containerFields.map(field => <th key={field.key}>{label(field.ar, field.en)}</th>)}</tr></thead><tbody>{printReport.records[0].containers.map((container, index) => <tr key={`${container.number}-${index}`}>{containerFields.map(field => <td key={field.key}><bdi>{container[field.key] || "—"}</bdi></td>)}</tr>)}</tbody></table> : <p>—</p>}
         </div>
       </div>}
-      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{label("العودة لسجل الشحنات", "Back to shipment register")}</button></div>
     </ProfessionalPrintPage>
   }
 
@@ -478,6 +498,11 @@ export function ShipmentRegister() {
   return (
     <>
       <AdminHeader title={label("بيانات الشحنات", "Shipment data")} />
+      {selectedShipment && (
+        <div className="mx-auto w-full max-w-[var(--nl-grid-content-max)] px-4 pt-4 sm:px-7">
+          <Link href="/admin/coming-soon/shipments" className={buttonClass}>{label("عرض كل الشحنات", "View all shipments")}</Link>
+        </div>
+      )}
       <div dir={arabic ? "rtl" : "ltr"} className="mx-auto w-full max-w-[var(--nl-grid-content-max)] space-y-5 p-4 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <Link href="/admin/operations" className="nl-control inline-flex items-center px-3 text-sm font-semibold">
@@ -819,7 +844,7 @@ export function ShipmentRegister() {
                       <td className="px-3 py-3 font-mono text-xs"><bdi dir="ltr">{record.number_46 || "—"}</bdi></td>
                       <td className="px-3 py-3 font-mono text-xs"><bdi dir="ltr">{record.ucr || "—"}</bdi></td>
                       <td className="px-3 py-3 font-mono text-xs"><bdi dir="ltr">{record.export_invoice || "—"}</bdi></td>
-                      <td className="px-3 py-2">{renderInvoiceCell(record)}</td>
+                      <td className="px-3 py-2">{record.execution?.status ? <ShipmentExecutionBadge status={record.execution.status} ar={arabic} /> : renderInvoiceCell(record)}</td>
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Link
@@ -829,6 +854,7 @@ export function ShipmentRegister() {
                             <Ship className="h-3.5 w-3.5" />
                             {label("التفاصيل", "Details")}
                           </Link>
+                          {record.execution && <Link href={`/admin/requests/${record.execution.requestId}`} className={buttonClass}>{label("عرض الطلب", "View request")}</Link>}
                           <button type="button" className={buttonClass} disabled={Boolean(draft) || busyRowId === record.id} onClick={() => void openShipmentPrint(record)}>
                             <Printer className="h-3.5 w-3.5" />{label("طباعة", "Print")}
                           </button>

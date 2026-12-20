@@ -418,6 +418,60 @@ test('actual PDF routes generate local invoice and statement fixtures from D1 da
   await writeFile('.private/d1-migration/pdf-fixtures/invoice.pdf', invoiceBytes)
   await writeFile('.private/d1-migration/pdf-fixtures/statement.pdf', statementBytes)
 })
+test('staff can preview a draft in either locale without publishing it', async () => {
+  const draft = await invoice({ status: 'draft' })
+  const originalRenderer = financialRenderers.invoice
+  const renders = []
+  financialRenderers.invoice = async (data, type, locale) => {
+    renders.push({ status: data.status, type, locale })
+    return Buffer.from('%PDF-fixture')
+  }
+  try {
+    for (const locale of ['ar', 'en']) {
+      const result = await adminPdfRoute(get(`/?type=invoice&locale=${locale}`), params(draft))
+      assert.equal(result.status, 200)
+      assert.match(result.headers.get('content-disposition'), /^inline;/)
+    }
+    assert.deepEqual(renders, [
+      { status: 'draft', type: 'invoice', locale: 'ar' },
+      { status: 'draft', type: 'invoice', locale: 'en' },
+    ])
+    assert.equal((await store.read('invoices', draft._id)).data.status, 'draft')
+    assert.equal((await portalPdfRoute(get('/', customerCookie), params(draft))).status, 404)
+  } finally {
+    financialRenderers.invoice = originalRenderer
+  }
+})
+test('accounting draft preview uses saved sale amounts and requires Accounts access', async () => {
+  const draft = await invoice({
+    requestAccounting: true, status: 'draft', documentType: 'invoice',
+    subtotal: 0, totalAmount: 0, remainingAmount: 0,
+    shipmentAccounting: {
+      publications: [], pendingRevision: false,
+      draft: {
+        internalSellingPrice: '125.00', notes: 'Customer note',
+        stages: { shipping: { costs: [] }, transportation: { costs: [] }, customs: { costs: [] } },
+      },
+    },
+  })
+  const originalRenderer = financialRenderers.invoice
+  const user = await store.read('users', id(3))
+  const permissions = user.data.staffPermissions
+  let rendered
+  financialRenderers.invoice = async data => { rendered = data; return Buffer.from('%PDF-fixture') }
+  try {
+    assert.equal((await adminPdfRoute(get('/'), params(draft))).status, 403)
+    await store.commit({ updates: [{ before: user, patch: { staffPermissions: { ...permissions, canAccessAccounts: true } } }] })
+    assert.equal((await adminPdfRoute(get('/'), params(draft))).status, 200)
+    assert.equal(rendered.totalAmount, 125)
+    assert.equal(rendered.items[0].total, 125)
+    assert.equal('shipmentAccounting' in rendered, false)
+    assert.equal((await store.read('invoices', draft._id)).data.totalAmount, 0)
+  } finally {
+    financialRenderers.invoice = originalRenderer
+    await store.commit({ updates: [{ before: await store.read('users', id(3)), patch: { staffPermissions: permissions } }] })
+  }
+})
 test('cross-customer historical payment links stop statement generation for reconciliation', async () => {
   await insert('payments', timestamped({ customerId: id(2), invoiceId: ledgerInvoice._id, currency: 'EGP', amount: 1, paymentDate: '2045-01-25T00:00:00.000Z' }))
   const result = await statementRoute(get('/?currency=EGP'), { params: Promise.resolve({ id: ledgerCustomer }) })

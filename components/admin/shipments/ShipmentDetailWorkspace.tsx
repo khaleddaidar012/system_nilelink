@@ -84,6 +84,7 @@ export function ShipmentDetailWorkspace({
     const s = data.shipment
     return (
       <ProfessionalPrintPage
+        onBack={() => setPrintMode(false)}
         title={tr("ملف الشحنة الكامل", "Complete Shipment File")}
         subtitle={s.shipper || undefined}
         customerName={data.company?.companyName || s.shipper || undefined}
@@ -114,11 +115,6 @@ export function ShipmentDetailWorkspace({
             </table>
           </div>
         )}
-        <div className="nl-no-print mt-4 flex justify-end">
-          <button type="button" onClick={() => setPrintMode(false)} className="rounded-lg border px-3 py-2 text-sm">
-            {tr("العودة لصفحة الشحنة", "Back to shipment")}
-          </button>
-        </div>
       </ProfessionalPrintPage>
     )
   }

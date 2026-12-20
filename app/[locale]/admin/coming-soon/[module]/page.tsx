@@ -1,6 +1,6 @@
 "use client"
 
-import { use } from "react"
+import { Suspense, use } from "react"
 import { notFound } from "next/navigation"
 import { AdminHeader } from "@/components/admin/AdminHeader"
 import { ShipmentRegister } from "@/components/admin/shipments/ShipmentRegister"
@@ -12,7 +12,7 @@ interface ComingSoonPageProps {
 
 export default function AdminComingSoonPage({ params }: ComingSoonPageProps) {
   const resolvedParams = use(params)
-  if (resolvedParams.module === "shipments") return <ShipmentRegister />
+  if (resolvedParams.module === "shipments") return <Suspense><ShipmentRegister /></Suspense>
   if (!Object.hasOwn(LOGISTICS_MODULES, resolvedParams.module)) notFound()
   const moduleData = LOGISTICS_MODULES[resolvedParams.module]
 

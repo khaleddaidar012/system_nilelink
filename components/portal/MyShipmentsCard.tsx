@@ -6,6 +6,9 @@ import { Calendar, Container, ExternalLink, Receipt, Search, Ship, X, Printer } 
 import { Link } from "@/navigation"
 import { resolveDatePreset, type DateRangePreset } from "@/lib/shipments/smart-search"
 import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
+import { ShipmentExecutionBadge } from "@/components/shared/ShipmentExecutionBadge"
+import type { ShipmentExecutionStatus } from "@/lib/shipments/request-shipment"
+import { usePortalLiveRefresh } from "@/hooks/useLiveUpdates"
 
 interface PortalShipment {
   id: string
@@ -19,6 +22,8 @@ interface PortalShipment {
   portOfLoading: string
   portOfDischarge: string
   itemName: string
+  requestId?: string | null
+  executionStatus?: ShipmentExecutionStatus | null
   containerNumbers: string[]
   publishedInvoice: {
     id: string
@@ -49,6 +54,8 @@ export function MyShipmentsCard() {
   const [error, setError] = useState(false)
   const [printReport, setPrintReport] = useState<{ records: PortalShipment[]; filters: string[]; single: boolean } | null>(null)
   const [printLoading, setPrintLoading] = useState(false)
+  const [refresh, setRefresh] = useState(0)
+  usePortalLiveRefresh(() => setRefresh(value => value + 1), ["request_updated", "notification"])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -79,7 +86,7 @@ export function MyShipmentsCard() {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [q, dateFrom, dateTo, page])
+  }, [q, dateFrom, dateTo, page, refresh])
 
   function applyPreset(preset: DateRangePreset) {
     const range = resolveDatePreset(preset)
@@ -124,14 +131,13 @@ export function MyShipmentsCard() {
     }
   }
 
-  if (printReport) return <ProfessionalPrintPage title={printReport.single ? label("بيانات الشحنة", "Shipment Details") : label("سجل شحنات العميل", "Customer Shipment Register")} orientation="landscape" filters={printReport.filters} recordNumber={printReport.single ? printReport.records[0]?.booking : undefined} footerNote={label("بيانات حسابك فقط · نسخة للطباعة", "Your account only · Customer copy")}>
+  if (printReport) return <ProfessionalPrintPage onBack={() => setPrintReport(null)} title={printReport.single ? label("بيانات الشحنة", "Shipment Details") : label("سجل شحنات العميل", "Customer Shipment Register")} orientation="landscape" filters={printReport.filters} recordNumber={printReport.single ? printReport.records[0]?.booking : undefined} footerNote={label("بيانات حسابك فقط · نسخة للطباعة", "Your account only · Customer copy")}>
     <div className="nl-print-summary"><span>{label(`عدد الشحنات: ${printReport.records.length}`, `Shipments: ${printReport.records.length}`)}</span></div>
     <table><thead><tr>{[label("التاريخ", "Date"), label("رقم الحجز", "Booking"), label("رقم 46", "No. 46"), label("الخط الملاحي", "Shipping line"), label("عدد الحاويات", "Containers"), "UCR", label("المسار", "Route"), label("البضاعة", "Cargo")].map(item => <th key={item}>{item}</th>)}</tr></thead><tbody>
       {printReport.records.map(item => <tr key={item.id}><td dir="ltr">{item.shipmentDate || "—"}</td><td dir="ltr">{item.booking || "—"}</td><td dir="ltr">{item.number46 || "—"}</td><td>{item.shippingLine || "—"}</td><td>{item.containerCount}{item.containerSize ? ` × ${item.containerSize}` : ""}</td><td dir="ltr">{item.ucr || "—"}</td><td>{item.portOfLoading || "—"} → {item.portOfDischarge || "—"}</td><td>{item.itemName || "—"}</td></tr>)}
     </tbody></table>
     {printReport.single && printReport.records[0]?.containerNumbers?.length > 0 && <p className="mt-3 text-xs">{label("أرقام الحاويات", "Container numbers")}: <bdi dir="ltr">{printReport.records[0].containerNumbers.join(", ")}</bdi></p>}
     {printReport.records.some(item => item.publishedInvoice) && <p className="mt-3 text-xs">{label("توجد فواتير منشورة؛ افتح رابط الفاتورة من سجل الشحنات لعرض نسخة الفاتورة الرسمية.", "Published invoices are available from your shipment register as official invoice copies.")}</p>}
-    <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{label("العودة للشحنات", "Back to shipments")}</button></div>
   </ProfessionalPrintPage>
 
   const presets: { key: DateRangePreset; ar: string; en: string }[] = [
@@ -277,6 +283,7 @@ export function MyShipmentsCard() {
                 <p className="text-xs font-medium text-[var(--nl-text)]">
                   {s.portOfLoading || s.portOfDischarge ? `${s.portOfLoading || "—"} → ${s.portOfDischarge || "—"}` : "—"}
                 </p>
+                {s.requestId && <Link href={`/portal/requests/${s.requestId}`} aria-label={label("متابعة الطلب", "Track request")}><ShipmentExecutionBadge status={s.executionStatus} ar={isAr} /></Link>}
                 <div className="flex items-center justify-between gap-2 pt-1">
                   {s.publishedInvoice ? (
                     <Link
@@ -306,6 +313,7 @@ export function MyShipmentsCard() {
                 <tr className="border-b border-[var(--nl-border)]">
                   <th className="px-3 py-2.5 text-start">{label("التاريخ", "Date")}</th>
                   <th className="px-3 py-2.5 text-start">{label("رقم الحجز", "Booking")}</th>
+                  <th className="px-3 py-2.5 text-start">{label("الحالة", "Status")}</th>
                   <th className="px-3 py-2.5 text-start">{label("الخط الملاحي", "Shipping Line")}</th>
                   <th className="px-3 py-2.5 text-start">{label("الحاويات", "Containers")}</th>
                   <th className="px-3 py-2.5 text-start">UCR</th>
@@ -327,6 +335,9 @@ export function MyShipmentsCard() {
                         </span>
                       )}
                     </td>
+                    <td className="px-3 py-3">{s.requestId
+                      ? <Link href={`/portal/requests/${s.requestId}`} aria-label={label("متابعة الطلب", "Track request")}><ShipmentExecutionBadge status={s.executionStatus} ar={isAr} /></Link>
+                      : "—"}</td>
                     <td className="px-3 py-3"><bdi dir="ltr">{s.shippingLine || "—"}</bdi></td>
                     <td className="px-3 py-3 tabular-nums">
                       <bdi dir="ltr">{s.containerCount}{s.containerSize ? ` × ${s.containerSize}` : ""}</bdi>

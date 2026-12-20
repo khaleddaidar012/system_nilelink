@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useLocale } from "next-intl"
-import { FileDown, Printer } from "lucide-react"
+import { ArrowLeft, ArrowRight, FileDown, Printer } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
+import { PRINT_BRAND_LOGO_PATH, PRINT_BRAND_NAME } from "@/lib/print/brand"
 
 const PRESERVED_ACRONYMS = new Set([
   "UCR", "FCL", "LCL", "CIF", "FOB", "CFR", "EXW", "DDP",
@@ -35,6 +36,7 @@ export interface ProfessionalPrintPageProps {
   footerNote?: string
   whatsappQrUrl?: string
   whatsappQrLabel?: string
+  onBack: () => void
   children: ReactNode
 }
 
@@ -49,15 +51,20 @@ export function ProfessionalPrintPage({
   footerNote,
   whatsappQrUrl,
   whatsappQrLabel,
+  onBack,
   children,
 }: ProfessionalPrintPageProps) {
   const currentLocale = useLocale()
   const locale = currentLocale === "ar" ? "ar" : "en"
   const ar = locale === "ar"
+  const BackIcon = ar ? ArrowRight : ArrowLeft
+  const toolbar = useRef<HTMLDivElement>(null)
   const [generatedAt, setGeneratedAt] = useState<string | null>(null)
 
   useEffect(() => {
     setGeneratedAt(new Date().toISOString())
+    toolbar.current?.focus({ preventScroll: true })
+    toolbar.current?.scrollIntoView({ block: "start" })
   }, [])
 
   const generatedLabel = useMemo(() => generatedAt
@@ -76,7 +83,10 @@ export function ProfessionalPrintPage({
 
   return (
     <main className={`nl-print-page nl-print-${orientation}`} dir={ar ? "rtl" : "ltr"} lang={locale}>
-      <div className="nl-print-actions" dir={ar ? "rtl" : "ltr"}>
+      <div ref={toolbar} tabIndex={-1} className="nl-print-actions outline-none" dir={ar ? "rtl" : "ltr"}>
+        <button type="button" className="nl-print-action-secondary nl-print-action-back" onClick={onBack}>
+          <BackIcon aria-hidden="true" size={17} /> {ar ? "رجوع" : "Back"}
+        </button>
         <button type="button" className="nl-print-action-primary" onClick={() => print()}>
           <Printer aria-hidden="true" size={17} /> {ar ? "طباعة" : "Print"}
         </button>
@@ -88,11 +98,7 @@ export function ProfessionalPrintPage({
       <article className="nl-print-sheet select-text" style={{ userSelect: "text", WebkitUserSelect: "text" }}>
         <header className="nl-print-header">
           <div className="nl-print-brand">
-            <div className="nl-print-brand-lockup">
-              <img src="/brand/nilelink/logos/mark-primary.svg" width="48" height="48" alt="" />
-              <strong>{ar ? "نايل لينك لوجستكس" : "NileLink Logistics"}</strong>
-            </div>
-            <span>{ar ? "مصر ← العالم" : "EGYPT → WORLD"}</span>
+            <img src={PRINT_BRAND_LOGO_PATH} width="196" height="48" alt={PRINT_BRAND_NAME} />
           </div>
           <div className="nl-print-document-heading">
             <h1>{title}</h1>

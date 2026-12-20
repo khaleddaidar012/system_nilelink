@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import logoImg from "@/public/images/logo.png"
+import { PRINT_BRAND_LOGO_PATH, PRINT_BRAND_NAME } from "@/lib/print/brand"
 import { Printer, X, CheckCircle2, Clock, AlertTriangle, XCircle } from "lucide-react"
 import { formatEnglishDate, toEnglishDigits } from "@/components/shared/ProfessionalOnePageInvoice"
 
@@ -110,7 +110,7 @@ export function CustomerDealingStatementModal({ isOpen, onClose, ar, customer, d
 
       <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-100 shadow-2xl dark:bg-app-card">
         {/* Modal Top Toolbar (Hidden on Print) */}
-        <div className="dealing-no-print flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-3.5 dark:border-app-border-strong dark:bg-app-canvas" dir={ar ? "rtl" : "ltr"}>
+        <div className="dealing-no-print flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-5 py-3.5 dark:border-app-border-strong dark:bg-app-canvas" dir={ar ? "rtl" : "ltr"}>
           <div>
             <h3 className="text-sm font-extrabold text-slate-900 dark:text-app-text">
               {label("معاينة بيان تعامل العميل", "Customer Dealing Statement Preview")}
@@ -130,9 +130,10 @@ export function CustomerDealingStatementModal({ isOpen, onClose, ar, customer, d
               type="button"
               onClick={onClose}
               aria-label={label("إغلاق", "Close")}
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-app-subtle"
+              className="inline-flex items-center gap-1.5 rounded-lg p-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-app-text-secondary dark:hover:bg-app-subtle"
             >
-              <X className="h-4 w-4" />
+              <X aria-hidden="true" className="h-4 w-4" />
+              {label("إغلاق", "Close")}
             </button>
           </div>
         </div>
@@ -144,17 +145,9 @@ export function CustomerDealingStatementModal({ isOpen, onClose, ar, customer, d
             className="dealing-statement-sheet mx-auto w-full max-w-[210mm] rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-8"
           >
             {/* Header with Official Logo */}
-            <div className="flex items-center justify-between gap-4 border-b-2 border-primary-600 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="relative h-12 w-20 shrink-0">
-                  <Image src={logoImg} alt="NileLink Logistics" fill sizes="80px" className="object-contain" priority />
-                </div>
-                <div dir="ltr" className="leading-tight">
-                  <p className="text-base font-black tracking-wider text-slate-900 uppercase">NILELINK LOGISTICS</p>
-                  <p className="text-[11px] font-semibold text-slate-500">Freight Forwarding & Customs Clearance</p>
-                </div>
-              </div>
-              <div className="text-end">
+            <div className="flex items-start justify-between gap-4 border-b-2 border-primary-600 pb-4">
+              <Image src={PRINT_BRAND_LOGO_PATH} alt={PRINT_BRAND_NAME} width={196} height={48} className="h-auto w-[196px] max-w-[45%]" unoptimized priority />
+              <div className="min-w-0 text-end [overflow-wrap:anywhere]">
                 <h2 className="text-lg font-black text-primary-700">
                   {label("بيان تعامل عميل", "CUSTOMER DEALING STATEMENT")}
                 </h2>

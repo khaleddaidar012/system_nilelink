@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { loadPdfAssetsFromBinding, getPdfAssets } from '../../lib/services/pdf-assets.ts'
+import { PRINT_BRAND_LOGO_PATH } from '../../lib/print/brand.ts'
 
-const files = new Map(await Promise.all(['fonts/Amiri-Regular.ttf', 'fonts/Amiri-Bold.ttf', 'images/logo.png'].map(async name => [name, await readFile('public/' + name)])))
+const fullLogoPath = PRINT_BRAND_LOGO_PATH.slice(1)
+const files = new Map(await Promise.all(['fonts/Amiri-Regular.ttf', 'fonts/Amiri-Bold.ttf', 'images/logo.png', fullLogoPath].map(async name => [name, await readFile('public/' + name)])))
 const binding = { async fetch(input) { const url = new URL(input); assert.equal(url.origin, 'https://assets.local'); const bytes = files.get(url.pathname.slice(1)); return new Response(bytes, { status: bytes ? 200 : 404 }) } }
 
 test('PDF assets load exact Arabic font and logo bytes through fixed binding paths', async () => {
@@ -11,6 +13,12 @@ test('PDF assets load exact Arabic font and logo bytes through fixed binding pat
   assert.deepEqual(result.regular, files.get('fonts/Amiri-Regular.ttf'))
   assert.deepEqual(result.bold, files.get('fonts/Amiri-Bold.ttf'))
   assert.deepEqual(result.logo, files.get('images/logo.png'))
+})
+
+test('browser print and server PDFs use the same full logo', async () => {
+  const logo = files.get(fullLogoPath)
+  assert.deepEqual((await getPdfAssets('nilelink')).logo, logo)
+  assert.deepEqual((await loadPdfAssetsFromBinding(binding, 'nilelink')).logo, logo)
 })
 
 test('missing assets, HTML fallbacks and oversized files reject instead of producing a broken Arabic PDF', async () => {

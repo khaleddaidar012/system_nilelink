@@ -10,20 +10,20 @@ interface AdminInvoicesTableProps {
   invoices: any[]
   loading: boolean
   onSelectInvoice: (invoice: any) => void
+  onPreviewInvoice: (invoice: any) => void
   onEditDraft: (invoiceId: string) => void
   onSendInvoice: (invoice: any) => void
   onDeleteDraft: (invoice: any) => void
-  onPrintInvoice: (invoice: any) => void
 }
 
 export function AdminInvoicesTable({
   invoices,
   loading,
   onSelectInvoice,
+  onPreviewInvoice,
   onEditDraft,
   onSendInvoice,
   onDeleteDraft,
-  onPrintInvoice,
 }: AdminInvoicesTableProps) {
   const locale = useLocale()
   const isAr = locale === "ar"
@@ -68,9 +68,9 @@ export function AdminInvoicesTable({
             <th className="px-4 py-3">{isAr ? "العميل" : "Customer"}</th>
             <th className="px-4 py-3">{isAr ? "الشحنة / المرجع" : "Shipment / Ref"}</th>
             <th className="px-4 py-3">{isAr ? "تاريخ الإصدار والمهلة" : "Issue / Due Date"}</th>
-            <th className="px-4 py-3 text-right rtl:text-left">{isAr ? "المبلغ المستحق" : "Amount"}</th>
+            <th className="px-4 py-3 text-end">{isAr ? "المبلغ المستحق" : "Amount"}</th>
             <th className="px-4 py-3 text-center">{isAr ? "الحالة" : "Status"}</th>
-            <th className="px-4 py-3 text-right rtl:text-left">{isAr ? "الإجراءات" : "Actions"}</th>
+            <th className="px-4 py-3 text-end">{isAr ? "الإجراءات" : "Actions"}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-app-border-strong">
@@ -97,17 +97,17 @@ export function AdminInvoicesTable({
 
                 {/* Customer */}
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-app-text truncate max-w-[220px]">
-                    <span className="truncate">{customerName}</span>
+                  <div className="flex min-w-32 max-w-64 flex-wrap items-center gap-1.5 font-bold text-slate-900 dark:text-app-text">
+                    <bdi className="min-w-0 [overflow-wrap:anywhere]">{customerName}</bdi>
                     {!inv.customerId && (
                       <span className="shrink-0 text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 px-1.5 py-0.5 rounded">
                         {isAr ? "خارجي" : "External"}
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-400 truncate max-w-[200px]">
+                  <bdi className="block max-w-64 text-[11px] text-slate-500 [overflow-wrap:anywhere] dark:text-app-text-secondary">
                     {inv.customerSnapshot?.contactEmail || inv.customerId?.contactEmail || inv.customerSnapshot?.contactPhone || ""}
-                  </div>
+                  </bdi>
                 </td>
 
                 {/* Shipment */}
@@ -123,7 +123,7 @@ export function AdminInvoicesTable({
                 </td>
 
                 {/* Dates */}
-                <td className="px-4 py-3 text-slate-600 dark:text-app-text-secondary">
+                <td className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-app-text-secondary">
                   <div className="flex items-center gap-1">
                     <Calendar className="w-3 h-3 text-slate-400" />
                     <span>{inv.issueDate ? new Date(inv.issueDate).toLocaleDateString() : "-"}</span>
@@ -135,9 +135,9 @@ export function AdminInvoicesTable({
                 </td>
 
                 {/* Amount */}
-                <td className="px-4 py-3 text-right rtl:text-left">
+                <td className="whitespace-nowrap px-4 py-3 text-end tabular-nums">
                   <div className="font-mono font-black text-slate-900 dark:text-app-text text-sm">
-                    {inv.totalAmount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    <bdi>{inv.totalAmount?.toLocaleString(undefined, { minimumFractionDigits: 2 })}</bdi>
                   </div>
                   <div className="text-[10px] text-slate-400 uppercase font-semibold">
                     {inv.currency || "EGP"}
@@ -145,20 +145,20 @@ export function AdminInvoicesTable({
                 </td>
 
                 {/* Status Badge */}
-                <td className="px-4 py-3 text-center">
+                <td className="whitespace-nowrap px-4 py-3 text-center">
                   <AdminInvoiceStatusBadge status={inv.status} />
                 </td>
 
                 {/* Actions */}
                 <td
-                  className="px-4 py-3 text-right rtl:text-left"
+                  className="px-4 py-3 text-end"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-end gap-1">
+                  <div className="flex w-max items-center gap-1 ms-auto">
                     {/* View Details */}
                     <button
                       type="button"
-                      onClick={() => selectInvoice(inv)}
+                      onClick={() => onPreviewInvoice(inv)}
                       className="p-1.5 text-slate-500 hover:text-primary-600 hover:bg-slate-100 dark:hover:bg-app-subtle rounded-lg transition-colors"
                       title={isAr ? "معاينة الفاتورة" : "Review Invoice"}
                     >
@@ -190,14 +190,14 @@ export function AdminInvoicesTable({
                     )}
 
                     {/* Download PDF */}
-                    {(!(inv.shipmentRecordId || inv.requestAccounting) || !isDraft) && <button
+                    <button
                       type="button"
-                      onClick={() => onPrintInvoice(inv)}
+                      onClick={() => onPreviewInvoice(inv)}
                       className="p-1.5 text-slate-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 rounded-lg transition-colors"
                       title={isAr ? "طباعة الفاتورة الرسمية" : "Print official invoice"}
                     >
                       <Printer className="w-4 h-4" />
-                    </button>}
+                    </button>
                     {(!(inv.shipmentRecordId || inv.requestAccounting) || !isDraft) && <a
                       href={`/api/admin/invoices/${inv._id}/pdf?t=${new Date(inv.updatedAt || inv.createdAt || Date.now()).getTime()}`}
                       target="_blank"

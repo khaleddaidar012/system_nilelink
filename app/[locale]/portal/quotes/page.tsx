@@ -86,10 +86,9 @@ export default function PortalQuotesPage() {
       const key = `portal.quotes.status.${status}`
       return t.has(key) ? t(key) : status.replace(/_/g, " ")
     }
-    return <ProfessionalPrintPage title={ar ? "سجل عروض الأسعار" : "Quotation Register"} orientation="landscape" filters={[statusFilter === "all" ? (ar ? "كل الحالات" : "All statuses") : statusLabel(statusFilter), ...(searchQuery.trim() ? [`${ar ? "بحث" : "Search"}: ${searchQuery.trim()}`] : [])]} footerNote={ar ? "العروض المرتبطة بحسابك فقط" : "Quotations linked to your account only"}>
+    return <ProfessionalPrintPage onBack={() => setPrintList(false)} title={ar ? "سجل عروض الأسعار" : "Quotation Register"} orientation="landscape" filters={[statusFilter === "all" ? (ar ? "كل الحالات" : "All statuses") : statusLabel(statusFilter), ...(searchQuery.trim() ? [`${ar ? "بحث" : "Search"}: ${searchQuery.trim()}`] : [])]} footerNote={ar ? "العروض المرتبطة بحسابك فقط" : "Quotations linked to your account only"}>
       <div className="nl-print-summary"><span>{ar ? `عدد العروض: ${filteredQuotes.length}` : `Quotations: ${filteredQuotes.length}`}</span></div>
       <table><thead><tr>{[ar ? "رقم العرض" : "Quote #", ar ? "رقم الطلب" : "Request #", ar ? "تاريخ الإصدار" : "Issued", ar ? "ساري حتى" : "Valid until", ar ? "الإجمالي" : "Total", ar ? "الحالة" : "Status"].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{filteredQuotes.map(quote => <tr key={quote._id}><td dir="ltr">{quote.quoteNumber||"—"}</td><td dir="ltr">{quote.requestNumber||quote.requestId?.trackingNumber||"—"}</td><td dir="ltr">{quote.createdAt?new Date(quote.createdAt).toLocaleDateString(ar?"ar-EG":"en-US"):"—"}</td><td dir="ltr">{quote.validUntil?new Date(quote.validUntil).toLocaleDateString(ar?"ar-EG":"en-US"):"—"}</td><td>{Number(quote.totalAmount||0).toLocaleString(ar?"ar-EG":"en-US",{minimumFractionDigits:2})} {quote.currency||"EGP"}</td><td>{statusLabel(quote.status)}</td></tr>)}</tbody></table>
-      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintList(false)}>{ar ? "العودة للعروض" : "Back to quotes"}</button></div>
     </ProfessionalPrintPage>
   }
 

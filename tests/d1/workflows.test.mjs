@@ -15,6 +15,8 @@ import { POST as reviewRoute } from '../../app/api/admin/documents/[id]/verify/r
 import { POST as saveQuoteRoute } from '../../app/api/admin/quotes/route.ts'
 import { POST as acceptQuoteRoute } from '../../app/api/portal/quotes/[id]/accept/route.ts'
 import { POST as markReadRoute } from '../../app/api/portal/notifications/mark-read/route.ts'
+import { GET as portalShipments } from '../../app/api/portal/shipments/route.ts'
+import { NextRequest } from 'next/server.js'
 
 let simulator, db, store, dispatch, a, a2, b, manager, restricted
 let initialRequest, editableRequest, editableQuote, uploadRequest, uploaded
@@ -588,14 +590,72 @@ test('request attachments include only shipment invoices and exclude linked acco
  assert.deepEqual((await response.json()).documents.map(d=>d.id),[invoice._id]);
 })
 
-test('unassigned staff can operate unassigned requests while other employee assignments stay protected',async()=>{
+test('unassigned staff can manage request settings while shipment confirmation requires operations access',async()=>{
  const parent=await createRequest();
  const state=await run('admin-request-workflow',restricted,undefined,parent._id);assert.equal(state.status,200);const settings=await state.json();assert.equal(settings.canManage,true);assert.equal(settings.canAssign,false);
  const req=request('/api/admin/requests/'+parent._id+'/workflow',restricted.cookie,{revision:settings.revision,quoteRequired:false});req.headers.set('origin','http://localhost');assert.equal((await dispatch({action:'admin-request-workflow',request:req,id:parent._id})).status,200);
- assert.equal((await run('admin-request-confirm',restricted,undefined,parent._id)).status,200);
+ assert.equal((await run('admin-request-confirm',restricted,undefined,parent._id)).status,403);
+ assert.equal((await run('admin-request-confirm',manager,undefined,parent._id)).status,200);
  assert.equal((await run('admin-request-workflow',a,undefined,parent._id)).status,403);
  await store.commit({updates:[{before:await store.read('customer_requests',parent._id),patch:{assignedStaffId:manager.data._id}}]});
  assert.equal((await (await run('admin-request-workflow',restricted,undefined,parent._id)).json()).canManage,false);
+})
+
+test('shipment confirmation is atomic, idempotent and visible only to the owning customer', async () => {
+  const operator = await actor(803, null, 'staff', { staffCategory: 'operations', canViewShipmentData: true })
+  const parent = timestamped({
+    customerId: a.data.customerId, trackingNumber: 'REQUEST-SHIPMENT-QA', status: 'submitted',
+    quoteRequired: false, assignedStaffId: operator.data._id, services: [], details: { containerCount: 3 },
+  })
+  await insert('customer_requests', parent)
+  const confirm = who => run('admin-request-confirm', who, undefined, parent._id)
+  assert.equal((await confirm(restricted)).status, 403)
+  assert.equal((await confirm(a)).status, 403)
+  const attempts = await Promise.all([confirm(operator), confirm(operator)])
+  assert.deepEqual(attempts.map(result => result.status).sort(), [200, 409])
+  const shipmentId = (await data('customer_requests', parent._id)).shipmentRecordId
+  assert.ok(shipmentId)
+  const shipment = await db.prepare('SELECT * FROM shipment_records WHERE id = ?').bind(shipmentId).first()
+  assert.equal(shipment.booking, parent.trackingNumber)
+  assert.equal(shipment.container_count, 3)
+  assert.equal((await db.prepare('SELECT count(*) AS total FROM shipment_records WHERE booking = ?').bind(parent.trackingNumber).first()).total, 1)
+  const readShipments = who => portalShipments(new NextRequest('http://localhost/api/portal/shipments?q=REQUEST-SHIPMENT-QA', { headers: { cookie: who.cookie } }))
+  assert.equal((await (await readShipments(a)).json()).shipments[0].executionStatus, 'processing')
+  assert.equal((await (await readShipments(b)).json()).shipments.length, 0)
+  const formerMember = await actor(804, a.data.customerId)
+  await store.commit({ updates: [{ before: await store.read('users', formerMember.data._id), patch: { customerId: b.data.customerId } }] })
+  assert.equal((await (await readShipments(formerMember)).json()).shipments.length, 0)
+  await store.commit({ updates: [{ before: await store.read('customer_requests', parent._id), patch: { status: 'completed' } }] })
+  assert.equal((await (await readShipments(a)).json()).shipments[0].executionStatus, 'completed')
+})
+
+test('historical request links an existing shipment without rewriting booking or container data', async () => {
+  const shipmentId = crypto.randomUUID()
+  const parent = timestamped({ customerId: a.data.customerId, trackingNumber: 'LEGACY-BOOKING-QA', status: 'processing', services: [] })
+  await insert('customer_requests', parent)
+  const sql = `INSERT INTO shipment_records (id,shipment_date,booking,number_46,shipping_line,container_count,container_size,export_invoice,broker,shipper,port_of_loading,port_of_discharge,item_name,hs_code,updated_by,containers_json)
+    VALUES (?, '2026-01-05', ?, '46-X', '', 1, '', 'EXPORT-QA', '', ?, '', '', '', '', ?, ?)`
+  await db.prepare(sql).bind(shipmentId, parent.trackingNumber, 'Company 11', manager.data._id, JSON.stringify([{ number: 'CONT-QA' }])).run()
+  const before = await db.prepare('SELECT * FROM shipment_records WHERE id = ?').bind(shipmentId).first()
+  const invoice = timestamped({
+    customerId: a.data.customerId, relatedRequestId: parent._id, shipmentRecordId: shipmentId,
+    invoiceNumber: 'HISTORICAL-SHIPMENT-INV-QA', token: 'historical-shipment-invoice-qa',
+    status: 'confirmed', totalAmount: 100, currency: 'EGP',
+  })
+  await insert('invoices', invoice)
+  const add = async who => {
+    const req = request('/shipment', who.cookie, {})
+    req.headers.set('origin', 'http://localhost')
+    return dispatch({ action: 'admin-request-shipment', id: parent._id, request: req })
+  }
+  assert.equal((await add(restricted)).status, 403)
+  for (let retry = 0; retry < 2; retry++) {
+    const response = await add(manager)
+    assert.equal(response.status, 200, await response.clone().text())
+    assert.equal((await response.json()).shipmentId, shipmentId)
+  }
+  assert.deepEqual(await db.prepare('SELECT * FROM shipment_records WHERE id = ?').bind(shipmentId).first(), before)
+  assert.deepEqual(await data('invoices', invoice._id), invoice)
 })
 
 test('customer quotation list immediately reflects full and partial acceptance',async()=>{

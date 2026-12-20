@@ -105,7 +105,7 @@ export function verifyUserOtp(
     if (!user.whatsappVerificationCode || user.whatsappVerificationCode !== cleanCode) {
       return { valid: false, error: "Invalid WhatsApp verification code. Please check and try again." }
     }
-    if (user.whatsappVerificationExpires && user.whatsappVerificationExpires < now) {
+    if (!user.whatsappVerificationExpires || !Number.isFinite(new Date(user.whatsappVerificationExpires).getTime()) || new Date(user.whatsappVerificationExpires) <= now) {
       return { valid: false, error: "WhatsApp verification code has expired. Please request a new code." }
     }
     return { valid: true }

@@ -6,6 +6,8 @@ import { User } from "@/lib/models"
 import { getSessionFromRequest } from "@/lib/auth/token-service"
 import { createAndSendUserOtp } from "@/lib/auth/otp-service"
 
+import { checkRateLimit } from "@/lib/auth/rate-limiter"
+
 export async function POST(req: NextRequest) {
   try {
     const session = await getSessionFromRequest(req)
@@ -33,6 +35,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "User account not found." }, { status: 404 })
     }
 
+    if (channel === "whatsapp" && !checkRateLimit("mongo-whatsapp-send:" + session.userId, { windowMs: 60_000, maxAttempts: 1 }).allowed) {
+      return NextResponse.json({ error: "Wait one minute before requesting a new WhatsApp code" }, { status: 429 })
+    }
     // Dispatch OTP using unified service
     const dispatch = await createAndSendUserOtp(user, channel, "account_verification")
     if (!dispatch.success) {
@@ -48,8 +53,8 @@ export async function POST(req: NextRequest) {
       message:
         channel === "email"
           ? `Verification code dispatched to ${user.email}`
-          : `Verification code ready for WhatsApp verification`,
-      previewCode: dispatch.previewCode,
+          : `Verification code dispatched to WhatsApp`,
+      previewCode: channel === "email" ? dispatch.previewCode : undefined,
       expiresInSeconds: 600,
     })
   } catch (error: unknown) {

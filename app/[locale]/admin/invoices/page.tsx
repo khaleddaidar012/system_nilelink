@@ -66,6 +66,7 @@ export default function AdminInvoicesPage() {
     if (id && /^[a-f\d]{24}$/i.test(id)) setEditingInvoiceId(id)
   }, [searchParams])
   const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null)
+  const [startInInvoicePreview, setStartInInvoicePreview] = useState(false)
   const [sendingInvoice, setSendingInvoice] = useState<any | null>(null)
 
   // Load company options once for the Company selector
@@ -223,16 +224,15 @@ export default function AdminInvoicesPage() {
   if (printReport) {
     const statusLabels: Record<string, string> = { draft: label("مسودة", "Draft"), confirmed: label("معتمدة", "Confirmed"), sent: label("مرسلة", "Sent"), partially_paid: label("مدفوعة جزئيًا", "Partially paid"), paid: label("مدفوعة", "Paid"), overdue: label("متأخرة", "Overdue"), cancelled: label("ملغاة", "Cancelled") }
     const invoiceStatus = (status: string) => statusLabels[status] || status
-    return <ProfessionalPrintPage title={isAr ? "تقرير الفواتير والماليات" : "Invoices & Billing Report"} filters={printReport.filters} orientation="landscape" footerNote={isAr ? "تقرير مالي للاستخدام الداخلي المصرح به · تفاصيل البنود والملاحظات الداخلية غير مدرجة" : "Authorized internal financial report · Line item details and internal notes excluded"}>
+    return <ProfessionalPrintPage onBack={() => setPrintReport(null)} title={isAr ? "تقرير الفواتير والماليات" : "Invoices & Billing Report"} filters={printReport.filters} orientation="landscape" footerNote={isAr ? "تقرير مالي للاستخدام الداخلي المصرح به · تفاصيل البنود والملاحظات الداخلية غير مدرجة" : "Authorized internal financial report · Line item details and internal notes excluded"}>
       <div className="nl-print-summary"><span>{isAr ? `عدد الفواتير: ${printReport.records.length}` : `Invoices: ${printReport.records.length}`}</span></div>
       <table><thead><tr>{[isAr ? "رقم الفاتورة" : "Invoice", isAr ? "العميل" : "Customer", isAr ? "الشحنة / المرجع" : "Shipment / Ref", isAr ? "تاريخ الإصدار" : "Issue date", isAr ? "تاريخ الاستحقاق" : "Due date", isAr ? "الإجمالي" : "Total", isAr ? "المدفوع" : "Paid", isAr ? "المتبقي" : "Remaining", isAr ? "الحالة" : "Status"].map(label => <th key={label}>{label}</th>)}</tr></thead>
         <tbody>{printReport.records.map(invoice => <tr key={invoice._id}><td dir="ltr">{invoice.referenceNumber || invoice.invoiceNumber || "—"}</td><td>{invoice.customerSnapshot?.companyName || invoice.customerId?.companyName || "—"}</td><td dir="ltr">{invoice.shipmentSnapshot?.trackingNumber || invoice.relatedRequestId?.trackingNumber || "—"}</td><td dir="ltr">{invoice.issueDate ? new Date(invoice.issueDate).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}</td><td dir="ltr">{invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString(isAr ? "ar-EG" : "en-US") : "—"}</td><td>{Number(invoice.totalAmount || 0).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2 })} {invoice.currency || "EGP"}</td><td>{Number(invoice.paidAmount || 0).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2 })} {invoice.currency || "EGP"}</td><td>{Number(invoice.remainingAmount || 0).toLocaleString(isAr ? "ar-EG" : "en-US", { minimumFractionDigits: 2 })} {invoice.currency || "EGP"}</td><td>{invoiceStatus(invoice.status)}</td></tr>)}</tbody></table>
-      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setPrintReport(null)}>{isAr ? "العودة للفواتير" : "Back to invoices"}</button></div>
     </ProfessionalPrintPage>
   }
 
   return (
-    <div className="flex min-h-full flex-col space-y-6" dir={isAr ? "rtl" : "ltr"}>
+    <div className="flex min-h-full min-w-0 flex-col" dir={isAr ? "rtl" : "ltr"}>
       <AdminHeader
         title={isAr ? "إدارة الفواتير والماليات" : "Commercial Invoices & Billing"}
         subtitle={
@@ -242,31 +242,29 @@ export default function AdminInvoicesPage() {
         }
       />
 
-      <div className="mx-auto w-full max-w-[1600px] space-y-6 px-4 pb-8 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full min-w-0 max-w-[var(--nl-grid-content-max)] space-y-5 p-4 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {canAccessAccounts && (
-              <Link
-                href="/admin/shipment-invoices"
-                className="inline-flex rounded-xl border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-bold text-primary-700 dark:border-primary-900 dark:bg-primary-950 dark:text-primary-300"
-              >
-                {isAr ? "حسابات وفواتير الشحنات" : "Shipment accounting & invoices"}
-              </Link>
-            )}
+          {canAccessAccounts && (
+            <Link
+              href="/admin/shipment-invoices"
+              className="inline-flex rounded-xl border border-primary-200 bg-primary-50 px-4 py-2 text-sm font-bold text-primary-700 dark:border-primary-900 dark:bg-primary-950 dark:text-primary-300"
+            >
+              {isAr ? "حسابات وفواتير الشحنات" : "Shipment accounting & invoices"}
+            </Link>
+          )}
+          <div className="ms-auto flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => void openInvoiceReport()} disabled={loading || printLoading || pagination.total === 0} className="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-bold text-primary-700 disabled:opacity-50 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-300">
+              <Printer className="h-4 w-4 shrink-0" />{printLoading ? label("جاري تجهيز التقرير…", "Preparing report…") : label("معاينة وطباعة كل النتائج", "Preview / print all matches")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-primary-500"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              <span>{isAr ? "إنشاء فاتورة جديدة" : "Create Invoice"}</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-primary-500"
-          >
-            <Plus className="h-4 w-4" />
-            <span>{isAr ? "إنشاء فاتورة جديدة" : "Create Invoice"}</span>
-          </button>
-        </div>
-        <div className="flex justify-end">
-          <button type="button" onClick={() => void openInvoiceReport()} disabled={loading || printLoading || pagination.total === 0} className="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-bold text-primary-700 disabled:opacity-50 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-300">
-            <Printer className="h-4 w-4" />{printLoading ? label("جاري تجهيز التقرير…", "Preparing report…") : label("معاينة وطباعة كل النتائج", "Preview / print all matches")}
-          </button>
         </div>
 
         {/* Professional Company + Month / Date Range Search Bar (Task 39) */}
@@ -288,7 +286,7 @@ export default function AdminInvoicesPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-app-text-secondary">
+            <label className="min-w-0 space-y-1 text-xs font-bold text-slate-700 dark:text-app-text-secondary">
               <span className="flex items-center gap-1">
                 <Building2 className="h-3.5 w-3.5" />
                 {label("الشركة / العميل", "Company / Customer")}
@@ -405,7 +403,7 @@ export default function AdminInvoicesPage() {
         {/* Per-Company Totals Breakdown (Visible to Accounts & Super Admin) */}
         {companyTotals.length > 0 && (
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-app-border-strong dark:bg-app-card">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-app-border-strong">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 dark:border-app-border-strong">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-app-text">
                   {label("إجمالي الفواتير لكل شركة", "Invoice Totals per Company")}
@@ -418,8 +416,8 @@ export default function AdminInvoicesPage() {
                 <bdi dir="ltr">{companyTotals.length}</bdi> {label("شركة", "companies")}
               </span>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-start text-xs sm:text-sm">
+            <div className="overflow-x-auto" role="region" tabIndex={0} aria-label={label("إجمالي الفواتير لكل شركة", "Invoice Totals per Company")}>
+              <table className="w-full min-w-[40rem] text-start text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-xs text-slate-500 dark:border-app-border-strong dark:bg-app-canvas/60">
                     <th className="px-4 py-2.5 text-start">{label("الشركة", "Company")}</th>
@@ -440,7 +438,7 @@ export default function AdminInvoicesPage() {
                           : ""
                       }`}
                     >
-                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-app-text">{row.companyName}</td>
+                      <td className="min-w-36 max-w-64 px-4 py-3 font-bold text-slate-900 [overflow-wrap:anywhere] dark:text-app-text"><bdi>{row.companyName}</bdi></td>
                       <td className="px-4 py-3 tabular-nums">
                         <bdi dir="ltr">{row.invoiceCount}</bdi>
                         {row.draftCount > 0 && (
@@ -449,24 +447,25 @@ export default function AdminInvoicesPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-bold tabular-nums text-slate-900 dark:text-app-text">
+                      <td className="whitespace-nowrap px-4 py-3 font-bold tabular-nums text-slate-900 dark:text-app-text">
                         <bdi dir="ltr">{row.totalInvoicedAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {row.currency}</bdi>
                       </td>
-                      <td className="px-4 py-3 font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                         <bdi dir="ltr">{row.totalPaidAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {row.currency}</bdi>
                       </td>
-                      <td className="px-4 py-3 font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums text-amber-700 dark:text-amber-400">
                         <bdi dir="ltr">{row.totalRemainingAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {row.currency}</bdi>
                       </td>
                       <td className="px-4 py-3 text-end">
                         {row.customerId ? (
                           <button
                             type="button"
+                            aria-pressed={customerIdFilter === row.customerId}
                             onClick={() => {
                               setCustomerIdFilter(customerIdFilter === row.customerId ? "all" : row.customerId)
                               setPagination(p => ({ ...p, page: 1 }))
                             }}
-                            className="rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-bold text-primary-700 hover:bg-primary-100 dark:border-primary-800 dark:bg-primary-950/50 dark:text-primary-300"
+                            className="whitespace-nowrap rounded-lg border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-bold text-primary-700 hover:bg-primary-100 dark:border-primary-800 dark:bg-primary-950/50 dark:text-primary-300"
                           >
                             {customerIdFilter === row.customerId ? label("إلغاء التحديد", "Unselect") : label("عرض الشركة", "View company")}
                           </button>
@@ -505,15 +504,21 @@ export default function AdminInvoicesPage() {
           <AdminInvoicesTable
             invoices={invoices}
             loading={loading}
-            onSelectInvoice={inv => setSelectedInvoice(inv)}
+            onSelectInvoice={inv => {
+              setStartInInvoicePreview(false)
+              setSelectedInvoice(inv)
+            }}
+            onPreviewInvoice={inv => {
+              setStartInInvoicePreview(true)
+              setSelectedInvoice(inv)
+            }}
             onEditDraft={id => setEditingInvoiceId(id)}
             onSendInvoice={inv => setSendingInvoice(inv)}
             onDeleteDraft={handleDeleteDraft}
-            onPrintInvoice={inv => window.open(`/api/admin/invoices/${inv._id}/pdf?t=${new Date(inv.updatedAt || inv.createdAt || Date.now()).getTime()}`, "_blank", "noopener,noreferrer")}
           />
 
           {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 p-4 text-xs text-slate-500 dark:border-app-border-strong">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 p-4 text-xs text-slate-500 dark:border-app-border-strong">
               <span>
                 {isAr
                   ? `صفحة ${pagination.page} من ${pagination.totalPages} (${pagination.total} فاتورة)`
@@ -553,6 +558,7 @@ export default function AdminInvoicesPage() {
           isOpen={!!selectedInvoice}
           onClose={() => setSelectedInvoice(null)}
           invoice={selectedInvoice}
+          startInPreview={startInInvoicePreview}
           onStatusUpdated={() => fetchInvoices()}
           onOpenEdit={id => setEditingInvoiceId(id)}
           onOpenSend={inv => setSendingInvoice(inv)}

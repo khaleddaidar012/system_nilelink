@@ -146,8 +146,16 @@ export async function handleShipmentInvoices(store: WorkflowStore, actor: Actor,
       .first<{ id: string; booking: string; revision: number; shipment_date: string; number_46: string; ucr: string; shipping_line: string; container_count: number; container_size: string; port_of_loading: string; port_of_discharge: string }>()
     const customer = await store.read("customers", input.data.customerId)
     if (!shipment || !customer) reject(404, "Shipment or registered customer not found")
-    const parent = input.data.requestId ? await store.read("customer_requests", input.data.requestId) : null
-    if (input.data.requestId && (!parent || parent.data.customerId !== customer.id)) reject(409, "Request and invoice must belong to the same customer")
+    const linkedRequests = await store.list("customer_requests", "json_extract(data, '$.shipmentRecordId') = ?", [shipment.id])
+    if (linkedRequests.length > 1) reject(409, "Shipment request link needs review")
+    const linkedRequest = linkedRequests[0]
+    const requestId = input.data.requestId || linkedRequest?.id
+    const parent = requestId ? await store.read("customer_requests", requestId) : null
+    if (requestId && (!parent || parent.data.customerId !== customer.id ||
+      (linkedRequest && linkedRequest.id !== parent.id) ||
+      (parent.data.shipmentRecordId && parent.data.shipmentRecordId !== shipment.id))) {
+      reject(409, "Shipment, request and invoice must belong to the same customer and shipment")
+    }
     if (permissions.requiresApproval) {
       const requestApproved = parent?.data.accountsReadiness?.state === "approved"
       const shipmentApproved = await hasApprovedTransferToAccounts(store.db, shipment.id)

@@ -1,5 +1,5 @@
 "use client"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from "react"
 import { useLocale } from "next-intl"
 import { useSearchParams } from "next/navigation"
 import {
@@ -20,7 +20,48 @@ import {
 } from "./thread-utils"
 
 const inputClass = "box-border w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:border-app-border-strong dark:bg-app-card"
+const toolbarButton = "inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-app-border px-2.5 py-1.5 text-xs font-semibold text-app-text hover:bg-app-subtle focus-visible:outline-2 focus-visible:outline-primary-500 disabled:opacity-50"
 const buttonClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 dark:border-app-border-strong dark:hover:bg-app-subtle"
+
+interface MessageRowProps {
+  sender: string
+  subject: string
+  date: string | null
+  unseen: boolean
+  selected: boolean
+  locale: string
+  count?: number
+  rowRef?: Ref<HTMLButtonElement>
+  onOpen: () => void
+}
+
+function MessageRow({ sender, subject, date, unseen, selected, locale, count = 1, rowRef, onOpen }: MessageRowProps) {
+  const ar = locale === "ar"
+  return (
+    <button
+      ref={rowRef}
+      type="button"
+      aria-pressed={selected}
+      onClick={onOpen}
+      className={cn(
+        "block w-full min-w-0 border-b border-s-[3px] border-b-app-border border-s-transparent px-3 py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 sm:px-4",
+        selected
+          ? "border-s-primary-600 bg-primary-50 dark:border-s-primary-400 dark:bg-primary-900/30"
+          : unseen
+            ? "bg-app-subtle hover:bg-app-muted"
+            : "bg-app-card hover:bg-app-subtle",
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        {unseen && <span className="size-2 shrink-0 rounded-full bg-primary-600 dark:bg-primary-400"><span className="sr-only">{ar ? "غير مقروءة" : "Unread"}</span></span>}
+        <bdi className={cn("min-w-0 flex-1 truncate text-sm text-app-text", unseen ? "font-bold" : "font-medium")}>{sender}</bdi>
+        {count > 1 && <span className="shrink-0 rounded-md bg-app-muted px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-app-text-secondary">{count}</span>}
+      </span>
+      <bdi className={cn("mt-0.5 block truncate text-sm text-app-text-secondary", unseen && "font-semibold")}>{subject || (ar ? "بدون عنوان" : "No subject")}</bdi>
+      {date && <time dateTime={date} className="mt-1 block text-[11px] tabular-nums text-app-text-secondary">{new Date(date).toLocaleString(locale)}</time>}
+    </button>
+  )
+}
 
 interface ComposeDraft {
   requestId: string
@@ -394,10 +435,10 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
   const [preparingOffer, setPreparingOffer] = useState(false)
   const hasDetailOpen = Boolean(message || activeThread || reading)
 
-  return <div className="w-full min-w-0 space-y-3 p-3 sm:p-4" dir={ar ? "rtl" : "ltr"}>
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0"><h1 className="flex items-center gap-2 text-xl font-black"><Mail className="h-6 w-6 shrink-0 text-primary-600" />{ar ? "البريد الإلكتروني" : "Email"}</h1>{status?.connected && <bdi className="mt-1 block break-all text-xs text-slate-500" dir="ltr">{status.email}</bdi>}</div>
-      <div className="flex flex-wrap items-center gap-2"><AdminHomeLink /><ThemeModeSelect /><a className={buttonClass} href="https://webmail.nilelinklogistics.com/Mondo/lang/sys/login.aspx" target="_blank" rel="noopener noreferrer">{ar ? "فتح الويب ميل" : "Open webmail"}</a>{status?.connected && <button className={buttonClass} onClick={() => setSettings(!settings)}><Settings2 className="h-4 w-4" />{ar ? "إعدادات الربط" : "Connection settings"}</button>}</div>
+  return <div className="mx-auto w-full min-w-0 max-w-[100rem] space-y-3 p-2.5 sm:p-4" dir={ar ? "rtl" : "ltr"}>
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0"><h1 className="flex items-center gap-2 text-xl font-black"><Mail className="h-6 w-6 shrink-0 text-primary-600" />{ar ? "البريد الإلكتروني" : "Email"}</h1>{status?.connected && <bdi className="mt-0.5 block break-all text-xs text-app-text-secondary" dir="ltr">{status.email}</bdi>}</div>
+      <div className="flex flex-wrap items-center gap-2"><AdminHomeLink /><ThemeModeSelect /><a className={toolbarButton} href="https://webmail.nilelinklogistics.com/Mondo/lang/sys/login.aspx" target="_blank" rel="noopener noreferrer">{ar ? "فتح الويب ميل" : "Open webmail"}</a>{status?.connected && <button type="button" className={toolbarButton} aria-expanded={settings} onClick={() => setSettings(!settings)}><Settings2 className="h-4 w-4" />{ar ? "إعدادات الربط" : "Connection settings"}</button>}</div>
     </header>
     {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
     {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
@@ -410,44 +451,46 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
       <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy || !status.available} className={cn(buttonClass, "border-primary-600 bg-primary-600 text-white hover:bg-primary-700")}><ShieldCheck className="h-4 w-4" />{busy ? (ar ? "جاري التحقق…" : "Checking…") : (ar ? "اختبار الاتصال وربط البريد" : "Test and connect")}</button>{status.connected && <button type="button" onClick={() => void disconnect()} disabled={busy} className={cn(buttonClass, "text-rose-600")}><Unplug className="h-4 w-4" />{ar ? "فصل البريد من حسابي" : "Disconnect my mailbox"}</button>}</div>
     </form>}
 
-    {!connectionOnly && status?.available && status.connected && <section className="nl-card min-w-0 overflow-hidden">
-      <nav aria-label={ar ? "مجلدات البريد" : "Mail folders"} className="border-b border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-app-border-strong dark:bg-app-subtle/40"><div className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">{(listing?.folders || [{ path: "INBOX", name: "INBOX", specialUse: "\\Inbox" }]).map(f => {
+    {!connectionOnly && status?.available && status.connected && <section className="nl-card min-w-0 overflow-hidden rounded-2xl border border-app-border bg-app-card shadow-sm">
+      <nav aria-label={ar ? "مجلدات البريد" : "Mail folders"} className="border-b border-app-border bg-app-subtle px-2.5 py-1.5 sm:px-3"><div className="flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:thin]">{(listing?.folders || [{ path: "INBOX", name: "INBOX", specialUse: "\\Inbox" }]).map(f => {
         const { label, Icon } = folderPresentation(f, ar)
-        return <button key={f.path} type="button" data-mailbox-folder aria-pressed={f.path === folder} onClick={() => selectFolder(f.path)} className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500", f.path === folder ? "bg-primary-600 text-white shadow-xs" : "text-slate-600 hover:bg-white dark:text-app-text-secondary dark:hover:bg-app-card")}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>
+        return <button key={f.path} type="button" data-mailbox-folder aria-pressed={f.path === folder} onClick={() => selectFolder(f.path)} className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap min-h-9 rounded-lg px-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500", f.path === folder ? "bg-primary-600 text-white shadow-xs" : "text-app-text-secondary hover:bg-app-card hover:text-app-text")}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>
       })}</div></nav>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-app-border-strong">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-app-border bg-app-card px-2.5 py-2 sm:px-3">
         <div>
-          <p className="mt-1 text-xs text-slate-500">{ar ? `${status.unread} رسالة غير مقروءة` : `${status.unread} unread messages`}</p>
+          <p className="text-xs font-medium tabular-nums text-app-text-secondary" role="status">{ar ? `${status.unread} رسالة غير مقروءة` : `${status.unread} unread messages`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-app-border-strong dark:bg-app-subtle">
+          <div className="inline-flex rounded-lg border border-app-border bg-app-subtle p-0.5">
             <button
               type="button"
+              aria-pressed={viewMode === "chat"}
               onClick={() => { setViewMode("chat"); setMessage(null) }}
-              className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition", viewMode === "chat" ? "bg-white text-slate-900 shadow-xs dark:bg-app-card dark:text-app-text" : "text-slate-500 hover:text-slate-800")}
+              className={cn("inline-flex items-center gap-1.5 min-h-8 rounded-md px-2 py-1 text-xs font-semibold transition", viewMode === "chat" ? "bg-app-card text-app-text shadow-xs" : "text-app-text-secondary hover:text-app-text")}
             >
               <MessageSquare className="h-3.5 w-3.5" />
               {ar ? "محادثات (شات)" : "Chat Threads"}
             </button>
             <button
               type="button"
+              aria-pressed={viewMode === "single"}
               onClick={() => { setViewMode("single"); setSelectedThreadKey(null); setThreadMessages([]) }}
-              className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition", viewMode === "single" ? "bg-white text-slate-900 shadow-xs dark:bg-app-card dark:text-app-text" : "text-slate-500 hover:text-slate-800")}
+              className={cn("inline-flex items-center gap-1.5 min-h-8 rounded-md px-2 py-1 text-xs font-semibold transition", viewMode === "single" ? "bg-app-card text-app-text shadow-xs" : "text-app-text-secondary hover:text-app-text")}
             >
               <List className="h-3.5 w-3.5" />
               {ar ? "رسائل فردية" : "Single"}
             </button>
           </div>
-          <button className={buttonClass} disabled={loading} onClick={() => void loadList()}><RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />{ar ? "تحديث" : "Refresh"}</button>
-          <button className={cn(buttonClass, "border-primary-600 bg-primary-600 text-white hover:bg-primary-700")} onClick={() => compose()}><Plus className="h-4 w-4" />{ar ? "رسالة جديدة" : "Compose"}</button>
+          <button type="button" className={toolbarButton} disabled={loading} onClick={() => void loadList()}><RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />{ar ? "تحديث" : "Refresh"}</button>
+          <button type="button" className={cn(toolbarButton, "border-primary-600 bg-primary-600 text-white hover:bg-primary-700")} onClick={() => compose()}><Plus className="h-4 w-4" />{ar ? "رسالة جديدة" : "Compose"}</button>
         </div>
       </div>
 
 
 
-      <div className="grid min-h-[560px] min-w-0 lg:grid-cols-[minmax(0,clamp(220px,24vw,360px))_minmax(0,1fr)]">
+      <div className="grid h-[clamp(24rem,calc(100dvh-11rem),60rem)] min-w-0 grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,clamp(16rem,27%,23rem))_minmax(0,1fr)]">
         {/* LEFT LIST */}
-        <div className={cn("flex h-[max(560px,calc(100dvh-190px))] min-h-[560px] flex-col overflow-hidden border-e border-slate-100 dark:border-app-border-strong", hasDetailOpen && "hidden lg:flex")}>
+        <div className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden bg-app-card lg:border-e lg:border-app-border", hasDetailOpen && "hidden lg:flex")}>
           {loading && !listing && <p className="shrink-0 p-6 text-sm text-slate-500">{ar ? "جاري تحميل الرسائل…" : "Loading messages…"}</p>}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
             {viewMode === "chat" ? (
@@ -455,38 +498,18 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                 {!loading && threads.length === 0 && <p className="p-6 text-sm text-slate-500">{ar ? "لا توجد محادثات في هذا المجلد." : "No conversations in this folder."}</p>}
                 {threads.map(thread => {
                   const selected = selectedThreadKey === thread.key
-                  const hasUnread = thread.unreadCount > 0
-                  return <button
+                  return <MessageRow
                     key={thread.key}
-                    onClick={() => void openThread(thread)}
-                    aria-pressed={selected}
-                    ref={selected ? selectedRow : undefined}
-                    className={cn(
-                      "block w-full border-b border-s-[3px] border-b-slate-100 border-s-transparent p-4 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/60 dark:border-b-app-border-strong",
-                      !hasUnread ? "bg-white hover:bg-slate-50 dark:bg-app-card dark:hover:bg-app-subtle/70" : "bg-sky-50/70 hover:bg-sky-100/70 dark:bg-sky-950/30 dark:hover:bg-sky-950/50",
-                      selected && "border-s-amber-500 bg-amber-50 ring-1 ring-inset ring-amber-300 dark:border-s-amber-400 dark:bg-amber-950/30 dark:ring-amber-800"
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center justify-between gap-2">
-                      <span className={cn("min-w-0 flex-1 truncate text-sm", !hasUnread ? "font-medium text-slate-700 dark:text-app-text-secondary" : "font-bold text-slate-950 dark:text-app-text")}>
-                        {thread.counterpart}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        {thread.messages.length > 1 && (
-                          <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-app-muted dark:text-app-text-secondary">
-                            {thread.messages.length}
-                          </span>
-                        )}
-                        {hasUnread && <span aria-label={ar ? "غير مقروءة" : "Unread"} className="h-2 w-2 rounded-full bg-primary-500 ring-4 ring-primary-500/10" />}
-                      </span>
-                    </span>
-                    <span className={cn("mt-1 block truncate text-sm", !hasUnread ? "text-slate-500 dark:text-app-text-secondary" : "font-semibold text-slate-800 dark:text-app-text-secondary")}>
-                      {thread.subject || (ar ? "بدون عنوان" : "No subject")}
-                    </span>
-                    <span className="mt-2 block text-[11px] text-slate-400">
-                      {thread.latestDate ? new Date(thread.latestDate).toLocaleString(locale) : ""}
-                    </span>
-                  </button>
+                    selected={selected}
+                    unseen={thread.unreadCount > 0}
+                    sender={thread.counterpart}
+                    subject={thread.subject}
+                    date={thread.latestDate ?? null}
+                    count={thread.messages.length}
+                    locale={locale}
+                    rowRef={selected ? selectedRow : undefined}
+                    onOpen={() => void openThread(thread)}
+                  />
                 })}
               </>
             ) : (
@@ -494,26 +517,32 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                 {!loading && listing?.messages.length === 0 && <p className="p-6 text-sm text-slate-500">{ar ? "لا توجد رسائل في هذا المجلد." : "This folder is empty."}</p>}
                 {listing?.messages.map(item => {
                   const selected = selectedUid === item.uid
-                  return <button key={item.uid} onClick={() => void openMessage(item)} aria-pressed={selected} className={cn(
-                    "block w-full border-b border-s-[3px] border-b-slate-100 border-s-transparent p-4 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500/60 dark:border-b-app-border-strong",
-                    item.seen ? "bg-white hover:bg-slate-50 dark:bg-app-card dark:hover:bg-app-subtle/70" : "bg-sky-50/70 hover:bg-sky-100/70 dark:bg-sky-950/30 dark:hover:bg-sky-950/50",
-                    selected && "border-s-amber-500 bg-amber-50 ring-1 ring-inset ring-amber-300 dark:border-s-amber-400 dark:bg-amber-950/30 dark:ring-amber-800"
-                  )} ref={selected ? selectedRow : undefined}><span className="flex min-w-0 items-center justify-between gap-3"><span className={cn("min-w-0 flex-1 truncate text-sm", item.seen ? "font-medium text-slate-600 dark:text-app-text-secondary" : "font-semibold text-slate-950 dark:text-app-text")}>{item.from[0]?.name || item.from[0]?.address || (ar ? "مرسل غير معروف" : "Unknown sender")}</span>{!item.seen && <span aria-label={ar ? "غير مقروءة" : "Unread"} className="h-2 w-2 shrink-0 rounded-full bg-primary-500 ring-4 ring-primary-500/10 dark:bg-primary-400 dark:ring-primary-400/10" />}</span><span className={cn("mt-1.5 block truncate text-sm", item.seen ? "text-slate-500 dark:text-app-text-secondary" : "font-medium text-slate-700 dark:text-app-text-secondary")}>{item.subject || (ar ? "بدون عنوان" : "No subject")}</span><span className="mt-2.5 block text-[11px] text-slate-500 dark:text-app-text-secondary">{item.date ? new Date(item.date).toLocaleString(locale) : ""}</span></button>
+                  return <MessageRow
+                    key={item.uid}
+                    selected={selected}
+                    unseen={!item.seen}
+                    sender={item.from[0]?.name || item.from[0]?.address || (ar ? "مرسل غير معروف" : "Unknown sender")}
+                    subject={item.subject}
+                    date={item.date}
+                    locale={locale}
+                    rowRef={selected ? selectedRow : undefined}
+                    onOpen={() => void openMessage(item)}
+                  />
                 })}
               </>
             )}
           </div>
-          <div className="flex justify-between gap-2 border-t border-slate-100 p-3 dark:border-app-border-strong"><button disabled={page === 0 || loading} className={buttonClass} onClick={() => setPage(p => p - 1)}>{ar ? "الأحدث" : "Newer"}</button><button disabled={!listing?.hasMore || loading} className={buttonClass} onClick={() => setPage(p => p + 1)}>{ar ? "الأقدم" : "Older"}</button></div>
+          <div className="flex shrink-0 justify-between gap-2 border-t border-app-border bg-app-card p-2.5"><button disabled={page === 0 || loading} className={buttonClass} onClick={() => setPage(p => p - 1)}>{ar ? "الأحدث" : "Newer"}</button><button disabled={!listing?.hasMore || loading} className={buttonClass} onClick={() => setPage(p => p + 1)}>{ar ? "الأقدم" : "Older"}</button></div>
         </div>
 
         {/* RIGHT PANE */}
-        <div className={cn("flex h-[max(560px,calc(100dvh-190px))] min-h-[560px] min-w-0 flex-col bg-[#F7F5F0]/60 dark:bg-app-canvas/40", !hasDetailOpen && "hidden lg:flex")}>
+        <div className={cn("flex min-h-0 min-w-0 flex-col overflow-hidden bg-app-canvas", !hasDetailOpen && "hidden lg:flex")}>
           {reading && <div className="flex flex-1 items-center justify-center gap-2 p-8 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin" />{ar ? "جاري تحميل المحادثة…" : "Loading conversation…"}</div>}
 
           {!reading && !activeThread && !message && (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-slate-400">
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-app-text-secondary">
               <MessageSquare className="h-12 w-12" />
-              <p>{ar ? "اختر محادثة لعرض الرسائل الواردة والردود كـ شات" : "Select a conversation to view sent and received messages as a chat"}</p>
+              <p>{viewMode === "chat" ? (ar ? "اختر محادثة لعرضها" : "Select a conversation") : (ar ? "اختر رسالة لقراءتها" : "Select a message to read")}</p>
             </div>
           )}
 
@@ -521,26 +550,28 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
           {!reading && activeThread && (
             <>
               {/* Chat Header */}
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-5 py-3.5 dark:border-app-border-strong dark:bg-app-card">
-                <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-app-border bg-app-card p-2.5 sm:px-4 sm:py-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   <button
                     onClick={() => { readSequence.current++; setSelectedThreadKey(null); setThreadMessages([]) }}
-                    className={cn(buttonClass, "lg:hidden")}
+                    type="button"
+                    aria-label={ar ? "العودة للرسائل" : "Back to messages"}
+                    className={cn(toolbarButton, "lg:hidden")}
                   >
-                    <ArrowLeft className="h-4 w-4" />
+                    <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                   </button>
                   <div className="min-w-0">
                     <h2 className="truncate text-base font-bold text-slate-900 dark:text-app-text">
                       {activeThread.subject || (ar ? "بدون عنوان" : "No subject")}
                     </h2>
-                    <p className="truncate text-xs text-slate-500" dir="ltr">
+                    <p className="truncate text-xs text-app-text-secondary" dir="auto">
                       {activeThread.counterpart} {activeThread.counterpartEmail ? `<${activeThread.counterpartEmail}>` : ""} · {threadMessages.length} {ar ? "رسائل" : "messages"}
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  className={buttonClass}
+                  className={toolbarButton}
                   onClick={() => {
                     const last = [...threadMessages].reverse().find(m => !m.outgoing) || threadMessages[threadMessages.length - 1]
                     compose(true, last, last?.folder, last?.uidValidity)
@@ -552,7 +583,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
               </div>
 
               {/* Chat Bubbles Stream */}
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+              <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-2.5 sm:p-4">
                 {threadMessages.map((msg) => {
                   const key = `${msg.folder}:${msg.uid}`
                   const { main, quoted } = stripQuotedReply(msg.text || "")
@@ -617,12 +648,12 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                                 key={a.index}
                                 href={`/api/admin/mailbox?action=attachment&folder=${encodeURIComponent(msg.folder)}&uid=${msg.uid}&uidValidity=${msg.uidValidity}&index=${a.index}`}
                                 className={cn(
-                                  "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium",
+                                  "inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium",
                                   msg.outgoing ? "bg-white/15 text-white hover:bg-white/25" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-app-subtle dark:text-app-text-secondary"
                                 )}
                               >
                                 <Paperclip className="h-3.5 w-3.5" />
-                                {a.name} · {Math.ceil(a.size / 1024)} KB
+                                <span className="min-w-0 break-all">{a.name}</span><span className="shrink-0">{Math.ceil(a.size / 1024)} KB</span>
                               </a>
                             ))}
                           </div>
@@ -635,7 +666,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
               </div>
 
               {/* Inline Chat Quick-Reply Bar */}
-              <form onSubmit={sendQuickReply} className="shrink-0 border-t border-slate-200/80 bg-white p-3 sm:p-4 dark:border-app-border-strong dark:bg-app-card">
+              <form onSubmit={sendQuickReply} className="min-w-0 shrink-0 border-t border-app-border bg-app-card p-2.5 sm:px-4">
                 <div className="flex items-end gap-2">
                   <textarea
                     rows={2}
@@ -645,19 +676,23 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                     onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void sendQuickReply(e) } }}
                     placeholder={ar ? "اكتب ردك هنا... (Ctrl+Enter للإرسال السريع)" : "Write your reply here... (Ctrl+Enter to send)"}
                     disabled={quickSending}
-                    className={cn(inputClass, "resize-none py-2")}
+                    aria-label={ar ? "الرد السريع" : "Quick reply"}
+                    className={cn(inputClass, "resize-none py-2 dark:text-app-text")}
                   />
                   <button
                     type="button"
                     onClick={() => setQuickSig(v => !v)}
                     title={ar ? "تضمين التوقيع الإلكتروني" : "Include signature"}
-                    className={cn(buttonClass, "shrink-0", quickSig && "border-amber-400 bg-amber-50 text-amber-900")}
+                    aria-label={ar ? "تضمين التوقيع الإلكتروني" : "Include signature"}
+                    aria-pressed={quickSig}
+                    className={cn(buttonClass, "shrink-0", quickSig && "border-app-accent bg-app-accent-soft text-app-accent")}
                   >
                     <PenLine className="h-4 w-4" />
                   </button>
                   <button
                     type="submit"
                     disabled={quickSending || !quickReply.trim()}
+                    aria-label={ar ? "إرسال" : "Send"}
                     className={cn(buttonClass, "shrink-0 border-[#C2522B] bg-[#C2522B] text-white hover:bg-[#A94422]")}
                   >
                     {quickSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
@@ -676,13 +711,42 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
 
           {/* SINGLE MESSAGE VIEW (Fallback mode) */}
           {!reading && message && (
-            <div className="flex-1 overflow-y-auto bg-white p-5 sm:p-7 dark:bg-app-card">
-              <button onClick={() => { readSequence.current++; setMessage(null) }} className={cn(buttonClass, "mb-4 lg:hidden")}><ArrowLeft className="h-4 w-4" />{ar ? "العودة للرسائل" : "Back to messages"}</button>
-              <div className="flex flex-wrap justify-between gap-3"><h2 className="break-words text-xl font-bold">{message.subject || (ar ? "بدون عنوان" : "No subject")}</h2><button className={buttonClass} onClick={() => compose(true)}><Reply className="h-4 w-4" />{ar ? "رد" : "Reply"}</button></div>
-              <div className="my-4 space-y-1 border-b border-slate-100 pb-4 text-xs text-slate-500 dark:border-app-border-strong"><p dir="auto">{ar ? "من: " : "From: "}{message.from.map(a => `${a.name} <${a.address}>`).join(", ")}</p><p dir="auto">{ar ? "إلى: " : "To: "}{message.to.map(a => a.address).join(", ")}</p>{message.date && <p>{new Date(message.date).toLocaleString(locale)}</p>}</div>
-              <EmailBody html={message.html} text={message.text} title={message.subject || (ar ? "محتوى البريد" : "Email content")} emptyText={ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text."} />
-              {message.attachments.length > 0 && <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-app-border-strong">{message.attachments.map(a => <a key={a.index} className={buttonClass} href={`/api/admin/mailbox?action=attachment&folder=${encodeURIComponent(folder)}&uid=${message.uid}&uidValidity=${listing?.uidValidity}&index=${a.index}`}><Paperclip className="h-4 w-4" />{a.name} · {Math.ceil(a.size / 1024)} KB</a>)}</div>}
-            </div>
+            <>
+              <header className="flex min-w-0 shrink-0 items-start gap-2 border-b border-app-border bg-app-card p-2.5 sm:px-4 sm:py-3">
+                <button
+                  type="button"
+                  onClick={() => { readSequence.current++; setMessage(null) }}
+                  aria-label={ar ? "العودة للرسائل" : "Back to messages"}
+                  className={cn(toolbarButton, "lg:hidden")}
+                >
+                  <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <h2 dir="auto" className="break-words text-base font-bold text-app-text">{message.subject || (ar ? "بدون عنوان" : "No subject")}</h2>
+                  <dl className="mt-1 space-y-0.5 break-words text-xs text-app-text-secondary [overflow-wrap:anywhere]">
+                    <div><dt className="inline font-semibold">{ar ? "من" : "From"} </dt><dd className="inline"><bdi>{message.from.map(a => a.name ? `${a.name} <${a.address}>` : a.address).join(", ")}</bdi></dd></div>
+                    <div><dt className="inline font-semibold">{ar ? "إلى" : "To"} </dt><dd className="inline"><bdi>{message.to.map(a => a.address).join(", ")}</bdi></dd></div>
+                  </dl>
+                  {message.date && <time dateTime={message.date} className="mt-1 block text-xs text-app-text-secondary">{new Date(message.date).toLocaleString(locale)}</time>}
+                </div>
+                <button type="button" className={toolbarButton} onClick={() => compose(true)}><Reply className="h-4 w-4" />{ar ? "رد" : "Reply"}</button>
+              </header>
+              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-4">
+                <article className="min-w-0 rounded-xl bg-app-card p-2 text-app-text sm:p-3">
+                  <EmailBody html={message.html} text={message.text} title={message.subject || (ar ? "محتوى البريد" : "Email content")} emptyText={ar ? "لا تحتوي الرسالة على نص قابل للعرض." : "This message has no displayable text."} />
+                  {message.attachments.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-app-border pt-3">
+                      {message.attachments.map(a => (
+                        <a key={a.index} className={cn(toolbarButton, "max-w-full shrink")} href={`/api/admin/mailbox?action=attachment&folder=${encodeURIComponent(folder)}&uid=${message.uid}&uidValidity=${listing?.uidValidity}&index=${a.index}`}>
+                          <Paperclip className="h-4 w-4 shrink-0" /><span className="min-w-0 break-all">{a.name}</span>
+                          <span className="shrink-0">{Math.ceil(a.size / 1024)} KB</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              </div>
+            </>
           )}
         </div>
       </div>

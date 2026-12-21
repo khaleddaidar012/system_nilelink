@@ -51,3 +51,44 @@ test('transactional fallback text preserves action links and rejects header inje
  assert.throws(()=>brandedSender('sender@example.test\r\nBcc: attacker@example.test'))
  assert.equal(brandedSender('NileLink <sender@example.test>'),'NileLink <sender@example.test>')
 })
+
+test('WhatsApp reset forwards canonical numbers and logs only safe provider diagnostics', async () => {
+  Object.assign(process.env, {
+    WHATSAPP_API_TOKEN: 'fixture-meta-token',
+    WHATSAPP_PHONE_NUMBER_ID: '123456789',
+    WHATSAPP_OTP_TEMPLATE: 'fixture_otp',
+    WHATSAPP_GRAPH_VERSION: 'v26.0',
+  })
+  const originalFetch = globalThis.fetch
+  const originalWarn = console.warn
+  const requests = []
+  const report = []
+  const send = to => dispatchOtpNotification({
+    to, channel: 'whatsapp', purpose: 'password_reset', code: '654321',
+  })
+  try {
+    console.warn = (...args) => report.push(args)
+    globalThis.fetch = async (_url, input) => {
+      requests.push(JSON.parse(input.body))
+      return Response.json({ messages: [{ id: 'fixture-receipt' }] })
+    }
+    for (const number of ['٠١٢ ٣٤٥٦-٧٨٠١', '00201234567801', '+20 1234567801']) {
+      assert.equal((await send(number)).success, true)
+      assert.equal(requests.at(-1).to, '201234567801')
+    }
+    assert.equal((await send('+971 50 123 4567')).success, true)
+    assert.equal(requests.at(-1).to, '971501234567')
+    assert.equal((await send('local extension 12345')).success, false)
+    assert.equal(requests.length, 4)
+
+    globalThis.fetch = async () => Response.json({
+      error: { code: 132001, error_subcode: 42, message: 'unsafe raw provider details 654321' },
+    }, { status: 400 })
+    assert.equal((await send('01234567801')).success, false)
+    assert.deepEqual(report.at(-1)[1], { purpose: 'password_reset', stage: 'provider', status: 400, code: 132001, subcode: 42 })
+    assert.doesNotMatch(JSON.stringify(report), /654321|01234567801|unsafe raw|fixture-meta-token/)
+  } finally {
+    globalThis.fetch = originalFetch
+    console.warn = originalWarn
+  }
+})

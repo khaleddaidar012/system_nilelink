@@ -473,7 +473,7 @@
       "sendOtp": "Send Verification Code",
       "sendingOtp": "Sending Code...",
       "otpTitle": "Enter 6-Digit Security Code",
-      "otpSubtitle": "We have sent a verification code to",
+      "otpSubtitle": "If an account matches, a verification code will be sent to",
       "otpPlaceholder": "123456",
       "resendIn": "Resend code in",
       "resendBtn": "Resend Code",

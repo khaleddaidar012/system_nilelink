@@ -7,6 +7,7 @@ import type { IStaffPermissions } from "../../models/User"
 import { activityStatement, activityLabel } from "../../activity/record"
 import type { ActivityContext, ActivityTarget } from "../../activity/record"
 import { canAccessAccounts } from "../../auth/accounts-access"
+import { normalizeWhatsAppNumber, storedWhatsAppDigitsSql, whatsappNumberLookup } from "../../phone/whatsapp-number"
 import { taxCustomerReference, taxReferenceKey, taxReferenceSql } from "../../references/tax-reference"
 
 export interface AccountCustomer {
@@ -101,13 +102,12 @@ export class D1AccountsRepository {
 
   async findResetUser(identifier: string, channel: "email" | "whatsapp"): Promise<VersionedUser | null> {
     if (channel === "email") return this.findUser("email", identifier)
-    const digits = identifier.replace(/\D/g, "")
-    // Never let an empty phone suffix match every account. Ambiguous numbers
-    // require the complete email instead of selecting an arbitrary user.
-    if (digits.length < 8) return this.findUser("email", identifier)
+    if (identifier.includes("@")) return this.findUser("email", identifier)
+    const digits = normalizeWhatsAppNumber(identifier)
+    if (!digits) return null
     const rows = await this.db.prepare(`SELECT json_remove(data, '$.passwordHash') AS data, revision FROM users
-      WHERE json_extract(data, '$.phone') = ? OR instr(json_extract(data, '$.phone'), ?) > 0 OR email = ? LIMIT 2`)
-      .bind(identifier.trim(), digits.slice(-8), identifier.trim().toLowerCase()).all<Row>()
+      WHERE ${storedWhatsAppDigitsSql} IN (?, ?, ?) LIMIT 2`)
+      .bind(...whatsappNumberLookup(digits)).all<Row>()
     if (rows.results.length !== 1) return null
     return { user: JSON.parse(rows.results[0].data), revision: rows.results[0].revision }
   }

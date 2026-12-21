@@ -460,3 +460,22 @@ test('D1 preview fails closed, blocks unconverted Mongo access and cannot be ena
   assert.equal((await db.prepare('SELECT count(*) AS count FROM _nilelink_write_guards').first()).count, 0)
   assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results, [])
 })
+
+test('WhatsApp recovery matches a full normalized number and does not guess between accounts', async () => {
+  const legacy = 'reset-legacy-phone-fixture'
+  await insert('users', { _id: legacy, email: 'reset-legacy@example.test', status: 'active', phone: '٠١٢ ٣٤٥٦-٧٨٠١' })
+
+  const count = sent.length
+  const response = await operation('password-reset-request', null, { channel: 'whatsapp', identifier: '+20 123 456 7801' })
+  assert.equal(response.status, 200)
+  assert.equal(sent.length, count + 1)
+  assert.equal(sent.at(-1).to, '٠١٢ ٣٤٥٦-٧٨٠١')
+  assert.equal((await repository.findResetUser('00201234567801', 'whatsapp')).user._id, legacy)
+  assert.equal(await repository.findResetUser('34567801', 'whatsapp'), null)
+  assert.equal(await repository.findResetUser('+9711234567801', 'whatsapp'), null)
+
+  await insert('users', { _id: 'reset-duplicate-phone-fixture', email: 'reset-duplicate@example.test', status: 'active', phone: '+201234567801' })
+  assert.equal(await repository.findResetUser('01234567801', 'whatsapp'), null)
+  assert.equal((await operation('password-reset-request', null, { channel: 'whatsapp', identifier: '01234567801' })).status, 200)
+  assert.equal(sent.length, count + 1)
+})

@@ -403,7 +403,7 @@ export function ForgotPasswordWizard() {
           >
             <div className="rounded-xl border border-primary-100 bg-primary-50/50 p-3 text-center text-xs text-primary-800 dark:border-primary-900/50 dark:bg-primary-950/30 dark:text-primary-200">
               <div className="font-semibold">
-                {t("auth.forgotPassword.otpSubtitle") || "We have sent a verification code to"}:
+                {t("auth.forgotPassword.otpSubtitle") || "If an account matches, a verification code will be sent to"}:
               </div>
               <div className="mt-0.5 font-bold tracking-wide text-primary-900 dark:text-app-text">
                 {identifier}

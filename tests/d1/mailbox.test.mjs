@@ -111,4 +111,19 @@ test('mailbox sends the same themed English signature from either interface loca
   assert.match(arabicInterface.html, /https:\/\/nilelinklogistics\.com\/brand\/nilelink\/logos\/print-lockup-en\.png/)
   assert.match(arabicInterface.html, /signature-lockup-en-on-dark\.png/)
   assert.match(arabicInterface.html, /prefers-color-scheme:dark/)
+  const contacts = [
+    ['whatsapp', 'WhatsApp: +20 100 001 8549', 'https://wa.me/201000018549'],
+    ['email', 'Email: info@nilelinklogistics.com', 'mailto:info@nilelinklogistics.com'],
+    ['website', 'Website: nilelinklogistics.com', 'https://nilelinklogistics.com'],
+    ['phone', 'Landline: +2 057 2222008', 'tel:+20572222008'],
+  ]
+  let lastIcon = -1
+  for (const [icon, label, url] of contacts) {
+    const index = arabicInterface.html.indexOf(`/brand/nilelink/icons/signature-${icon}.png`)
+    assert.ok(index > lastIcon)
+    assert.ok(arabicInterface.html.includes(`href="${url}"`))
+    assert.ok(arabicInterface.html.includes(`<span>${label}</span>`))
+    assert.ok(arabicInterface.text.split('\n').includes(label))
+    lastIcon = index
+  }
 })

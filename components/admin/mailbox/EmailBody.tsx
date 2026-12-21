@@ -106,13 +106,13 @@ export function EmailBody({ html, text, title, emptyText }: { html?: string; tex
   const srcDoc = useMemo(() => html?.trim() ? emailDocument(html) : undefined, [html])
 
   useLayoutEffect(() => {
-    const source = srcDoc
+    const source = srcDoc ?? ""
     if (!source) return
     function resize(event: MessageEvent) {
       if (event.origin !== "null" || event.source !== frame.current?.contentWindow) return
       if (event.data?.type !== "nilelink-email-height" || !Number.isSafeInteger(event.data.height) || event.data.height < 0) return
       const pixels = Math.min(822, Math.max(46, event.data.height + 2))
-      setHeight(previous => previous?.source === source && previous.pixels === pixels ? previous : { source, pixels })
+      setHeight(previous => previous && previous.source === source && previous.pixels === pixels ? previous : { source, pixels })
     }
 
     window.addEventListener("message", resize)

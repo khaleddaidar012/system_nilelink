@@ -1,7 +1,36 @@
-import { Fragment } from "react"
+"use client"
+
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { defaultTreeAdapter, parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 
 const externalLinkProps = { target: "_blank", rel: "noopener noreferrer" } as const
+// The frame policy permits this exact script and blocks sender JavaScript.
+const measureScript = `(() => {
+  const reportHeight = () => {
+    const body = document.body;
+    if (!body) return;
+    const range = document.createRange();
+    range.selectNodeContents(body);
+    const bodyRect = body.getBoundingClientRect();
+    const contentRect = range.getBoundingClientRect();
+    const bottomMargin = parseFloat(getComputedStyle(body).marginBottom) || 0;
+    const height = Math.ceil(Math.max(bodyRect.bottom, contentRect.bottom) + scrollY + bottomMargin);
+    parent.postMessage({ type: "nilelink-email-height", height }, "*");
+  };
+  addEventListener("DOMContentLoaded", () => {
+    if (!document.body) return;
+    new ResizeObserver(reportHeight).observe(document.body);
+    addEventListener("resize", reportHeight);
+    document.addEventListener("load", reportHeight, true);
+    reportHeight();
+  });
+  addEventListener("load", reportHeight);
+  addEventListener("message", event => {
+    if (event.source === parent && event.data === "nilelink-measure-email") reportHeight();
+  });
+})();`
+const measureScriptHash = "sha256-ZuPYhpnmjmFcl9F0qIgZS5zCaEwFvXGcExlPzRtVMXo="
+
 const blockedElements = new Set(["base", "iframe", "embed", "object", "script"])
 const navigationAttributes = new Set(["href", "target", "rel", "download", "ping", "referrerpolicy", "attributionsrc"])
 
@@ -39,13 +68,12 @@ function updateLinks(parent: DefaultTreeAdapterTypes.ParentNode) {
 }
 
 /** Email remains isolated. Only validated links can leave the frame. */
-export function emailDocument(html: string, hideCompanySignature = false) {
-  const signatureStyle = hideCompanySignature ? '[data-nilelink-signature]{display:none!important}' : ''
+export function emailDocument(html: string) {
   const document = parse(`<!doctype html>${html}`, { scriptingEnabled: false })
   updateLinks(document)
   const root = document.childNodes.find(defaultTreeAdapter.isElementNode)!
   const head = root.childNodes.find(defaultTreeAdapter.isElementNode)!
-  const trustedHead = parseFragment(`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src data:; media-src https: data:; form-action 'none'; base-uri 'none'"><style>html{color-scheme:light;background:#fff}body{margin:0;padding:12px;font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere;color:#111827}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{overflow-wrap:anywhere}${signatureStyle}</style>`)
+  const trustedHead = parseFragment(`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '${measureScriptHash}'; script-src-attr 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src data:; media-src https: data:; form-action 'none'; base-uri 'none'"><style>:where(html){color-scheme:light;background:#fff}</style><script>${measureScript}</script>`)
   const firstChild = head.childNodes[0]
   for (const node of trustedHead.childNodes) {
     if (firstChild) defaultTreeAdapter.insertBefore(head, node, firstChild)
@@ -72,7 +100,39 @@ function plainTextLinks(text: string) {
   return <>{parts}{text.slice(cursor)}</>
 }
 
-export function EmailBody({ html, text, title, emptyText, hideCompanySignature = false }: { html?: string; text?: string; title: string; emptyText: string; hideCompanySignature?: boolean }) {
-  if (!html?.trim()) return <div dir="auto" className="whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]">{text ? plainTextLinks(text) : emptyText}</div>
-  return <iframe title={title} sandbox="allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" className="block h-[min(72dvh,820px)] min-h-80 w-full min-w-0 rounded-xl border border-slate-200 bg-white dark:border-app-border-strong" srcDoc={emailDocument(html, hideCompanySignature)} />
+export function EmailBody({ html, text, title, emptyText }: { html?: string; text?: string; title: string; emptyText: string }) {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [height, setHeight] = useState<{ source: string; pixels: number }>()
+  const srcDoc = useMemo(() => html?.trim() ? emailDocument(html) : undefined, [html])
+
+  useLayoutEffect(() => {
+    const source = srcDoc
+    if (!source) return
+    function resize(event: MessageEvent) {
+      if (event.origin !== "null" || event.source !== frame.current?.contentWindow) return
+      if (event.data?.type !== "nilelink-email-height" || !Number.isSafeInteger(event.data.height) || event.data.height < 0) return
+      const pixels = Math.min(822, Math.max(46, event.data.height + 2))
+      setHeight(previous => previous?.source === source && previous.pixels === pixels ? previous : { source, pixels })
+    }
+
+    window.addEventListener("message", resize)
+    return () => window.removeEventListener("message", resize)
+  }, [srcDoc])
+
+  if (!srcDoc) {
+    return <div dir="auto" className="whitespace-pre-wrap break-words text-sm leading-7 [overflow-wrap:anywhere]">{text ? plainTextLinks(text) : emptyText}</div>
+  }
+
+  return (
+    <iframe
+      ref={frame}
+      title={title}
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+      referrerPolicy="no-referrer"
+      className="block max-h-[min(72dvh,822px)] w-full min-w-0 rounded-xl border border-slate-200 bg-white dark:border-app-border-strong"
+      style={{ height: height?.source === srcDoc ? height.pixels : "min(54dvh, 420px)" }}
+      onLoad={event => event.currentTarget.contentWindow?.postMessage("nilelink-measure-email", "*")}
+      srcDoc={srcDoc}
+    />
+  )
 }

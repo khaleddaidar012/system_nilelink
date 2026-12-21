@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { getMailboxEmailSignature } from '../../lib/email/templates/company-signature.ts'
 import { EmailBody, emailDocument } from '../../components/admin/mailbox/EmailBody.tsx'
 
-test('original HTML is rendered by default in an opaque sandbox without scripts or referrers', () => {
+test('original HTML is rendered by default in an opaque sandbox with only the sizing script', () => {
   const original = '<table style="width:640px"><tr><td><img src="data:image/png;base64,AAA" alt="Fixture logo"><h1>Original fixture</h1></td></tr></table>'
   const document = emailDocument(original)
-  assert.ok(document.includes('<table style="width:640px">')); assert.ok(document.includes('<h1>Original fixture</h1>')); assert.ok(document.includes("script-src 'none'")); assert.ok(document.includes("connect-src 'none'")); assert.ok(document.includes("form-action 'none'"))
+  assert.ok(document.includes('<table style="width:640px">')); assert.ok(document.includes('<h1>Original fixture</h1>')); const script = document.match(/<script>([\s\S]*?)<\/script>/)?.[1]; assert.ok(script); assert.ok(document.includes(`script-src 'sha256-${createHash("sha256").update(script).digest("base64")}'`)); assert.ok(document.includes("script-src-attr 'none'")); assert.ok(document.includes("connect-src 'none'")); assert.ok(document.includes("form-action 'none'"))
   const rendered = renderToStaticMarkup(createElement(EmailBody, { html: original, text: 'Alternative text', title: 'Fixture email', emptyText: 'Empty' }))
-  assert.match(rendered, /sandbox="allow-popups allow-popups-to-escape-sandbox"/); assert.match(rendered, /referrerPolicy="no-referrer"/); assert.match(rendered, /w-full/)
-  assert.ok(!rendered.includes('allow-scripts')); assert.ok(!rendered.includes('allow-same-origin')); assert.ok(!rendered.includes('Alternative text'))
+  assert.match(rendered, /sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"/); assert.match(rendered, /referrerPolicy="no-referrer"/); assert.match(rendered, /w-full/)
+  assert.ok(!rendered.includes('allow-forms')); assert.ok(!rendered.includes('allow-same-origin')); assert.ok(!rendered.includes('Alternative text'))
 })
 test('plain text and empty email remain readable and HTML-escaped', () => {
   const rendered = renderToStaticMarkup(createElement(EmailBody, { text: '<script>not markup</script>\nSecond line', title: 'Text', emptyText: 'Empty' }))
@@ -40,7 +41,7 @@ test('message content cannot set navigation or open disallowed destinations', ()
     <a href="/admin">Relative path</a><a href="data:text/html,content">Embedded file</a>
     <iframe srcdoc="Nested content"></iframe><script>Untrusted script</script>
     <form action="https://example.test/" target="_blank"><button>Submit</button></form>`)
-  assert.doesNotMatch(document, /<base|http-equiv="refresh"|<iframe|<script/)
+  assert.doesNotMatch(document, /<base|http-equiv="refresh"|<iframe|Untrusted script/)
   assert.match(document, /<a>Relative path<\/a><a>Embedded file<\/a>/)
   assert.match(document, /form-action 'none'/)
 })
@@ -56,4 +57,16 @@ test('plain-text URLs and signature previews use the same new-tab behavior', () 
   const preview = getMailboxEmailSignature(true).html
   assert.match(preview, /href="https:\/\/nilelinklogistics\.com" target="_blank" rel="noopener noreferrer"[^>]*><img/)
   assert.match(preview, /href="mailto:info@nilelinklogistics\.com" target="_blank" rel="noopener noreferrer"/)
+})
+
+test('original design rules, image dimensions and signature are left intact', () => {
+  const original = '<html lang="ar"><head><style>table{border-collapse:separate}body{color:#2a467c}</style></head><body dir="rtl" bgcolor="#dceefa"><table cellspacing="8"><tr><td><img src="https://example.test/banner.png" width="480" height="160"><p data-nilelink-signature="v1">Sender signature</p></td></tr></table></body></html>'
+  const document = emailDocument(original)
+  assert.match(document, /<html lang="ar">/)
+  assert.match(document, /table{border-collapse:separate}body{color:#2a467c}/)
+  assert.match(document, /<body dir="rtl" bgcolor="#dceefa">/)
+  assert.match(document, /<table cellspacing="8">/)
+  assert.match(document, /width="480" height="160"/)
+  assert.match(document, /<p data-nilelink-signature="v1">Sender signature<\/p>/)
+  assert.doesNotMatch(document, /border-collapse:collapse|data-nilelink-signature]{display:none/)
 })

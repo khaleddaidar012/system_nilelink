@@ -87,3 +87,28 @@ test('mailbox fetch uses edge-compatible manual redirects and never forwards mai
     assert.deepEqual(await callMailboxAgent(env, { action: 'connect', actorId: owner, email: 'info@nilelinklogistics.com', password: 'private' }), { connected: true });
   } finally { globalThis.fetch = original; }
 });
+
+test('mailbox sends the same themed English signature from either interface locale', async () => {
+  const f = fixture()
+  const connected = await f.call('connect', { email: 'employee@nilelinklogistics.com', password: 'pw' })
+  assert.equal(connected.status, 200)
+
+  const message = {
+    to: ['client@example.test'],
+    subject: 'Signature check',
+    text: 'Message body',
+    includeSignature: true,
+  }
+  for (const locale of ['ar', 'en']) {
+    const response = await f.call('send', { ...message, locale, requestId: crypto.randomUUID() })
+    assert.equal(response.status, 200)
+  }
+  const [arabicInterface, englishInterface] = f.calls.slice(-2)
+  assert.equal(arabicInterface.html, englishInterface.html)
+  assert.equal(arabicInterface.text, englishInterface.text)
+  assert.match(arabicInterface.text, /NileLink Logistics/)
+  assert.match(arabicInterface.html, /lang="en" dir="ltr" translate="no"/)
+  assert.match(arabicInterface.html, /https:\/\/nilelinklogistics\.com\/brand\/nilelink\/logos\/print-lockup-en\.png/)
+  assert.match(arabicInterface.html, /signature-lockup-en-on-dark\.png/)
+  assert.match(arabicInterface.html, /prefers-color-scheme:dark/)
+})

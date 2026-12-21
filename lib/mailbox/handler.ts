@@ -2,7 +2,7 @@ import { z } from "zod"
 import { getD1, type D1Binding } from "../db/d1"
 import { getSessionFromRequest } from "../auth/token-service"
 import { getMessagingEnvironment } from "../email/config"
-import { getCompanyEmailSignature } from "../email/templates/company-signature"
+import { getMailboxEmailSignature } from "../email/templates/company-signature"
 import { callMailboxAgent, mailboxConfigured, MailboxApiError, type MailboxEnvironment } from "./gateway"
 import { sealMailboxPassword, openMailboxPassword, type SealedMailboxPassword } from "./security"
 import { checkRateLimit } from "../auth/rate-limiter"
@@ -94,7 +94,7 @@ export async function handleMailboxRequest(request: Request, overrides: Override
     } else if (action === "send") {
       const parsed = sendSchema.safeParse(input); if (!parsed.success) fail("INVALID_REQUEST", 400)
       if (parsed.data.attachments.reduce((n, a) => n + Buffer.byteLength(a.base64, "base64"), 0) > 5 * 1024 * 1024) fail("ATTACHMENTS_TOO_LARGE", 413)
-      const signature = parsed.data.includeSignature ? getCompanyEmailSignature(parsed.data.locale) : null
+      const signature = parsed.data.includeSignature ? getMailboxEmailSignature() : null
       const text = [parsed.data.text.trim(), signature?.text, parsed.data.quote?.trim()].filter(Boolean).join("\n\n")
       const html = [parsed.data.text.trim() ? plainToHtml(parsed.data.text.trim()) : "", signature?.html || "", parsed.data.quote?.trim() ? `<blockquote style="margin:18px 0 0;border-left:2px solid #cbd5e1;padding:4px 0 4px 14px;color:#52647a">${plainToHtml(parsed.data.quote.trim())}</blockquote>` : ""].filter(Boolean).join("")
       payload = { ...parsed.data, text, ...(signature ? { html } : {}) }

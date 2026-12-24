@@ -3,6 +3,23 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { defaultTreeAdapter, parse, parseFragment, serialize, type DefaultTreeAdapterTypes } from "parse5"
 
+import type { MailMessage } from "./types"
+
+const printScript = `document.getElementById("nl-mail-print").addEventListener("click", () => window.print());`
+const printPolicy = "sha256-wBP1nPvYv3JjNwvKE4wQFwKuf/lXcJY58l3wjD9f24o="
+const printStyles = `
+  @page { size: A4; margin: 14mm; }
+  @media screen { html { padding: 16px; } }
+  @media print {
+    #nl-mail-print { display: none !important; }
+    html, body { height: auto !important; max-height: none !important; overflow: visible !important; }
+    body { margin: 0 !important; }
+    img { max-width: 100%; height: auto; }
+    thead { display: table-header-group; }
+    * { print-color-adjust: exact; }
+  }
+`
+
 const externalLinkProps = { target: "_blank", rel: "noopener noreferrer" } as const
 // The frame policy permits this exact script and blocks sender JavaScript.
 const measureScript = `(() => {
@@ -68,18 +85,69 @@ function updateLinks(parent: DefaultTreeAdapterTypes.ParentNode) {
 }
 
 /** Email remains isolated. Only validated links can leave the frame. */
-export function emailDocument(html: string) {
+export function emailDocument(html: string, printMetadata?: string) {
   const document = parse(`<!doctype html>${html}`, { scriptingEnabled: false })
   updateLinks(document)
   const root = document.childNodes.find(defaultTreeAdapter.isElementNode)!
-  const head = root.childNodes.find(defaultTreeAdapter.isElementNode)!
-  const trustedHead = parseFragment(`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '${measureScriptHash}'; script-src-attr 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src data:; media-src https: data:; form-action 'none'; base-uri 'none'"><style>:where(html){color-scheme:light;background:#fff}</style><script>${measureScript}</script>`)
+  const [head, body] = root.childNodes.filter(defaultTreeAdapter.isElementNode)
+  if (printMetadata) {
+    const firstBodyChild = body.childNodes[0]
+    for (const node of parseFragment(printMetadata).childNodes) {
+      if (firstBodyChild) defaultTreeAdapter.insertBefore(body, node, firstBodyChild)
+      else defaultTreeAdapter.appendChild(body, node)
+    }
+  }
+  const trustedHead = parseFragment(`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '${printMetadata ? printPolicy : measureScriptHash}'; script-src-attr 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src data:; media-src https: data:; form-action 'none'; base-uri 'none'"><style>:where(html){color-scheme:light;background:#fff}${printMetadata ? printStyles : ""}</style>${printMetadata ? "" : `<script>${measureScript}</script>`}`)
   const firstChild = head.childNodes[0]
   for (const node of trustedHead.childNodes) {
     if (firstChild) defaultTreeAdapter.insertBefore(head, node, firstChild)
     else defaultTreeAdapter.appendChild(head, node)
   }
   return serialize(document, { scriptingEnabled: false })
+}
+
+function addressList(addresses: MailMessage["from"]) {
+  return addresses.map(item => item.name ? `${item.name} <${item.address}>` : item.address).join(", ") || "—"
+}
+
+function escapeHtml(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+}
+
+export function printableEmailDocument(message: MailMessage, locale: string) {
+  const ar = locale === "ar"
+  const date = message.date ? new Date(message.date) : null
+  const rows = [
+    [ar ? "الموضوع" : "Subject", message.subject || "—"],
+    [ar ? "المرسل" : "From", addressList(message.from)],
+    [ar ? "المستلم" : "To", addressList(message.to)],
+    [ar ? "التاريخ" : "Date", date && Number.isFinite(date.getTime()) ? date.toLocaleString(locale) : "—"],
+  ]
+  const metadata = `<section dir="${ar ? "rtl" : "ltr"}" style="color:#161616;background:#fff;font:13px/1.5 system-ui;padding:8px 0 12px;border-bottom:1px solid #aaa;margin-bottom:16px;overflow-wrap:anywhere;break-inside:avoid">${rows.map(([label, value]) => `<div><strong>${label}</strong> <bdi>${escapeHtml(value)}</bdi></div>`).join("")}<button type="button" id="nl-mail-print" style="margin-top:10px;padding:6px 12px;cursor:pointer">${ar ? "طباعة / حفظ PDF" : "Print / Save PDF"}</button><script>${printScript}</script></section>`
+  const html = message.html?.trim() ? message.html : `<div dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(message.text || "—")}</div>`
+  return emailDocument(html, metadata)
+}
+
+export function EmailPrintPreview({ message, locale, onClose }: { message: MailMessage; locale: string; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const srcDoc = useMemo(() => printableEmailDocument(message, locale), [message, locale])
+  const ar = locale === "ar"
+
+  useLayoutEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+
+  return (
+    <dialog ref={dialog} onClose={onClose} className="m-auto h-[90dvh] w-[min(94vw,1000px)] max-w-none rounded-xl border border-app-border bg-app-card text-app-text backdrop:bg-black/60">
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex items-center justify-between gap-3 border-b border-app-border px-4 py-2">
+          <h2 className="text-sm font-semibold">{ar ? "معاينة طباعة الإيميل" : "Email print preview"}</h2>
+          <button type="button" className="rounded border border-app-border px-3 py-1.5 text-sm" onClick={() => dialog.current?.close()}>{ar ? "رجوع" : "Back"}</button>
+        </div>
+        <iframe title={ar ? "الإيميل للطباعة" : "Printable email"} sandbox="allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" className="min-h-0 w-full flex-1 bg-white" srcDoc={srcDoc} />
+      </div>
+    </dialog>
+  )
 }
 
 function plainTextLinks(text: string) {

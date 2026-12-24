@@ -5,10 +5,10 @@ import { useSearchParams } from "next/navigation"
 import {
   Mail, Inbox, Send, Plus, RefreshCw, Settings2, Unplug, Reply, Paperclip, X, ArrowLeft,
   Loader2, ShieldCheck, AlertCircle, PenLine, FilePenLine, ShieldAlert, ArchiveX, Trash2,
-  MessageSquare, List, ChevronDown, type LucideIcon,
+  MessageSquare, List, ChevronDown, Printer, type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { EmailBody } from "./EmailBody"
+import { EmailBody, EmailPrintPreview } from "./EmailBody"
 import { QuotationInvitations } from "../quotes/QuotationInvitations"
 import { getMailboxEmailSignature } from "@/lib/email/templates/company-signature"
 import { AdminHomeLink } from "@/components/admin/AdminHeader"
@@ -217,6 +217,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
     return buildThreads(indexed, status?.email)
   }, [listing, sentListings, folder, status?.email])
 
+  const [printMessage, setPrintMessage] = useState<MailMessage | null>(null)
   const activeThread = useMemo(
     () => threads.find(t => t.key === selectedThreadKey) || null,
     [threads, selectedThreadKey]
@@ -599,6 +600,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                         <span className="font-semibold text-slate-700 dark:text-app-text-secondary">{senderLabel}</span>
                         <span>·</span>
                         <span>{msg.date ? new Date(msg.date).toLocaleString(locale) : ""}</span>
+                        <button type="button" className={toolbarButton} onClick={() => setPrintMessage(msg)} title={ar ? "طباعة الإيميل" : "Print email"} aria-label={ar ? "طباعة الإيميل" : "Print email"}><Printer className="h-4 w-4" /></button>
                       </div>
 
                       <div
@@ -709,6 +711,8 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
             </>
           )}
 
+          {printMessage && <EmailPrintPreview message={printMessage} locale={locale} onClose={() => setPrintMessage(null)} />}
+
           {/* SINGLE MESSAGE VIEW (Fallback mode) */}
           {!reading && message && (
             <>
@@ -729,6 +733,7 @@ export function MailboxPanel({ connectionOnly = false }: { connectionOnly?: bool
                   </dl>
                   {message.date && <time dateTime={message.date} className="mt-1 block text-xs text-app-text-secondary">{new Date(message.date).toLocaleString(locale)}</time>}
                 </div>
+                <button type="button" className={toolbarButton} onClick={() => setPrintMessage(message)} title={ar ? "طباعة الإيميل" : "Print email"} aria-label={ar ? "طباعة الإيميل" : "Print email"}><Printer className="h-4 w-4" /></button>
                 <button type="button" className={toolbarButton} onClick={() => compose(true)}><Reply className="h-4 w-4" />{ar ? "رد" : "Reply"}</button>
               </header>
               <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-4">

@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils"
 import { Link } from "@/navigation"
 import { QuoteStatusBadge } from "@/components/portal/quotes/QuoteStatusBadge"
 import { QuotationInvitations } from "@/components/admin/quotes/QuotationInvitations"
+import { QuoteCustomerRegistration } from "@/components/shared/QuoteCustomerRegistration"
 import { ProfessionalPrintPage } from "@/components/shared/ProfessionalPrintPage"
 
 export default function AdminQuotesPage() {
@@ -72,9 +73,9 @@ export default function AdminQuotesPage() {
     rejected: quotes.filter((q) => q.status === "rejected").length,
   }
 
-  const formatAmount = (value: number, currency: string) => `${Number(value || 0).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency || "EGP"}`
-  const statusLabel = (status: string) => {
-    const labels: Record<string, string> = { draft: isAr ? "مسودة" : "Draft", sent: isAr ? "مُرسل" : "Sent", accepted: isAr ? "مقبول" : "Accepted", partially_accepted: isAr ? "مقبول جزئيًا" : "Partially accepted", rejected: isAr ? "مرفوض" : "Rejected", expired: isAr ? "منتهي" : "Expired" }
+  const formatAmount = (value: number, currency: string, displayLocale = locale) => `${Number(value || 0).toLocaleString(displayLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency || "EGP"}`
+  const statusLabel = (status: string, isArabic = isAr) => {
+    const labels: Record<string, string> = { draft: isArabic ? "مسودة" : "Draft", sent: isArabic ? "مُرسل" : "Sent", accepted: isArabic ? "مقبول" : "Accepted", partially_accepted: isArabic ? "مقبول جزئيًا" : "Partially accepted", rejected: isArabic ? "مرفوض" : "Rejected", expired: isArabic ? "منتهي" : "Expired" }
     return labels[status] || status
   }
 
@@ -95,11 +96,12 @@ export default function AdminQuotesPage() {
 
   if (quotePreview) {
     const { quote, items } = quotePreview
-    return <ProfessionalPrintPage title={isAr ? "عرض سعر" : "Quotation"} subtitle={quote.requestId?.trackingNumber || undefined} customerName={quote.customerId?.companyName || undefined} recordNumber={quote.quoteNumber} dateRange={quote.validUntil ? `${isAr ? "ساري حتى" : "Valid until"} ${new Date(quote.validUntil).toLocaleDateString(locale)}` : undefined} filters={[statusLabel(quote.status)]} footerNote={isAr ? "نايل لينك لوجستكس · عرض سعر رسمي" : "NileLink Logistics · Official quotation"}>
+    return <ProfessionalPrintPage documentLocale="en" title={"Quotation"} subtitle={quote.requestId?.trackingNumber || undefined} customerName={quote.customerId?.companyName || undefined} recordNumber={quote.quoteNumber} dateRange={quote.validUntil ? `${"Valid until"} ${new Date(quote.validUntil).toLocaleDateString("en-GB")}` : undefined} filters={[statusLabel(quote.status, false)]} footerNote={"NileLink Logistics · Official quotation"}>
+      <QuoteCustomerRegistration customer={quote.customerId} />
       {quote.requestId?.subject && <p className="mb-4 text-sm">{quote.requestId.subject}</p>}
-      {quote.requestId?.origin && <p className="mb-4 text-xs text-slate-600">{isAr ? "المسار" : "Route"}: {quote.requestId.origin} → {quote.requestId.destination || "—"}</p>}
-      {items.length ? <table><thead><tr><th>{isAr ? "الخدمة" : "Service"}</th><th>{isAr ? "السعر الأساسي" : "Base"}</th><th>{isAr ? "رسوم إضافية" : "Additional"}</th><th>{isAr ? "الخصم" : "Discount"}</th><th>{isAr ? "الإجمالي" : "Total"}</th></tr></thead><tbody>{items.map((item: any, index: number) => <tr key={item._id || `${item.serviceKey}-${index}`}><td><strong>{String(item.serviceKey || "—").replace(/_/g, " ")}</strong>{item.breakdown?.length > 0 && <ul className="mt-1 space-y-1">{item.breakdown.map((part: any, row: number) => <li key={`${part.description}-${row}`}>{part.description}: {formatAmount(Number(part.basePrice || 0) + Number(part.additionalCharges || 0), item.currency)}</li>)}</ul>}</td><td>{formatAmount(item.basePrice, item.currency)}</td><td>{formatAmount(item.additionalCharges, item.currency)}</td><td>{formatAmount(item.discount, item.currency)}</td><td className="font-bold">{formatAmount(item.finalPrice, item.currency)}</td></tr>)}</tbody><tfoot><tr className="nl-print-total"><td colSpan={4}>{isAr ? "الإجمالي" : "Grand total"}</td><td>{formatAmount(quote.totalAmount, quote.currency)}</td></tr></tfoot></table> : <div className="border border-slate-200 p-4"><span>{isAr ? "إجمالي عرض السعر" : "Quotation total"}</span><strong className="ms-3">{formatAmount(quote.totalAmount, quote.currency)}</strong></div>}
-      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setQuotePreview(null)}>{isAr ? "العودة للعروض" : "Back to quotations"}</button></div>
+      {quote.requestId?.origin && <p className="mb-4 text-xs text-slate-600">{"Route"}: {quote.requestId.origin} → {quote.requestId.destination || "—"}</p>}
+      {items.length ? <table><thead><tr><th>{"Service"}</th><th>{"Base"}</th><th>{"Additional"}</th><th>{"Discount"}</th><th>{"Total"}</th></tr></thead><tbody>{items.map((item: any, index: number) => <tr key={item._id || `${item.serviceKey}-${index}`}><td><strong>{String(item.serviceKey || "—").replace(/_/g, " ")}</strong>{item.breakdown?.length > 0 && <ul className="mt-1 space-y-1">{item.breakdown.map((part: any, row: number) => <li key={`${part.description}-${row}`}>{part.description}: {formatAmount(Number(part.basePrice || 0) + Number(part.additionalCharges || 0), item.currency, "en")}</li>)}</ul>}</td><td>{formatAmount(item.basePrice, item.currency, "en")}</td><td>{formatAmount(item.additionalCharges, item.currency, "en")}</td><td>{formatAmount(item.discount, item.currency, "en")}</td><td className="font-bold">{formatAmount(item.finalPrice, item.currency, "en")}</td></tr>)}</tbody><tfoot><tr className="nl-print-total"><td colSpan={4}>{"Grand total"}</td><td>{formatAmount(quote.totalAmount, quote.currency, "en")}</td></tr></tfoot></table> : <div className="border border-slate-200 p-4"><span>{"Quotation total"}</span><strong className="ms-3">{formatAmount(quote.totalAmount, quote.currency, "en")}</strong></div>}
+      <div className="nl-no-print mt-5 flex justify-end"><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setQuotePreview(null)}>{"Back to quotations"}</button></div>
     </ProfessionalPrintPage>
   }
 

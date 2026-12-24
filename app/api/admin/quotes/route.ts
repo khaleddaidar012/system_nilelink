@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     if (quoteId) {
       if (!/^[a-f\d]{24}$/i.test(quoteId)) return NextResponse.json({ error: "Invalid quote ID" }, { status: 400 })
       const quote = await Quote.findById(quoteId)
-        .populate("customerId", "companyName contactEmail contactPhone")
+        .populate("customerId", "companyName contactEmail contactPhone taxCardNumber commercialRegisterNumber")
         .populate("requestId", "trackingNumber subject operationType origin destination")
         .lean()
       if (!quote) return NextResponse.json({ success: true, quote: null, items: [] })

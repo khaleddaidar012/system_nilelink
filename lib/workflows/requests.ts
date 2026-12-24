@@ -134,7 +134,7 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
       const customer = await store.read("customers", quote.data.customerId)
       return response({ success: true, quote: { ...quote.data,
         requestId: fields(parent.data, ["_id", "trackingNumber", "subject", "operationType", "origin", "destination", "status"]),
-        customerId: customer ? fields(customer.data, ["_id", "companyName", "contactEmail", "contactPhone"]) : null,
+        customerId: customer ? fields(customer.data, ["_id", "companyName", "contactEmail", "contactPhone", "taxCardNumber", "commercialRegisterNumber"]) : null,
       }, items: (await quoteItems(store, quote)).map(item => item.data) })
     }
     if (staffAction && requestId) {
@@ -159,7 +159,10 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     const parent = await store.read("customer_requests", quote.data.requestId)
     if (!parent) return reject(409, "Quote request is missing")
     own(actor, parent)
-    if (action === "quote-get") return response({ success: true, quote: customerQuote(quote.data), items: (await quoteItems(store, quote)).map(item => customerQuoteItem(item.data)) })
+    if (action === "quote-get") {
+      const customerDetails = actor.customer ? fields(actor.customer.data, ["companyName", "taxCardNumber", "commercialRegisterNumber"]) : null
+      return response({ success: true, quote: { ...customerQuote(quote.data), customerDetails }, items: (await quoteItems(store, quote)).map(item => customerQuoteItem(item.data)) })
+    }
     if (parent.data.quoteRequired === false) reject(409, "This request uses direct processing without a quotation")
     const input = args.input || (http.body ? await body(args) : {})
     const decision = action === "quote-accept" ? "accept" : action === "quote-reject" ? "reject" : input.action

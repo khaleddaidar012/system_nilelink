@@ -25,6 +25,7 @@ export function toTitleCaseEn(input: string): string {
 }
 
 export interface ProfessionalPrintPageProps {
+  documentLocale?: "ar" | "en"
   title: string
   subtitle?: string
   customerName?: string
@@ -39,6 +40,7 @@ export interface ProfessionalPrintPageProps {
 }
 
 export function ProfessionalPrintPage({
+  documentLocale,
   title,
   subtitle,
   customerName,
@@ -52,8 +54,9 @@ export function ProfessionalPrintPage({
   children,
 }: ProfessionalPrintPageProps) {
   const currentLocale = useLocale()
-  const locale = currentLocale === "ar" ? "ar" : "en"
+  const locale = documentLocale ?? (currentLocale === "ar" ? "ar" : "en")
   const ar = locale === "ar"
+  const interfaceIsArabic = currentLocale === "ar"
   const [generatedAt, setGeneratedAt] = useState<string | null>(null)
 
   useEffect(() => {
@@ -76,12 +79,12 @@ export function ProfessionalPrintPage({
 
   return (
     <main className={`nl-print-page nl-print-${orientation}`} dir={ar ? "rtl" : "ltr"} lang={locale}>
-      <div className="nl-print-actions" dir={ar ? "rtl" : "ltr"}>
+      <div className="nl-print-actions" dir={interfaceIsArabic ? "rtl" : "ltr"}>
         <button type="button" className="nl-print-action-primary" onClick={() => print()}>
-          <Printer aria-hidden="true" size={17} /> {ar ? "طباعة" : "Print"}
+          <Printer aria-hidden="true" size={17} /> {interfaceIsArabic ? "طباعة" : "Print"}
         </button>
         <button type="button" className="nl-print-action-secondary" onClick={() => print(true)}>
-          <FileDown aria-hidden="true" size={17} /> {ar ? "حفظ كـ PDF" : "Save as PDF"}
+          <FileDown aria-hidden="true" size={17} /> {interfaceIsArabic ? "حفظ كـ PDF" : "Save as PDF"}
         </button>
       </div>
 

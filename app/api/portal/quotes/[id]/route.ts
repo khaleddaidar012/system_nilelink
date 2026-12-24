@@ -2,7 +2,7 @@ import { getDatabaseProvider } from "@/lib/db/provider"
 import { handleD1Workflow } from "@/lib/workflows/d1-handlers"
 import { NextRequest, NextResponse } from "next/server"
 import { connectDB } from "@/lib/mongodb"
-import { Quote, QuoteItem } from "@/lib/models"
+import { Customer, Quote, QuoteItem } from "@/lib/models"
 import { getSessionFromRequest } from "@/lib/auth/token-service"
 
 export async function GET(
@@ -24,7 +24,7 @@ export async function GET(
 
     let customerId = session.customerId
     if (!customerId) {
-      const { User, Customer } = await import("@/lib/models")
+      const { User } = await import("@/lib/models")
       const user = await User.findById(session.userId).lean() as any
       customerId = user?.customerId
       if (!customerId && user?.email) customerId = (await Customer.findOne({ contactEmail: user.email }).select("_id").lean() as any)?._id
@@ -39,7 +39,8 @@ export async function GET(
 
     const items = await QuoteItem.find({ quoteId }).select("-auditTrail").lean()
 
-    return NextResponse.json({ success: true, quote, items })
+    const customerDetails = await Customer.findById(customerId).select("companyName taxCardNumber commercialRegisterNumber -_id").lean()
+    return NextResponse.json({ success: true, quote: { ...quote, customerDetails }, items }, { headers: { "Cache-Control": "private, no-store" } })
   } catch (error) {
     console.error("Fetch quote error:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

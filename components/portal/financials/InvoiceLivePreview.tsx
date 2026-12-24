@@ -44,10 +44,11 @@ export function InvoiceLivePreview({ invoice }: InvoiceLivePreviewProps) {
     : []
 
   const onePageProps: OnePageInvoiceProps = {
-    ar: isAr,
+    ar: false,
     invoiceNumber: invoice.referenceNumber || invoice.invoiceNumber || "—",
     referenceNumber: invoice.referenceNumber,
-    issueDate: invoice.issueDate || invoice.createdAt,
+    issueDate: invoice.issueDate,
+    dueDate: invoice.dueDate,
     status: invoice.status,
     currency: invoice.currency || "EGP",
     customerName: customer.companyName || "—",

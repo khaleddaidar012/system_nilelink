@@ -1,5 +1,6 @@
 "use client"
 
+import { formatInvoiceDate } from "@/lib/finance/invoice-date"
 import { useState, useEffect, Fragment } from "react"
 import { useLocale } from "next-intl"
 import { Dialog, Transition } from "@headlessui/react"
@@ -306,11 +307,11 @@ export function InvoiceReviewDrawer({
                       </span>
                       <p className="text-slate-700 dark:text-app-text-secondary flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{isAr ? "تاريخ الإصدار:" : "Issue Date:"} {invoice.issueDate ? new Date(invoice.issueDate).toLocaleDateString() : "-"}</span>
+                        <span>{isAr ? "تاريخ الإصدار:" : "Issue Date:"} <bdi dir="ltr">{formatInvoiceDate(invoice.issueDate)}</bdi></span>
                       </p>
                       <p className="text-slate-700 dark:text-app-text-secondary flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{isAr ? "تاريخ الاستحقاق:" : "Due Date:"} {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "-"}</span>
+                        <span>{isAr ? "تاريخ الاستحقاق:" : "Due Date:"} <bdi dir="ltr">{formatInvoiceDate(invoice.dueDate)}</bdi></span>
                       </p>
                       {(invoice.shipmentSnapshot || invoice.relatedRequestId) && (
                         <p className="text-slate-700 dark:text-app-text-secondary flex items-center gap-1.5 font-mono">

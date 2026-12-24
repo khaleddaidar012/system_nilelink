@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit"
 import type { IInvoice, FinancialDocumentType } from "@/lib/models/Invoice"
 import { getDocumentTypeMeta } from "@/lib/services/document-type-helper"
+import { formatInvoiceDate } from "@/lib/finance/invoice-date"
 import { getPdfAssets } from "./pdf-assets"
 import type { PdfAssets } from "./pdf-assets"
 import { shapeArabicText } from "naqqash"
@@ -70,13 +71,13 @@ export async function generateInvoicePdfBuffer(
       doc.text(`Reference: ${invoice.referenceNumber}`, 40, 100, { width: 235 })
     }
     doc.text(
-      `Issue Date: ${invoice.issueDate ? new Date(invoice.issueDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "-"}`,
+      `Issue Date: ${formatInvoiceDate(invoice.issueDate)}`,
       280,
       76,
       { align: "right", width: 275 }
     )
     doc.text(
-      `Due Date: ${invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "-"}`,
+      `Due Date: ${formatInvoiceDate(invoice.dueDate)}`,
       280,
       90,
       { align: "right", width: 275 }

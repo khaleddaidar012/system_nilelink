@@ -49,7 +49,6 @@ export interface ShipmentMeta {
 }
 
 export function CustomerInvoicePreview({ snapshot, shipmentMeta }: { snapshot: Publication; shipmentMeta?: ShipmentMeta | null }) {
-  const { ar } = useLabels()
   const snap = snapshot as Publication & {
     shipmentDate?: string
     number46?: string
@@ -60,7 +59,7 @@ export function CustomerInvoicePreview({ snapshot, shipmentMeta }: { snapshot: P
   }
   return (
     <ProfessionalOnePageInvoice
-      ar={ar}
+      ar={false}
       invoiceNumber={snapshot.referenceNumber || snapshot.invoiceNumber}
       referenceNumber={snapshot.referenceNumber}
       issueDate={snapshot.publishedAt}

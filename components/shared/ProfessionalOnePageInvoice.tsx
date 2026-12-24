@@ -4,6 +4,7 @@ import { Fragment, useRef } from "react"
 import Image from "next/image"
 import logoImg from "@/public/brand/nilelink/logos/print-lockup-en.png"
 import { Printer } from "lucide-react"
+import { formatInvoiceDate } from "@/lib/finance/invoice-date"
 import type { InvoiceGroup } from "@/lib/shipments/accounting"
 
 export interface OnePageInvoiceTier {
@@ -27,6 +28,7 @@ export interface OnePageInvoiceProps {
   invoiceNumber: string
   referenceNumber?: string
   issueDate?: string
+  dueDate?: string
   status?: string
   currency: string
   customerName: string
@@ -235,7 +237,8 @@ export function printOnePageInvoiceHtml(props: OnePageInvoiceProps) {
       <div class="title-box">
         <h1>${escapeHtml(label("فاتورة خدمات لوجستية", "LOGISTICS SERVICE INVOICE"))}</h1>
         <div class="inv-no"><bdi dir="ltr">${escapeHtml(toEnglishDigits(props.invoiceNumber))}</bdi></div>
-        ${props.issueDate ? `<div class="inv-dt">${escapeHtml(label("تاريخ الإصدار:", "Issue Date:"))} <bdi dir="ltr">${escapeHtml(formatEnglishDate(props.issueDate))}</bdi></div>` : ""}
+        <div class="inv-dt">${escapeHtml(label("تاريخ الإصدار:", "Issue Date:"))} <bdi dir="ltr">${escapeHtml(formatInvoiceDate(props.issueDate))}</bdi></div>
+        <div class="inv-dt">${escapeHtml(label("تاريخ الاستحقاق:", "Due Date:"))} <bdi dir="ltr">${escapeHtml(formatInvoiceDate(props.dueDate))}</bdi></div>
       </div>
     </header>
     <section class="meta">
@@ -366,11 +369,12 @@ export function ProfessionalOnePageInvoice(props: OnePageInvoiceProps) {
             <p className="mt-0.5 text-xs font-bold text-slate-700 tabular-nums">
               <bdi dir="ltr">{toEnglishDigits(props.invoiceNumber)}</bdi>
             </p>
-            {props.issueDate && (
-              <p className="text-[11px] text-slate-500 tabular-nums">
-                {label("تاريخ الإصدار:", "Issue Date:")} <bdi dir="ltr">{formatEnglishDate(props.issueDate)}</bdi>
-              </p>
-            )}
+            <p className="text-[11px] text-slate-500 tabular-nums">
+              {label("تاريخ الإصدار:", "Issue Date:")} <bdi dir="ltr">{formatInvoiceDate(props.issueDate)}</bdi>
+            </p>
+            <p className="text-[11px] text-slate-500 tabular-nums">
+              {label("تاريخ الاستحقاق:", "Due Date:")} <bdi dir="ltr">{formatInvoiceDate(props.dueDate)}</bdi>
+            </p>
           </div>
         </div>
 

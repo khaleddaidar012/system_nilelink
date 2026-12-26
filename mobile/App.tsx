@@ -8,11 +8,22 @@ import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { OnboardingScreen } from "./src/screens/OnboardingScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
+import { SignInScreen } from "./src/screens/SignInScreen"
 import { SplashScreen } from "./src/screens/SplashScreen"
+import { VerifyOtpScreen } from "./src/screens/VerifyOtpScreen"
 import {
   WorkspaceShellScreen,
   type WorkspaceAreaRoute,
 } from "./src/screens/WorkspaceShellScreen"
+import {
+  extractSessionFromAuthMe,
+  type AuthenticatedSessionRecord,
+  type LoginOtpChallenge,
+} from "./src/auth/authSessionCore"
+import {
+  clearSessionMetadata,
+  saveSessionMetadata,
+} from "./src/auth/sessionStorage"
 import {
   loadOnboardingCompleted,
   loadPendingDeepLink,
@@ -52,6 +63,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "onboarding",
   "guest_home",
   "auth_signin",
+  "auth_verify_otp",
   "auth_register",
   "settings",
   "diagnostics",
@@ -114,6 +126,8 @@ export default function App() {
   const [pendingDestination, setPendingDestination] = useState<ParsedDeepLinkDestination | null>(null)
   const [restoredDestination, setRestoredDestination] = useState<ParsedDeepLinkDestination | null>(null)
   const [deniedReason, setDeniedReason] = useState<"unauthorized_role_link" | null>(null)
+  const [otpChallenge, setOtpChallenge] = useState<LoginOtpChallenge | null>(null)
+  const [pendingOtpSession, setPendingOtpSession] = useState<AuthenticatedSessionRecord | null>(null)
   const [bootNonce, setBootNonce] = useState(0)
 
   const prefsRef = useRef(prefs)
@@ -176,14 +190,18 @@ export default function App() {
       if (Platform.OS !== "web") {
         try {
           const me = await apiClient.getAuthMe()
-          if (me.authenticated && me.user) {
+          const verified = extractSessionFromAuthMe(me)
+          if (verified) {
+            await saveSessionMetadata(verified)
             resolvedSession = {
               status: "authenticated",
-              role: me.user.role,
-              userName: `${me.user.firstName} ${me.user.lastName}`.trim(),
-              companyName: me.customer?.companyName ?? null,
-              accountStatus: me.customer?.accountStatus ?? null,
+              role: verified.role,
+              userName: `${verified.firstName} ${verified.lastName}`.trim(),
+              companyName: verified.companyName,
+              accountStatus: verified.accountStatus,
             }
+          } else {
+            await clearSessionMetadata()
           }
         } catch {
           // Expired / missing / offline session falls back safely to unauthenticated without leaking data.
@@ -288,8 +306,62 @@ export default function App() {
     syncWebQueryRoute("onboarding")
   }, [])
 
+  const handleAuthenticatedSession = useCallback(
+    async (record: AuthenticatedSessionRecord) => {
+      await saveSessionMetadata(record)
+      apiClient.scopeGuard.setScope({
+        userId: record.userId,
+        customerId: record.customerId,
+        role: record.role,
+      })
+      const nextSession: SessionBootstrapSnapshot = {
+        status: "authenticated",
+        role: record.role,
+        userName: `${record.firstName} ${record.lastName}`.trim(),
+        companyName: record.companyName,
+        accountStatus: record.accountStatus,
+      }
+      setSession(nextSession)
+      setOtpChallenge(null)
+      setPendingOtpSession(null)
+
+      const decision = resolvePostBootstrapRoute({
+        onboardingCompleted: true,
+        session: nextSession,
+        pendingDestination,
+      })
+      setActiveRoute(decision.route)
+      setRestoredDestination(decision.restoredDestination)
+      setPendingDestination(decision.retainedPendingDestination)
+      setDeniedReason(decision.deniedReason)
+      if (!decision.retainedPendingDestination) {
+        await savePendingDeepLink(null)
+      }
+      syncWebQueryRoute(decision.route)
+    },
+    [apiClient, pendingDestination],
+  )
+
+  const handleRequireOtp = useCallback(
+    (challenge: LoginOtpChallenge, previewSession?: AuthenticatedSessionRecord) => {
+      setOtpChallenge(challenge)
+      setPendingOtpSession(previewSession ?? null)
+      setActiveRoute("auth_verify_otp")
+      syncWebQueryRoute("auth_verify_otp")
+    },
+    [],
+  )
+
   const handleSimulateSession = useCallback(
     (mode: "guest" | "customer" | "staff") => {
+      if (mode === "guest") {
+        if (Platform.OS !== "web") {
+          void apiClient.logout().catch(() => undefined)
+        } else {
+          apiClient.scopeGuard.clearScope()
+        }
+        void clearSessionMetadata()
+      }
       const nextSession: SessionBootstrapSnapshot =
         mode === "customer"
           ? {
@@ -321,7 +393,7 @@ export default function App() {
       setDeniedReason(decision.deniedReason)
       syncWebQueryRoute(decision.route)
     },
-    [pendingDestination],
+    [apiClient, pendingDestination],
   )
 
   const handleTestBlockedAdminLink = useCallback(() => {
@@ -436,9 +508,43 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "auth_signin") {
+      return (
+        <SignInScreen
+          apiClient={apiClient}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          pendingDestination={pendingDestination}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToGuest={() => navigateTo("guest_home")}
+          onGoToRegister={() => navigateTo("auth_register")}
+          onAuthenticated={(record) => void handleAuthenticatedSession(record)}
+          onRequireOtp={handleRequireOtp}
+        />
+      )
+    }
+
+    if (activeRoute === "auth_verify_otp" && otpChallenge) {
+      return (
+        <VerifyOtpScreen
+          apiClient={apiClient}
+          challenge={otpChallenge}
+          pendingPreviewSession={pendingOtpSession}
+          locale={prefs.locale}
+          resolvedTheme={resolvedTheme}
+          onBackToSignIn={() => {
+            setOtpChallenge(null)
+            navigateTo("auth_signin")
+          }}
+          onVerified={(record) => void handleAuthenticatedSession(record)}
+        />
+      )
+    }
+
     if (
       activeRoute === "guest_home" ||
-      activeRoute === "auth_signin" ||
       activeRoute === "auth_register" ||
       activeRoute === "customer_home" ||
       activeRoute === "staff_home"

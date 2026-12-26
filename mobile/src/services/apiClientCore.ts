@@ -167,6 +167,22 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** Conditional login OTP verification (purpose strictly `login_challenge`, never password_reset). */
+  async verifyLoginOtp(payload: {
+    challengeId: string
+    code: string
+    purpose: "login_challenge"
+  }) {
+    return this.execute<Record<string, unknown>>(
+      "/api/auth/verify-otp",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "auth.verifyLoginOtp", skipSessionRefresh: true, skipScopeSignal: true },
+    )
+  }
+
   async logout() {
     try {
       return await this.execute<Record<string, unknown>>(

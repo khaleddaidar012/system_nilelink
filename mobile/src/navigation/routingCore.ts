@@ -19,6 +19,7 @@ export type AppRouteId =
   | "onboarding"
   | "guest_home"
   | "auth_signin"
+  | "auth_verify_otp"
   | "auth_register"
   | "customer_home"
   | "staff_home"
@@ -188,6 +189,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "onboarding" ||
     route === "guest_home" ||
     route === "auth_signin" ||
+    route === "auth_verify_otp" ||
     route === "auth_register" ||
     route === "settings" ||
     route === "diagnostics" ||

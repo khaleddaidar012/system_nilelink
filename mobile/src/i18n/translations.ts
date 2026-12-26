@@ -124,6 +124,56 @@ export interface MobileTranslationStrings {
   workspaceSimulateCustomer: string
   workspaceSimulateStaff: string
   workspaceTestBlockedAdminLink: string
+  signInTitle: string
+  signInSubtitle: string
+  signInIdentifierLabel: string
+  signInIdentifierPlaceholder: string
+  signInPasswordLabel: string
+  signInPasswordPlaceholder: string
+  signInShowPassword: string
+  signInHidePassword: string
+  signInForgotPassword: string
+  signInForgotPasswordSoon: string
+  signInSubmitButton: string
+  signInSubmittingButton: string
+  signInNoAccountPrompt: string
+  signInErrorIdentifierRequired: string
+  signInErrorPasswordRequired: string
+  signInErrorPasswordShort: string
+  signInErrorInvalidCreds: string
+  signInErrorSuspendedTitle: string
+  signInErrorSuspendedBody: string
+  signInErrorRateLimited: string
+  signInErrorOffline: string
+  signInPreviewBannerTitle: string
+  signInPreviewBannerBody: string
+  signInPreviewDirectCustomer: string
+  signInPreviewOtpFlow: string
+  signInPreviewDirectStaff: string
+  signInPreviewSuspended: string
+  otpTitle: string
+  otpSubtitle: string
+  otpDestinationPrefix: string
+  otpCodeLabel: string
+  otpCodePlaceholder: string
+  otpExpiresLabel: string
+  otpVerifyButton: string
+  otpVerifyingButton: string
+  otpResendButton: string
+  otpResendCountdown: string
+  otpResentNotice: string
+  otpErrorIncomplete: string
+  otpErrorInvalid: string
+  otpErrorExpired: string
+  otpErrorReused: string
+  otpErrorWrongPurpose: string
+  otpErrorLocked: string
+  otpAttemptsRemaining: string
+  otpPreviewHintTitle: string
+  otpPreviewHintBody: string
+  otpPreviewTestWrong: string
+  otpPreviewTestExpired: string
+  otpPreviewTestResetPurpose: string
   dsTitle: string
   dsSubtitle: string
   dsGeometryNote: string
@@ -333,6 +383,56 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     workspaceSimulateCustomer: "محاكاة عميل",
     workspaceSimulateStaff: "محاكاة فريق",
     workspaceTestBlockedAdminLink: "اختبار حظر رابط إداري لعميل",
+    signInTitle: "تسجيل الدخول",
+    signInSubtitle: "ادخل بحساب شركتك المسجّل على نايل لينك لمتابعة شحناتك ووثائقك",
+    signInIdentifierLabel: "البريد الإلكتروني أو اسم المستخدم",
+    signInIdentifierPlaceholder: "name@company.com",
+    signInPasswordLabel: "كلمة المرور",
+    signInPasswordPlaceholder: "أدخل كلمة المرور",
+    signInShowPassword: "إظهار",
+    signInHidePassword: "إخفاء",
+    signInForgotPassword: "نسيت كلمة المرور؟",
+    signInForgotPasswordSoon: "مسار استرداد كلمة المرور بالبريد أو واتساب يُنفَّذ في التاسك MOB-007.",
+    signInSubmitButton: "تسجيل الدخول",
+    signInSubmittingButton: "جارٍ التحقق من الجلسة…",
+    signInNoAccountPrompt: "ليس لديك حساب شركة بعد؟",
+    signInErrorIdentifierRequired: "يرجى إدخال البريد الإلكتروني أو اسم المستخدم.",
+    signInErrorPasswordRequired: "يرجى إدخال كلمة المرور.",
+    signInErrorPasswordShort: "كلمة المرور يجب أن لا تقل عن 6 أحرف.",
+    signInErrorInvalidCreds: "بيانات الدخول غير صحيحة. تأكد من البريد وكلمة المرور وأعد المحاولة.",
+    signInErrorSuspendedTitle: "الحساب موقوف مؤقتًا",
+    signInErrorSuspendedBody: "لا يمكن الوصول إلى البيانات المحمية لحساب موقوف أو غير نشط. تواصل مع إدارة نايل لينك.",
+    signInErrorRateLimited: "تم تجاوز عدد محاولات الدخول المسموح بها. انتظر قليلًا ثم أعد المحاولة.",
+    signInErrorOffline: "لا يوجد اتصال بالإنترنت حاليًا. راجع الشبكة وأعد المحاولة.",
+    signInPreviewBannerTitle: "معاينة محلية معزولة (MOB-005)",
+    signInPreviewBannerBody: "لا تُرسل كلمات مرور حقيقية للإنتاج من معاينة المتصفح. جرّب جميع سيناريوهات الدخول والتحقق والحساب الموقوف من الأزرار التالية:",
+    signInPreviewDirectCustomer: "دخول عميل مباشر",
+    signInPreviewOtpFlow: "تجربة تحدي OTP",
+    signInPreviewDirectStaff: "دخول فريق نايل لينك",
+    signInPreviewSuspended: "اختبار حساب موقوف",
+    otpTitle: "التحقق من رمز الدخول",
+    otpSubtitle: "أدخل الرمز المخصّص لتسجيل الدخول المكون من 6 أرقام للمتابعة بأمان",
+    otpDestinationPrefix: "تم إرسال الرمز إلى",
+    otpCodeLabel: "رمز التحقق (6 أرقام لاتينية)",
+    otpCodePlaceholder: "000000",
+    otpExpiresLabel: "صلاحية الرمز",
+    otpVerifyButton: "تأكيد الدخول",
+    otpVerifyingButton: "جارٍ التحقق من الرمز…",
+    otpResendButton: "إعادة إرسال رمز جديد",
+    otpResendCountdown: "إعادة الإرسال متاحة خلال",
+    otpResentNotice: "تم إصدار رمز دخول جديد محدود الصلاحية.",
+    otpErrorIncomplete: "يرجى إدخال جميع الأرقام الستة للرمز.",
+    otpErrorInvalid: "الرمز غير صحيح. لم يتم فتح أي جلسة محمية.",
+    otpErrorExpired: "انتهت صلاحية هذا الرمز. اطلب رمز دخول جديدًا.",
+    otpErrorReused: "تم استخدام هذا الرمز مسبقًا ولا يمكن إعادة استخدامه.",
+    otpErrorWrongPurpose: "هذا الرمز غير مخصّص لتسجيل الدخول (لا يُقبل رمز استعادة كلمة المرور).",
+    otpErrorLocked: "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز دخول جديد.",
+    otpAttemptsRemaining: "المحاولات المتبقية",
+    otpPreviewHintTitle: "معاينة تحدي OTP المحلي (صالح لمرة واحدة)",
+    otpPreviewHintBody: "رمز المعاينة الصحيح: 482910 — جرّب إدخاله أو اختبار الرمز الخاطئ أو المنتهي أو رمز استعادة كلمة السر:",
+    otpPreviewTestWrong: "اختبار رمز خاطئ",
+    otpPreviewTestExpired: "اختبار رمز منتهي",
+    otpPreviewTestResetPurpose: "رفض رمز استعادة كلمة السر",
     dsTitle: "نظام تصميم نايل لينك",
     dsSubtitle: "مكونات موحّدة بالعربية والإنجليزية والمظهر الفاتح والداكن على مرجع 390×844",
     dsGeometryNote: "هوامش 16 · فواصل 16 · بطاقات 16–20 · أزرار 52/12 · لمس ≥ 44",
@@ -540,6 +640,56 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     workspaceSimulateCustomer: "Simulate Customer",
     workspaceSimulateStaff: "Simulate Staff",
     workspaceTestBlockedAdminLink: "Test Blocked Admin Link (Customer)",
+    signInTitle: "Sign In",
+    signInSubtitle: "Sign in with your NileLink company account to track shipments and documents",
+    signInIdentifierLabel: "Email or username",
+    signInIdentifierPlaceholder: "name@company.com",
+    signInPasswordLabel: "Password",
+    signInPasswordPlaceholder: "Enter your password",
+    signInShowPassword: "Show",
+    signInHidePassword: "Hide",
+    signInForgotPassword: "Forgot password?",
+    signInForgotPasswordSoon: "Email/WhatsApp password recovery is scheduled in MOB-007.",
+    signInSubmitButton: "Sign In",
+    signInSubmittingButton: "Verifying session…",
+    signInNoAccountPrompt: "Don't have a company account yet?",
+    signInErrorIdentifierRequired: "Enter your email address or username.",
+    signInErrorPasswordRequired: "Enter your password.",
+    signInErrorPasswordShort: "Password must be at least 6 characters.",
+    signInErrorInvalidCreds: "Invalid credentials. Check your email and password and try again.",
+    signInErrorSuspendedTitle: "Account Suspended",
+    signInErrorSuspendedBody: "Protected data cannot be accessed for a suspended or inactive account. Contact NileLink support.",
+    signInErrorRateLimited: "Too many sign-in attempts. Wait briefly before trying again.",
+    signInErrorOffline: "No internet connection right now. Check your network and retry.",
+    signInPreviewBannerTitle: "Isolated Local Preview (MOB-005)",
+    signInPreviewBannerBody: "Real production credentials are never sent from browser preview. Test every sign-in, OTP, and suspended-account scenario below:",
+    signInPreviewDirectCustomer: "Direct Customer Login",
+    signInPreviewOtpFlow: "Test Login OTP Flow",
+    signInPreviewDirectStaff: "Direct Staff Login",
+    signInPreviewSuspended: "Test Suspended Account",
+    otpTitle: "Verify Login Code",
+    otpSubtitle: "Enter the 6-digit login challenge code to unlock your protected session",
+    otpDestinationPrefix: "Code sent to",
+    otpCodeLabel: "Verification code (6 Latin digits)",
+    otpCodePlaceholder: "000000",
+    otpExpiresLabel: "Code expires in",
+    otpVerifyButton: "Verify & Sign In",
+    otpVerifyingButton: "Verifying code…",
+    otpResendButton: "Resend new code",
+    otpResendCountdown: "Resend available in",
+    otpResentNotice: "A fresh single-use login code has been issued.",
+    otpErrorIncomplete: "Enter all 6 digits of your login code.",
+    otpErrorInvalid: "Incorrect code. No protected session was granted.",
+    otpErrorExpired: "This code has expired. Request a new login code.",
+    otpErrorReused: "This code was already used and cannot be replayed.",
+    otpErrorWrongPurpose: "This code is not valid for sign-in (password-reset codes are rejected).",
+    otpErrorLocked: "Maximum attempts reached. Request a new login code.",
+    otpAttemptsRemaining: "Attempts remaining",
+    otpPreviewHintTitle: "Local Single-Use OTP Preview",
+    otpPreviewHintBody: "Valid preview code: 482910 — test entering it, or verify wrong, expired, and password-reset code rejections:",
+    otpPreviewTestWrong: "Test Wrong Code",
+    otpPreviewTestExpired: "Test Expired Code",
+    otpPreviewTestResetPurpose: "Reject Reset-Password Code",
     dsTitle: "NileLink Design System",
     dsSubtitle: "Unified Arabic RTL & English LTR components across Light & Dark on 390×844",
     dsGeometryNote: "Margin 16 · Gap 16 · Cards 16–20 · Buttons 52/12 · Touch ≥ 44",

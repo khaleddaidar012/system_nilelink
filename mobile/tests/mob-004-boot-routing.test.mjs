@@ -107,12 +107,13 @@ test("MOB-004: admin and accounting links are STRICTLY BLOCKED for customer acco
   assert.deepEqual(Object.keys(TRANSLATIONS.ar).sort(), Object.keys(TRANSLATIONS.en).sort())
 
   const mobileRoot = path.resolve(import.meta.dirname, "..")
-  for (const file of ["mark-primary.png", "lockup-en-on-light.png", "lockup-en-on-dark.png", "splash-vessel.jpg"]) {
+  for (const file of ["mark-primary.png", "lockup-en-on-light.png", "lockup-en-on-dark.png"]) {
     assert.equal(existsSync(path.join(mobileRoot, "assets/brand", file)), true, `Missing official brand asset ${file}`)
   }
   const splashSrc = await readFile(path.join(mobileRoot, "src/screens/SplashScreen.tsx"), "utf8")
   assert.match(splashSrc, /NileLinkBrandLockup/)
-  assert.match(splashSrc, /splash-vessel\.jpg/)
+  assert.match(splashSrc, /corrugationRibbon/)
+  assert.doesNotMatch(splashSrc, /#02181E/i, "Splash must use NileLink Steel/Paper/Corten identity, never off-brand dark teal")
   assert.equal(TRANSLATIONS.ar.splashTagline, "خدمات لوجستية متكاملة")
   assert.equal(TRANSLATIONS.en.splashTagline, "Integrated Logistics Services")
 })

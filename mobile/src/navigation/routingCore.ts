@@ -26,6 +26,7 @@ export type AppRouteId =
   | "auth_verify_otp"
   | "auth_forgot_password"
   | "auth_register"
+  | "account_onboarding"
   | "customer_home"
   | "staff_home"
   | "settings"
@@ -234,7 +235,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
   ) {
     return true
   }
-  if (route === "customer_home") return isCustomerRole(role)
+  if (route === "customer_home" || route === "account_onboarding") return isCustomerRole(role)
   if (route === "staff_home") return isStaffRole(role)
   return false
 }
@@ -281,6 +282,19 @@ export function resolvePostBootstrapRoute(params: {
         restoredDestination: null,
         retainedPendingDestination: null,
         deniedReason: "unauthorized_role_link",
+      }
+    }
+
+    const needsOnboarding =
+      isCustomerRole(session.role) &&
+      (session.accountStatus === "unverified" || session.accountStatus === "under_review")
+
+    if (needsOnboarding) {
+      return {
+        route: "account_onboarding",
+        restoredDestination: null,
+        retainedPendingDestination: pendingDestination,
+        deniedReason: null,
       }
     }
 

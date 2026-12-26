@@ -429,6 +429,58 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-012: Read independent email & WhatsApp verification status (`GET /api/auth/verification-status`). */
+  async getVerificationStatus(): Promise<{
+    success: boolean
+    email: string
+    phone: string
+    emailVerified: boolean
+    whatsappVerified: boolean
+    firstName: string
+    lastName: string
+  }> {
+    return this.execute(
+      "/api/auth/verification-status",
+      { method: "GET" },
+      { operation: "auth.verificationStatus" },
+    )
+  }
+
+  /** MOB-012: Dispatch independent verification OTP for `email` or `whatsapp` (`POST /api/auth/send-otp`). */
+  async sendVerificationOtp(channel: "email" | "whatsapp"): Promise<{
+    success: boolean
+    channel: "email" | "whatsapp"
+    manual?: boolean
+    message?: string
+    expiresInSeconds?: number
+  }> {
+    return this.execute(
+      "/api/auth/send-otp",
+      { method: "POST", body: JSON.stringify({ channel }) },
+      { operation: `auth.sendOtp.${channel}` },
+    )
+  }
+
+  /** MOB-012: Verify independent channel code (`POST /api/auth/verify-otp`). */
+  async verifyChannelOtp(payload: {
+    channel: "email" | "whatsapp"
+    code: string
+  }): Promise<{
+    success: boolean
+    channel: "email" | "whatsapp"
+    message?: string
+    emailVerified: boolean
+    whatsappVerified: boolean
+    allVerified?: boolean
+    isFullyVerified?: boolean
+  }> {
+    return this.execute(
+      "/api/auth/verify-otp",
+      { method: "POST", body: JSON.stringify(payload) },
+      { operation: `auth.verifyOtp.${payload.channel}` },
+    )
+  }
+
   /** MOB-011: Register new company + customer_admin account via `POST /api/auth/register` ONCE. */
   async registerCompanyAccount(payload: {
     firstName: string

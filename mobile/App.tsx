@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { AppHeader } from "./src/components/ui"
 import { BiometricPromptSheet } from "./src/components/auth/BiometricPromptSheet"
 import { ApiContractScreen } from "./src/screens/ApiContractScreen"
+import { AccountOnboardingScreen } from "./src/screens/AccountOnboardingScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
@@ -35,6 +36,7 @@ import {
 } from "./src/auth/sessionStorage"
 import { clearSafeRegistrationDraft } from "./src/auth/registrationDraftStorage"
 import type { RegistrationStep } from "./src/auth/registrationCore"
+import type { AccountOnboardingStage } from "./src/auth/accountOnboardingCore"
 import {
   detectBiometricCapability,
   promptNativeBiometricAuth,
@@ -103,6 +105,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "auth_verify_otp",
   "auth_forgot_password",
   "auth_register",
+  "account_onboarding",
   "settings",
   "diagnostics",
   "design_system",
@@ -121,6 +124,14 @@ function readRequestedWebRoute(): AppRouteId | null {
     if (raw === "design-system") return "design_system"
     if (raw === "forgot-password" || raw === "forgot_password") return "auth_forgot_password"
     if (raw === "biometric_prompt" || raw === "face-id" || raw === "biometrics") return "auth_signin"
+    if (
+      raw === "verify_contact" ||
+      raw === "setup_checklist" ||
+      raw === "under_review" ||
+      raw === "account_verified"
+    ) {
+      return "account_onboarding"
+    }
     if (raw && VALID_QUERY_ROUTES.has(raw as AppRouteId)) {
       return raw as AppRouteId
     }
@@ -177,6 +188,8 @@ export default function App() {
     null,
   )
   const [initialRegisterStep, setInitialRegisterStep] = useState<RegistrationStep>(1)
+  const [previewOnboardingStage, setPreviewOnboardingStage] =
+    useState<AccountOnboardingStage | null>(null)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -322,6 +335,34 @@ export default function App() {
         setBiometricError(null)
         setBiometricInfo(null)
         setBiometricSheetMode("enroll")
+        return
+      }
+
+      // MOB-012 direct preview shortcuts for all 4 Figma onboarding/verification stages
+      if (
+        rawScreenParam === "verify_contact" ||
+        rawScreenParam === "setup_checklist" ||
+        rawScreenParam === "under_review" ||
+        rawScreenParam === "account_verified" ||
+        rawScreenParam === "account_onboarding"
+      ) {
+        const mappedStage: AccountOnboardingStage =
+          rawScreenParam === "setup_checklist"
+            ? "setup_checklist"
+            : rawScreenParam === "under_review"
+              ? "under_review"
+              : rawScreenParam === "account_verified"
+                ? "approved"
+                : "verify_contact"
+        setPreviewOnboardingStage(mappedStage)
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Trading Co.",
+          accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
+        })
+        setActiveRoute("account_onboarding")
         return
       }
 
@@ -1013,8 +1054,31 @@ export default function App() {
           onGoToSignIn={() => navigateTo("auth_signin")}
           onRegistered={(record) => {
             setRegistrationPrefill(null)
+            setPreviewOnboardingStage("verify_contact")
             void handleAuthenticatedSession(record)
           }}
+        />
+      )
+    }
+
+    if (activeRoute === "account_onboarding") {
+      return (
+        <AccountOnboardingScreen
+          apiClient={apiClient}
+          initialPreviewStage={previewOnboardingStage}
+          companyNameFallback={session.companyName}
+          emailFallback={activeAuthRecord?.email ?? null}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onApprovedEnterPortal={() => {
+            setSession((prev) => ({ ...prev, accountStatus: "active" }))
+            setActiveRoute("customer_home")
+            syncWebQueryRoute("customer_home")
+          }}
+          onSignOut={() => handleSimulateSession("guest")}
         />
       )
     }

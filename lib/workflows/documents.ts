@@ -26,7 +26,8 @@ function activity(actor: Actor, http: Request, doc: Data, action: string, extra 
     actorType: staff(actor.user) ? "staff" : "customer", actorName: `${actor.user.firstName} ${actor.user.lastName}`,
     action, ipAddress: http.headers.get("x-forwarded-for")?.split(",")[0] || "", userAgent: http.headers.get("user-agent") || "", ...extra })
 }
-const documentView = (doc: Data) => ({ id: doc._id, ...fields(doc, ["entityType", "documentPurpose", "title", "category", "fileName", "fileUrl", "fileSize", "mimeType", "status", "startDate", "expiryDate", "rejectionReason", "reviewNotes", "warningEscalationTier", "reviewedBy", "reviewedAt", "createdAt"]) })
+const documentView = (doc: Data) => ({ id: doc._id, ...fields(doc, ["entityType", "entityId", "documentPurpose", "title", "category", "fileName", "fileUrl", "fileSize", "mimeType", "status", "startDate", "expiryDate", "rejectionReason", "reviewNotes", "warningEscalationTier", "reviewedBy", "reviewedAt", "createdAt"]) })
+const customerDocumentView = (doc: Data) => ({ id: doc._id, ...fields(doc, ["entityType", "entityId", "documentPurpose", "title", "category", "fileName", "fileUrl", "fileSize", "mimeType", "status", "startDate", "expiryDate", "rejectionReason", "warningEscalationTier", "reviewedAt", "createdAt"]) })
 function safeKey(key: unknown): string {
   if (typeof key !== "string" || !key || key.startsWith("/") || key.includes("\\") || key.includes("\0") || key.split("/").some(segment => segment === ".." || segment === ".")) return reject(409, "Document storage mapping requires migration review")
   return key
@@ -100,14 +101,28 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
 
   if (action === "documents-list" || action === "admin-documents-review" || action === "admin-documents-expiring" || action === "admin-request-documents") {
     let rows: Snapshot[]
-    if (action === "documents-list") rows = await store.list("documents", "customerId = ? AND isArchived = 0", [actor.customer!.id], "createdAt DESC, id DESC")
+    let accountActiveCount = 0
+    if (action === "documents-list") {
+      rows = await store.list("documents", "customerId = ? AND isArchived = 0", [actor.customer!.id], "createdAt DESC, id DESC")
+      accountActiveCount = rows.filter(row => isAccountDocument(row.data)).length
+    }
     else if (action === "admin-request-documents") {
       const parent = id ? await store.read("customer_requests", id) : null
       if (!parent) reject(404, "Request not found")
       rows = await store.list("documents", "customerId = ? AND json_extract(data, '$.entityId') = ? AND json_extract(data, '$.entityType') = 'CustomerRequest' AND isArchived = 0", [parent!.data.customerId, parent!.id], "createdAt DESC")
       rows = rows.filter(row => /invoice|فاتور[ةه]|rechnung|facture|fattura|фактур|发票/i.test(row.data.title || ""))
     } else rows = await store.list("documents", action === "admin-documents-review" ? "status = 'pending_review' AND isArchived = 0" : "expiryDate IS NOT NULL AND expiryDate <= ? AND isArchived = 0", action === "admin-documents-review" ? [] : [new Date(Date.now() + 30 * 86400000).toISOString()], action === "admin-documents-review" ? "createdAt ASC" : "expiryDate ASC")
-    if(action==="documents-list") rows=rows.filter(row=>url.searchParams.get("entityId")?row.data.entityId===url.searchParams.get("entityId")&&row.data.documentPurpose!=="final_shipment":isAccountDocument(row.data))
+    if (action === "documents-list") {
+      const entityIdParam = url.searchParams.get("entityId")
+      const scopeParam = url.searchParams.get("scope")
+      if (entityIdParam) {
+        rows = rows.filter(row => !row.data.supersededBy && row.data.entityId === entityIdParam && row.data.documentPurpose !== "final_shipment")
+      } else if (scopeParam === "all") {
+        rows = rows.filter(row => !row.data.supersededBy && row.data.documentPurpose !== "final_shipment")
+      } else {
+        rows = rows.filter(row => isAccountDocument(row.data))
+      }
+    }
     const category = url.searchParams.get("category"), status = url.searchParams.get("status"), search = url.searchParams.get("search")
     if (category && category !== "all") rows = rows.filter(row => row.data.category === category)
     if (status && status !== "all") rows = rows.filter(row => row.data.status === status)
@@ -130,12 +145,39 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
           uploadedByName: uploader ? `${uploader.data.firstName} ${uploader.data.lastName}` : "Customer", uploadedByEmail: uploader?.data.email || "",
           ...(action === "admin-documents-expiring" ? { customerId: customer?.id || "", contactEmail: customer?.data.contactEmail || "", contactPhone: customer?.data.contactPhone || "", daysLeft,
             tier: daysLeft! <= 0 ? "expired" : daysLeft! <= 5 ? "5d" : daysLeft! <= 10 ? "10d" : daysLeft! <= 20 ? "20d" : "30d", lastNotificationSentAt: doc.lastNotificationSentAt } : {}) })
+      } else if (action === "documents-list") {
+        let requestTrackingNumber: string | null = null
+        let requestSubject: string | null = null
+        if (doc.entityType === "CustomerRequest" && typeof doc.entityId === "string" && doc.entityId) {
+          const reqRow = await store.read("customer_requests", doc.entityId)
+          if (reqRow && reqRow.data.customerId === actor.customer!.id) {
+            requestTrackingNumber = typeof reqRow.data.trackingNumber === "string" ? reqRow.data.trackingNumber : null
+            requestSubject = typeof reqRow.data.subject === "string" ? reqRow.data.subject : null
+          }
+        }
+        documents.push({
+          ...customerDocumentView(doc),
+          ...(requestTrackingNumber ? { requestTrackingNumber } : {}),
+          ...(requestSubject ? { requestSubject } : {}),
+        })
       } else {
         const reviewer = doc.reviewedBy ? await store.read("users", doc.reviewedBy) : null
         documents.push({ ...documentView(doc), reviewedBy: reviewer ? fields(reviewer.data, ["_id", "firstName", "lastName"]) : null })
       }
     }
-    return response({ success: true, documents, total, totalCount: total, ...(action === "documents-list" ? { pagination: { total, page, limit, pages: Math.ceil(total / limit) } } : {}) })
+    const maxAllowedDocuments = actor.customer?.data.maxAllowedDocuments || 20
+    return response({
+      success: true,
+      documents,
+      total,
+      totalCount: total,
+      ...(action === "documents-list"
+        ? {
+            pagination: { total, page, limit, pages: Math.ceil(total / limit) },
+            quota: { used: accountActiveCount, max: maxAllowedDocuments },
+          }
+        : {}),
+    })
   }
   const document = id ? await store.read("documents", id) : null
   if (!document || document.data.isArchived) return reject(404, "Document not found")
@@ -149,7 +191,7 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
       reject(409, "Document file integrity requires migration review")
     }
     await store.commit({ checks: [actor.snapshot, document], inserts: [{ table: "document_activity_logs", data: activity(actor, http, document.data, "download") }] })
-    return new Response(result.body as BodyInit, { headers: { "Content-Type": document.data.mimeType || result.contentType || "application/octet-stream", "Content-Length": String(result.contentLength), "X-Content-Type-Options": "nosniff",
+    return new Response(result.body as BodyInit, { headers: { "Content-Type": document.data.mimeType || result.contentType || "application/octet-stream", "Content-Length": String(result.contentLength), "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
       "Content-Disposition": `${url.searchParams.get("view") === "inline" ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(document.data.fileName)}` } })
   }
   if(document.data.documentPurpose==="final_shipment")reject(409,"Manage final shipment documents from their request")

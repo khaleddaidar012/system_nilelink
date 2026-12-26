@@ -36,6 +36,7 @@ export type AppRouteId =
   | "portal_quote_detail"
   | "portal_invoices"
   | "portal_invoice_detail"
+  | "portal_documents"
   | "customer_home"
   | "staff_home"
   | "settings"
@@ -261,7 +262,8 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "portal_quotes" ||
     route === "portal_quote_detail" ||
     route === "portal_invoices" ||
-    route === "portal_invoice_detail"
+    route === "portal_invoice_detail" ||
+    route === "portal_documents"
   ) {
     return isCustomerRole(role)
   }

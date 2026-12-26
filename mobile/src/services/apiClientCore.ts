@@ -477,12 +477,107 @@ export class NileLinkHttpClient {
     return { bytes: buf, filename, contentType, url }
   }
 
-  async listPortalDocuments() {
+  async listPortalDocuments(params?: {
+    scope?: "account" | "all"
+    entityId?: string
+    category?: string
+    status?: string
+    search?: string
+    page?: number
+    limit?: number
+  }) {
+    const query = new URLSearchParams()
+    if (params?.scope === "all") query.set("scope", "all")
+    if (params?.entityId) query.set("entityId", params.entityId)
+    if (params?.category && params.category !== "all") query.set("category", params.category)
+    if (params?.status && params.status !== "all") query.set("status", params.status)
+    if (params?.search?.trim()) query.set("search", params.search.trim())
+    if (params?.page) query.set("page", String(params.page))
+    if (params?.limit) query.set("limit", String(params.limit))
+    const suffix = query.toString() ? `?${query.toString()}` : ""
     return this.execute<Record<string, unknown>>(
-      "/api/portal/documents",
+      `/api/portal/documents${suffix}`,
       { method: "GET" },
       { operation: "portal.documents.list" },
     )
+  }
+
+  getPortalDocumentDownloadUrl(documentId: string, inline = false): string {
+    return `${this.baseUrl}/api/portal/documents/${encodeURIComponent(documentId)}/download${inline ? "?view=inline" : ""}`
+  }
+
+  /**
+   * MOB-023: Authenticated document download from `/api/portal/documents/{id}/download`.
+   * Stops immediately on expired session (401 after refresh failure) and NEVER returns
+   * another account's document or cached file.
+   */
+  async downloadPortalDocument(
+    documentId: string,
+    isRetryAfterRefresh = false,
+  ): Promise<{ bytes: Uint8Array; filename: string; contentType: string; url: string }> {
+    const url = this.getPortalDocumentDownloadUrl(documentId, false)
+    const token = await this.getAuthToken()
+    const headers: Record<string, string> = {
+      accept: "application/pdf, image/*, application/octet-stream, application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }
+    const signal = this.scopeGuard.getSignal()
+
+    let response: Response
+    try {
+      response = await this.fetchImpl(url, {
+        method: "GET",
+        credentials: "include",
+        ...(signal ? { signal } : {}),
+        headers,
+      })
+    } catch (error) {
+      throw classifyTransportError(error, {
+        operation: "portal.documents.download",
+        isIdempotent: true,
+      })
+    }
+
+    if (response.status === 401 && !isRetryAfterRefresh) {
+      const refreshed = await this.scopeGuard.runSingleFlightRefresh(() => this.refreshSession())
+      if (refreshed) {
+        return this.downloadPortalDocument(documentId, true)
+      }
+    }
+
+    if (!response.ok) {
+      let errorBody: unknown = null
+      try {
+        errorBody = await response.json()
+      } catch {
+        // Non-JSON error body
+      }
+      throw classifyHttpError(response.status, errorBody, response.headers.get("retry-after"), {
+        operation: "portal.documents.download",
+        isIdempotent: true,
+      })
+    }
+
+    const contentType = response.headers.get("content-type") ?? "application/octet-stream"
+    const buf = new Uint8Array(await response.arrayBuffer())
+    if (buf.byteLength === 0) {
+      throw new NileLinkApiError({
+        code: "server_error",
+        serverMessage: "Downloaded document file is empty",
+        httpStatus: response.status,
+        retryable: true,
+        allowAutoRetry: false,
+        operation: "portal.documents.download",
+      })
+    }
+
+    const cd = response.headers.get("content-disposition") ?? ""
+    const utf8Match = /filename\*=UTF-8''([^;\r\n]+)/i.exec(cd)
+    const plainMatch = /filename="?([^";\r\n]+)"?/i.exec(cd)
+    const filename = utf8Match?.[1]
+      ? decodeURIComponent(utf8Match[1].trim())
+      : plainMatch?.[1]?.trim() || `document_${documentId}`
+    return { bytes: buf, filename, contentType, url }
   }
 
   async listPortalNotifications(opts?: { page?: number; limit?: number }) {

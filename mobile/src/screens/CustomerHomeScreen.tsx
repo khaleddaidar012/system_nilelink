@@ -73,6 +73,7 @@ export interface CustomerHomeScreenProps {
   onOpenNewRequest?: () => void
   onOpenQuotes?: () => void
   onOpenInvoices?: () => void
+  onOpenDocuments?: () => void
   onOpenSettings: () => void
   onSignOut: () => void
 }
@@ -102,6 +103,7 @@ export function CustomerHomeScreen({
   onOpenNewRequest,
   onOpenQuotes,
   onOpenInvoices,
+  onOpenDocuments,
   onOpenSettings,
   onSignOut,
 }: CustomerHomeScreenProps) {
@@ -257,6 +259,10 @@ export function CustomerHomeScreen({
     }
     if (target === "portal_invoices" && onOpenInvoices) {
       onOpenInvoices()
+      return
+    }
+    if (target === "portal_documents" && onOpenDocuments) {
+      onOpenDocuments()
       return
     }
     if (target === "portal_account") {

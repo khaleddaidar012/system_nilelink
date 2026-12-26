@@ -37,6 +37,11 @@ import {
   InvoiceDetailsScreen,
   type InvoiceDetailPreviewSim,
 } from "./src/screens/InvoiceDetailsScreen"
+import {
+  DocumentsVaultScreen,
+  type DocumentsPreviewSim,
+} from "./src/screens/DocumentsVaultScreen"
+import type { DocumentScopeKind } from "./src/portal/documentsCore"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -153,6 +158,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_quote_detail",
   "portal_invoices",
   "portal_invoice_detail",
+  "portal_documents",
   "customer_home",
   "settings",
   "diagnostics",
@@ -198,6 +204,9 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "invoice_detail" || raw === "portal_invoice_detail" || raw === "invoice_details") {
       return "portal_invoice_detail"
+    }
+    if (raw === "documents" || raw === "portal_documents" || raw === "docs") {
+      return "portal_documents"
     }
     if (
       raw === "verify_contact" ||
@@ -302,6 +311,9 @@ export default function App() {
     useState<InvoicesListPreviewSim>("normal")
   const [previewInvoiceDetailSim, setPreviewInvoiceDetailSim] =
     useState<InvoiceDetailPreviewSim>("normal")
+  const [documentsScopeTab, setDocumentsScopeTab] = useState<DocumentScopeKind>("account")
+  const [focusedDocumentId, setFocusedDocumentId] = useState<string | null>(null)
+  const [previewDocumentsSim, setPreviewDocumentsSim] = useState<DocumentsPreviewSim>("normal")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -536,6 +548,33 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-023 direct preview shortcuts for Documents Vault (`?screen=documents&tab=account|requests&doc=<id>&sim=normal|session_expired|empty`)
+      if (rawScreenParam === "documents" || rawScreenParam === "portal_documents" || rawScreenParam === "docs") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const tabParam = params?.get("tab")
+        const simParam = params?.get("sim")
+        const docParam = params?.get("doc")
+        setDocumentsScopeTab(tabParam === "requests" ? "request" : "account")
+        setFocusedDocumentId(docParam || null)
+        setPreviewDocumentsSim(
+          simParam === "session_expired" || simParam === "empty" ? simParam : "normal",
+        )
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_documents")
         return
       }
 
@@ -855,6 +894,14 @@ export default function App() {
         (resolvedSession.role === "customer" || resolvedSession.role === "customer_admin")
           ? decision.restoredDestination.entityId
           : null
+      const coldDirectDocumentId =
+        decision.restoredDestination?.entityType === "document" &&
+        decision.restoredDestination.entityId &&
+        resolvedSession.status === "authenticated" &&
+        resolvedSession.role &&
+        (resolvedSession.role === "customer" || resolvedSession.role === "customer_admin")
+          ? decision.restoredDestination.entityId
+          : null
 
       setActiveRoute(
         coldDirectRequestId
@@ -863,12 +910,14 @@ export default function App() {
             ? "portal_quote_detail"
             : coldDirectInvoiceId
               ? "portal_invoice_detail"
-              : decision.restoredDestination?.rawUrl &&
-                  decision.restoredDestination.targetRoute === "customer_home" &&
-                  decision.restoredDestination.entityType &&
-                  resolvedSession.status === "authenticated"
-                ? "portal_notifications"
-                : decision.route,
+              : coldDirectDocumentId
+                ? "portal_documents"
+                : decision.restoredDestination?.rawUrl &&
+                    decision.restoredDestination.targetRoute === "customer_home" &&
+                    decision.restoredDestination.entityType &&
+                    resolvedSession.status === "authenticated"
+                  ? "portal_notifications"
+                  : decision.route,
       )
       if (coldDirectRequestId) {
         setActiveRequestDetailId(coldDirectRequestId)
@@ -879,6 +928,8 @@ export default function App() {
       } else if (coldDirectInvoiceId) {
         setActiveInvoiceDetailId(coldDirectInvoiceId)
         setInvoiceDetailReturnRoute("customer_home")
+      } else if (coldDirectDocumentId) {
+        setFocusedDocumentId(coldDirectDocumentId)
       }
       setRestoredDestination(decision.restoredDestination)
       setPendingDestination(decision.retainedPendingDestination)
@@ -989,6 +1040,11 @@ export default function App() {
           setActiveRequestDetailId(parsed.entityId)
           setRequestDetailReturnRoute("portal_requests")
           setActiveRoute("portal_request_detail")
+          return
+        }
+        if (parsed.entityType === "document") {
+          setFocusedDocumentId(parsed.entityId)
+          setActiveRoute("portal_documents")
           return
         }
       }
@@ -1887,6 +1943,12 @@ export default function App() {
               navigateTo("portal_invoices")
               return
             }
+            if (tab === "portal_documents") {
+              setFocusedDocumentId(null)
+              setPreviewDocumentsSim("normal")
+              navigateTo("portal_documents")
+              return
+            }
             if (tab === "portal_account") {
               navigateTo("settings")
               return
@@ -1987,6 +2049,64 @@ export default function App() {
               navigateTo("portal_quotes")
               return
             }
+            if (tab === "portal_documents") {
+              setFocusedDocumentId(null)
+              setPreviewDocumentsSim("normal")
+              navigateTo("portal_documents")
+              return
+            }
+            if (tab === "portal_account") {
+              navigateTo("settings")
+              return
+            }
+            navigateTo("customer_home")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_documents") {
+      return (
+        <DocumentsVaultScreen
+          apiClient={apiClient}
+          accountScopeUserId={activeAuthRecord?.userId ?? null}
+          initialScopeTab={documentsScopeTab}
+          focusedDocumentId={focusedDocumentId}
+          previewSim={previewDocumentsSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenLinkedRequest={(reqId) => {
+            setActiveRequestDetailId(reqId)
+            setPreviewRequestDetailMode("full")
+            setRequestDetailReturnRoute("portal_requests")
+            navigateTo("portal_request_detail")
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onSelectBottomTab={(tab) => {
+            if (tab === "portal_documents") return
+            if (tab === "customer_home") {
+              navigateTo("customer_home")
+              return
+            }
+            if (tab === "portal_requests") {
+              navigateTo("portal_requests")
+              return
+            }
+            if (tab === "portal_quotes") {
+              navigateTo("portal_quotes")
+              return
+            }
+            if (tab === "portal_invoices") {
+              setPreviewInvoicesListSim("normal")
+              navigateTo("portal_invoices")
+              return
+            }
             if (tab === "portal_account") {
               navigateTo("settings")
               return
@@ -2047,6 +2167,12 @@ export default function App() {
             setInvoiceDetailReturnRoute("portal_request_detail")
             navigateTo("portal_invoice_detail")
           }}
+          onOpenLinkedDocument={(docId) => {
+            setFocusedDocumentId(docId)
+            setDocumentsScopeTab("request")
+            setPreviewDocumentsSim("normal")
+            navigateTo("portal_documents")
+          }}
         />
       )
     }
@@ -2089,6 +2215,12 @@ export default function App() {
             if (tab === "portal_invoices") {
               setPreviewInvoicesListSim("normal")
               navigateTo("portal_invoices")
+              return
+            }
+            if (tab === "portal_documents") {
+              setFocusedDocumentId(null)
+              setPreviewDocumentsSim("normal")
+              navigateTo("portal_documents")
               return
             }
             if (tab === "portal_account") {
@@ -2139,6 +2271,12 @@ export default function App() {
           onOpenInvoices={() => {
             setPreviewInvoicesListSim("normal")
             navigateTo("portal_invoices")
+          }}
+          onOpenDocuments={() => {
+            setFocusedDocumentId(null)
+            setDocumentsScopeTab("account")
+            setPreviewDocumentsSim("normal")
+            navigateTo("portal_documents")
           }}
           onOpenSettings={() => navigateTo("settings")}
           onSignOut={() => handleSimulateSession("guest")}

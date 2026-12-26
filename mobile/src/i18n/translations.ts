@@ -40,6 +40,34 @@ export interface MobileTranslationStrings {
   navDiagnostics: string
   navSettings: string
   navDesignSystem: string
+  navContract: string
+  contractTitle: string
+  contractSubtitle: string
+  contractPreviewBannerTitle: string
+  contractPreviewBannerBody: string
+  contractSectionIsolation: string
+  contractActiveScopeLabel: string
+  contractNoScope: string
+  contractCachedEntriesLabel: string
+  contractAbortedCountLabel: string
+  contractIdempotencyLabel: string
+  contractSwitchCompanyA: string
+  contractSwitchCompanyB: string
+  contractClearScopeBtn: string
+  contractSectionErrors: string
+  contractErrorHint: string
+  contractAutoRetryLabel: string
+  contractAutoRetryYes: string
+  contractAutoRetryNo: string
+  contractSectionCatalog: string
+  contractFilterAll: string
+  contractFilterCustomer: string
+  contractFilterStaff: string
+  contractFilterAuth: string
+  contractIdempotentBadge: string
+  contractFinancialBadge: string
+  contractTenantBadge: string
+  contractAccountingNote: string
   dsTitle: string
   dsSubtitle: string
   dsGeometryNote: string
@@ -165,6 +193,34 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     navDiagnostics: "التشخيص",
     navSettings: "الإعدادات",
     navDesignSystem: "التصميم",
+    navContract: "العقد",
+    contractTitle: "عقد الربط وعزل الشركات",
+    contractSubtitle: "مصدر بيانات موحّد على Cloudflare D1، تصنيف الأخطاء، منع التكرار، وعزل الجلسات",
+    contractPreviewBannerTitle: "معاينة محاكاة معزولة (بدون كتابة على الإنتاج)",
+    contractPreviewBannerBody: "كل التجارب هنا محلية لمعاينة قواعد MOB-002 (عزل الحسابات، مفتاح Idempotency-Key، وتصنيف أخطاء الخادم) دون المساس بحسابات العملاء الحقيقية.",
+    contractSectionIsolation: "عزل الشركات وتبديل الحساب (AccountScopeGuard)",
+    contractActiveScopeLabel: "النطاق النشط حاليًا",
+    contractNoScope: "لا توجد جلسة نشطة (تم مسح الذاكرة)",
+    contractCachedEntriesLabel: "سجلات الكاش المعزولة",
+    contractAbortedCountLabel: "طلبات معلّقة أُلغيت عند التبديل",
+    contractIdempotencyLabel: "مفتاح منع التكرار (Idempotency-Key)",
+    contractSwitchCompanyA: "شركة A",
+    contractSwitchCompanyB: "شركة B",
+    contractClearScopeBtn: "خروج ومسح الكاش",
+    contractSectionErrors: "تصنيف أخطاء الخادم ومنع إعادة القرارات المالية",
+    contractErrorHint: "اختر حالة خطأ لمراجعة التصنيف وسياسة إعادة المحاولة للقرارات المالية مقابل القراءة:",
+    contractAutoRetryLabel: "إعادة الإرسال التلقائي",
+    contractAutoRetryYes: "مسموح (قراءة/تجديد واحد)",
+    contractAutoRetryNo: "ممنوع تلقائيًا (حماية من التكرار)",
+    contractSectionCatalog: "مسارات العقد الموحّد (Worker + D1)",
+    contractFilterAll: "الكل",
+    contractFilterCustomer: "العميل",
+    contractFilterStaff: "الفريق",
+    contractFilterAuth: "الجلسة",
+    contractIdempotentBadge: "Idempotency-Key",
+    contractFinancialBadge: "قرار مالي",
+    contractTenantBadge: "معزول بالشركة",
+    contractAccountingNote: "فرع codex/accounting-workspace",
     dsTitle: "نظام تصميم نايل لينك",
     dsSubtitle: "مكونات موحّدة بالعربية والإنجليزية والمظهر الفاتح والداكن على مرجع 390×844",
     dsGeometryNote: "هوامش 16 · فواصل 16 · بطاقات 16–20 · أزرار 52/12 · لمس ≥ 44",
@@ -288,6 +344,34 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     navDiagnostics: "Diagnostics",
     navSettings: "Settings",
     navDesignSystem: "Design",
+    navContract: "Contract",
+    contractTitle: "API Contract & Tenant Isolation",
+    contractSubtitle: "Single Cloudflare D1 source of truth, error taxonomy, idempotency, and account isolation",
+    contractPreviewBannerTitle: "Isolated Local Contract Preview (No Production Writes)",
+    contractPreviewBannerBody: "Interactive local verification of MOB-002 rules (account switch cache wipe, deterministic Idempotency-Key, and HTTP error handling) without touching live customer records.",
+    contractSectionIsolation: "Tenant Isolation & Account Switch Guard",
+    contractActiveScopeLabel: "Active account scope",
+    contractNoScope: "No active session (cache wiped)",
+    contractCachedEntriesLabel: "Scoped cache entries",
+    contractAbortedCountLabel: "In-flight requests aborted on switch",
+    contractIdempotencyLabel: "Deterministic Idempotency-Key",
+    contractSwitchCompanyA: "Company A",
+    contractSwitchCompanyB: "Company B",
+    contractClearScopeBtn: "Sign out & wipe cache",
+    contractSectionErrors: "Error Taxonomy & Financial Non-Retry Guard",
+    contractErrorHint: "Select any server/network error to verify classification and automatic retry policy:",
+    contractAutoRetryLabel: "Automatic retry",
+    contractAutoRetryYes: "Allowed (safe read / single refresh)",
+    contractAutoRetryNo: "Blocked (prevents duplicate decisions)",
+    contractSectionCatalog: "Unified Worker + D1 Endpoint Catalog",
+    contractFilterAll: "All",
+    contractFilterCustomer: "Customer",
+    contractFilterStaff: "Staff",
+    contractFilterAuth: "Auth",
+    contractIdempotentBadge: "Idempotency-Key",
+    contractFinancialBadge: "Financial",
+    contractTenantBadge: "Tenant-scoped",
+    contractAccountingNote: "codex/accounting-workspace",
     dsTitle: "NileLink Design System",
     dsSubtitle: "Unified Arabic RTL & English LTR components across Light & Dark on 390×844",
     dsGeometryNote: "Margin 16 · Gap 16 · Cards 16–20 · Buttons 52/12 · Touch ≥ 44",

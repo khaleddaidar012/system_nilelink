@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AppState, I18nManager, Platform, Pressable, StyleSheet, Text, useColorScheme, View } from "react-native"
 import { StatusBar } from "expo-status-bar"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
+import { ApiContractScreen } from "./src/screens/ApiContractScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
@@ -23,7 +24,7 @@ import { isRtlLocale, TRANSLATIONS, type AppLocale } from "./src/i18n/translatio
 import { getPalette, RADIUS, SPACING, type ResolvedTheme, type ThemeMode } from "./src/theme/tokens"
 import { NileLinkMobileApiClient } from "./src/services/apiClient"
 
-type ActiveScreen = "design-system" | "diagnostics" | "settings"
+type ActiveScreen = "contract" | "design-system" | "diagnostics" | "settings"
 
 function resolveInitialScreen(): ActiveScreen {
   if (Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis) {
@@ -31,14 +32,19 @@ function resolveInitialScreen(): ActiveScreen {
       const search = (globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""
       const params = new URLSearchParams(search)
       const requested = params.get("screen")
-      if (requested === "design-system" || requested === "diagnostics" || requested === "settings") {
+      if (
+        requested === "contract" ||
+        requested === "design-system" ||
+        requested === "diagnostics" ||
+        requested === "settings"
+      ) {
         return requested
       }
     } catch {
       // Ignore malformed browser query string
     }
   }
-  return "design-system"
+  return "contract"
 }
 
 export default function App() {
@@ -216,6 +222,28 @@ export default function App() {
         >
           <Pressable
             accessibilityRole="tab"
+            accessibilityState={{ selected: activeScreen === "contract" }}
+            onPress={() => handleSelectScreen("contract")}
+            style={[
+              styles.topTab,
+              activeScreen === "contract" && { backgroundColor: palette.accent },
+            ]}
+          >
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.topTabLabel,
+                {
+                  color:
+                    activeScreen === "contract" ? palette.accentOnFill : palette.textSecondary,
+                },
+              ]}
+            >
+              {t.navContract}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="tab"
             accessibilityState={{ selected: activeScreen === "design-system" }}
             onPress={() => handleSelectScreen("design-system")}
             style={[
@@ -224,6 +252,7 @@ export default function App() {
             ]}
           >
             <Text
+              numberOfLines={1}
               style={[
                 styles.topTabLabel,
                 {
@@ -245,6 +274,7 @@ export default function App() {
             ]}
           >
             <Text
+              numberOfLines={1}
               style={[
                 styles.topTabLabel,
                 {
@@ -266,6 +296,7 @@ export default function App() {
             ]}
           >
             <Text
+              numberOfLines={1}
               style={[
                 styles.topTabLabel,
                 {
@@ -280,7 +311,15 @@ export default function App() {
         </View>
 
         <View style={styles.screenContainer}>
-          {activeScreen === "design-system" ? (
+          {activeScreen === "contract" ? (
+            <ApiContractScreen
+              locale={prefs.locale}
+              themeMode={prefs.themeMode}
+              resolvedTheme={resolvedTheme}
+              onChangeLocale={handleChangeLocale}
+              onChangeThemeMode={handleChangeThemeMode}
+            />
+          ) : activeScreen === "design-system" ? (
             <DesignSystemScreen
               locale={prefs.locale}
               themeMode={prefs.themeMode}

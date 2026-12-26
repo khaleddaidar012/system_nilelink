@@ -1,0 +1,344 @@
+/**
+ * MOB-002 — Runtime-Agnostic NileLink Mobile HTTP Client Core.
+ *
+ * Implements the unified backend contract against Cloudflare Workers + D1:
+ * - Classifies 401/403/404/409/400-422/429/5xx/offline consistently.
+ * - Single-flight `POST /api/auth/refresh` on 401 for non-financial requests.
+ * - Never auto-retries financial decisions (`isFinancialDecision: true`).
+ * - Attaches deterministic `Idempotency-Key` headers for unsafe writes.
+ * - Binds requests to `AccountScopeGuard` so switching users aborts in-flight calls and wipes cache.
+ */
+
+import { HEALTH_PROBE_ENDPOINT } from "../config/environmentCore"
+import type { SoundChoice } from "../notifications/soundConfig"
+import type { AppLocale } from "../i18n/translations"
+import {
+  AccountScopeGuard,
+  buildDeterministicIdempotencyKey,
+  classifyHttpError,
+  classifyTransportError,
+  type AuthMeResponse,
+  NileLinkApiError,
+} from "./apiContract"
+
+export interface RequestExecutionOptions {
+  operation: string
+  isFinancialDecision?: boolean
+  idempotencyPayload?: unknown
+  skipSessionRefresh?: boolean
+  skipScopeSignal?: boolean
+}
+
+export class NileLinkHttpClient {
+  protected readonly baseUrl: string
+  protected readonly fetchImpl: typeof fetch
+  protected readonly getAuthToken: () => Promise<string | null>
+  readonly scopeGuard: AccountScopeGuard
+
+  constructor(options: {
+    baseUrl: string
+    fetchImpl?: typeof fetch
+    getAuthToken?: () => Promise<string | null>
+    scopeGuard?: AccountScopeGuard
+  }) {
+    this.baseUrl = options.baseUrl.replace(/\/+$/, "")
+    this.fetchImpl = options.fetchImpl ?? fetch
+    this.getAuthToken = options.getAuthToken ?? (async () => null)
+    this.scopeGuard = options.scopeGuard ?? new AccountScopeGuard()
+  }
+
+  protected async execute<T>(
+    path: string,
+    init: RequestInit,
+    meta: RequestExecutionOptions,
+    isRetryAfterRefresh = false,
+  ): Promise<T> {
+    const token = await this.getAuthToken()
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      ...(init.body ? { "content-type": "application/json" } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }
+
+    if (meta.idempotencyPayload !== undefined) {
+      const userId = this.scopeGuard.getScope()?.userId ?? "anonymous"
+      headers["idempotency-key"] = buildDeterministicIdempotencyKey({
+        userId,
+        operation: meta.operation,
+        payload: meta.idempotencyPayload,
+      })
+    }
+
+    const signal = init.signal ?? (meta.skipScopeSignal ? undefined : this.scopeGuard.getSignal())
+
+    let response: Response
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        credentials: "include",
+        ...init,
+        ...(signal ? { signal } : {}),
+        headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
+      })
+    } catch (error) {
+      throw classifyTransportError(error, {
+        operation: meta.operation,
+        isFinancialDecision: meta.isFinancialDecision,
+        isIdempotent: meta.idempotencyPayload !== undefined || (init.method ?? "GET") === "GET",
+      })
+    }
+
+    if (
+      response.status === 401 &&
+      !isRetryAfterRefresh &&
+      !meta.skipSessionRefresh &&
+      !meta.isFinancialDecision
+    ) {
+      const refreshed = await this.scopeGuard.runSingleFlightRefresh(() => this.refreshSession())
+      if (refreshed) {
+        return this.execute<T>(path, init, meta, true)
+      }
+    }
+
+    if (!response.ok) {
+      let errorBody: unknown = null
+      try {
+        errorBody = await response.json()
+      } catch {
+        // Non-JSON error response body
+      }
+      throw classifyHttpError(
+        response.status,
+        errorBody,
+        response.headers.get("retry-after"),
+        {
+          operation: meta.operation,
+          isFinancialDecision: meta.isFinancialDecision,
+          isIdempotent: meta.idempotencyPayload !== undefined || (init.method ?? "GET") === "GET",
+        },
+      )
+    }
+
+    return (await response.json()) as T
+  }
+
+  async getAuthMe(): Promise<AuthMeResponse> {
+    const data = await this.execute<AuthMeResponse>(
+      "/api/auth/me",
+      { method: "GET" },
+      { operation: "auth.me" },
+    )
+    if (data.authenticated && data.user) {
+      this.scopeGuard.setScope({
+        userId: data.user.id,
+        customerId: data.customer?.id ?? null,
+        role: data.user.role,
+      })
+    } else {
+      this.scopeGuard.clearScope()
+    }
+    return data
+  }
+
+  async refreshSession(): Promise<boolean> {
+    try {
+      await this.execute<{ success?: boolean }>(
+        "/api/auth/refresh",
+        { method: "POST" },
+        { operation: "auth.refresh", skipSessionRefresh: true },
+      )
+      return true
+    } catch (error) {
+      if (error instanceof NileLinkApiError && error.code === "session_expired") {
+        this.scopeGuard.clearScope()
+      }
+      return false
+    }
+  }
+
+  async login(identifier: string, password: string) {
+    this.scopeGuard.clearScope()
+    return this.execute<Record<string, unknown>>(
+      "/api/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ identifier, password, rememberMe: true }),
+      },
+      { operation: "auth.login", skipSessionRefresh: true, skipScopeSignal: true },
+    )
+  }
+
+  async logout() {
+    try {
+      return await this.execute<Record<string, unknown>>(
+        "/api/auth/logout",
+        { method: "POST" },
+        { operation: "auth.logout", skipSessionRefresh: true, skipScopeSignal: true },
+      )
+    } finally {
+      this.scopeGuard.clearScope()
+    }
+  }
+
+  async listPortalRequests() {
+    return this.execute<{ requests: Record<string, unknown>[] }>(
+      "/api/portal/requests",
+      { method: "GET" },
+      { operation: "portal.requests.list" },
+    )
+  }
+
+  async createPortalRequest(payload: {
+    services: Array<{ serviceKey: string; details?: Record<string, unknown> }>
+    operationType: "import" | "export" | "transit" | "none"
+    subject: string
+    description: string
+    priority?: "low" | "medium" | "high" | "urgent"
+  }) {
+    return this.execute<Record<string, unknown>>(
+      "/api/portal/requests",
+      { method: "POST", body: JSON.stringify(payload) },
+      { operation: "portal.requests.create", idempotencyPayload: payload },
+    )
+  }
+
+  async getPortalRequestTracking(requestId: string) {
+    return this.execute<Record<string, unknown>>(
+      `/api/portal/requests/${encodeURIComponent(requestId)}/tracking`,
+      { method: "GET" },
+      { operation: "portal.requests.tracking" },
+    )
+  }
+
+  async listPortalQuotes() {
+    return this.execute<{ quotes: Record<string, unknown>[] }>(
+      "/api/portal/quotes",
+      { method: "GET" },
+      { operation: "portal.quotes.list" },
+    )
+  }
+
+  async getPortalQuote(quoteId: string) {
+    return this.execute<Record<string, unknown>>(
+      `/api/portal/quotes/${encodeURIComponent(quoteId)}`,
+      { method: "GET" },
+      { operation: "portal.quotes.detail" },
+    )
+  }
+
+  /** Financial decision — strictly attaches Idempotency-Key and NEVER auto-retries on error. */
+  async submitQuoteDecision(
+    quoteId: string,
+    payload: { action: "accept" | "reject"; message?: string; acceptedServices?: string[] },
+  ) {
+    return this.execute<Record<string, unknown>>(
+      `/api/portal/quotes/${encodeURIComponent(quoteId)}/action`,
+      { method: "POST", body: JSON.stringify(payload) },
+      {
+        operation: "portal.quotes.action",
+        isFinancialDecision: true,
+        idempotencyPayload: { quoteId, ...payload },
+      },
+    )
+  }
+
+  async listPortalFinancials() {
+    return this.execute<Record<string, unknown>>(
+      "/api/portal/financials",
+      { method: "GET" },
+      { operation: "portal.financials" },
+    )
+  }
+
+  async listPortalDocuments() {
+    return this.execute<Record<string, unknown>>(
+      "/api/portal/documents",
+      { method: "GET" },
+      { operation: "portal.documents.list" },
+    )
+  }
+
+  async listPortalNotifications() {
+    return this.execute<Record<string, unknown>>(
+      "/api/portal/notifications",
+      { method: "GET" },
+      { operation: "portal.notifications.list" },
+    )
+  }
+
+  async markNotificationsRead(payload: { notificationIds?: string[]; all?: boolean }) {
+    return this.execute<Record<string, unknown>>(
+      "/api/portal/notifications/mark-read",
+      { method: "POST", body: JSON.stringify(payload) },
+      { operation: "portal.notifications.markRead" },
+    )
+  }
+
+  async getAdminOverview() {
+    return this.execute<Record<string, unknown>>(
+      "/api/admin/overview",
+      { method: "GET" },
+      { operation: "admin.overview" },
+    )
+  }
+
+  async listAdminRequests() {
+    return this.execute<Record<string, unknown>>(
+      "/api/admin/requests",
+      { method: "GET" },
+      { operation: "admin.requests.list" },
+    )
+  }
+
+  async registerDevice(payload: {
+    deviceId: string
+    platform: "android" | "ios"
+    pushToken: string
+    appVersion?: string
+    channelVersion: number
+    notificationsEnabled: boolean
+    soundEnabled: boolean
+    soundPreference: SoundChoice
+    locale: AppLocale
+  }): Promise<{ success: boolean }> {
+    return this.execute<{ success: boolean }>(
+      "/api/mobile/devices",
+      { method: "POST", body: JSON.stringify(payload) },
+      { operation: "mobile.devices.register" },
+    )
+  }
+
+  async revokeDevice(payload: { deviceId?: string; pushToken?: string }): Promise<{ success: boolean }> {
+    return this.execute<{ success: boolean }>(
+      "/api/mobile/devices",
+      { method: "DELETE", body: JSON.stringify(payload) },
+      { operation: "mobile.devices.revoke", skipSessionRefresh: true, skipScopeSignal: true },
+    )
+  }
+
+  async syncNotificationPreferences(payload: {
+    deviceId?: string
+    notificationsEnabled?: boolean
+    soundEnabled?: boolean
+    soundPreference?: SoundChoice
+    locale?: AppLocale
+  }): Promise<{ success: boolean }> {
+    return this.execute<{ success: boolean }>(
+      "/api/mobile/notification-preferences",
+      { method: "PUT", body: JSON.stringify(payload) },
+      { operation: "mobile.preferences.sync" },
+    )
+  }
+
+  /** Read-only public probe used by MOB-001 diagnostics without user credentials. */
+  async checkEnvironmentHealth(signal?: AbortSignal): Promise<{ success: boolean; categories?: unknown[] }> {
+    return this.execute<{ success: boolean; categories?: unknown[] }>(
+      HEALTH_PROBE_ENDPOINT,
+      {
+        method: "GET",
+        credentials: "omit",
+        ...(signal ? { signal } : {}),
+      },
+      { operation: "diagnostics.health", skipSessionRefresh: true, skipScopeSignal: true },
+    )
+  }
+}

@@ -28,7 +28,7 @@ import {
   ErrorStateView,
   LoadingSkeletonState,
 } from "../components/states/SharedStates"
-import { StatusBadge } from "../components/ui"
+import { StateBanner, StatusBadge } from "../components/ui"
 import { AppIcon } from "../components/ui/AppIcon"
 import { AppText } from "../components/ui/AppText"
 import { useConnectivityRefresh } from "../offline/useConnectivityRefresh"
@@ -54,6 +54,9 @@ import {
 
 export interface QuotesListScreenProps {
   apiClient: NileLinkMobileApiClient
+  refreshNonce?: number
+  previewStatusOverrides?: Record<string, "accepted" | "partially_accepted" | "rejected">
+  statusFeedbackBanner?: string | null
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -88,6 +91,9 @@ export function getQuoteStatusMeta(status: QuoteEffectiveStatus, locale: AppLoca
 
 export function QuotesListScreen({
   apiClient,
+  refreshNonce = 0,
+  previewStatusOverrides,
+  statusFeedbackBanner = null,
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -99,8 +105,25 @@ export function QuotesListScreen({
   const rtl = isRtlLocale(locale)
   const rowDirection = rtl ? "row-reverse" : "row"
 
+  const applyPreviewOverrides = useCallback(
+    (items: CustomerQuoteView[]): CustomerQuoteView[] => {
+      if (!previewStatusOverrides) return items
+      return items.map((q) => {
+        const override = previewStatusOverrides[q.id]
+        if (!override) return q
+        return {
+          ...q,
+          rawStatus: override,
+          effectiveStatus: override,
+          canDecide: false,
+        }
+      })
+    },
+    [previewStatusOverrides],
+  )
+
   const [quotes, setQuotes] = useState<CustomerQuoteView[]>(() =>
-    Platform.OS === "web" ? createIsolatedWebPreviewQuotes(locale) : [],
+    Platform.OS === "web" ? applyPreviewOverrides(createIsolatedWebPreviewQuotes(locale)) : [],
   )
   const [activeTab, setActiveTab] = useState<QuotesFilterTab>("all")
   const [loading, setLoading] = useState(Platform.OS !== "web")
@@ -109,9 +132,9 @@ export function QuotesListScreen({
 
   useEffect(() => {
     if (Platform.OS === "web") {
-      setQuotes(createIsolatedWebPreviewQuotes(locale))
+      setQuotes(applyPreviewOverrides(createIsolatedWebPreviewQuotes(locale)))
     }
-  }, [locale])
+  }, [applyPreviewOverrides, locale])
 
   const fetchQuotes = useCallback(
     async (opts: { isRefresh?: boolean } = {}) => {
@@ -120,7 +143,7 @@ export function QuotesListScreen({
 
       if (Platform.OS === "web") {
         await new Promise((r) => setTimeout(r, 150))
-        setQuotes(createIsolatedWebPreviewQuotes(locale))
+        setQuotes(applyPreviewOverrides(createIsolatedWebPreviewQuotes(locale)))
         setLoading(false)
         setRefreshing(false)
         return
@@ -143,14 +166,14 @@ export function QuotesListScreen({
         setRefreshing(false)
       }
     },
-    [apiClient, locale],
+    [apiClient, applyPreviewOverrides, locale],
   )
 
   useEffect(() => {
     if (Platform.OS !== "web") {
-      void fetchQuotes()
+      void fetchQuotes({ isRefresh: refreshNonce > 0 })
     }
-  }, [fetchQuotes])
+  }, [fetchQuotes, refreshNonce])
 
   // Refresh live quote validity & server prices when returning to the app
   useEffect(() => {
@@ -327,6 +350,14 @@ export function QuotesListScreen({
           />
         }
       >
+        {statusFeedbackBanner ? (
+          <StateBanner
+            tone="info"
+            message={statusFeedbackBanner}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+          />
+        ) : null}
         {loading ? (
           <LoadingSkeletonState resolvedTheme={resolvedTheme} variant="list" rows={4} />
         ) : loadError ? (

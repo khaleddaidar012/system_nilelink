@@ -26,11 +26,14 @@ import {
   ErrorStateView,
   LoadingSkeletonState,
 } from "../components/states/SharedStates"
-import { BottomSheet, StateBanner, StatusBadge } from "../components/ui"
+import { StateBanner, StatusBadge } from "../components/ui"
+import { QuoteAcceptSheet } from "../components/quotes/QuoteAcceptSheet"
+import { QuoteDeclineSheet } from "../components/quotes/QuoteDeclineSheet"
 import { AppIcon } from "../components/ui/AppIcon"
 import { AppText } from "../components/ui/AppText"
 import { useConnectivityRefresh } from "../offline/useConnectivityRefresh"
 import { subscribePortalLiveEvents } from "../notifications/portalEventsClient"
+import type { QuoteDecisionSuccess } from "../portal/quoteDecisionCore"
 import {
   createIsolatedWebPreviewQuotes,
   detectQuoteVersionDrift,
@@ -56,6 +59,9 @@ export interface QuoteDetailsScreenProps {
   apiClient: NileLinkMobileApiClient
   quoteId: string
   previewSim?: QuoteDetailPreviewSim
+  initialDecisionSheet?: "accept" | "decline" | null
+  simulateConflictPreview?: boolean
+  previewStatusOverride?: "accepted" | "partially_accepted" | "rejected" | null
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -63,8 +69,8 @@ export interface QuoteDetailsScreenProps {
   onChangeThemeMode: (mode: ThemeMode) => void
   onBack: () => void
   onOpenLinkedRequest?: (requestId: string) => void
-  onRequestAcceptQuote?: (quote: CustomerQuoteView) => void
-  onRequestDeclineQuote?: (quote: CustomerQuoteView) => void
+  onAcceptedNavigateToRequest?: (result: QuoteDecisionSuccess) => void
+  onDeclinedReturnToQuotes?: (result: QuoteDecisionSuccess) => void
 }
 
 function getServiceName(key: string, locale: AppLocale): string {
@@ -84,14 +90,17 @@ export function QuoteDetailsScreen({
   apiClient,
   quoteId,
   previewSim = "active",
+  initialDecisionSheet = null,
+  simulateConflictPreview = false,
+  previewStatusOverride = null,
   locale,
   resolvedTheme,
   onChangeLocale,
   onChangeThemeMode,
   onBack,
   onOpenLinkedRequest,
-  onRequestAcceptQuote,
-  onRequestDeclineQuote,
+  onAcceptedNavigateToRequest,
+  onDeclinedReturnToQuotes,
 }: QuoteDetailsScreenProps) {
   const palette = getPalette(resolvedTheme)
   const heroBg = resolvedTheme === "dark" ? "#1e1c1a" : "#161616"
@@ -105,6 +114,14 @@ export function QuoteDetailsScreen({
       const list = createIsolatedWebPreviewQuotes(locale)
       if (sim === "expired") return list.find((q) => q.isExpired) ?? list[0]!
       const match = list.find((q) => q.id === quoteId) ?? list[0]!
+      if (previewStatusOverride) {
+        return {
+          ...match,
+          rawStatus: previewStatusOverride,
+          effectiveStatus: previewStatusOverride,
+          canDecide: false,
+        }
+      }
       if (sim === "price_changed") {
         return {
           ...match,
@@ -115,7 +132,7 @@ export function QuoteDetailsScreen({
       }
       return match
     },
-    [locale, quoteId],
+    [locale, previewStatusOverride, quoteId],
   )
 
   const [quote, setQuote] = useState<CustomerQuoteView | null>(() =>
@@ -129,14 +146,21 @@ export function QuoteDetailsScreen({
     }
     return null
   })
+  const [conflictRefreshBanner, setConflictRefreshBanner] = useState<string | null>(null)
   const [loading, setLoading] = useState(Platform.OS !== "web")
   const [refreshing, setRefreshing] = useState(false)
   const [checkingBeforeDecision, setCheckingBeforeDecision] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [handoffSheet, setHandoffSheet] = useState<"accept" | "decline" | null>(null)
+  const [decisionSheet, setDecisionSheet] = useState<"accept" | "decline" | null>(
+    initialDecisionSheet,
+  )
 
   const latestQuoteRef = useRef<CustomerQuoteView | null>(quote)
   latestQuoteRef.current = quote
+
+  useEffect(() => {
+    setDecisionSheet(initialDecisionSheet)
+  }, [initialDecisionSheet])
 
   useEffect(() => {
     if (Platform.OS === "web") {
@@ -239,16 +263,30 @@ export function QuoteDetailsScreen({
         return // Pause so customer reviews the NEW updated price first!
       }
     }
-    if (intent === "accept" && onRequestAcceptQuote) {
-      onRequestAcceptQuote(quote)
-      return
-    }
-    if (intent === "decline" && onRequestDeclineQuote) {
-      onRequestDeclineQuote(quote)
-      return
-    }
-    setHandoffSheet(intent)
+    setDecisionSheet(intent)
   }
+
+  const handleRefreshAfterConflict = useCallback(() => {
+    if (Platform.OS === "web" && simulateConflictPreview) {
+      setQuote((prev) =>
+        prev
+          ? {
+              ...prev,
+              rawStatus: "accepted",
+              effectiveStatus: "accepted",
+              canDecide: false,
+            }
+          : prev,
+      )
+      setConflictRefreshBanner(
+        locale === "ar"
+          ? "تم تحديث العرض من الخادم: تم حسم هذا العرض مسبقًا على البوابة الإلكترونية ولا يقبل قرارًا ثانيًا."
+          : "Quote refreshed from server: this quote was already settled on the web portal and cannot accept another decision.",
+      )
+      return
+    }
+    void fetchFreshQuote({ isRefresh: true })
+  }, [fetchFreshQuote, locale, simulateConflictPreview])
 
   const statusMeta = quote ? getQuoteStatusMeta(quote.effectiveStatus, locale) : null
 
@@ -337,6 +375,16 @@ export function QuoteDetailsScreen({
           />
         ) : (
           <>
+            {/* Server Conflict / Mid-Sheet Refresh Banner (MOB-021 AC #2) */}
+            {conflictRefreshBanner ? (
+              <StateBanner
+                tone="warning"
+                message={conflictRefreshBanner}
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+              />
+            ) : null}
+
             {/* Live Price / Version Update Warning Banner (MOB-020 AC #2) */}
             {driftBanner?.changed ? (
               <StateBanner
@@ -583,37 +631,59 @@ export function QuoteDetailsScreen({
         </View>
       ) : null}
 
-      {/* MOB-021 Handoff Sheet (replaced by full Accept/Decline sheets in MOB-021!) */}
-      <BottomSheet
-        visible={handoffSheet !== null}
-        title={
-          handoffSheet === "accept"
-            ? locale === "ar"
-              ? "تأكيد قبول العرض"
-              : "Accept quote"
-            : locale === "ar"
-              ? "رفض عرض السعر"
-              : "Decline quote"
-        }
-        onClose={() => setHandoffSheet(null)}
-        locale={locale}
-        resolvedTheme={resolvedTheme}
-      >
-        <View style={styles.sheetBody}>
-          <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-            {locale === "ar"
-              ? "نافذة تأكيد القبول الجزئي/الكامل ورفض العرض مع Idempotency-Key ستُفعل بالكامل في المهمة التالية MOB-021."
-              : "Full partial/full Accept & Decline decision sheets with Idempotency-Key connect directly here in the next task MOB-021."}
-          </AppText>
-          <FigmaActionButton
-            label={locale === "ar" ? "حسنًا" : "Got it"}
-            variant="primary"
+      {/* MOB-021 Official Quote Accept & Decline Bottom Sheets */}
+      {quote ? (
+        <>
+          <QuoteAcceptSheet
+            visible={decisionSheet === "accept"}
+            quote={quote}
+            apiClient={apiClient}
+            simulateConflictPreview={simulateConflictPreview}
             locale={locale}
             resolvedTheme={resolvedTheme}
-            onPress={() => setHandoffSheet(null)}
+            onCancel={() => setDecisionSheet(null)}
+            onRefreshQuoteNeeded={handleRefreshAfterConflict}
+            onAccepted={(result) => {
+              setDecisionSheet(null)
+              setQuote((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      rawStatus: result.quoteStatus,
+                      effectiveStatus: result.quoteStatus,
+                      canDecide: false,
+                    }
+                  : prev,
+              )
+              onAcceptedNavigateToRequest?.(result)
+            }}
           />
-        </View>
-      </BottomSheet>
+          <QuoteDeclineSheet
+            visible={decisionSheet === "decline"}
+            quote={quote}
+            apiClient={apiClient}
+            simulateConflictPreview={simulateConflictPreview}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            onCancel={() => setDecisionSheet(null)}
+            onRefreshQuoteNeeded={handleRefreshAfterConflict}
+            onDeclined={(result) => {
+              setDecisionSheet(null)
+              setQuote((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      rawStatus: "rejected",
+                      effectiveStatus: "rejected",
+                      canDecide: false,
+                    }
+                  : prev,
+              )
+              onDeclinedReturnToQuotes?.(result)
+            }}
+          />
+        </>
+      ) : null}
     </View>
   )
 }
@@ -729,6 +799,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  sheetBody: { gap: 12 },
   flexOne: { flex: 1 },
 })

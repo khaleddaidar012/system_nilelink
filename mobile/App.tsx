@@ -271,6 +271,13 @@ export default function App() {
   const [activeQuoteDetailId, setActiveQuoteDetailId] = useState<string>("qt_prev_0019")
   const [quoteDetailReturnRoute, setQuoteDetailReturnRoute] = useState<"portal_quotes" | "portal_request_detail" | "customer_home">("portal_quotes")
   const [previewQuoteDetailSim, setPreviewQuoteDetailSim] = useState<QuoteDetailPreviewSim>("active")
+  const [previewQuoteInitialSheet, setPreviewQuoteInitialSheet] = useState<"accept" | "decline" | null>(null)
+  const [previewQuoteSimulateConflict, setPreviewQuoteSimulateConflict] = useState(false)
+  const [quotesRefreshNonce, setQuotesRefreshNonce] = useState(0)
+  const [previewQuoteStatusOverrides, setPreviewQuoteStatusOverrides] = useState<
+    Record<string, "accepted" | "partially_accepted" | "rejected">
+  >({})
+  const [quotesActionBanner, setQuotesActionBanner] = useState<string | null>(null)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -528,9 +535,12 @@ export default function App() {
               )
             : null
         const sim = params?.get("sim")
+        const sheet = params?.get("sheet")
         const resolvedSim: QuoteDetailPreviewSim =
           sim === "expired" || sim === "price_changed" ? sim : "active"
         setPreviewQuoteDetailSim(resolvedSim)
+        setPreviewQuoteInitialSheet(sheet === "accept" || sheet === "decline" ? sheet : null)
+        setPreviewQuoteSimulateConflict(sim === "conflict")
         setActiveQuoteDetailId(params?.get("id") || (resolvedSim === "expired" ? "qt_prev_0015" : "qt_prev_0019"))
         setQuoteDetailReturnRoute("portal_quotes")
         setSession({
@@ -1743,14 +1753,20 @@ export default function App() {
       return (
         <QuotesListScreen
           apiClient={apiClient}
+          refreshNonce={quotesRefreshNonce}
+          previewStatusOverrides={previewQuoteStatusOverrides}
+          statusFeedbackBanner={quotesActionBanner}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
           onOpenQuoteDetail={(q) => {
+            setQuotesActionBanner(null)
             setActiveQuoteDetailId(q.id)
             setPreviewQuoteDetailSim(q.isExpired ? "expired" : "active")
+            setPreviewQuoteInitialSheet(null)
+            setPreviewQuoteSimulateConflict(false)
             setQuoteDetailReturnRoute("portal_quotes")
             navigateTo("portal_quote_detail")
           }}
@@ -1780,17 +1796,54 @@ export default function App() {
           apiClient={apiClient}
           quoteId={activeQuoteDetailId}
           previewSim={previewQuoteDetailSim}
+          initialDecisionSheet={previewQuoteInitialSheet}
+          simulateConflictPreview={previewQuoteSimulateConflict}
+          previewStatusOverride={previewQuoteStatusOverrides[activeQuoteDetailId] ?? null}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
-          onBack={() => navigateTo(quoteDetailReturnRoute)}
+          onBack={() => {
+            setPreviewQuoteInitialSheet(null)
+            setPreviewQuoteSimulateConflict(false)
+            navigateTo(quoteDetailReturnRoute)
+          }}
           onOpenLinkedRequest={(reqId) => {
+            setPreviewQuoteInitialSheet(null)
+            setPreviewQuoteSimulateConflict(false)
             setActiveRequestDetailId(reqId)
             setPreviewRequestDetailMode("full")
             setRequestDetailReturnRoute("portal_requests")
             navigateTo("portal_request_detail")
+          }}
+          onAcceptedNavigateToRequest={(result) => {
+            setPreviewQuoteInitialSheet(null)
+            setPreviewQuoteSimulateConflict(false)
+            setQuotesRefreshNonce((n) => n + 1)
+            setPreviewQuoteStatusOverrides((prev) => ({
+              ...prev,
+              [result.quoteId]: result.quoteStatus,
+            }))
+            setActiveRequestDetailId(result.requestId ?? "req_prev_0041")
+            setPreviewRequestDetailMode("full")
+            setRequestDetailReturnRoute("portal_requests")
+            navigateTo("portal_request_detail")
+          }}
+          onDeclinedReturnToQuotes={(result) => {
+            setPreviewQuoteInitialSheet(null)
+            setPreviewQuoteSimulateConflict(false)
+            setQuotesRefreshNonce((n) => n + 1)
+            setPreviewQuoteStatusOverrides((prev) => ({
+              ...prev,
+              [result.quoteId]: "rejected",
+            }))
+            setQuotesActionBanner(
+              prefs.locale === "ar"
+                ? "تم تسجيل رفض عرض السعر وتحديث حالة العروض."
+                : "Quote decline recorded and quotes list refreshed.",
+            )
+            navigateTo("portal_quotes")
           }}
         />
       )

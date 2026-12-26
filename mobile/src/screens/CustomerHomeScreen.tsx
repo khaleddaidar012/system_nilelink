@@ -69,6 +69,7 @@ export interface CustomerHomeScreenProps {
   onChangeThemeMode: (mode: ThemeMode) => void
   onOpenNotifications?: () => void
   onOpenRequests?: () => void
+  onOpenRequestDetail?: (requestId: string) => void
   onOpenSettings: () => void
   onSignOut: () => void
 }
@@ -94,6 +95,7 @@ export function CustomerHomeScreen({
   onChangeThemeMode,
   onOpenNotifications,
   onOpenRequests,
+  onOpenRequestDetail,
   onOpenSettings,
   onSignOut,
 }: CustomerHomeScreenProps) {
@@ -233,6 +235,10 @@ export function CustomerHomeScreen({
     }
     if (target === "portal_requests" && onOpenRequests) {
       onOpenRequests()
+      return
+    }
+    if (target === "portal_request_detail" && onOpenRequestDetail) {
+      onOpenRequestDetail(entityLabel ?? featuredRequest?.id ?? "req_prev_0041")
       return
     }
     if (target === "portal_account") {

@@ -303,6 +303,30 @@ export class NileLinkHttpClient {
     )
   }
 
+  async getPortalRequestQuotes(requestId: string) {
+    return this.execute<Record<string, unknown>>(
+      `/api/portal/requests/${encodeURIComponent(requestId)}/quotes`,
+      { method: "GET" },
+      { operation: "portal.requests.quotes" },
+    )
+  }
+
+  async getPortalRequestInvoices(requestId: string) {
+    return this.execute<Record<string, unknown>>(
+      `/api/portal/requests/${encodeURIComponent(requestId)}/invoices`,
+      { method: "GET" },
+      { operation: "portal.requests.invoices" },
+    )
+  }
+
+  async getPortalRequestFinalDocuments(requestId: string) {
+    return this.execute<Record<string, unknown>>(
+      `/api/portal/requests/${encodeURIComponent(requestId)}/final-documents`,
+      { method: "GET" },
+      { operation: "portal.requests.finalDocuments" },
+    )
+  }
+
   async listPortalQuotes() {
     return this.execute<{ quotes: Record<string, unknown>[] }>(
       "/api/portal/quotes",

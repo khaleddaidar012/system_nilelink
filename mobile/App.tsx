@@ -22,6 +22,7 @@ import {
   type NotificationsPreviewSimulation,
 } from "./src/screens/NotificationsScreen"
 import { ServiceRequestsScreen } from "./src/screens/ServiceRequestsScreen"
+import { RequestDetailsScreen } from "./src/screens/RequestDetailsScreen"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -126,6 +127,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "notif_permission",
   "portal_notifications",
   "portal_requests",
+  "portal_request_detail",
   "customer_home",
   "settings",
   "diagnostics",
@@ -153,6 +155,9 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "requests" || raw === "portal_requests" || raw === "service_requests") {
       return "portal_requests"
+    }
+    if (raw === "request_detail" || raw === "portal_request_detail" || raw === "request_details") {
+      return "portal_request_detail"
     }
     if (
       raw === "verify_contact" ||
@@ -232,6 +237,9 @@ export default function App() {
     useState<PreservedRequestsViewSnapshot>(INITIAL_PRESERVED_REQUESTS_SNAPSHOT)
   const [previewRequestsFiltersOpen, setPreviewRequestsFiltersOpen] = useState(false)
   const [previewRequestsEmptyAccount, setPreviewRequestsEmptyAccount] = useState(false)
+  const [activeRequestDetailId, setActiveRequestDetailId] = useState<string>("req_prev_0041")
+  const [requestDetailReturnRoute, setRequestDetailReturnRoute] = useState<"customer_home" | "portal_requests">("portal_requests")
+  const [previewRequestDetailMode, setPreviewRequestDetailMode] = useState<"full" | "no_ucr">("full")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -469,6 +477,30 @@ export default function App() {
         return
       }
 
+      // MOB-018 direct preview shortcuts for Request Details (`?screen=request_detail&sim=full|no_ucr`)
+      if (rawScreenParam === "request_detail" || rawScreenParam === "portal_request_detail" || rawScreenParam === "request_details") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        const reqId = params?.get("id") || (sim === "no_ucr" ? "req_prev_0039" : "req_prev_0041")
+        setPreviewRequestDetailMode(sim === "no_ucr" ? "no_ucr" : "full")
+        setActiveRequestDetailId(reqId)
+        setRequestDetailReturnRoute("portal_requests")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_request_detail")
+        return
+      }
+
       // MOB-017 direct preview shortcuts for Service Requests (`?screen=requests&filters=open&sim=empty_account`)
       if (rawScreenParam === "requests" || rawScreenParam === "portal_requests" || rawScreenParam === "service_requests") {
         const params =
@@ -612,14 +644,29 @@ export default function App() {
         pendingDestination: parsedPending,
       })
 
+      const coldDirectRequestId =
+        decision.restoredDestination?.entityType === "request" &&
+        decision.restoredDestination.entityId &&
+        resolvedSession.status === "authenticated" &&
+        resolvedSession.role &&
+        (resolvedSession.role === "customer" || resolvedSession.role === "customer_admin")
+          ? decision.restoredDestination.entityId
+          : null
+
       setActiveRoute(
-        decision.restoredDestination?.rawUrl &&
-          decision.restoredDestination.targetRoute === "customer_home" &&
-          decision.restoredDestination.entityType &&
-          resolvedSession.status === "authenticated"
-          ? "portal_notifications"
-          : decision.route,
+        coldDirectRequestId
+          ? "portal_request_detail"
+          : decision.restoredDestination?.rawUrl &&
+              decision.restoredDestination.targetRoute === "customer_home" &&
+              decision.restoredDestination.entityType &&
+              resolvedSession.status === "authenticated"
+            ? "portal_notifications"
+            : decision.route,
       )
+      if (coldDirectRequestId) {
+        setActiveRequestDetailId(coldDirectRequestId)
+        setRequestDetailReturnRoute("customer_home")
+      }
       setRestoredDestination(decision.restoredDestination)
       setPendingDestination(decision.retainedPendingDestination)
       setDeniedReason(decision.deniedReason)
@@ -1542,6 +1589,22 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_request_detail") {
+      return (
+        <RequestDetailsScreen
+          apiClient={apiClient}
+          requestId={activeRequestDetailId}
+          previewMode={previewRequestDetailMode}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(requestDetailReturnRoute)}
+        />
+      )
+    }
+
     if (activeRoute === "portal_requests") {
       return (
         <ServiceRequestsScreen
@@ -1555,6 +1618,12 @@ export default function App() {
           resolvedTheme={resolvedTheme}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
+          onOpenRequestDetail={(req) => {
+            setActiveRequestDetailId(req.id)
+            setPreviewRequestDetailMode(req.id === "req_prev_0039" ? "no_ucr" : "full")
+            setRequestDetailReturnRoute("portal_requests")
+            navigateTo("portal_request_detail")
+          }}
           onSelectBottomTab={(tab) => {
             if (tab === "portal_requests") return
             if (tab === "customer_home") {
@@ -1592,6 +1661,12 @@ export default function App() {
             setPreviewRequestsFiltersOpen(false)
             setPreviewRequestsEmptyAccount(false)
             navigateTo("portal_requests")
+          }}
+          onOpenRequestDetail={(reqId) => {
+            setActiveRequestDetailId(reqId)
+            setPreviewRequestDetailMode("full")
+            setRequestDetailReturnRoute("customer_home")
+            navigateTo("portal_request_detail")
           }}
           onOpenSettings={() => navigateTo("settings")}
           onSignOut={() => handleSimulateSession("guest")}

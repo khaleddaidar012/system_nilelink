@@ -408,7 +408,59 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
   if(action==="request-tracking"||action==="admin-request-tracking"){
     const all=await requestServices(store,parent),ordered=executionServices(all.map(row=>row.data) as any[],parent.data.acceptedServiceIds)
     const services=ordered.map(row=>all.find(service=>service.id===row._id)!)
-    if(http.method==="GET")return response({canManage:staffAction&&canOperateRequest(actor,parent.data),canReconcile:staffAction&&actor.user.role==="super_admin",requestRevision:parent.revision,processing:parent.data.status==="processing",completed:parent.data.status==="completed",needsReconciliation:parent.data.status!=="completed"&&ordered.length>0&&ordered.every(s=>s.executionCompleted),serviceTracking:services.map((service,index)=>{const stages=serviceStages(service.data as any);return {...fields(ordered[index],["executionOrder","executionLocked","waitingForService"]),serviceId:service.id,serviceKey:service.data.serviceKey,revision:service.revision,stages,currentStageIndex:stages.findIndex(stage=>stage.status!=="completed"),isCompleted:ordered[index].executionCompleted}})})
+    if(http.method==="GET"){
+      const rawUcr=String(parent.data.ucrValue||parent.data.complianceNumber||"").trim()
+      let shipmentSummary:Record<string,unknown>|null=null
+      try{
+        const lookupUcr=rawUcr||null
+        const lookupBooking=String(parent.data.trackingNumber||"").trim()||null
+        let shipRow:Record<string,unknown>|null=null
+        if(lookupUcr){
+          shipRow=await store.db.prepare("SELECT id,shipment_date,booking,ucr,shipping_line,container_count,container_size,port_of_loading,port_of_discharge,containers_json FROM shipment_records WHERE lower(ucr)=lower(?) LIMIT 1").bind(lookupUcr).first<Record<string,unknown>>()
+        }
+        if(!shipRow&&lookupBooking){
+          shipRow=await store.db.prepare("SELECT id,shipment_date,booking,ucr,shipping_line,container_count,container_size,port_of_loading,port_of_discharge,containers_json FROM shipment_records WHERE lower(booking)=lower(?) LIMIT 1").bind(lookupBooking).first<Record<string,unknown>>()
+        }
+        if(shipRow){
+          let parsedContainers:unknown[]=[]
+          try{const arr=JSON.parse(String(shipRow.containers_json||"[]"));if(Array.isArray(arr))parsedContainers=arr}catch{parsedContainers=[]}
+          const bookingVal=String(shipRow.booking||"").trim()
+          const ucrVal=String(shipRow.ucr||"").trim()
+          shipmentSummary={
+            id:String(shipRow.id||""),
+            shipmentDate:String(shipRow.shipment_date||"").trim()||null,
+            booking:bookingVal&&bookingVal!==String(parent.data.trackingNumber||"").trim()?bookingVal:(bookingVal||null),
+            ucr:ucrVal||null,
+            shippingLine:String(shipRow.shipping_line||"").trim()||null,
+            containerCount:typeof shipRow.container_count==="number"&&shipRow.container_count>0?shipRow.container_count:null,
+            containerSize:String(shipRow.container_size||"").trim()||null,
+            portOfLoading:String(shipRow.port_of_loading||"").trim()||null,
+            portOfDischarge:String(shipRow.port_of_discharge||"").trim()||null,
+            containers:parsedContainers,
+          }
+        }
+      }catch{shipmentSummary=null}
+      const detailsObj=(parent.data.details&&typeof parent.data.details==="object"?parent.data.details:{}) as Record<string,unknown>
+      const requestSummary={
+        id:parent.id,
+        trackingNumber:String(parent.data.trackingNumber||""),
+        subject:String(parent.data.subject||""),
+        description:String(parent.data.description||""),
+        status:String(parent.data.status||"submitted"),
+        operationType:String(parent.data.operationType||"none"),
+        priority:String(parent.data.priority||"medium"),
+        origin:String(parent.data.origin||detailsObj.origin||"").trim()||null,
+        destination:String(parent.data.destination||detailsObj.destination||"").trim()||null,
+        ucrStatus:String(parent.data.ucrStatus||"not_required"),
+        ucrValue:rawUcr||null,
+        complianceType:String(parent.data.complianceType||"").trim()||null,
+        createdAt:String(parent.data.createdAt||""),
+        updatedAt:String(parent.data.updatedAt||""),
+        completedAt:parent.data.completedAt?String(parent.data.completedAt):null,
+        timeline:Array.isArray(parent.data.timeline)?parent.data.timeline:[],
+      }
+      return response({canManage:staffAction&&canOperateRequest(actor,parent.data),canReconcile:staffAction&&actor.user.role==="super_admin",requestRevision:parent.revision,processing:parent.data.status==="processing",completed:parent.data.status==="completed",needsReconciliation:parent.data.status!=="completed"&&ordered.length>0&&ordered.every(s=>s.executionCompleted),request:requestSummary,shipment:shipmentSummary,serviceTracking:services.map((service,index)=>{const stages=serviceStages(service.data as any);return {...fields(ordered[index],["executionOrder","executionLocked","waitingForService"]),serviceId:service.id,serviceKey:service.data.serviceKey,revision:service.revision,stages,currentStageIndex:stages.findIndex(stage=>stage.status!=="completed"),isCompleted:ordered[index].executionCompleted}})})
+    }
     if(!staffAction||!canOperateRequest(actor,parent.data))reject(403,"Only an authorized employee may update service stages")
     if(http.headers.get("origin")!==url.origin)reject(403,"Invalid origin")
     if(!["processing","completed"].includes(parent.data.status))reject(409,"Begin processing before updating service stages")

@@ -18,6 +18,10 @@ export type AppRouteId =
   | "splash"
   | "onboarding"
   | "guest_home"
+  | "guest_services"
+  | "guest_service_detail"
+  | "guest_quote"
+  | "guest_track"
   | "auth_signin"
   | "auth_verify_otp"
   | "auth_forgot_password"
@@ -162,7 +166,31 @@ export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestinat
       requiredAudience: "public",
     }
   }
-  if (lowerHead === "guest" || lowerHead === "services" || lowerHead === "track") {
+  if (lowerHead === "services") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: second ? "guest_service_detail" : "guest_services",
+      entityId: second,
+      requiredAudience: "public",
+    }
+  }
+  if (lowerHead === "quote" || lowerHead === "request-quote") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "guest_quote",
+      entityId: second,
+      requiredAudience: "public",
+    }
+  }
+  if (lowerHead === "track") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "guest_track",
+      entityId: second,
+      requiredAudience: "public",
+    }
+  }
+  if (lowerHead === "guest") {
     return {
       rawUrl: trimmed,
       targetRoute: "guest_home",
@@ -190,6 +218,10 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "splash" ||
     route === "onboarding" ||
     route === "guest_home" ||
+    route === "guest_services" ||
+    route === "guest_service_detail" ||
+    route === "guest_quote" ||
+    route === "guest_track" ||
     route === "auth_signin" ||
     route === "auth_verify_otp" ||
     route === "auth_forgot_password" ||

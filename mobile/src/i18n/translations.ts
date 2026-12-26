@@ -263,6 +263,47 @@ export interface MobileTranslationStrings {
   biometricPreviewControlsTitle: string
   biometricPreviewTestFailBtn: string
   biometricPreviewTestRevokedBtn: string
+  guestHeroBadge: string
+  guestHeroTitle: string
+  guestHeroSubtitle: string
+  guestQuickQuoteCta: string
+  guestTrackShipmentCta: string
+  guestBrowseAllServicesBtn: string
+  guestFeaturedTitle: string
+  guestLastViewedBadge: string
+  guestViewDetailsBtn: string
+  guestRequestServiceQuoteBtn: string
+  guestPortalAccessTitle: string
+  guestPortalAccessSubtitle: string
+  guestContactTitle: string
+  guestContactSubtitle: string
+  guestServicesTitle: string
+  guestServicesSubtitle: string
+  guestServicesSearchLabel: string
+  guestServicesSearchPlaceholder: string
+  guestCatAll: string
+  guestCatFreight: string
+  guestCatClearance: string
+  guestCatStorageSpecial: string
+  guestServicesEmptyTitle: string
+  guestServicesEmptyBody: string
+  guestServicesResetFiltersBtn: string
+  guestDetailTitle: string
+  guestDetailServiceKeyLabel: string
+  guestDetailFeaturesTitle: string
+  guestDetailDocumentsTitle: string
+  guestDetailBestForLabel: string
+  guestDetailTransitLabel: string
+  guestDetailUnavailableBanner: string
+  guestDetailQuoteCta: string
+  guestQuoteHandoffTitle: string
+  guestQuoteHandoffSubtitle: string
+  guestQuoteSelectedServiceLabel: string
+  guestQuoteNoServiceSelected: string
+  guestQuoteMob009Notice: string
+  guestTrackHandoffTitle: string
+  guestTrackHandoffSubtitle: string
+  guestTrackMob010Notice: string
   navSharedStates: string
   stateRetryButton: string
   offlineFirstRunTitle: string
@@ -647,6 +688,47 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     biometricPreviewControlsTitle: "اختبار شروط القبول (معاينة محلية معزولة)",
     biometricPreviewTestFailBtn: "محاكاة فشل / إلغاء البصمة",
     biometricPreviewTestRevokedBtn: "محاكاة جلسة مبطلة بالخادم",
+    guestHeroBadge: "نايل لينك · بوابة الزائر",
+    guestHeroTitle: "خدمات لوجستية متكاملة من دمياط للعالم",
+    guestHeroSubtitle: "شحن بحري وجوي وبري وتخليص جمركي بوضوح كامل لكل بند قبل التنفيذ. استكشف خدماتنا أو اطلب عرض سعر مباشر.",
+    guestQuickQuoteCta: "طلب عرض سعر",
+    guestTrackShipmentCta: "تتبع شحنة",
+    guestBrowseAllServicesBtn: "عرض كل الخدمات",
+    guestFeaturedTitle: "الخدمات الرئيسية",
+    guestLastViewedBadge: "آخر خدمة مفتوحة",
+    guestViewDetailsBtn: "التفاصيل",
+    guestRequestServiceQuoteBtn: "طلب تسعير",
+    guestPortalAccessTitle: "هل لديك حساب شركة؟",
+    guestPortalAccessSubtitle: "سجّل الدخول لمتابعة شحناتك وعروض الأسعار والفواتير أو أنشئ حساب شركة جديدًا.",
+    guestContactTitle: "تواصل مباشر — دمياط، مصر",
+    guestContactSubtitle: "مراجعة تفاصيل الشحنة والمستندات مع فريق العمليات قبل الاتفاق.",
+    guestServicesTitle: "دليل خدمات نايل لينك",
+    guestServicesSubtitle: "اختر الخدمة المناسبة لشحنتك للاطلاع على تفاصيلها والانتقال مباشرة لنموذج عرض السعر.",
+    guestServicesSearchLabel: "ابحث عن خدمة",
+    guestServicesSearchPlaceholder: "مثال: بحري، تخليص، جوي، مخازن...",
+    guestCatAll: "الكل",
+    guestCatFreight: "الشحن والنقل",
+    guestCatClearance: "التخليص الجمركي",
+    guestCatStorageSpecial: "التخزين والتأمين",
+    guestServicesEmptyTitle: "لا توجد خدمات مطابقة للبحث",
+    guestServicesEmptyBody: "جرّب كلمة بحث أخرى أو أعِد عرض جميع خدمات نايل لينك المتاحة.",
+    guestServicesResetFiltersBtn: "عرض جميع الخدمات",
+    guestDetailTitle: "تفاصيل الخدمة",
+    guestDetailServiceKeyLabel: "مفتاح الخدمة المعتمد",
+    guestDetailFeaturesTitle: "ماذا تشمل الخدمة؟",
+    guestDetailDocumentsTitle: "المستندات الأساسية المعتادة",
+    guestDetailBestForLabel: "الأنسب لـ",
+    guestDetailTransitLabel: "الجدولة والمدة",
+    guestDetailUnavailableBanner: "هذه الخدمة غير متاحة حاليًا لطلب عرض سعر جديد ولا يُمرَّر معرّفها للنموذج.",
+    guestDetailQuoteCta: "اطلب عرض سعر لهذه الخدمة",
+    guestQuoteHandoffTitle: "طلب عرض سعر للزائر",
+    guestQuoteHandoffSubtitle: "تم تمرير مفتاح الخدمة المعتمد جاهزًا لنموذج التسعير الخارجي (MOB-009).",
+    guestQuoteSelectedServiceLabel: "الخدمة المختارة (serviceKey)",
+    guestQuoteNoServiceSelected: "لم يتم تحديد خدمة بعد — يمكنك اختيار خدمة من الدليل أو المتابعة بطلب عام.",
+    guestQuoteMob009Notice: "نموذج الإرسال الكامل المرتبط بـ POST /api/quick-quote سيُستكمل في المهمة التالية MOB-009 مع الاحتفاظ بنفس مفتاح الخدمة.",
+    guestTrackHandoffTitle: "تتبع شحنة للزائر",
+    guestTrackHandoffSubtitle: "استعلام عام معزول عن بوابة العملاء (يُستكمل في MOB-010).",
+    guestTrackMob010Notice: "هذه الواجهة عامة تمامًا ولا تعرض أي بيانات عملاء سابقين أو مسارات إدارة.",
     navSharedStates: "الحالات والانقطاع",
     stateRetryButton: "إعادة المحاولة",
     offlineFirstRunTitle: "لا يوجد اتصال بالإنترنت",
@@ -1029,6 +1111,47 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     biometricPreviewControlsTitle: "Acceptance Scenarios (Isolated Local Preview)",
     biometricPreviewTestFailBtn: "Simulate Biometric Fail",
     biometricPreviewTestRevokedBtn: "Simulate Revoked Server Session",
+    guestHeroBadge: "NileLink · Guest Portal",
+    guestHeroTitle: "Integrated Logistics from Damietta Worldwide",
+    guestHeroSubtitle: "Sea, air, land freight, and customs clearance with every cost on its own line. Explore services or request a quote.",
+    guestQuickQuoteCta: "Request Quote",
+    guestTrackShipmentCta: "Track Shipment",
+    guestBrowseAllServicesBtn: "Browse All Services",
+    guestFeaturedTitle: "Core Services",
+    guestLastViewedBadge: "Last Viewed",
+    guestViewDetailsBtn: "Details",
+    guestRequestServiceQuoteBtn: "Get Quote",
+    guestPortalAccessTitle: "Already have a company account?",
+    guestPortalAccessSubtitle: "Sign in to manage shipments, quotes, and invoices, or register a new business account.",
+    guestContactTitle: "Direct Operations Desk · Damietta, Egypt",
+    guestContactSubtitle: "Every shipment scope and document list is reviewed before finalizing terms.",
+    guestServicesTitle: "NileLink Services Directory",
+    guestServicesSubtitle: "Explore every published logistics service and carry its exact serviceKey straight into a quote.",
+    guestServicesSearchLabel: "Search services",
+    guestServicesSearchPlaceholder: "e.g. sea freight, customs, air, warehouse...",
+    guestCatAll: "All",
+    guestCatFreight: "Freight & Transport",
+    guestCatClearance: "Customs Clearance",
+    guestCatStorageSpecial: "Storage & Insurance",
+    guestServicesEmptyTitle: "No Matching Services Found",
+    guestServicesEmptyBody: "Try a different keyword or reset filters to browse all published NileLink services.",
+    guestServicesResetFiltersBtn: "Show All Services",
+    guestDetailTitle: "Service Details",
+    guestDetailServiceKeyLabel: "Canonical Service Key",
+    guestDetailFeaturesTitle: "What This Service Covers",
+    guestDetailDocumentsTitle: "Typical Required Documents",
+    guestDetailBestForLabel: "Best For",
+    guestDetailTransitLabel: "Scheduling & Transit",
+    guestDetailUnavailableBanner: "This service is currently unavailable for new quotes and its legacy key will not be forwarded.",
+    guestDetailQuoteCta: "Request Quote for This Service",
+    guestQuoteHandoffTitle: "Guest Quick Quote",
+    guestQuoteHandoffSubtitle: "Verified canonical serviceKey received cleanly for the external quote form (MOB-009).",
+    guestQuoteSelectedServiceLabel: "Selected Service (serviceKey)",
+    guestQuoteNoServiceSelected: "No specific service selected yet — pick one from Services or continue with a general quote.",
+    guestQuoteMob009Notice: "Full submission form connected to POST /api/quick-quote will be completed in MOB-009 while preserving this exact serviceKey handoff.",
+    guestTrackHandoffTitle: "Guest Shipment Tracking",
+    guestTrackHandoffSubtitle: "Public inquiry screen isolated from the customer portal (completed in MOB-010).",
+    guestTrackMob010Notice: "This public surface never exposes previous customer records or admin endpoints.",
     navSharedStates: "States & Offline",
     stateRetryButton: "Try again",
     offlineFirstRunTitle: "No Internet Connection",

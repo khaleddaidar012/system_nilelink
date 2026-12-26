@@ -8,6 +8,12 @@ import { ApiContractScreen } from "./src/screens/ApiContractScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
+import { GuestHomeScreen } from "./src/screens/GuestHomeScreen"
+import {
+  GuestHandoffPlaceholderScreen,
+  GuestServiceDetailScreen,
+} from "./src/screens/GuestServiceDetailScreen"
+import { GuestServicesScreen } from "./src/screens/GuestServicesScreen"
 import { OnboardingScreen } from "./src/screens/OnboardingScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -37,6 +43,13 @@ import {
   type BiometricBindingRecord,
   type BiometricCapabilityInfo,
 } from "./src/auth/biometricStorage"
+import {
+  createCleanGuestNavigationContext,
+  getServiceByKey,
+  resolveQuoteServiceHandoff,
+  type GuestNavigationContext,
+  type PortalRequestServiceKey,
+} from "./src/guest/servicesCatalogCore"
 import {
   mobileOfflineCache,
   mobileUploadQueue,
@@ -79,6 +92,10 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "splash",
   "onboarding",
   "guest_home",
+  "guest_services",
+  "guest_service_detail",
+  "guest_quote",
+  "guest_track",
   "auth_signin",
   "auth_verify_otp",
   "auth_forgot_password",
@@ -150,6 +167,9 @@ export default function App() {
   const [otpChallenge, setOtpChallenge] = useState<LoginOtpChallenge | null>(null)
   const [pendingOtpSession, setPendingOtpSession] = useState<AuthenticatedSessionRecord | null>(null)
   const [activeAuthRecord, setActiveAuthRecord] = useState<AuthenticatedSessionRecord | null>(null)
+  const [guestNav, setGuestNav] = useState<GuestNavigationContext>(() =>
+    createCleanGuestNavigationContext(),
+  )
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -306,6 +326,19 @@ export default function App() {
       }
 
       if (requestedWebRoute && canAccessRoute(requestedWebRoute, resolvedSession.role)) {
+        if (requestedWebRoute === "guest_service_detail" && Platform.OS === "web") {
+          const svcParam = new URLSearchParams(
+            ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+          ).get("service")
+          const matched = getServiceByKey(svcParam) ?? getServiceByKey("sea_freight")
+          if (matched) {
+            setGuestNav((prev) => ({
+              ...prev,
+              selectedServiceKey: matched.serviceKey,
+              detailReturnRoute: "guest_services",
+            }))
+          }
+        }
         setActiveRoute(requestedWebRoute)
         setPendingDestination(parsedPending)
         return
@@ -456,11 +489,12 @@ export default function App() {
           void mobileOfflineCache.purgeAccount(previousUserId)
           void mobileUploadQueue.purgeAccountOnLogout(previousUserId)
         }
-        // MOB-006: Unlink biometric session binding immediately on sign out
+        // MOB-006 & MOB-008: Unlink biometrics and reset guest context cleanly on sign out
         void mobileBiometricManager.revokeBinding()
         setBiometricBinding(null)
         setBiometricSheetMode(null)
         setActiveAuthRecord(null)
+        setGuestNav(createCleanGuestNavigationContext())
         void clearSessionMetadata()
       }
       const nextSession: SessionBootstrapSnapshot =
@@ -724,6 +758,35 @@ export default function App() {
     setBiometricBinding(null)
   }, [])
 
+  const handleOpenServiceDetail = useCallback(
+    (serviceKey: PortalRequestServiceKey, fromRoute: "guest_home" | "guest_services") => {
+      setGuestNav((prev) => ({
+        ...prev,
+        selectedServiceKey: serviceKey,
+        detailReturnRoute: fromRoute,
+      }))
+      navigateTo("guest_service_detail")
+    },
+    [navigateTo],
+  )
+
+  const handleRequestQuoteForService = useCallback(
+    (serviceKey?: PortalRequestServiceKey) => {
+      if (serviceKey) {
+        const handoff = resolveQuoteServiceHandoff(serviceKey)
+        setGuestNav((prev) => ({
+          ...prev,
+          selectedServiceKey: handoff.allowed ? handoff.sanitizedServiceKey : prev.selectedServiceKey,
+          quoteHandoffServiceKey: handoff.allowed ? handoff.sanitizedServiceKey : null,
+        }))
+      } else {
+        setGuestNav((prev) => ({ ...prev, quoteHandoffServiceKey: null }))
+      }
+      navigateTo("guest_quote")
+    },
+    [navigateTo],
+  )
+
   const fallbackWorkspaceRoute: WorkspaceAreaRoute =
     session.status === "authenticated"
       ? (getHomeRouteForRole(session.role) as WorkspaceAreaRoute)
@@ -806,8 +869,71 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "guest_home") {
+      return (
+        <GuestHomeScreen
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          lastViewedServiceKey={guestNav.selectedServiceKey}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenAllServices={() => navigateTo("guest_services")}
+          onOpenServiceDetail={(key) => handleOpenServiceDetail(key, "guest_home")}
+          onRequestQuoteForService={(key) => handleRequestQuoteForService(key)}
+          onOpenTrackShipment={() => navigateTo("guest_track")}
+          onGoToSignIn={() => navigateTo("auth_signin")}
+          onGoToRegister={() => navigateTo("auth_register")}
+          onOpenSettings={() => navigateTo("settings")}
+        />
+      )
+    }
+
+    if (activeRoute === "guest_services") {
+      return (
+        <GuestServicesScreen
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          selectedServiceKey={guestNav.selectedServiceKey}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToHome={() => navigateTo("guest_home")}
+          onOpenServiceDetail={(key) => handleOpenServiceDetail(key, "guest_services")}
+          onRequestQuoteForService={(key) => handleRequestQuoteForService(key)}
+        />
+      )
+    }
+
+    if (activeRoute === "guest_service_detail") {
+      return (
+        <GuestServiceDetailScreen
+          serviceKey={guestNav.selectedServiceKey ?? "sea_freight"}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(guestNav.detailReturnRoute)}
+          onProceedToQuote={(key) => handleRequestQuoteForService(key)}
+        />
+      )
+    }
+
+    if (activeRoute === "guest_quote" || activeRoute === "guest_track") {
+      return (
+        <GuestHandoffPlaceholderScreen
+          kind={activeRoute === "guest_quote" ? "quote" : "track"}
+          selectedServiceKey={guestNav.quoteHandoffServiceKey}
+          locale={prefs.locale}
+          resolvedTheme={resolvedTheme}
+          onBack={() => navigateTo("guest_home")}
+          onBrowseServices={() => navigateTo("guest_services")}
+        />
+      )
+    }
+
     if (
-      activeRoute === "guest_home" ||
       activeRoute === "auth_register" ||
       activeRoute === "customer_home" ||
       activeRoute === "staff_home"

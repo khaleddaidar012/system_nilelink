@@ -10,11 +10,9 @@ import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
 import { GuestHomeScreen } from "./src/screens/GuestHomeScreen"
 import { GuestQuickQuoteScreen } from "./src/screens/GuestQuickQuoteScreen"
-import {
-  GuestHandoffPlaceholderScreen,
-  GuestServiceDetailScreen,
-} from "./src/screens/GuestServiceDetailScreen"
+import { GuestServiceDetailScreen } from "./src/screens/GuestServiceDetailScreen"
 import { GuestServicesScreen } from "./src/screens/GuestServicesScreen"
+import { GuestTrackShipmentScreen } from "./src/screens/GuestTrackShipmentScreen"
 import { OnboardingScreen } from "./src/screens/OnboardingScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -339,6 +337,14 @@ export default function App() {
               quoteHandoffServiceKey: matched.serviceKey,
               detailReturnRoute: "guest_services",
             }))
+          }
+        }
+        if (requestedWebRoute === "guest_track" && Platform.OS === "web") {
+          const refParam = new URLSearchParams(
+            ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+          ).get("ref")
+          if (refParam) {
+            setGuestNav((prev) => ({ ...prev, trackQuery: refParam }))
           }
         }
         setActiveRoute(requestedWebRoute)
@@ -893,7 +899,12 @@ export default function App() {
           onOpenAllServices={() => navigateTo("guest_services")}
           onOpenServiceDetail={(key) => handleOpenServiceDetail(key, "guest_home")}
           onRequestQuoteForService={(key) => handleRequestQuoteForService(key)}
-          onOpenTrackShipment={() => navigateTo("guest_track")}
+          onOpenTrackShipment={(query) => {
+            if (typeof query === "string" && query.trim()) {
+              setGuestNav((prev) => ({ ...prev, trackQuery: query.trim() }))
+            }
+            navigateTo("guest_track")
+          }}
           onGoToSignIn={() => navigateTo("auth_signin")}
           onGoToRegister={() => navigateTo("auth_register")}
           onOpenSettings={() => navigateTo("settings")}
@@ -958,13 +969,18 @@ export default function App() {
 
     if (activeRoute === "guest_track") {
       return (
-        <GuestHandoffPlaceholderScreen
-          kind="track"
-          selectedServiceKey={guestNav.quoteHandoffServiceKey}
+        <GuestTrackShipmentScreen
+          apiClient={apiClient}
+          initialReference={guestNav.trackQuery}
           locale={prefs.locale}
+          themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
-          onBack={() => navigateTo("guest_home")}
-          onBrowseServices={() => navigateTo("guest_services")}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToHome={() => navigateTo("guest_home")}
+          onOpenServices={() => navigateTo("guest_services")}
+          onOpenQuote={() => handleRequestQuoteForService()}
+          onGoToSignIn={() => navigateTo("auth_signin")}
         />
       )
     }

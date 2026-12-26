@@ -495,6 +495,7 @@ export interface GuestNavigationContext {
   selectedServiceKey: PortalRequestServiceKey | null
   quoteHandoffServiceKey: PortalRequestServiceKey | null
   detailReturnRoute: "guest_home" | "guest_services"
+  trackQuery: string
 }
 
 /** Clean guest state after sign-out — guarantees zero leftover customer context. */
@@ -503,5 +504,6 @@ export function createCleanGuestNavigationContext(): GuestNavigationContext {
     selectedServiceKey: null,
     quoteHandoffServiceKey: null,
     detailReturnRoute: "guest_home",
+    trackQuery: "",
   }
 }

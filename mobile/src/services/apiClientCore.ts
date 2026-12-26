@@ -429,6 +429,31 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-010: Public limited shipment tracking (`POST /api/public/track`) — strictly never calls `/api/portal/shipments`. */
+  async trackPublicShipment(payload: {
+    reference: string
+    verification: string
+  }): Promise<{ ok: boolean; tracking?: unknown; code?: string; retryAfterSeconds?: number }> {
+    return this.execute<{
+      ok: boolean
+      tracking?: unknown
+      code?: string
+      retryAfterSeconds?: number
+    }>(
+      "/api/public/track",
+      {
+        method: "POST",
+        credentials: "omit",
+        body: JSON.stringify(payload),
+      },
+      {
+        operation: "guest.track.lookup",
+        skipSessionRefresh: true,
+        skipScopeSignal: true,
+      },
+    )
+  }
+
   /** Read-only public probe used by MOB-001 diagnostics without user credentials. */
   async checkEnvironmentHealth(signal?: AbortSignal): Promise<{ success: boolean; categories?: unknown[] }> {
     return this.execute<{ success: boolean; categories?: unknown[] }>(

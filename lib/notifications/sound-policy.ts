@@ -142,6 +142,7 @@ export interface FcmMessagePayload {
       notification: {
         channel_id: string
         tag: string
+        visibility: "PRIVATE"
         sound?: string
         default_sound?: boolean
         notification_count?: number
@@ -181,8 +182,61 @@ export interface ApnsMessagePayload {
 }
 
 /**
+ * MOB-016: Produces lock-screen-safe push summary copy that hides monetary amounts,
+ * customer PII, commercial registration numbers, and internal notes from locked screens
+ * while keeping a clear operational action cue.
+ */
+export function buildLockScreenSafePushContent(params: {
+  eventType?: string | null
+  locale?: "ar" | "en"
+}): { title: string; body: string } {
+  const ar = params.locale !== "en"
+  switch (params.eventType) {
+    case "milestone_completed":
+    case "tracking_update":
+      return ar
+        ? { title: "تحديث مرحلة شحنة", body: "اكتملت مرحلة جديدة. افتح التطبيق لعرض التفاصيل." }
+        : { title: "Shipment milestone update", body: "A new milestone was completed. Open the app to view details." }
+    case "quote_created":
+    case "new_quote":
+      return ar
+        ? { title: "عرض سعر جديد", body: "صدر عرض سعر جديد لطلبك. افتح التطبيق للمراجعة." }
+        : { title: "New quote available", body: "A new quote is ready for your request. Open the app to review." }
+    case "quote_expiring":
+      return ar
+        ? { title: "قرب انتهاء عرض سعر", body: "يقترب موعد انتهاء عرض السعر. افتح التطبيق للمراجعة." }
+        : { title: "Quote expiring soon", body: "A quote is nearing expiration. Open the app to review." }
+    case "ucr_or_documents_required":
+    case "documents_required":
+      return ar
+        ? { title: "مطلوب مستندات للطلب", body: "يرجى مراجعة المحادثة لاستكمال المستندات المطلوبة." }
+        : { title: "Documents required", body: "Please check your thread to provide the requested documents." }
+    case "invoice_issued":
+      return ar
+        ? { title: "إصدار فاتورة جديدة", body: "تم إصدار فاتورة جديدة لحساب شركتك. افتح التطبيق للعرض." }
+        : { title: "New invoice issued", body: "A new invoice was issued for your company. Open the app to view." }
+    case "document_expiring":
+    case "document_rejected":
+    case "document_expiring_or_rejected":
+      return ar
+        ? { title: "تحديث حالة مستند", body: "يوجد تنبيه حول صلاحية أو مراجعة أحد مستندات شركتك." }
+        : { title: "Document status alert", body: "There is an update on one of your company documents." }
+    case "message_received":
+    case "chat_message":
+      return ar
+        ? { title: "رسالة جديدة من نايل لينك", body: "لديك رسالة جديدة من فريق التشغيل." }
+        : { title: "New message from NileLink", body: "You have a new message from the operations team." }
+    default:
+      return ar
+        ? { title: "إشعار جديد من نايل لينك", body: "لديك تحديث جديد. افتح التطبيق لعرض التفاصيل." }
+        : { title: "New NileLink update", body: "You have a new update. Open the app to view details." }
+  }
+}
+
+/**
  * Builds an FCM HTTP v1 payload for Android.
  * - Uses unique `tag` (= eventId) and NEVER shares a collapse_key so every notification displays individually.
+ * - Sets `visibility: "PRIVATE"` so Android hides sensitive content on locked screens (MOB-016).
  * - Routes preceding notifications to `nilelink_general_silent_v1` (sound omitted) and final notification
  *   to `nilelink_general_stamp_v1` (with `stamp_362622`) or `nilelink_general_system_v1`.
  * - Instructs client with `suppressClientManualSound: "true"` and `groupAlertBehavior: "children"`.
@@ -194,6 +248,7 @@ export function buildFcmPayload(
   const androidNotification: FcmMessagePayload["message"]["android"]["notification"] = {
     channel_id: decision.androidChannelId,
     tag: envelope.eventId,
+    visibility: "PRIVATE",
   }
 
   if (decision.playSound && decision.androidSound) {

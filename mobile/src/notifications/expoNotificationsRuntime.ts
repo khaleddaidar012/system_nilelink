@@ -154,6 +154,53 @@ export function subscribeToNativePushTokenRotation(
 }
 
 /**
+ * MOB-016: Subscribes to user taps on OS push/local notifications (foreground & background)
+ * and extracts the `deepLink` + `notificationId` payload cleanly.
+ */
+export function subscribeToNotificationTapResponses(
+  onTap: (payload: { deepLink: string | null; notificationId: string | null }) => void,
+): () => void {
+  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+    const rawData = (response.notification.request.content.data ?? {}) as Record<string, unknown>
+    const deepLink = typeof rawData.deepLink === "string" && rawData.deepLink.trim() ? rawData.deepLink.trim() : null
+    const notificationId =
+      typeof rawData.notificationId === "string" && rawData.notificationId.trim()
+        ? rawData.notificationId.trim()
+        : null
+    onTap({ deepLink, notificationId })
+  })
+  return () => {
+    try {
+      sub.remove()
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+}
+
+/**
+ * MOB-016: Reads the notification that cold-started the app from a terminated state (if any).
+ */
+export async function getInitialNotificationDeepLink(): Promise<{
+  deepLink: string | null
+  notificationId: string | null
+} | null> {
+  try {
+    const response = await Notifications.getLastNotificationResponseAsync()
+    if (!response) return null
+    const rawData = (response.notification.request.content.data ?? {}) as Record<string, unknown>
+    const deepLink = typeof rawData.deepLink === "string" && rawData.deepLink.trim() ? rawData.deepLink.trim() : null
+    const notificationId =
+      typeof rawData.notificationId === "string" && rawData.notificationId.trim()
+        ? rawData.notificationId.trim()
+        : null
+    return deepLink || notificationId ? { deepLink, notificationId } : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Schedules a single local OS notification with exact MOB-041 channel/sound routing.
  * Never triggers manual audio playback on top of the OS notification.
  */

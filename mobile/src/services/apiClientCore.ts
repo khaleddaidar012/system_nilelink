@@ -326,20 +326,46 @@ export class NileLinkHttpClient {
     )
   }
 
-  async listPortalNotifications() {
+  async listPortalNotifications(opts?: { page?: number; limit?: number }) {
+    const params = new URLSearchParams()
+    if (opts?.page) params.set("page", String(opts.page))
+    if (opts?.limit) params.set("limit", String(opts.limit))
+    const query = params.toString()
     return this.execute<Record<string, unknown>>(
-      "/api/portal/notifications",
+      `/api/portal/notifications${query ? `?${query}` : ""}`,
       { method: "GET" },
       { operation: "portal.notifications.list" },
     )
   }
 
-  async markNotificationsRead(payload: { notificationIds?: string[]; all?: boolean }) {
-    return this.execute<Record<string, unknown>>(
+  async markNotificationsRead(payload?: {
+    notificationId?: string
+    notificationIds?: string[]
+    all?: boolean
+  }) {
+    const bodyPayload: Record<string, unknown> = {}
+    if (payload?.notificationId) {
+      bodyPayload.notificationId = payload.notificationId
+    } else if (Array.isArray(payload?.notificationIds) && payload.notificationIds.length > 0) {
+      bodyPayload.notificationIds = payload.notificationIds
+    }
+    return this.execute<{ success: boolean }>(
       "/api/portal/notifications/mark-read",
-      { method: "POST", body: JSON.stringify(payload) },
+      { method: "POST", body: JSON.stringify(bodyPayload) },
       { operation: "portal.notifications.markRead" },
     )
+  }
+
+  async listChatThreads() {
+    return this.execute<Record<string, unknown>>(
+      "/api/chat",
+      { method: "GET" },
+      { operation: "portal.chat.list" },
+    )
+  }
+
+  getPortalEventsUrl(): string {
+    return `${this.baseUrl}/api/portal/events`
   }
 
   async getAdminOverview() {

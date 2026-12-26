@@ -67,6 +67,7 @@ export interface CustomerHomeScreenProps {
   deniedReason?: "unauthorized_role_link" | null
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
+  onOpenNotifications?: () => void
   onOpenSettings: () => void
   onSignOut: () => void
 }
@@ -90,6 +91,7 @@ export function CustomerHomeScreen({
   deniedReason = null,
   onChangeLocale,
   onChangeThemeMode,
+  onOpenNotifications,
   onOpenSettings,
   onSignOut,
 }: CustomerHomeScreenProps) {
@@ -223,6 +225,10 @@ export function CustomerHomeScreen({
     entityLabel?: string,
   ) => {
     if (target === "customer_home") return
+    if (target === "portal_notifications" && onOpenNotifications) {
+      onOpenNotifications()
+      return
+    }
     if (target === "portal_account") {
       setAccountSheetOpen(true)
       return

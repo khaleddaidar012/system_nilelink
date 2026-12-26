@@ -8,3 +8,7 @@ export async function requestOsNotificationPermission() {
 }
 export const getNativePushToken = async () => null
 export const subscribeToNativePushTokenRotation = (_onTokenRotated: (token: string) => void) => () => {}
+export const subscribeToNotificationTapResponses = (
+  _onTap: (payload: { deepLink: string | null; notificationId: string | null }) => void,
+) => () => {}
+export const getInitialNotificationDeepLink = async () => null

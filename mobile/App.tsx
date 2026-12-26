@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { AppState, I18nManager, Platform, StyleSheet, useColorScheme, View } from "react-native"
+import { AppState, I18nManager, Linking, Platform, StyleSheet, useColorScheme, View } from "react-native"
 import { StatusBar } from "expo-status-bar"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { AppHeader } from "./src/components/ui"
@@ -17,6 +17,10 @@ import { GuestServiceDetailScreen } from "./src/screens/GuestServiceDetailScreen
 import { GuestServicesScreen } from "./src/screens/GuestServicesScreen"
 import { GuestTrackShipmentScreen } from "./src/screens/GuestTrackShipmentScreen"
 import { OnboardingScreen } from "./src/screens/OnboardingScreen"
+import {
+  NotificationsScreen,
+  type NotificationsPreviewSimulation,
+} from "./src/screens/NotificationsScreen"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -84,11 +88,13 @@ import {
   type UserAppPreferences,
 } from "./src/notifications/preferencesStorage"
 import {
+  getInitialNotificationDeepLink,
   initializePlatformNotificationChannels,
   readOsNotificationPermission,
   registerForegroundNotificationHandler,
   requestOsNotificationPermission,
   subscribeToNativePushTokenRotation,
+  subscribeToNotificationTapResponses,
   type PermissionState,
 } from "./src/notifications/expoNotificationsRuntime"
 import { openDeviceNotificationSettings } from "./src/notifications/deviceSettings"
@@ -113,6 +119,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "auth_register",
   "account_onboarding",
   "notif_permission",
+  "portal_notifications",
   "customer_home",
   "settings",
   "diagnostics",
@@ -134,6 +141,9 @@ function readRequestedWebRoute(): AppRouteId | null {
     if (raw === "biometric_prompt" || raw === "face-id" || raw === "biometrics") return "auth_signin"
     if (raw === "notif_permission" || raw === "notifications_permission" || raw === "push_permission") {
       return "notif_permission"
+    }
+    if (raw === "notifications" || raw === "portal_notifications") {
+      return "portal_notifications"
     }
     if (
       raw === "verify_contact" ||
@@ -207,6 +217,8 @@ export default function App() {
   const [notifPrimerStatus, setNotifPrimerStatus] = useState<string | null>(null)
   const [notifPrimerError, setNotifPrimerError] = useState<string | null>(null)
   const [previewNotifState, setPreviewNotifState] = useState<PermissionState | null>(null)
+  const [previewNotifSim, setPreviewNotifSim] = useState<NotificationsPreviewSimulation>("normal")
+  const [activeNotificationDeepLink, setActiveNotificationDeepLink] = useState<string | null>(null)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -370,7 +382,17 @@ export default function App() {
       setBiometricBinding(bioState.binding)
       setSession(resolvedSession)
 
-      const parsedPending = savedPendingUrl ? parseDeepLinkDestination(savedPendingUrl) : null
+      // MOB-016: Also capture cold-start deep links from OS notification tap or external URL
+      let coldStartUrl = savedPendingUrl
+      if (Platform.OS !== "web" && !coldStartUrl) {
+        const [initialNotif, initialUrl] = await Promise.all([
+          getInitialNotificationDeepLink(),
+          Linking.getInitialURL().catch(() => null),
+        ])
+        coldStartUrl = initialNotif?.deepLink ?? initialUrl ?? null
+      }
+
+      const parsedPending = coldStartUrl ? parseDeepLinkDestination(coldStartUrl) : null
       const requestedWebRoute = bootNonce === 0 ? readRequestedWebRoute() : null
       const rawScreenParam =
         Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
@@ -431,6 +453,31 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-016 direct preview shortcuts for Notifications Inbox (`?screen=notifications&sim=normal|empty|deleted|forbidden`)
+      if (rawScreenParam === "notifications" || rawScreenParam === "portal_notifications") {
+        const simParam =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              ).get("sim")
+            : null
+        const simMode: NotificationsPreviewSimulation =
+          simParam === "empty" || simParam === "deleted" || simParam === "forbidden"
+            ? simParam
+            : "normal"
+        setPreviewNotifSim(simMode)
+        setActiveNotificationDeepLink(null)
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_notifications")
         return
       }
 
@@ -531,10 +578,23 @@ export default function App() {
         pendingDestination: parsedPending,
       })
 
-      setActiveRoute(decision.route)
+      setActiveRoute(
+        decision.restoredDestination?.rawUrl &&
+          decision.restoredDestination.targetRoute === "customer_home" &&
+          decision.restoredDestination.entityType &&
+          resolvedSession.status === "authenticated"
+          ? "portal_notifications"
+          : decision.route,
+      )
       setRestoredDestination(decision.restoredDestination)
       setPendingDestination(decision.retainedPendingDestination)
       setDeniedReason(decision.deniedReason)
+      if (decision.restoredDestination?.rawUrl && resolvedSession.status === "authenticated") {
+        setActiveNotificationDeepLink(decision.restoredDestination.rawUrl)
+      }
+      if (decision.retainedPendingDestination?.rawUrl) {
+        await savePendingDeepLink(decision.retainedPendingDestination.rawUrl)
+      }
 
       if (!decision.retainedPendingDestination && savedPendingUrl) {
         await savePendingDeepLink(null)
@@ -583,6 +643,57 @@ export default function App() {
         .catch(() => setSyncWarning(true))
     })
   }, [activeAuthRecord?.userId, buildPushSyncContext, pushRegistrationManager])
+
+  // MOB-016: Handle OS notification taps (foreground/background) & incoming `nilelink://` URLs.
+  const handleIncomingDeepLink = useCallback(
+    async (rawUrl: string | null | undefined, notificationId?: string | null) => {
+      if (!rawUrl) return
+      const parsed = parseDeepLinkDestination(rawUrl)
+      if (!parsed) {
+        if (session.status === "authenticated") {
+          setActiveNotificationDeepLink(rawUrl)
+          setActiveRoute("portal_notifications")
+        }
+        return
+      }
+      if (session.status !== "authenticated") {
+        setPendingDestination(parsed)
+        await savePendingDeepLink(parsed.rawUrl)
+        setActiveRoute("auth_signin")
+        return
+      }
+      if (notificationId && Platform.OS !== "web") {
+        void apiClient.markNotificationsRead({ notificationId }).catch(() => undefined)
+      }
+      const decision = resolvePostBootstrapRoute({
+        onboardingCompleted: true,
+        session,
+        pendingDestination: parsed,
+      })
+      setDeniedReason(decision.deniedReason)
+      if (decision.deniedReason === "unauthorized_role_link") {
+        setActiveRoute(decision.route)
+        return
+      }
+      setActiveNotificationDeepLink(parsed.rawUrl)
+      setActiveRoute("portal_notifications")
+    },
+    [apiClient, session],
+  )
+
+  useEffect(() => {
+    if (Platform.OS === "web") return
+    const unsubTap = subscribeToNotificationTapResponses(({ deepLink, notificationId }) => {
+      void handleIncomingDeepLink(deepLink, notificationId)
+    })
+    const urlSub = Linking.addEventListener("url", ({ url }) => {
+      void handleIncomingDeepLink(url)
+    })
+    return () => {
+      unsubTap()
+      urlSub.remove()
+    }
+  }, [handleIncomingDeepLink])
 
   const navigateTo = useCallback(
     (nextRoute: AppRouteId) => {
@@ -650,7 +761,16 @@ export default function App() {
         session: nextSession,
         pendingDestination,
       })
-      setActiveRoute(decision.route)
+      const postAuthRoute =
+        decision.restoredDestination?.rawUrl &&
+        decision.restoredDestination.targetRoute === "customer_home" &&
+        decision.restoredDestination.entityType
+          ? "portal_notifications"
+          : decision.route
+      setActiveRoute(postAuthRoute)
+      if (decision.restoredDestination?.rawUrl) {
+        setActiveNotificationDeepLink(decision.restoredDestination.rawUrl)
+      }
       setRestoredDestination(decision.restoredDestination)
       setPendingDestination(decision.retainedPendingDestination)
       setDeniedReason(decision.deniedReason)
@@ -741,7 +861,16 @@ export default function App() {
         session: nextSession,
         pendingDestination,
       })
-      setActiveRoute(decision.route)
+      const postAuthRoute =
+        decision.restoredDestination?.rawUrl &&
+        decision.restoredDestination.targetRoute === "customer_home" &&
+        decision.restoredDestination.entityType
+          ? "portal_notifications"
+          : decision.route
+      setActiveRoute(postAuthRoute)
+      if (decision.restoredDestination?.rawUrl) {
+        setActiveNotificationDeepLink(decision.restoredDestination.rawUrl)
+      }
       setRestoredDestination(decision.restoredDestination)
       setPendingDestination(decision.retainedPendingDestination)
       setDeniedReason(decision.deniedReason)
@@ -1356,6 +1485,28 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_notifications") {
+      return (
+        <NotificationsScreen
+          apiClient={apiClient}
+          session={session}
+          initialDeepLinkUrl={activeNotificationDeepLink}
+          previewSimulation={previewNotifSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => {
+            setActiveNotificationDeepLink(null)
+            const home = getHomeRouteForRole(session.role)
+            setActiveRoute(home)
+            syncWebQueryRoute(home)
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "customer_home") {
       return (
         <CustomerHomeScreen
@@ -1368,6 +1519,11 @@ export default function App() {
           deniedReason={deniedReason}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
+          onOpenNotifications={() => {
+            setPreviewNotifSim("normal")
+            setActiveNotificationDeepLink(null)
+            navigateTo("portal_notifications")
+          }}
           onOpenSettings={() => navigateTo("settings")}
           onSignOut={() => handleSimulateSession("guest")}
         />

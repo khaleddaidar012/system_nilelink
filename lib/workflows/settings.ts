@@ -72,6 +72,11 @@ export async function handleNotifications(store: WorkflowStore, actor: Actor, ar
     return response({ success: true })
   }
   const rows = await store.list("notifications", predicate, values, "createdAt DESC, id DESC")
+  const unreadCount = rows.reduce((count, row) => {
+    const note = row.data
+    const isRead = !!note.isRead || (note.readBy || []).includes(actor.user._id)
+    return isRead ? count : count + 1
+  }, 0)
   const notifications = []
   for (const row of rows.slice((page - 1) * limit, page * limit)) {
     const note = row.data
@@ -80,5 +85,5 @@ export async function handleNotifications(store: WorkflowStore, actor: Actor, ar
       ...(admin && note.recipientCustomerId ? { recipientCustomerId: customer ? fields(customer.data, ["_id", "companyName", "commercialRegisterNumber"]) : null } : {}),
       actionUrl: note.actionUrl || (note.relatedRequestId ? `/${admin ? "admin" : "portal"}/requests/${note.relatedRequestId}` : note.relatedDocumentId ? admin ? "/admin/documents/review" : "/portal/documents" : undefined) })
   }
-  return response({ notifications, total: rows.length, page, pages: Math.ceil(rows.length / limit) })
+  return response({ notifications, total: rows.length, unreadCount, page, pages: Math.ceil(rows.length / limit) })
 }

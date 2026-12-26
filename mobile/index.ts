@@ -1,3 +1,4 @@
+import "./previewFrame"
 import { registerRootComponent } from "expo"
 import App from "./App"
 

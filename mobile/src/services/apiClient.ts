@@ -6,10 +6,13 @@
  */
 
 import Constants from "expo-constants"
+import {
+  DEFAULT_ALLOWED_API_HOSTS,
+  HEALTH_PROBE_ENDPOINT,
+  validateApprovedApiBaseUrl,
+} from "../config/environment"
 import type { SoundChoice } from "../notifications/soundConfig"
 import type { AppLocale } from "../i18n/translations"
-
-const DEFAULT_ALLOWED_HOSTS = ["nilelinklogistics.com", "staging.nilelinklogistics.com"]
 
 export interface MobileApiConfig {
   baseUrl: string
@@ -21,24 +24,14 @@ export function resolveMobileApiConfig(): MobileApiConfig {
     apiBaseUrl?: string
     allowedApiHosts?: string[]
   }
-  const baseUrl = (extra.apiBaseUrl || "https://nilelinklogistics.com").replace(/\/+$/, "")
-  const allowedHosts = Array.isArray(extra.allowedApiHosts) && extra.allowedApiHosts.length > 0
-    ? extra.allowedApiHosts
-    : DEFAULT_ALLOWED_HOSTS
+  const rawBaseUrl = (extra.apiBaseUrl || "https://nilelinklogistics.com").replace(/\/+$/, "")
+  const allowedHosts =
+    Array.isArray(extra.allowedApiHosts) && extra.allowedApiHosts.length > 0
+      ? extra.allowedApiHosts
+      : [...DEFAULT_ALLOWED_API_HOSTS]
 
-  const parsed = new URL(baseUrl)
-  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
-    throw new Error("MOB-001: Mobile API base URL must use HTTPS.")
-  }
-  if (
-    parsed.hostname !== "localhost" &&
-    parsed.hostname !== "127.0.0.1" &&
-    !allowedHosts.includes(parsed.hostname)
-  ) {
-    throw new Error(`MOB-001: Unapproved mobile API host: ${parsed.hostname}`)
-  }
-
-  return { baseUrl, allowedHosts }
+  const validated = validateApprovedApiBaseUrl(rawBaseUrl, allowedHosts)
+  return { baseUrl: validated.baseUrl, allowedHosts }
 }
 
 export class NileLinkMobileApiClient {
@@ -116,6 +109,15 @@ export class NileLinkMobileApiClient {
     return this.request("/api/mobile/notification-preferences", {
       method: "PUT",
       body: JSON.stringify(payload),
+    })
+  }
+
+  /** Read-only public probe used by MOB-001 diagnostics without user credentials. */
+  async checkEnvironmentHealth(signal?: AbortSignal): Promise<{ success: boolean; categories?: unknown[] }> {
+    return this.request(HEALTH_PROBE_ENDPOINT, {
+      method: "GET",
+      credentials: "omit",
+      ...(signal ? { signal } : {}),
     })
   }
 }

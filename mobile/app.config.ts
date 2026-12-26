@@ -25,7 +25,8 @@ const config: ExpoConfig = {
   scheme: "nilelink",
   orientation: "portrait",
   userInterfaceStyle: "automatic",
-  platforms: ["ios", "android"],
+  platforms: ["ios", "android", "web"],
+  web: { bundler: "metro" },
   locales: {
     ar: "./src/i18n/native/ar.json",
     en: "./src/i18n/native/en.json",

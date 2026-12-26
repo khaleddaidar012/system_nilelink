@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { AppState, I18nManager, useColorScheme } from "react-native"
+import { AppState, I18nManager, Platform, Pressable, StyleSheet, Text, useColorScheme, View } from "react-native"
 import { StatusBar } from "expo-status-bar"
-import { SafeAreaProvider } from "react-native-safe-area-context"
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
+import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import {
   DEFAULT_USER_APP_PREFERENCES,
@@ -17,12 +18,31 @@ import {
   type PermissionState,
 } from "./src/notifications/expoNotificationsRuntime"
 import type { SoundChoice } from "./src/notifications/soundConfig"
-import { isRtlLocale, type AppLocale } from "./src/i18n/translations"
-import type { ResolvedTheme, ThemeMode } from "./src/theme/tokens"
+import { isRtlLocale, TRANSLATIONS, type AppLocale } from "./src/i18n/translations"
+import { getPalette, RADIUS, SPACING, type ResolvedTheme, type ThemeMode } from "./src/theme/tokens"
 import { NileLinkMobileApiClient } from "./src/services/apiClient"
+
+type ActiveScreen = "diagnostics" | "settings"
+
+function resolveInitialScreen(): ActiveScreen {
+  if (Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis) {
+    try {
+      const search = (globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""
+      const params = new URLSearchParams(search)
+      const requested = params.get("screen")
+      if (requested === "diagnostics" || requested === "settings") {
+        return requested
+      }
+    } catch {
+      // Ignore malformed browser query string
+    }
+  }
+  return "diagnostics"
+}
 
 export default function App() {
   const systemScheme = useColorScheme()
+  const [activeScreen, setActiveScreen] = useState<ActiveScreen>(resolveInitialScreen)
   const [prefs, setPrefs] = useState<UserAppPreferences>(DEFAULT_USER_APP_PREFERENCES)
   const [permissionState, setPermissionState] = useState<PermissionState>("undetermined")
   const [syncWarning, setSyncWarning] = useState(false)
@@ -37,6 +57,27 @@ export default function App() {
         ? "dark"
         : "light"
       : prefs.themeMode
+
+  const palette = getPalette(resolvedTheme)
+  const t = TRANSLATIONS[prefs.locale]
+  const rowDirection = isRtlLocale(prefs.locale) ? "row-reverse" : "row"
+
+  const handleSelectScreen = useCallback((screen: ActiveScreen) => {
+    setActiveScreen(screen)
+    if (Platform.OS === "web" && typeof globalThis !== "undefined" && "history" in globalThis && "location" in globalThis) {
+      try {
+        const win = globalThis as unknown as {
+          location: { pathname: string; search: string }
+          history: { replaceState: (data: unknown, unused: string, url?: string | URL | null) => void }
+        }
+        const params = new URLSearchParams(win.location.search)
+        params.set("screen", screen)
+        win.history.replaceState(null, "", `${win.location.pathname}?${params.toString()}`)
+      } catch {
+        // Ignore history restrictions in sandboxed iframes
+      }
+    }
+  }, [])
 
   // Register foreground presentation handler once; reads latest preferences via ref.
   useEffect(() => {
@@ -158,22 +199,120 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style={resolvedTheme === "dark" ? "light" : "dark"} />
-      <SettingsScreen
-        api={apiClient}
-        setSyncWarning={setSyncWarning}
-        locale={prefs.locale}
-        themeMode={prefs.themeMode}
-        resolvedTheme={resolvedTheme}
-        permissionState={permissionState}
-        soundEnabled={prefs.sound.soundEnabled}
-        soundChoice={prefs.sound.soundChoice}
-        syncWarning={syncWarning}
-        onChangeLocale={handleChangeLocale}
-        onChangeThemeMode={handleChangeThemeMode}
-        onRequestPermission={handleRequestPermission}
-        onToggleSoundEnabled={handleToggleSoundEnabled}
-        onSelectSoundChoice={handleSelectSoundChoice}
-      />
+      <SafeAreaView
+        edges={["top", "left", "right"]}
+        style={[styles.appShell, { backgroundColor: palette.canvas }]}
+      >
+        <View
+          style={[
+            styles.topSwitchBar,
+            {
+              flexDirection: rowDirection,
+              backgroundColor: palette.surface,
+              borderBottomColor: palette.border,
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeScreen === "settings" }}
+            onPress={() => handleSelectScreen("settings")}
+            style={[
+              styles.topTab,
+              activeScreen === "settings" && { backgroundColor: palette.accent },
+            ]}
+          >
+            <Text
+              style={[
+                styles.topTabLabel,
+                {
+                  color:
+                    activeScreen === "settings" ? palette.accentOnFill : palette.textSecondary,
+                },
+              ]}
+            >
+              {t.navSettings}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeScreen === "diagnostics" }}
+            onPress={() => handleSelectScreen("diagnostics")}
+            style={[
+              styles.topTab,
+              activeScreen === "diagnostics" && { backgroundColor: palette.accent },
+            ]}
+          >
+            <Text
+              style={[
+                styles.topTabLabel,
+                {
+                  color:
+                    activeScreen === "diagnostics" ? palette.accentOnFill : palette.textSecondary,
+                },
+              ]}
+            >
+              {t.navDiagnostics}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.screenContainer}>
+          {activeScreen === "diagnostics" ? (
+            <DiagnosticsScreen
+              locale={prefs.locale}
+              themeMode={prefs.themeMode}
+              resolvedTheme={resolvedTheme}
+              onChangeLocale={handleChangeLocale}
+              onChangeThemeMode={handleChangeThemeMode}
+            />
+          ) : (
+            <SettingsScreen
+              api={apiClient}
+              setSyncWarning={setSyncWarning}
+              locale={prefs.locale}
+              themeMode={prefs.themeMode}
+              resolvedTheme={resolvedTheme}
+              permissionState={permissionState}
+              soundEnabled={prefs.sound.soundEnabled}
+              soundChoice={prefs.sound.soundChoice}
+              syncWarning={syncWarning}
+              onChangeLocale={handleChangeLocale}
+              onChangeThemeMode={handleChangeThemeMode}
+              onRequestPermission={handleRequestPermission}
+              onToggleSoundEnabled={handleToggleSoundEnabled}
+              onSelectSoundChoice={handleSelectSoundChoice}
+            />
+          )}
+        </View>
+      </SafeAreaView>
     </SafeAreaProvider>
   )
 }
+
+const styles = StyleSheet.create({
+  appShell: {
+    flex: 1,
+  },
+  topSwitchBar: {
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    gap: SPACING.sm,
+    borderBottomWidth: 1,
+  },
+  topTab: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: RADIUS.md,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: SPACING.md,
+  },
+  topTabLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  screenContainer: {
+    flex: 1,
+  },
+})

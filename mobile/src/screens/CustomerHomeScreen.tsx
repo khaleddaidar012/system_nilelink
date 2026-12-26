@@ -68,6 +68,7 @@ export interface CustomerHomeScreenProps {
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onOpenNotifications?: () => void
+  onOpenRequests?: () => void
   onOpenSettings: () => void
   onSignOut: () => void
 }
@@ -92,6 +93,7 @@ export function CustomerHomeScreen({
   onChangeLocale,
   onChangeThemeMode,
   onOpenNotifications,
+  onOpenRequests,
   onOpenSettings,
   onSignOut,
 }: CustomerHomeScreenProps) {
@@ -227,6 +229,10 @@ export function CustomerHomeScreen({
     if (target === "customer_home") return
     if (target === "portal_notifications" && onOpenNotifications) {
       onOpenNotifications()
+      return
+    }
+    if (target === "portal_requests" && onOpenRequests) {
+      onOpenRequests()
       return
     }
     if (target === "portal_account") {

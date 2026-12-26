@@ -112,13 +112,68 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
 
   if (action === "requests-list" || action === "admin-requests-list") {
     const { page: requestedPage, limit } = paging(url, action.startsWith("admin") ? 50 : 20)
-    const page = action.startsWith("admin") ? requestedPage : 1
-    const status = url.searchParams.get("status")
-    let rows = action === "requests-list" ? await store.list("customer_requests", "customerId = ?", [actor.customer!.id], "json_extract(data, '$.createdAt') DESC, id DESC")
-      : await store.list("customer_requests", status && status !== "all" ? "status = ?" : "1=1", status && status !== "all" ? [status] : [], "json_extract(data, '$.createdAt') DESC, id DESC")
-    const total = rows.length
-    if (action === "admin-requests-list") rows = rows.slice((page - 1) * limit, page * limit)
-    return response({ requests: await Promise.all(rows.map(row => populatedRequest(store, row, staffAction))), total, page, limit })
+    const hasExplicitPaging = url.searchParams.has("page") || url.searchParams.has("limit")
+    const page = action.startsWith("admin") || hasExplicitPaging ? requestedPage : 1
+    const statusParam = url.searchParams.get("status")?.trim() || ""
+    const opParam = url.searchParams.get("operationType")?.trim() || ""
+    const serviceKeyParam = url.searchParams.get("serviceKey")?.trim() || ""
+    const queryParam = url.searchParams.get("q")?.trim().toLowerCase() || ""
+
+    if (action === "admin-requests-list") {
+      let rows = await store.list(
+        "customer_requests",
+        statusParam && statusParam !== "all" ? "status = ?" : "1=1",
+        statusParam && statusParam !== "all" ? [statusParam] : [],
+        "json_extract(data, '$.createdAt') DESC, id DESC",
+      )
+      const total = rows.length
+      rows = rows.slice((page - 1) * limit, page * limit)
+      return response({ requests: await Promise.all(rows.map(row => populatedRequest(store, row, true))), total, page, limit })
+    }
+
+    const allRows = await store.list(
+      "customer_requests",
+      "customerId = ?",
+      [actor.customer!.id],
+      "json_extract(data, '$.createdAt') DESC, id DESC",
+    )
+    const accountTotal = allRows.length
+
+    let filteredRows = allRows
+    if (statusParam && statusParam !== "all") {
+      if (statusParam === "active") {
+        filteredRows = filteredRows.filter(row => !["completed", "cancelled"].includes(String(row.data.status || "")))
+      } else {
+        const wanted = new Set(statusParam.split(",").map(s => s.trim()).filter(Boolean))
+        filteredRows = filteredRows.filter(row => wanted.has(String(row.data.status || "")))
+      }
+    }
+    if (opParam && opParam !== "all") {
+      filteredRows = filteredRows.filter(row => String(row.data.operationType || "none") === opParam)
+    }
+    if (queryParam) {
+      filteredRows = filteredRows.filter(row => {
+        const d = row.data
+        const haystack = [d.trackingNumber, d.subject, d.description, d.origin, d.destination, d.complianceNumber]
+          .filter((v): v is string => typeof v === "string")
+          .join(" ")
+          .toLowerCase()
+        return haystack.includes(queryParam)
+      })
+    }
+
+    let populated = await Promise.all(filteredRows.map(row => populatedRequest(store, row, false)))
+    if (serviceKeyParam && serviceKeyParam !== "all") {
+      const wantedServices = new Set(serviceKeyParam.split(",").map(s => s.trim()).filter(Boolean))
+      populated = populated.filter(item =>
+        Array.isArray(item.services) && item.services.some((svc: { serviceKey?: string }) => wantedServices.has(String(svc.serviceKey || ""))),
+      )
+    }
+
+    const total = populated.length
+    const pages = Math.max(1, Math.ceil(total / limit))
+    const sliced = hasExplicitPaging ? populated.slice((page - 1) * limit, page * limit) : populated
+    return response({ requests: sliced, total, accountTotal, page, limit, pages })
   }
 
   if (action === "quotes-list" || action === "admin-quotes-list") {

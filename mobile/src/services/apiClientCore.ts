@@ -248,10 +248,35 @@ export class NileLinkHttpClient {
     }
   }
 
-  async listPortalRequests() {
-    return this.execute<{ requests: Record<string, unknown>[] }>(
-      "/api/portal/requests",
-      { method: "GET" },
+  async listPortalRequests(
+    params?: {
+      page?: number
+      limit?: number
+      status?: string
+      operationType?: string
+      serviceKey?: string
+      q?: string
+    },
+    signal?: AbortSignal,
+  ) {
+    const query = new URLSearchParams()
+    if (params?.page) query.set("page", String(params.page))
+    if (params?.limit) query.set("limit", String(params.limit))
+    if (params?.status && params.status !== "all") query.set("status", params.status)
+    if (params?.operationType && params.operationType !== "all") query.set("operationType", params.operationType)
+    if (params?.serviceKey && params.serviceKey !== "all") query.set("serviceKey", params.serviceKey)
+    if (params?.q?.trim()) query.set("q", params.q.trim())
+    const suffix = query.toString() ? `?${query.toString()}` : ""
+    return this.execute<{
+      requests: Record<string, unknown>[]
+      total?: number
+      accountTotal?: number
+      page?: number
+      limit?: number
+      pages?: number
+    }>(
+      `/api/portal/requests${suffix}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
       { operation: "portal.requests.list" },
     )
   }

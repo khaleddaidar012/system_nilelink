@@ -21,6 +21,7 @@ import {
   NotificationsScreen,
   type NotificationsPreviewSimulation,
 } from "./src/screens/NotificationsScreen"
+import { ServiceRequestsScreen } from "./src/screens/ServiceRequestsScreen"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -61,6 +62,10 @@ import {
   type GuestNavigationContext,
   type PortalRequestServiceKey,
 } from "./src/guest/servicesCatalogCore"
+import {
+  INITIAL_PRESERVED_REQUESTS_SNAPSHOT,
+  type PreservedRequestsViewSnapshot,
+} from "./src/portal/serviceRequestsCore"
 import {
   mobileOfflineCache,
   mobileUploadQueue,
@@ -120,6 +125,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "account_onboarding",
   "notif_permission",
   "portal_notifications",
+  "portal_requests",
   "customer_home",
   "settings",
   "diagnostics",
@@ -144,6 +150,9 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "notifications" || raw === "portal_notifications") {
       return "portal_notifications"
+    }
+    if (raw === "requests" || raw === "portal_requests" || raw === "service_requests") {
+      return "portal_requests"
     }
     if (
       raw === "verify_contact" ||
@@ -219,6 +228,10 @@ export default function App() {
   const [previewNotifState, setPreviewNotifState] = useState<PermissionState | null>(null)
   const [previewNotifSim, setPreviewNotifSim] = useState<NotificationsPreviewSimulation>("normal")
   const [activeNotificationDeepLink, setActiveNotificationDeepLink] = useState<string | null>(null)
+  const [preservedRequestsState, setPreservedRequestsState] =
+    useState<PreservedRequestsViewSnapshot>(INITIAL_PRESERVED_REQUESTS_SNAPSHOT)
+  const [previewRequestsFiltersOpen, setPreviewRequestsFiltersOpen] = useState(false)
+  const [previewRequestsEmptyAccount, setPreviewRequestsEmptyAccount] = useState(false)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -453,6 +466,27 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-017 direct preview shortcuts for Service Requests (`?screen=requests&filters=open&sim=empty_account`)
+      if (rawScreenParam === "requests" || rawScreenParam === "portal_requests" || rawScreenParam === "service_requests") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        setPreviewRequestsFiltersOpen(params?.get("filters") === "open")
+        setPreviewRequestsEmptyAccount(params?.get("sim") === "empty_account")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_requests")
         return
       }
 
@@ -832,6 +866,7 @@ export default function App() {
         setNotifPrimerVisible(false)
         setActiveAuthRecord(null)
         setGuestNav(createCleanGuestNavigationContext())
+        setPreservedRequestsState(INITIAL_PRESERVED_REQUESTS_SNAPSHOT)
         setRegistrationPrefill(null)
         void clearSafeRegistrationDraft()
         void clearSessionMetadata()
@@ -1507,6 +1542,35 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_requests") {
+      return (
+        <ServiceRequestsScreen
+          apiClient={apiClient}
+          preservedState={preservedRequestsState}
+          onPersistState={setPreservedRequestsState}
+          initialFiltersSheetOpen={previewRequestsFiltersOpen}
+          previewEmptyAccount={previewRequestsEmptyAccount}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onSelectBottomTab={(tab) => {
+            if (tab === "portal_requests") return
+            if (tab === "customer_home") {
+              navigateTo("customer_home")
+              return
+            }
+            if (tab === "portal_account") {
+              navigateTo("settings")
+              return
+            }
+            navigateTo("customer_home")
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "customer_home") {
       return (
         <CustomerHomeScreen
@@ -1523,6 +1587,11 @@ export default function App() {
             setPreviewNotifSim("normal")
             setActiveNotificationDeepLink(null)
             navigateTo("portal_notifications")
+          }}
+          onOpenRequests={() => {
+            setPreviewRequestsFiltersOpen(false)
+            setPreviewRequestsEmptyAccount(false)
+            navigateTo("portal_requests")
           }}
           onOpenSettings={() => navigateTo("settings")}
           onSignOut={() => handleSimulateSession("guest")}

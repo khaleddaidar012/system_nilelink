@@ -29,6 +29,7 @@ export type AppRouteId =
   | "account_onboarding"
   | "notif_permission"
   | "portal_notifications"
+  | "portal_requests"
   | "customer_home"
   | "staff_home"
   | "settings"
@@ -245,7 +246,9 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
   ) {
     return true
   }
-  if (route === "customer_home" || route === "account_onboarding") return isCustomerRole(role)
+  if (route === "customer_home" || route === "account_onboarding" || route === "portal_requests") {
+    return isCustomerRole(role)
+  }
   if (route === "portal_notifications") return isCustomerRole(role) || isStaffRole(role)
   if (route === "staff_home") return isStaffRole(role)
   return false

@@ -111,6 +111,11 @@ function withIosBundledNotificationSound(config) {
 }
 
 module.exports = function withNileLinkNotificationSound(config) {
+  config = require("@expo/config-plugins").withGradleProperties(config, mod => {
+    mod.modResults = mod.modResults.filter(entry => entry.key !== "android.kotlinVersion")
+    mod.modResults.push({ type: "property", key: "android.kotlinVersion", value: "1.9.25" })
+    return mod
+  })
   config = withAndroidRawNotificationSound(config)
   config = withAndroidDefaultChannelMeta(config)
   config = withIosBundledNotificationSound(config)

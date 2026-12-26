@@ -63,7 +63,8 @@ const config: ExpoConfig = {
       "expo-notifications",
       {
         defaultChannel: "nilelink_general_stamp_v1",
-        sounds: ["./assets/notifications/Stamp-362622.wav"],
+        // The custom plugin installs the lowercase Android resource.
+        sounds: process.env.EAS_BUILD_PLATFORM === "android" ? [] : ["./assets/notifications/Stamp-362622.wav"],
       },
     ],
     "./plugins/withNileLinkNotificationSound.js",

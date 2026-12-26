@@ -91,19 +91,8 @@ export default function App() {
     async (next: UserAppPreferences) => {
       setPrefs(next)
       await saveUserPreferences(next)
-      try {
-        await apiClient.syncNotificationPreferences({
-          soundEnabled: next.sound.soundEnabled,
-          soundPreference: next.sound.soundEnabled ? next.sound.soundChoice : "silent",
-          locale: next.locale,
-        })
-        setSyncWarning(false)
-      } catch {
-        // Offline or unauthenticated guest: keep local preference cleanly and notify user.
-        setSyncWarning(true)
-      }
     },
-    [apiClient],
+    [],
   )
 
   const handleChangeLocale = useCallback(
@@ -170,6 +159,8 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style={resolvedTheme === "dark" ? "light" : "dark"} />
       <SettingsScreen
+        api={apiClient}
+        setSyncWarning={setSyncWarning}
         locale={prefs.locale}
         themeMode={prefs.themeMode}
         resolvedTheme={resolvedTheme}

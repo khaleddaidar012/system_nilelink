@@ -22,14 +22,15 @@
       "distribution": "internal",
       "env": {
         "NILELINK_APP_ENV": "staging",
-        "NILELINK_API_BASE_URL": "https://staging.nilelinklogistics.com"
+        "NILELINK_API_BASE_URL": "https://nilelinklogistics.com"
       },
       "android": {
         "buildType": "apk"
       },
       "ios": {
         "simulator": false
-      }
+      },
+      "environment": "preview"
     },
     "preview-ios-simulator": {
       "distribution": "internal",

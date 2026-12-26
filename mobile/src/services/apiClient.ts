@@ -64,6 +64,7 @@ export class NileLinkMobileApiClient {
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     }
     const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      credentials: "include",
       ...init,
       headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
     })
@@ -71,6 +72,14 @@ export class NileLinkMobileApiClient {
       throw new Error(`API_ERROR_${response.status}`)
     }
     return (await response.json()) as T
+  }
+
+  async login(identifier: string, password: string) {
+    return this.request("/api/auth/login", { method: "POST", body: JSON.stringify({identifier,password,rememberMe:true}) })
+  }
+
+  async logout() {
+    return this.request("/api/auth/logout", {method:"POST"})
   }
 
   async registerDevice(payload: {

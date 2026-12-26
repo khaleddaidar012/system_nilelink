@@ -40,7 +40,12 @@ import type { PermissionState } from "../notifications/expoNotificationsRuntime"
 import { playApprovedStampPreview, stopSoundPreview } from "../notifications/soundPreview"
 import { openDeviceNotificationSettings } from "../notifications/deviceSettings"
 
+import { DeviceLink } from "./DeviceLink"
+import type { NileLinkMobileApiClient } from "../services/apiClient"
+
 export interface SettingsScreenProps {
+  api: NileLinkMobileApiClient
+  setSyncWarning: (value:boolean)=>void
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -56,6 +61,7 @@ export interface SettingsScreenProps {
 }
 
 export function SettingsScreen({
+  api, setSyncWarning,
   locale,
   themeMode,
   resolvedTheme,
@@ -146,6 +152,7 @@ export function SettingsScreen({
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        <DeviceLink {...{api,locale,palette,permissionState,soundEnabled,soundChoice,setSyncWarning}} />
         {/* Header */}
         <View style={styles.header}>
           <Text style={[styles.title, { color: palette.textPrimary, textAlign }]}>

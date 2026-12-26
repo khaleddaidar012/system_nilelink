@@ -1,0 +1,29 @@
+{
+  "taskId": "MOB-041",
+  "sourceCommit": "2eca8bf490b4720e3e749f13bb5401a4c4108ef7",
+  "canonicalFilename": "Stamp-362622.wav",
+  "iosBundleFilename": "Stamp-362622.wav",
+  "androidRawFilename": "stamp_362622.wav",
+  "androidResourceName": "stamp_362622",
+  "bytes": 30872,
+  "sha256": "d8838d1409cabab660e834f782db50652f0f0c16acf8852039ccab3467f70330",
+  "format": {
+    "container": "RIFF/WAVE",
+    "codec": "Linear PCM",
+    "audioFormat": 1,
+    "channels": 1,
+    "sampleRateHz": 24000,
+    "bitsPerSample": 16,
+    "durationMs": 642
+  },
+  "attribution": {
+    "title": "Stamp",
+    "author": "kermite607",
+    "sourceUrl": "https://freesound.org/people/kermite607/sounds/362622/",
+    "license": "CC0 1.0 Universal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "commercialEmbeddingPermitted": true,
+    "attributionRequired": false,
+    "notes": "Original unmodified natural rubber stamp sound approved by product owner. Not softened; no music, instruments, or artificial effects."
+  }
+}

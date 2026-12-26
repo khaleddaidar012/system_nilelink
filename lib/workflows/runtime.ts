@@ -7,6 +7,7 @@ import type { StoredUser } from "../db/repositories/users"
 import { activityStatement, activityLabel } from "../activity/record"
 import type { ActivityContext } from "../activity/record"
 import { invoiceEventLabels } from "../shipments/invoice-events"
+import { dispatchWorkflowNotificationsToMobile, type NileLinkWorkflowNotificationRecord } from "../notifications/mobile-dispatch"
 
 export type Table = "quotation_invitations" | "users" | "customers" | "customer_requests" | "request_services" | "quotes" | "quote_items"
   | "documents" | "document_activity_logs" | "notifications" | "system_settings" | "service_configs" | "pricing_rules"
@@ -74,6 +75,9 @@ export class WorkflowStore {
     checks?: Snapshot[]; updates?: Change[]; inserts?: { table: Table; data: Data }[]; extra?: D1Statement[]
   }): Promise<void> {
     const statements: D1Statement[] = []
+    const committedNotifications: NileLinkWorkflowNotificationRecord[] = inserts
+      .filter(item => item.table === "notifications")
+      .map(item => item.data as NileLinkWorkflowNotificationRecord)
     const guards: string[] = []
     const seen = new Map<string, Snapshot>()
     for (const source of [...checks, ...updates.map(update => update.before)]) {
@@ -123,12 +127,20 @@ export class WorkflowStore {
           title:`${names[0]} / ${names[1]}`,message:`${invoiceData.invoiceNumber} — ${names[0]} / ${names[1]} — ${this.activity.user.firstName} ${this.activity.user.lastName}`,
           relatedInvoiceId:invoiceData._id,actionUrl:invoiceData.shipmentRecordId?`/admin/shipment-invoices/${invoiceData._id}`:"/admin/invoices"})
         statements.push(this.db.prepare("INSERT INTO notifications(id,data) VALUES(?,?)").bind(note._id,JSON.stringify(note)))
+        committedNotifications.push(note as NileLinkWorkflowNotificationRecord)
       }
     }
     if (!statements.length) return
     try { await this.db.batch(statements) } catch (error) {
       if (error instanceof Error && /UNIQUE constraint|CHECK constraint|FOREIGN KEY/i.test(error.message)) reject(409, "Workflow changed concurrently or contains conflicting relationships. Reload before retrying.")
       throw error
+    }
+    if (committedNotifications.length > 0) {
+      try {
+        await dispatchWorkflowNotificationsToMobile(this.db, committedNotifications)
+      } catch {
+        // Never roll back or fail committed business records if optional mobile push dispatch is unavailable.
+      }
     }
   }
   async nextNumber(kind: "request" | "quote"): Promise<string> {

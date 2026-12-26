@@ -1,0 +1,160 @@
+/**
+ * MOB-041 & MOB-015 — Expo Runtime Adapter for Android & iOS Notifications.
+ *
+ * Connects `expo-notifications` native APIs to the pure MOB-041 channel migration,
+ * upgrade-preservation, and foreground presentation logic.
+ */
+
+import { Platform } from "react-native"
+import * as Notifications from "expo-notifications"
+import {
+  ensureAndroidChannelsWithAdapter,
+  getStandardPermissionRequestOptions,
+  resolveForegroundPresentation,
+  type AndroidChannelAdapter,
+  type ChannelSetupReport,
+} from "./notificationManager"
+import {
+  ANDROID_CHANNELS,
+  type NotificationSoundPreferences,
+} from "./soundConfig"
+import type { AppLocale } from "../i18n/translations"
+import type { ScheduledSystemNotification } from "./localSmartGrouper"
+
+export type PermissionState = "granted" | "denied" | "undetermined"
+
+const expoAndroidChannelAdapter: AndroidChannelAdapter = {
+  async getChannel(channelId) {
+    const channel = await Notifications.getNotificationChannelAsync(channelId)
+    if (!channel) return null
+    return {
+      id: channel.id,
+      importance: channel.importance,
+      sound: channel.sound ?? null,
+      bypassDnd: channel.bypassDnd,
+    }
+  },
+  async setChannel(channelId, config) {
+    await Notifications.setNotificationChannelAsync(channelId, {
+      name: config.name,
+      description: config.description,
+      importance:
+        config.importance === "high"
+          ? Notifications.AndroidImportance.HIGH
+          : Notifications.AndroidImportance.DEFAULT,
+      sound: config.sound,
+      enableVibrate: config.enableVibrate,
+      vibrationPattern: config.enableVibrate ? [0, 120] : undefined,
+      bypassDnd: false,
+      showBadge: true,
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    })
+  },
+}
+
+/**
+ * Initializes Android 8+ versioned channels on startup and preserves user customizations.
+ * Returns null on iOS (iOS uses APNs `aps.sound` + bundled `Stamp-362622.wav`).
+ */
+export async function initializePlatformNotificationChannels(
+  locale: AppLocale,
+): Promise<ChannelSetupReport | null> {
+  if (Platform.OS !== "android") return null
+  return ensureAndroidChannelsWithAdapter(expoAndroidChannelAdapter, locale)
+}
+
+/**
+ * Installs the Expo foreground notification handler so foreground alerts obey the
+ * exact same silent-preceding / sound-final rules without ever playing a second manual sound.
+ */
+export function registerForegroundNotificationHandler(
+  getPreferences: () => Pick<NotificationSoundPreferences, "soundEnabled" | "soundChoice">,
+): void {
+  Notifications.setNotificationHandler({
+    handleNotification: async (notification) => {
+      const content = notification.request.content
+      const rawData = (content.data ?? {}) as Record<string, unknown>
+      const stringData: Record<string, string | undefined> = {}
+      for (const [k, v] of Object.entries(rawData)) {
+        if (typeof v === "string") stringData[k] = v
+      }
+
+      const apsSound =
+        typeof content.sound === "string"
+          ? content.sound
+          : content.sound === true
+            ? "default"
+            : null
+
+      const decision = resolveForegroundPresentation(
+        {
+          platform: Platform.OS === "ios" ? "ios" : "android",
+          apsSound,
+          data: stringData,
+        },
+        getPreferences(),
+      )
+
+      return {
+        shouldShowAlert: decision.shouldShowAlert,
+        shouldShowBanner: decision.shouldShowBanner,
+        shouldShowList: decision.shouldShowList,
+        shouldPlaySound: decision.shouldPlaySound,
+        shouldSetBadge: decision.shouldSetBadge,
+      }
+    },
+  })
+}
+
+export async function readOsNotificationPermission(): Promise<PermissionState> {
+  const settings = await Notifications.getPermissionsAsync()
+  if (settings.granted) return "granted"
+  if (settings.canAskAgain === false || settings.status === "denied") return "denied"
+  return "undetermined"
+}
+
+export async function requestOsNotificationPermission(): Promise<PermissionState> {
+  const result = await Notifications.requestPermissionsAsync(getStandardPermissionRequestOptions())
+  if (result.granted) return "granted"
+  return "denied"
+}
+
+/**
+ * Retrieves the native FCM (Android) or APNs (iOS) device push token for backend registration.
+ */
+export async function getNativePushToken(): Promise<string | null> {
+  try {
+    const token = await Notifications.getDevicePushTokenAsync()
+    return typeof token.data === "string" && token.data.length > 0 ? token.data : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Schedules a single local OS notification with exact MOB-041 channel/sound routing.
+ * Never triggers manual audio playback on top of the OS notification.
+ */
+export async function scheduleGroupedLocalNotification(item: ScheduledSystemNotification): Promise<void> {
+  const content: Notifications.NotificationContentInput = {
+    title: item.title,
+    body: item.body,
+    data: item.data,
+    ...(Platform.OS === "ios"
+      ? item.playSound && item.iosSound
+        ? { sound: item.iosSound }
+        : { sound: false }
+      : {}),
+  }
+
+  await Notifications.scheduleNotificationAsync({
+    identifier: item.eventId,
+    content,
+    trigger:
+      Platform.OS === "android"
+        ? {
+            channelId: item.androidChannelId || ANDROID_CHANNELS.silentId,
+          }
+        : null,
+  })
+}

@@ -1,0 +1,69 @@
+import type { ExpoConfig } from "expo/config"
+
+const APP_ENV = process.env.NILELINK_APP_ENV === "staging" ? "staging" : "production"
+const API_BASE_URL =
+  process.env.NILELINK_API_BASE_URL ||
+  (APP_ENV === "staging" ? "https://staging.nilelinklogistics.com" : "https://nilelinklogistics.com")
+
+const config: ExpoConfig = {
+  name: "NileLink Logistics",
+  slug: "nilelink-logistics",
+  version: "1.0.0",
+  scheme: "nilelink",
+  orientation: "portrait",
+  userInterfaceStyle: "automatic",
+  platforms: ["ios", "android"],
+  locales: {
+    ar: "./src/i18n/native/ar.json",
+    en: "./src/i18n/native/en.json",
+  },
+  ios: {
+    bundleIdentifier: APP_ENV === "staging" ? "com.nilelink.logistics.staging" : "com.nilelink.logistics",
+    supportsTablet: true,
+    infoPlist: {
+      CFBundleAllowMixedLocalizations: true,
+      CFBundleLocalizations: ["ar", "en"],
+      UIBackgroundModes: ["remote-notification"],
+      NileLinkApprovedNotificationSound: "Stamp-362622.wav",
+    },
+    // MOB-041: Explicitly no critical-alerts entitlement; respect iOS silent switch & Focus/DND.
+    entitlements: {
+      "aps-environment": APP_ENV === "staging" ? "development" : "production",
+    },
+  },
+  android: {
+    package: APP_ENV === "staging" ? "com.nilelink.logistics.staging" : "com.nilelink.logistics",
+    permissions: [
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.VIBRATE",
+    ],
+    // MOB-041: Never request ACCESS_NOTIFICATION_POLICY (DND bypass).
+    blockedPermissions: [
+      "android.permission.ACCESS_NOTIFICATION_POLICY",
+    ],
+  },
+  plugins: [
+    [
+      "expo-notifications",
+      {
+        defaultChannel: "nilelink_general_stamp_v1",
+        sounds: ["./assets/notifications/Stamp-362622.wav"],
+      },
+    ],
+    "./plugins/withNileLinkNotificationSound.js",
+  ],
+  extra: {
+    appEnv: APP_ENV,
+    apiBaseUrl: API_BASE_URL,
+    allowedApiHosts: ["nilelinklogistics.com", "staging.nilelinklogistics.com"],
+    notificationSound: {
+      iosFilename: "Stamp-362622.wav",
+      androidResourceName: "stamp_362622",
+      androidRawFilename: "stamp_362622.wav",
+      sha256: "d8838d1409cabab660e834f782db50652f0f0c16acf8852039ccab3467f70330",
+      debounceWindowMs: 1000,
+    },
+  },
+}
+
+export default config

@@ -40,6 +40,7 @@
     "backup-agent",
     "mail-agent",
     "file-agent",
+    "mobile",
     ".private",
     "tmp",
     "output",

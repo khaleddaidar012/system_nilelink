@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AppState, I18nManager, Platform, Pressable, StyleSheet, Text, useColorScheme, View } from "react-native"
 import { StatusBar } from "expo-status-bar"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
+import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import {
@@ -22,7 +23,7 @@ import { isRtlLocale, TRANSLATIONS, type AppLocale } from "./src/i18n/translatio
 import { getPalette, RADIUS, SPACING, type ResolvedTheme, type ThemeMode } from "./src/theme/tokens"
 import { NileLinkMobileApiClient } from "./src/services/apiClient"
 
-type ActiveScreen = "diagnostics" | "settings"
+type ActiveScreen = "design-system" | "diagnostics" | "settings"
 
 function resolveInitialScreen(): ActiveScreen {
   if (Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis) {
@@ -30,14 +31,14 @@ function resolveInitialScreen(): ActiveScreen {
       const search = (globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""
       const params = new URLSearchParams(search)
       const requested = params.get("screen")
-      if (requested === "diagnostics" || requested === "settings") {
+      if (requested === "design-system" || requested === "diagnostics" || requested === "settings") {
         return requested
       }
     } catch {
       // Ignore malformed browser query string
     }
   }
-  return "diagnostics"
+  return "design-system"
 }
 
 export default function App() {
@@ -215,11 +216,11 @@ export default function App() {
         >
           <Pressable
             accessibilityRole="tab"
-            accessibilityState={{ selected: activeScreen === "settings" }}
-            onPress={() => handleSelectScreen("settings")}
+            accessibilityState={{ selected: activeScreen === "design-system" }}
+            onPress={() => handleSelectScreen("design-system")}
             style={[
               styles.topTab,
-              activeScreen === "settings" && { backgroundColor: palette.accent },
+              activeScreen === "design-system" && { backgroundColor: palette.accent },
             ]}
           >
             <Text
@@ -227,11 +228,11 @@ export default function App() {
                 styles.topTabLabel,
                 {
                   color:
-                    activeScreen === "settings" ? palette.accentOnFill : palette.textSecondary,
+                    activeScreen === "design-system" ? palette.accentOnFill : palette.textSecondary,
                 },
               ]}
             >
-              {t.navSettings}
+              {t.navDesignSystem}
             </Text>
           </Pressable>
           <Pressable
@@ -255,10 +256,39 @@ export default function App() {
               {t.navDiagnostics}
             </Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeScreen === "settings" }}
+            onPress={() => handleSelectScreen("settings")}
+            style={[
+              styles.topTab,
+              activeScreen === "settings" && { backgroundColor: palette.accent },
+            ]}
+          >
+            <Text
+              style={[
+                styles.topTabLabel,
+                {
+                  color:
+                    activeScreen === "settings" ? palette.accentOnFill : palette.textSecondary,
+                },
+              ]}
+            >
+              {t.navSettings}
+            </Text>
+          </Pressable>
         </View>
 
         <View style={styles.screenContainer}>
-          {activeScreen === "diagnostics" ? (
+          {activeScreen === "design-system" ? (
+            <DesignSystemScreen
+              locale={prefs.locale}
+              themeMode={prefs.themeMode}
+              resolvedTheme={resolvedTheme}
+              onChangeLocale={handleChangeLocale}
+              onChangeThemeMode={handleChangeThemeMode}
+            />
+          ) : activeScreen === "diagnostics" ? (
             <DiagnosticsScreen
               locale={prefs.locale}
               themeMode={prefs.themeMode}

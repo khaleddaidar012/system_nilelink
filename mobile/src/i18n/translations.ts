@@ -39,6 +39,51 @@ export interface MobileTranslationStrings {
   syncErrorBanner: string
   navDiagnostics: string
   navSettings: string
+  navDesignSystem: string
+  dsTitle: string
+  dsSubtitle: string
+  dsGeometryNote: string
+  dsSectionColors: string
+  dsSectionTypography: string
+  dsSectionFormatting: string
+  dsSectionButtons: string
+  dsSectionBadges: string
+  dsSectionInputs: string
+  dsSectionSheet: string
+  dsSectionFonts: string
+  dsSampleHeading: string
+  dsSampleBody: string
+  dsSampleShipmentLabel: string
+  dsSampleWholeAmountLabel: string
+  dsSampleDecimalAmountLabel: string
+  dsSampleDateLabel: string
+  dsSampleDirectionLabel: string
+  dsBtnPrimary: string
+  dsBtnSecondary: string
+  dsBtnOutline: string
+  dsBtnGhost: string
+  dsBtnDanger: string
+  dsBtnToggleLoading: string
+  dsBtnDisabled: string
+  dsInputRefLabel: string
+  dsInputRefPlaceholder: string
+  dsInputRefHelper: string
+  dsInputRefError: string
+  dsInputClear: string
+  dsToggleErrorBtn: string
+  dsOpenSheetBtn: string
+  dsSheetTitle: string
+  dsSheetSubtitle: string
+  dsSheetBody: string
+  dsSheetConfirmBtn: string
+  dsSheetConfirmedBanner: string
+  dsFontLicenseTitle: string
+  dsFontLicenseBody: string
+  dsBadgeApproved: string
+  dsBadgePending: string
+  dsBadgeRejected: string
+  dsBadgeInTransit: string
+  dsBadgeAccent: string
   diagnosticsTitle: string
   diagnosticsSubtitle: string
   diagnosticsWebPreviewBadge: string
@@ -119,6 +164,51 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     syncErrorBanner: "تم الحفظ محليًا؛ ستتزامن الإعدادات مع الخادم عند عودة الاتصال.",
     navDiagnostics: "التشخيص",
     navSettings: "الإعدادات",
+    navDesignSystem: "التصميم",
+    dsTitle: "نظام تصميم نايل لينك",
+    dsSubtitle: "مكونات موحّدة بالعربية والإنجليزية والمظهر الفاتح والداكن على مرجع 390×844",
+    dsGeometryNote: "هوامش 16 · فواصل 16 · بطاقات 16–20 · أزرار 52/12 · لمس ≥ 44",
+    dsSectionColors: "لوحة الألوان الدلالية",
+    dsSectionTypography: "تدرّج الخطوط وتكبير النص",
+    dsSectionFormatting: "الأرقام اللاتينية وعكس اتجاه RTL",
+    dsSectionButtons: "الأزرار وحالات التفاعل (ارتفاع 52)",
+    dsSectionBadges: "الشارات والتنبيهات الموحّدة",
+    dsSectionInputs: "الحقول وحماية لوحة المفاتيح",
+    dsSectionSheet: "النافذة السفلية (Bottom Sheet)",
+    dsSectionFonts: "توثيق ملفات الخطوط والتراخيص",
+    dsSampleHeading: "شحنة تخليص جمركي نشطة",
+    dsSampleBody: "تتبع مراحل التخليص والفواتير والوثائق بتباين واضح ومساحات مريحة للمس دون قصّ للنص.",
+    dsSampleShipmentLabel: "رقم الطلب",
+    dsSampleWholeAmountLabel: "مبلغ صحيح (إخفاء .00)",
+    dsSampleDecimalAmountLabel: "مبلغ بكسور",
+    dsSampleDateLabel: "تاريخ الإصدار",
+    dsSampleDirectionLabel: "أسهم التنقل (RTL)",
+    dsBtnPrimary: "متابعة الإجراء",
+    dsBtnSecondary: "معاينة التفاصيل",
+    dsBtnOutline: "إلغاء أو رجوع",
+    dsBtnGhost: "خيار إضافي",
+    dsBtnDanger: "رفض العرض",
+    dsBtnToggleLoading: "تبديل حالة التحميل",
+    dsBtnDisabled: "زر غير متاح",
+    dsInputRefLabel: "رقم المرجع (أرقام لاتينية تلقائيًا)",
+    dsInputRefPlaceholder: "مثال: NL-REQ-2026-0148",
+    dsInputRefHelper: "تُحوَّل الأرقام العربية تلقائيًا إلى أرقام لاتينية 0-9.",
+    dsInputRefError: "يرجى إدخال رقم مرجع لا يقل عن 4 أحرف.",
+    dsInputClear: "مسح",
+    dsToggleErrorBtn: "تبديل حالة الخطأ",
+    dsOpenSheetBtn: "فتح النافذة السفلية (Bottom Sheet)",
+    dsSheetTitle: "تأكيد إجراء تجريبي",
+    dsSheetSubtitle: "معاينة مكون Bottom Sheet مع احترام المساحة الآمنة ولوحة المفاتيح",
+    dsSheetBody: "تُستخدم هذه النافذة لتأكيد القرارات، تصفية القوائم، وعرض تفاصيل الحركة في شاشات العميل والفريق والحسابات.",
+    dsSheetConfirmBtn: "تأكيد وإغلاق",
+    dsSheetConfirmedBanner: "تم تأكيد الإجراء داخل النافذة السفلية بنجاح.",
+    dsFontLicenseTitle: "حالة خطوط Safiro Medium وIBM Plex Sans Arabic",
+    dsFontLicenseBody: "تم حجز مسارات الخطين في نظام التصميم وتطبيق خط النظام الآمن لحين إرفاق ملفات الخطوط المرخصة داخل mobile/assets/fonts/ وفق شرط MOB-003.",
+    dsBadgeApproved: "معتمد",
+    dsBadgePending: "قيد المراجعة",
+    dsBadgeRejected: "مرفوض",
+    dsBadgeInTransit: "قيد التخليص",
+    dsBadgeAccent: "إجراء مطلوب",
     diagnosticsTitle: "تشخيص التطبيق والبيئة",
     diagnosticsSubtitle: "إصدار التطبيق، فصل بيئة الاختبار عن الإنتاج، وسلامة الاتصال",
     diagnosticsWebPreviewBadge: "معاينة محلية بالمتصفح",
@@ -197,6 +287,51 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     syncErrorBanner: "Saved locally; settings will sync with the server when online.",
     navDiagnostics: "Diagnostics",
     navSettings: "Settings",
+    navDesignSystem: "Design",
+    dsTitle: "NileLink Design System",
+    dsSubtitle: "Unified Arabic RTL & English LTR components across Light & Dark on 390×844",
+    dsGeometryNote: "Margin 16 · Gap 16 · Cards 16–20 · Buttons 52/12 · Touch ≥ 44",
+    dsSectionColors: "Semantic Color Tokens",
+    dsSectionTypography: "Typography Scale & Font Scaling",
+    dsSectionFormatting: "Latin Numerals & RTL Mirroring",
+    dsSectionButtons: "Buttons & Interactive States (52px)",
+    dsSectionBadges: "Status Badges & State Banners",
+    dsSectionInputs: "Inputs & Keyboard Protection",
+    dsSectionSheet: "Bottom Sheet Modal",
+    dsSectionFonts: "Font Files & License Verification",
+    dsSampleHeading: "Active Customs Clearance Order",
+    dsSampleBody: "Track clearance milestones, invoices, and documents with high contrast and comfortable touch targets.",
+    dsSampleShipmentLabel: "Request ID",
+    dsSampleWholeAmountLabel: "Whole amount (.00 hidden)",
+    dsSampleDecimalAmountLabel: "Fractional amount",
+    dsSampleDateLabel: "Issue date",
+    dsSampleDirectionLabel: "Navigation arrows (LTR)",
+    dsBtnPrimary: "Continue action",
+    dsBtnSecondary: "Inspect details",
+    dsBtnOutline: "Cancel or back",
+    dsBtnGhost: "Secondary action",
+    dsBtnDanger: "Reject quote",
+    dsBtnToggleLoading: "Toggle loading state",
+    dsBtnDisabled: "Disabled action",
+    dsInputRefLabel: "Reference number (auto Latin digits)",
+    dsInputRefPlaceholder: "e.g. NL-REQ-2026-0148",
+    dsInputRefHelper: "Arabic-Indic numerals are automatically normalized to Latin 0-9.",
+    dsInputRefError: "Enter a reference code of at least 4 characters.",
+    dsInputClear: "Clear",
+    dsToggleErrorBtn: "Toggle validation error",
+    dsOpenSheetBtn: "Open Bottom Sheet",
+    dsSheetTitle: "Confirm Sample Action",
+    dsSheetSubtitle: "Keyboard-aware Bottom Sheet with safe-area footer protection",
+    dsSheetBody: "Used across Customer, Staff, and Accounting flows for confirmations, filters, and entry inspection.",
+    dsSheetConfirmBtn: "Confirm & close",
+    dsSheetConfirmedBanner: "Confirmed inside the Bottom Sheet successfully.",
+    dsFontLicenseTitle: "Safiro Medium & IBM Plex Sans Arabic Status",
+    dsFontLicenseBody: "Font slots are reserved in the theme tokens with safe OS fallbacks until verified licensed font binaries are added to mobile/assets/fonts/ per MOB-003.",
+    dsBadgeApproved: "Approved",
+    dsBadgePending: "Under review",
+    dsBadgeRejected: "Rejected",
+    dsBadgeInTransit: "In clearance",
+    dsBadgeAccent: "Action needed",
     diagnosticsTitle: "App & Environment Diagnostics",
     diagnosticsSubtitle: "App version, staging/production separation, and API readiness",
     diagnosticsWebPreviewBadge: "Local Browser Preview",

@@ -252,11 +252,16 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
         if (!limit.allowed) return fail(429, "Too many reset attempts. Please try again later.")
         const loaded = await repository.findResetUser(input.identifier, input.channel)
         if (action === "password-reset-request") {
-          if (!loaded) return json({ success: true, channel: input.channel, message: "If an account matches, a 6-digit reset code has been sent.", expiresInSeconds: 600 })
-          return json({ ...await issueOtp(loaded, input.channel, "password_reset"), message: "Password reset code sent" })
+          const genericMessage = "If an account matches, a 6-digit reset code has been sent."
+          if (!loaded) return json({ success: true, channel: input.channel, message: genericMessage, expiresInSeconds: 600 })
+          const issued = await issueOtp(loaded, input.channel, "password_reset")
+          return json({ ...issued, message: genericMessage })
         }
         if (!loaded) return fail(400, "Invalid or expired verification code")
         verifyCode(loaded, input.channel, input.code, true)
+        if (input.verifyOnly) {
+          return json({ success: true, verified: true, message: "Verification code confirmed." })
+        }
         await repository.patchUser(loaded, { passwordHash: await hashPassword(input.newPassword), passwordResetOtp: undefined, passwordResetOtpExpires: undefined, passwordResetChannel: undefined, passwordResetToken: undefined, passwordResetExpires: undefined })
         return json({ success: true, message: "Password has been successfully reset. You can now log in with your new password." })
       }

@@ -174,6 +174,62 @@ export interface MobileTranslationStrings {
   otpPreviewTestWrong: string
   otpPreviewTestExpired: string
   otpPreviewTestResetPurpose: string
+  forgotTitle: string
+  forgotSubtitle: string
+  forgotStepChannel: string
+  forgotStepOtp: string
+  forgotStepPassword: string
+  forgotChooseChannelLabel: string
+  forgotChannelEmail: string
+  forgotChannelEmailDesc: string
+  forgotChannelWhatsapp: string
+  forgotChannelWhatsappDesc: string
+  forgotEmailLabel: string
+  forgotEmailPlaceholder: string
+  forgotCountryCodeLabel: string
+  forgotPhoneLabel: string
+  forgotPhonePlaceholder: string
+  forgotPhoneHelper: string
+  forgotPhonePreviewPrefix: string
+  forgotCountryPickerTitle: string
+  forgotCountryPickerSubtitle: string
+  forgotCountrySearchLabel: string
+  forgotCountrySearchPlaceholder: string
+  forgotSendCodeBtn: string
+  forgotSendingCodeBtn: string
+  forgotGenericSentNotice: string
+  forgotChannelLockedLabel: string
+  forgotChangeDestinationBtn: string
+  forgotVerifyCodeBtn: string
+  forgotVerifyingCodeBtn: string
+  forgotNewPasswordLabel: string
+  forgotNewPasswordPlaceholder: string
+  forgotConfirmPasswordLabel: string
+  forgotConfirmPasswordPlaceholder: string
+  forgotPasswordsMatch: string
+  forgotPasswordsMismatch: string
+  forgotRuleMinLength: string
+  forgotRuleUpper: string
+  forgotRuleLower: string
+  forgotRuleNumber: string
+  forgotRuleSpecial: string
+  forgotResetSubmitBtn: string
+  forgotResetSubmittingBtn: string
+  forgotSuccessTitle: string
+  forgotSuccessBody: string
+  forgotBackToSignInBtn: string
+  forgotErrorEmailInvalid: string
+  forgotErrorPhoneInvalid: string
+  forgotErrorInvalidCode: string
+  forgotErrorWeakPassword: string
+  forgotErrorMismatch: string
+  forgotErrorRateLimited: string
+  forgotErrorOffline: string
+  forgotPreviewTitle: string
+  forgotPreviewBody: string
+  forgotPreviewPasteEg: string
+  forgotPreviewPasteSa: string
+  forgotPreviewTestWrongCode: string
   navSharedStates: string
   stateRetryButton: string
   offlineFirstRunTitle: string
@@ -469,6 +525,62 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     otpPreviewTestWrong: "اختبار رمز خاطئ",
     otpPreviewTestExpired: "اختبار رمز منتهي",
     otpPreviewTestResetPurpose: "رفض رمز استعادة كلمة السر",
+    forgotTitle: "استرداد كلمة المرور",
+    forgotSubtitle: "استعد الوصول لحسابك عبر البريد الإلكتروني أو رقم واتساب المسجل على الموقع",
+    forgotStepChannel: "الوسيلة",
+    forgotStepOtp: "التحقق",
+    forgotStepPassword: "كلمة جديدة",
+    forgotChooseChannelLabel: "اختر وسيلة الاسترداد",
+    forgotChannelEmail: "البريد الإلكتروني",
+    forgotChannelEmailDesc: "رمز من 6 أرقام إلى البريد",
+    forgotChannelWhatsapp: "واتساب",
+    forgotChannelWhatsappDesc: "رمز من 6 أرقام عبر واتساب",
+    forgotEmailLabel: "البريد الإلكتروني المسجل",
+    forgotEmailPlaceholder: "name@company.com",
+    forgotCountryCodeLabel: "مفتاح الدولة",
+    forgotPhoneLabel: "رقم واتساب المحلي أو الدولي",
+    forgotPhonePlaceholder: "010 1234 5678 أو +2010...",
+    forgotPhoneHelper: "يقبل الأرقام العربية ولصق الرقم الدولي مع إزالة التكرار تلقائيًا.",
+    forgotPhonePreviewPrefix: "الرقم المُعتمد للإرسال",
+    forgotCountryPickerTitle: "اختر مفتاح الدولة",
+    forgotCountryPickerSubtitle: "مطابق لمرجع أرقام التسجيل على موقع نايل لينك",
+    forgotCountrySearchLabel: "ابحث عن الدولة أو المفتاح",
+    forgotCountrySearchPlaceholder: "مثال: مصر أو +20 أو السعودية",
+    forgotSendCodeBtn: "إرسال رمز التحقق",
+    forgotSendingCodeBtn: "جارٍ إرسال الرمز…",
+    forgotGenericSentNotice: "إذا وُجد حساب مطابق لهذه البيانات، فقد تم إرسال رمز استرداد من 6 أرقام.",
+    forgotChannelLockedLabel: "القناة المحفوظة",
+    forgotChangeDestinationBtn: "تغيير البريد أو الرقم",
+    forgotVerifyCodeBtn: "التحقق من الرمز والمتابعة",
+    forgotVerifyingCodeBtn: "جارٍ التحقق من الرمز…",
+    forgotNewPasswordLabel: "كلمة المرور الجديدة",
+    forgotNewPasswordPlaceholder: "أدخل كلمة مرور قوية",
+    forgotConfirmPasswordLabel: "تأكيد كلمة المرور الجديدة",
+    forgotConfirmPasswordPlaceholder: "أعد إدخال كلمة المرور",
+    forgotPasswordsMatch: "كلمتا المرور متطابقتان ✓",
+    forgotPasswordsMismatch: "كلمتا المرور غير متطابقتين",
+    forgotRuleMinLength: "8 أحرف على الأقل",
+    forgotRuleUpper: "حرف إنجليزي كبير (A-Z)",
+    forgotRuleLower: "حرف إنجليزي صغير (a-z)",
+    forgotRuleNumber: "رقم واحد على الأقل (0-9)",
+    forgotRuleSpecial: "رمز خاص واحد على الأقل (!@#$%)",
+    forgotResetSubmitBtn: "تحديث كلمة المرور وتأمين الحساب",
+    forgotResetSubmittingBtn: "جارٍ تحديث كلمة المرور…",
+    forgotSuccessTitle: "تم تحديث كلمة المرور بنجاح",
+    forgotSuccessBody: "يمكنك الآن تسجيل الدخول على التطبيق والموقع بكلمة المرور الجديدة؛ تم إبطال كلمة المرور القديمة فورًا.",
+    forgotBackToSignInBtn: "العودة لتسجيل الدخول",
+    forgotErrorEmailInvalid: "يرجى إدخال بريد إلكتروني صحيح.",
+    forgotErrorPhoneInvalid: "يرجى إدخال رقم واتساب صحيح (مفتاح الدولة + الرقم المحلي).",
+    forgotErrorInvalidCode: "رمز التحقق غير صحيح أو منتهي الصلاحية. لا يمكن المتابعة لنموذج كلمة المرور.",
+    forgotErrorWeakPassword: "يجب استيفاء جميع شروط قوة كلمة المرور قبل التأكيد.",
+    forgotErrorMismatch: "تأكيد كلمة المرور غير مطابق.",
+    forgotErrorRateLimited: "تم تجاوز الحد المسموح للمحاولات. انتظر انتهاء المهلة وأعد المحاولة.",
+    forgotErrorOffline: "لا يوجد اتصال بالإنترنت حاليًا. تحقق من الشبكة وأعد المحاولة.",
+    forgotPreviewTitle: "معاينة محلية معزولة لاسترداد كلمة المرور",
+    forgotPreviewBody: "رمز المعاينة الصالح: 739154 (بدون إرسال بيانات للإنتاج). جرّب لصق رقم دولي/عربي أو إدخال رمز خاطئ للتأكد من رفضه قبل نموذج كلمة المرور:",
+    forgotPreviewPasteEg: "لصق رقم مصري عربي",
+    forgotPreviewPasteSa: "لصق رقم دولي (+966)",
+    forgotPreviewTestWrongCode: "اختبار رمز خاطئ (verifyOnly)",
     navSharedStates: "الحالات والانقطاع",
     stateRetryButton: "إعادة المحاولة",
     offlineFirstRunTitle: "لا يوجد اتصال بالإنترنت",
@@ -762,6 +874,62 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     otpPreviewTestWrong: "Test Wrong Code",
     otpPreviewTestExpired: "Test Expired Code",
     otpPreviewTestResetPurpose: "Reject Reset-Password Code",
+    forgotTitle: "Reset Password",
+    forgotSubtitle: "Recover account access using your registered Email or WhatsApp channel",
+    forgotStepChannel: "Channel",
+    forgotStepOtp: "Verify",
+    forgotStepPassword: "New Password",
+    forgotChooseChannelLabel: "Choose recovery channel",
+    forgotChannelEmail: "Email",
+    forgotChannelEmailDesc: "6-digit code via Email",
+    forgotChannelWhatsapp: "WhatsApp",
+    forgotChannelWhatsappDesc: "6-digit code via WhatsApp",
+    forgotEmailLabel: "Registered Email",
+    forgotEmailPlaceholder: "name@company.com",
+    forgotCountryCodeLabel: "Country Code",
+    forgotPhoneLabel: "Local or International WhatsApp Number",
+    forgotPhonePlaceholder: "010 1234 5678 or +2010...",
+    forgotPhoneHelper: "Accepts Arabic numerals and international paste with automatic prefix deduplication.",
+    forgotPhonePreviewPrefix: "Normalized E.164 destination",
+    forgotCountryPickerTitle: "Select Country Code",
+    forgotCountryPickerSubtitle: "Matches NileLink website registration-phone directory",
+    forgotCountrySearchLabel: "Search country or dial code",
+    forgotCountrySearchPlaceholder: "e.g. Egypt, +20, Saudi",
+    forgotSendCodeBtn: "Send Verification Code",
+    forgotSendingCodeBtn: "Sending code…",
+    forgotGenericSentNotice: "If an account matches these details, a 6-digit reset code has been sent.",
+    forgotChannelLockedLabel: "Locked channel",
+    forgotChangeDestinationBtn: "Change email or phone",
+    forgotVerifyCodeBtn: "Verify Code & Continue",
+    forgotVerifyingCodeBtn: "Verifying code…",
+    forgotNewPasswordLabel: "New Password",
+    forgotNewPasswordPlaceholder: "Enter a strong password",
+    forgotConfirmPasswordLabel: "Confirm New Password",
+    forgotConfirmPasswordPlaceholder: "Re-enter new password",
+    forgotPasswordsMatch: "Passwords match ✓",
+    forgotPasswordsMismatch: "Passwords do not match",
+    forgotRuleMinLength: "At least 8 characters",
+    forgotRuleUpper: "One uppercase letter (A-Z)",
+    forgotRuleLower: "One lowercase letter (a-z)",
+    forgotRuleNumber: "One number (0-9)",
+    forgotRuleSpecial: "One special character (!@#$%)",
+    forgotResetSubmitBtn: "Update Password & Secure Account",
+    forgotResetSubmittingBtn: "Updating password…",
+    forgotSuccessTitle: "Password Updated Successfully",
+    forgotSuccessBody: "You can now sign in on Mobile and Web using your new password. The previous password is no longer valid.",
+    forgotBackToSignInBtn: "Back to Sign In",
+    forgotErrorEmailInvalid: "Please enter a valid email address.",
+    forgotErrorPhoneInvalid: "Please enter a valid WhatsApp number (country code + local digits).",
+    forgotErrorInvalidCode: "Invalid or expired verification code. Cannot proceed to password reset.",
+    forgotErrorWeakPassword: "Please satisfy all password security rules before confirming.",
+    forgotErrorMismatch: "Password confirmation does not match.",
+    forgotErrorRateLimited: "Too many attempts. Please wait for the cooldown timer to finish.",
+    forgotErrorOffline: "You are offline. Check your connection and try again.",
+    forgotPreviewTitle: "Isolated Local Password Recovery Preview",
+    forgotPreviewBody: "Valid preview code: 739154 (zero production writes). Test Arabic/international phone paste or verify that a wrong code fails BEFORE the password form:",
+    forgotPreviewPasteEg: "Paste Arabic EG Phone",
+    forgotPreviewPasteSa: "Paste Intl (+966)",
+    forgotPreviewTestWrongCode: "Test Wrong Code (verifyOnly)",
     navSharedStates: "States & Offline",
     stateRetryButton: "Try again",
     offlineFirstRunTitle: "No Internet Connection",

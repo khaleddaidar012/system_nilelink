@@ -7,12 +7,23 @@ import { User } from "@/lib/models"
 import { hashPassword, validatePasswordComplexity } from "@/lib/auth/password"
 import { verifyUserOtp } from "@/lib/auth/otp-service"
 
-const confirmSchema = z.object({
-  identifier: z.string().min(3, "Identifier is required").trim(),
-  channel: z.enum(["email", "whatsapp"]),
-  code: z.string().length(6, "Verification code must be 6 digits"),
-  newPassword: z.string().min(8, "Password must be at least 8 characters"),
-})
+const confirmSchema = z
+  .object({
+    identifier: z.string().min(3, "Identifier is required").trim(),
+    channel: z.enum(["email", "whatsapp"]),
+    code: z.string().length(6, "Verification code must be 6 digits"),
+    verifyOnly: z.boolean().optional(),
+    newPassword: z.string().min(8, "Password must be at least 8 characters").optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.verifyOnly && (!data.newPassword || data.newPassword.length < 8)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["newPassword"],
+        message: "Password must be at least 8 characters",
+      })
+    }
+  })
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,11 +37,13 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const { identifier, channel, code, newPassword } = parsed.data
+    const { identifier, channel, code, verifyOnly, newPassword } = parsed.data
 
-    const passwordCheck = validatePasswordComplexity(newPassword)
-    if (!passwordCheck.valid) {
-      return NextResponse.json({ error: passwordCheck.error }, { status: 400 })
+    if (!verifyOnly) {
+      const passwordCheck = validatePasswordComplexity(newPassword || "")
+      if (!passwordCheck.valid) {
+        return NextResponse.json({ error: passwordCheck.error }, { status: 400 })
+      }
     }
 
     if (getDatabaseProvider() === "d1") {
@@ -55,9 +68,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (!user) {
+      // Never disclose whether the account exists
       return NextResponse.json(
-        { error: "No account found matching this verification request." },
-        { status: 404 }
+        { error: "Invalid or expired verification code." },
+        { status: 400 }
       )
     }
 
@@ -69,8 +83,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (verifyOnly) {
+      return NextResponse.json({
+        success: true,
+        verified: true,
+        message: "Verification code confirmed.",
+      })
+    }
+
     // Hash and update new password
-    user.passwordHash = await hashPassword(newPassword)
+    user.passwordHash = await hashPassword(newPassword!)
     user.passwordResetOtp = undefined
     user.passwordResetOtpExpires = undefined
     user.passwordResetChannel = undefined

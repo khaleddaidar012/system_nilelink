@@ -56,6 +56,7 @@ export interface SignInScreenProps {
   onChangeThemeMode: (mode: ThemeMode) => void
   onBackToGuest: () => void
   onGoToRegister: () => void
+  onGoToForgotPassword: () => void
   onAuthenticated: (session: AuthenticatedSessionRecord) => void
   onRequireOtp: (challenge: LoginOtpChallenge, pendingSession?: AuthenticatedSessionRecord) => void
 }
@@ -86,6 +87,7 @@ export function SignInScreen({
   onChangeThemeMode,
   onBackToGuest,
   onGoToRegister,
+  onGoToForgotPassword,
   onAuthenticated,
   onRequireOtp,
 }: SignInScreenProps) {
@@ -344,12 +346,7 @@ export function SignInScreen({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.signInForgotPassword}
-          onPress={() =>
-            setBannerState({
-              tone: "info",
-              message: t.signInForgotPasswordSoon,
-            })
-          }
+          onPress={onGoToForgotPassword}
           style={[styles.forgotRow, { alignSelf: rtl ? "flex-start" : "flex-end" }]}
         >
           <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>

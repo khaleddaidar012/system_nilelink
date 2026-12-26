@@ -183,6 +183,59 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-007: Request password reset OTP via Email or WhatsApp (non-enumerating). */
+  async requestPasswordReset(payload: {
+    identifier: string
+    channel: "email" | "whatsapp"
+  }) {
+    return this.execute<{
+      success: boolean
+      channel: "email" | "whatsapp"
+      message?: string
+      expiresInSeconds?: number
+    }>(
+      "/api/auth/password-reset/request",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "auth.passwordReset.request", skipSessionRefresh: true, skipScopeSignal: true },
+    )
+  }
+
+  /** MOB-007: Pre-verify reset OTP (`verifyOnly: true`) before displaying the new password form. */
+  async verifyPasswordResetCode(payload: {
+    identifier: string
+    channel: "email" | "whatsapp"
+    code: string
+  }) {
+    return this.execute<{ success: boolean; verified?: boolean; message?: string }>(
+      "/api/auth/password-reset/confirm",
+      {
+        method: "POST",
+        body: JSON.stringify({ ...payload, verifyOnly: true }),
+      },
+      { operation: "auth.passwordReset.verifyOnly", skipSessionRefresh: true, skipScopeSignal: true },
+    )
+  }
+
+  /** MOB-007: Final password reset confirmation (server validates OTP & password complexity). */
+  async confirmPasswordReset(payload: {
+    identifier: string
+    channel: "email" | "whatsapp"
+    code: string
+    newPassword: string
+  }) {
+    return this.execute<{ success: boolean; message?: string }>(
+      "/api/auth/password-reset/confirm",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "auth.passwordReset.confirm", skipSessionRefresh: true, skipScopeSignal: true },
+    )
+  }
+
   async logout() {
     try {
       return await this.execute<Record<string, unknown>>(

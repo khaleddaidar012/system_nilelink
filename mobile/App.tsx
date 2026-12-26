@@ -6,6 +6,7 @@ import { AppHeader } from "./src/components/ui"
 import { ApiContractScreen } from "./src/screens/ApiContractScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
+import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
 import { OnboardingScreen } from "./src/screens/OnboardingScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -69,6 +70,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "guest_home",
   "auth_signin",
   "auth_verify_otp",
+  "auth_forgot_password",
   "auth_register",
   "settings",
   "diagnostics",
@@ -86,6 +88,7 @@ function readRequestedWebRoute(): AppRouteId | null {
     const params = new URLSearchParams(search)
     const raw = params.get("screen")
     if (raw === "design-system") return "design_system"
+    if (raw === "forgot-password" || raw === "forgot_password") return "auth_forgot_password"
     if (raw && VALID_QUERY_ROUTES.has(raw as AppRouteId)) {
       return raw as AppRouteId
     }
@@ -531,8 +534,23 @@ export default function App() {
           onChangeThemeMode={handleChangeThemeMode}
           onBackToGuest={() => navigateTo("guest_home")}
           onGoToRegister={() => navigateTo("auth_register")}
+          onGoToForgotPassword={() => navigateTo("auth_forgot_password")}
           onAuthenticated={(record) => void handleAuthenticatedSession(record)}
           onRequireOtp={handleRequireOtp}
+        />
+      )
+    }
+
+    if (activeRoute === "auth_forgot_password") {
+      return (
+        <ForgotPasswordScreen
+          apiClient={apiClient}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToSignIn={() => navigateTo("auth_signin")}
         />
       )
     }

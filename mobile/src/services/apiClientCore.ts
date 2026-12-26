@@ -382,6 +382,101 @@ export class NileLinkHttpClient {
     )
   }
 
+  async getPortalInvoice(invoiceId: string) {
+    return this.execute<Record<string, unknown>>(
+      `/api/portal/invoices/${encodeURIComponent(invoiceId)}`,
+      { method: "GET" },
+      { operation: "portal.invoices.detail" },
+    )
+  }
+
+  getPortalInvoicePdfUrl(invoiceId: string, locale?: AppLocale): string {
+    const query = locale ? `?locale=${encodeURIComponent(locale)}` : ""
+    return `${this.baseUrl}/api/portal/invoices/${encodeURIComponent(invoiceId)}/pdf${query}`
+  }
+
+  /**
+   * MOB-022: Downloads the authorized invoice PDF bytes from `/api/portal/invoices/{id}/pdf`
+   * with single-flight 401 refresh and strict `application/pdf` verification.
+   */
+  async downloadPortalInvoicePdf(
+    invoiceId: string,
+    locale?: AppLocale,
+    isRetryAfterRefresh = false,
+  ): Promise<{ bytes: Uint8Array; filename: string; contentType: string; url: string }> {
+    const url = this.getPortalInvoicePdfUrl(invoiceId, locale)
+    const token = await this.getAuthToken()
+    const headers: Record<string, string> = {
+      accept: "application/pdf, application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }
+    const signal = this.scopeGuard.getSignal()
+
+    let response: Response
+    try {
+      response = await this.fetchImpl(url, {
+        method: "GET",
+        credentials: "include",
+        ...(signal ? { signal } : {}),
+        headers,
+      })
+    } catch (error) {
+      throw classifyTransportError(error, {
+        operation: "portal.invoices.pdf",
+        isIdempotent: true,
+      })
+    }
+
+    if (response.status === 401 && !isRetryAfterRefresh) {
+      const refreshed = await this.scopeGuard.runSingleFlightRefresh(() => this.refreshSession())
+      if (refreshed) {
+        return this.downloadPortalInvoicePdf(invoiceId, locale, true)
+      }
+    }
+
+    if (!response.ok) {
+      let errorBody: unknown = null
+      try {
+        errorBody = await response.json()
+      } catch {
+        // Non-JSON error body
+      }
+      throw classifyHttpError(response.status, errorBody, response.headers.get("retry-after"), {
+        operation: "portal.invoices.pdf",
+        isIdempotent: true,
+      })
+    }
+
+    const contentType = response.headers.get("content-type") ?? ""
+    if (!contentType.toLowerCase().includes("application/pdf")) {
+      throw new NileLinkApiError({
+        code: "server_error",
+        serverMessage: "Server did not return a valid PDF document",
+        httpStatus: response.status,
+        retryable: true,
+        allowAutoRetry: false,
+        operation: "portal.invoices.pdf",
+      })
+    }
+
+    const buf = new Uint8Array(await response.arrayBuffer())
+    if (buf.byteLength === 0) {
+      throw new NileLinkApiError({
+        code: "server_error",
+        serverMessage: "Downloaded invoice PDF is empty",
+        httpStatus: response.status,
+        retryable: true,
+        allowAutoRetry: false,
+        operation: "portal.invoices.pdf",
+      })
+    }
+
+    const cd = response.headers.get("content-disposition") ?? ""
+    const match = /filename="?([^";\r\n]+)"?/i.exec(cd)
+    const filename = match?.[1]?.trim() || `invoice_${invoiceId}.pdf`
+    return { bytes: buf, filename, contentType, url }
+  }
+
   async listPortalDocuments() {
     return this.execute<Record<string, unknown>>(
       "/api/portal/documents",

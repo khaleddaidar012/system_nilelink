@@ -29,6 +29,14 @@ import {
   QuoteDetailsScreen,
   type QuoteDetailPreviewSim,
 } from "./src/screens/QuoteDetailsScreen"
+import {
+  InvoicesListScreen,
+  type InvoicesListPreviewSim,
+} from "./src/screens/InvoicesListScreen"
+import {
+  InvoiceDetailsScreen,
+  type InvoiceDetailPreviewSim,
+} from "./src/screens/InvoiceDetailsScreen"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -143,6 +151,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_new_request",
   "portal_quotes",
   "portal_quote_detail",
+  "portal_invoices",
+  "portal_invoice_detail",
   "customer_home",
   "settings",
   "diagnostics",
@@ -182,6 +192,12 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "quote_detail" || raw === "portal_quote_detail" || raw === "quote_details") {
       return "portal_quote_detail"
+    }
+    if (raw === "invoices" || raw === "portal_invoices") {
+      return "portal_invoices"
+    }
+    if (raw === "invoice_detail" || raw === "portal_invoice_detail" || raw === "invoice_details") {
+      return "portal_invoice_detail"
     }
     if (
       raw === "verify_contact" ||
@@ -278,6 +294,14 @@ export default function App() {
     Record<string, "accepted" | "partially_accepted" | "rejected">
   >({})
   const [quotesActionBanner, setQuotesActionBanner] = useState<string | null>(null)
+  const [activeInvoiceDetailId, setActiveInvoiceDetailId] = useState<string>("inv_prev_0041")
+  const [invoiceDetailReturnRoute, setInvoiceDetailReturnRoute] = useState<
+    "portal_invoices" | "portal_request_detail" | "customer_home"
+  >("portal_invoices")
+  const [previewInvoicesListSim, setPreviewInvoicesListSim] =
+    useState<InvoicesListPreviewSim>("normal")
+  const [previewInvoiceDetailSim, setPreviewInvoiceDetailSim] =
+    useState<InvoiceDetailPreviewSim>("normal")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -512,6 +536,48 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-022 direct preview shortcuts for Invoices List & Invoice Details (`?screen=invoices&sim=normal|cached|empty`, `?screen=invoice_detail&sim=normal|pdf_error|cached`)
+      if (rawScreenParam === "invoices" || rawScreenParam === "portal_invoices") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        setPreviewInvoicesListSim(sim === "cached" || sim === "empty" ? sim : "normal")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_invoices")
+        return
+      }
+      if (rawScreenParam === "invoice_detail" || rawScreenParam === "portal_invoice_detail" || rawScreenParam === "invoice_details") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        setPreviewInvoiceDetailSim(sim === "pdf_error" || sim === "cached" ? sim : "normal")
+        setActiveInvoiceDetailId(params?.get("id") || "inv_prev_0041")
+        setInvoiceDetailReturnRoute("portal_invoices")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_invoice_detail")
         return
       }
 
@@ -781,18 +847,28 @@ export default function App() {
         (resolvedSession.role === "customer" || resolvedSession.role === "customer_admin")
           ? decision.restoredDestination.entityId
           : null
+      const coldDirectInvoiceId =
+        decision.restoredDestination?.entityType === "invoice" &&
+        decision.restoredDestination.entityId &&
+        resolvedSession.status === "authenticated" &&
+        resolvedSession.role &&
+        (resolvedSession.role === "customer" || resolvedSession.role === "customer_admin")
+          ? decision.restoredDestination.entityId
+          : null
 
       setActiveRoute(
         coldDirectRequestId
           ? "portal_request_detail"
           : coldDirectQuoteId
             ? "portal_quote_detail"
-            : decision.restoredDestination?.rawUrl &&
-                decision.restoredDestination.targetRoute === "customer_home" &&
-                decision.restoredDestination.entityType &&
-                resolvedSession.status === "authenticated"
-              ? "portal_notifications"
-              : decision.route,
+            : coldDirectInvoiceId
+              ? "portal_invoice_detail"
+              : decision.restoredDestination?.rawUrl &&
+                  decision.restoredDestination.targetRoute === "customer_home" &&
+                  decision.restoredDestination.entityType &&
+                  resolvedSession.status === "authenticated"
+                ? "portal_notifications"
+                : decision.route,
       )
       if (coldDirectRequestId) {
         setActiveRequestDetailId(coldDirectRequestId)
@@ -800,6 +876,9 @@ export default function App() {
       } else if (coldDirectQuoteId) {
         setActiveQuoteDetailId(coldDirectQuoteId)
         setQuoteDetailReturnRoute("customer_home")
+      } else if (coldDirectInvoiceId) {
+        setActiveInvoiceDetailId(coldDirectInvoiceId)
+        setInvoiceDetailReturnRoute("customer_home")
       }
       setRestoredDestination(decision.restoredDestination)
       setPendingDestination(decision.retainedPendingDestination)
@@ -889,6 +968,29 @@ export default function App() {
       if (decision.deniedReason === "unauthorized_role_link") {
         setActiveRoute(decision.route)
         return
+      }
+      if (
+        (session.role === "customer" || session.role === "customer_admin") &&
+        parsed.entityId
+      ) {
+        if (parsed.entityType === "invoice") {
+          setActiveInvoiceDetailId(parsed.entityId)
+          setInvoiceDetailReturnRoute("portal_invoices")
+          setActiveRoute("portal_invoice_detail")
+          return
+        }
+        if (parsed.entityType === "quote") {
+          setActiveQuoteDetailId(parsed.entityId)
+          setQuoteDetailReturnRoute("portal_quotes")
+          setActiveRoute("portal_quote_detail")
+          return
+        }
+        if (parsed.entityType === "request") {
+          setActiveRequestDetailId(parsed.entityId)
+          setRequestDetailReturnRoute("portal_requests")
+          setActiveRoute("portal_request_detail")
+          return
+        }
       }
       setActiveNotificationDeepLink(parsed.rawUrl)
       setActiveRoute("portal_notifications")
@@ -1780,6 +1882,11 @@ export default function App() {
               navigateTo("portal_requests")
               return
             }
+            if (tab === "portal_invoices") {
+              setPreviewInvoicesListSim("normal")
+              navigateTo("portal_invoices")
+              return
+            }
             if (tab === "portal_account") {
               navigateTo("settings")
               return
@@ -1849,6 +1956,73 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_invoices") {
+      return (
+        <InvoicesListScreen
+          apiClient={apiClient}
+          accountScopeUserId={activeAuthRecord?.userId ?? null}
+          previewSim={previewInvoicesListSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenInvoiceDetail={(inv) => {
+            setActiveInvoiceDetailId(inv.id)
+            setPreviewInvoiceDetailSim("normal")
+            setInvoiceDetailReturnRoute("portal_invoices")
+            navigateTo("portal_invoice_detail")
+          }}
+          onSelectBottomTab={(tab) => {
+            if (tab === "portal_invoices") return
+            if (tab === "customer_home") {
+              navigateTo("customer_home")
+              return
+            }
+            if (tab === "portal_requests") {
+              navigateTo("portal_requests")
+              return
+            }
+            if (tab === "portal_quotes") {
+              navigateTo("portal_quotes")
+              return
+            }
+            if (tab === "portal_account") {
+              navigateTo("settings")
+              return
+            }
+            navigateTo("customer_home")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_invoice_detail") {
+      return (
+        <InvoiceDetailsScreen
+          apiClient={apiClient}
+          invoiceId={activeInvoiceDetailId}
+          accountScopeUserId={activeAuthRecord?.userId ?? null}
+          previewSim={previewInvoiceDetailSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => {
+            setPreviewInvoiceDetailSim("normal")
+            navigateTo(invoiceDetailReturnRoute)
+          }}
+          onOpenLinkedRequest={(reqId) => {
+            setActiveRequestDetailId(reqId)
+            setPreviewRequestDetailMode("full")
+            setRequestDetailReturnRoute("portal_requests")
+            navigateTo("portal_request_detail")
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "portal_request_detail") {
       return (
         <RequestDetailsScreen
@@ -1866,6 +2040,12 @@ export default function App() {
             setPreviewQuoteDetailSim("active")
             setQuoteDetailReturnRoute("portal_request_detail")
             navigateTo("portal_quote_detail")
+          }}
+          onOpenLinkedInvoice={(invId) => {
+            setActiveInvoiceDetailId(invId)
+            setPreviewInvoiceDetailSim("normal")
+            setInvoiceDetailReturnRoute("portal_request_detail")
+            navigateTo("portal_invoice_detail")
           }}
         />
       )
@@ -1904,6 +2084,11 @@ export default function App() {
             }
             if (tab === "portal_quotes") {
               navigateTo("portal_quotes")
+              return
+            }
+            if (tab === "portal_invoices") {
+              setPreviewInvoicesListSim("normal")
+              navigateTo("portal_invoices")
               return
             }
             if (tab === "portal_account") {
@@ -1951,6 +2136,10 @@ export default function App() {
             navigateTo("portal_new_request")
           }}
           onOpenQuotes={() => navigateTo("portal_quotes")}
+          onOpenInvoices={() => {
+            setPreviewInvoicesListSim("normal")
+            navigateTo("portal_invoices")
+          }}
           onOpenSettings={() => navigateTo("settings")}
           onSignOut={() => handleSimulateSession("guest")}
         />

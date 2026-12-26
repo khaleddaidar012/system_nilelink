@@ -84,6 +84,23 @@ export async function handleFinancialViews(store: WorkflowStore, actor: Actor, a
     const statement = await customerStatement(store, actor, { ...args, id: customer.id })
     return pdf(await financialRenderers.statement(statement), `Statement_${statement.customer.id}`, true)
   }
+  if (args.action === "portal-invoice-detail") {
+    const customer = requireCustomer(actor)
+    const row = args.id ? await store.read("invoices", args.id) : null
+    if (!row || !visibleInvoice(row.data) || row.data.customerId !== customer.id) reject(404, "Invoice not found")
+    const linked = await store.list("payments", "invoiceId = ? AND customerId = ?", [row.id, customer.id], "paymentDate DESC, id DESC")
+    const payments: Data[] = []
+    for (const payment of linked) {
+      if (payment.data.status === "cancelled") continue
+      if (payment.data.currency !== row.data.currency) reject(409, "Payment history requires reconciliation")
+      payments.push({
+        ...fields(payment.data, ["_id", "invoiceId", "amount", "currency", "paymentMethod", "paymentDate", "referenceNumber"]),
+        _id: payment.id,
+        invoiceNumber: row.data.referenceNumber || row.data.invoiceNumber,
+      })
+    }
+    return financialJson({ success: true, invoice: clientInvoice(row.data, customer.data), payments })
+  }
   if (args.action === "portal-financials") {
     const customer = requireCustomer(actor)
     const invoiceRows = await store.list("invoices", "customerId = ? AND status != 'draft' AND json_extract(data, '$.archivedAt') IS NULL", [customer.id], "createdAt DESC, id DESC")

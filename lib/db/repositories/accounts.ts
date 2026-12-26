@@ -7,7 +7,7 @@ import type { IStaffPermissions } from "../../models/User"
 import { activityStatement, activityLabel } from "../../activity/record"
 import type { ActivityContext, ActivityTarget } from "../../activity/record"
 import { canAccessAccounts } from "../../auth/accounts-access"
-import { normalizeWhatsAppNumber, storedWhatsAppDigitsSql, whatsappNumberLookup } from "../../phone/whatsapp-number"
+import { normalizeWhatsAppNumber, storedPhoneDigitsSql, storedWhatsAppDigitsSql, whatsappNumberLookup } from "../../phone/whatsapp-number"
 import { taxCustomerReference, taxReferenceKey, taxReferenceSql } from "../../references/tax-reference"
 
 export interface AccountCustomer {
@@ -127,12 +127,46 @@ export class D1AccountsRepository {
     return row ? JSON.parse(row.data) : null
   }
 
+  async phoneExists(rawPhone: string): Promise<boolean> {
+    const digits = normalizeWhatsAppNumber(rawPhone)
+    if (!digits) return false
+    const lookup = whatsappNumberLookup(digits)
+    const customerPhoneSql = storedPhoneDigitsSql("json_extract(data, '$.contactPhone')")
+    const [userHit, customerHit] = await Promise.all([
+      this.db.prepare(`SELECT id FROM users WHERE ${storedWhatsAppDigitsSql} IN (?, ?, ?) LIMIT 1`).bind(...lookup).first<{ id: string }>(),
+      this.db.prepare(`SELECT id FROM customers WHERE ${customerPhoneSql} IN (?, ?, ?) LIMIT 1`).bind(...lookup).first<{ id: string }>(),
+    ])
+    return Boolean(userHit || customerHit)
+  }
+
   async register(customer: AccountCustomer, user: StoredUser): Promise<void> {
     Object.assign(customer, taxCustomerReference(customer.taxCardNumber))
+    const canonicalDigits = normalizeWhatsAppNumber(user.phone || customer.contactPhone || "")
+    if (!canonicalDigits) {
+      throw new Error("Valid international phone number is required")
+    }
+    const canonicalPhone = `+${canonicalDigits}`
+    customer.contactPhone = canonicalPhone
+    user.phone = canonicalPhone
+
+    const phoneLookup = whatsappNumberLookup(canonicalDigits)
+    const customerPhoneSql = storedPhoneDigitsSql("json_extract(data, '$.contactPhone')")
     const guardId = newAccountId()
     await this.transaction([
-      this.db.prepare(`INSERT INTO _nilelink_write_guards (id, valid) SELECT ?, CASE WHEN EXISTS (SELECT 1 FROM customers WHERE commercialRegisterNumber = ? OR ${taxReferenceSql()} = ? OR json_extract(data,'$.customerCode')=?) THEN 0 ELSE 1 END`)
-        .bind(guardId, customer.commercialRegisterNumber, taxReferenceKey(customer.taxCardNumber), customer.customerCode as string),
+      this.db.prepare(
+        `INSERT INTO _nilelink_write_guards (id, valid)
+         SELECT ?, CASE WHEN
+           EXISTS (SELECT 1 FROM customers WHERE commercialRegisterNumber = ? OR ${taxReferenceSql()} = ? OR json_extract(data,'$.customerCode')=? OR ${customerPhoneSql} IN (?, ?, ?))
+           OR EXISTS (SELECT 1 FROM users WHERE ${storedWhatsAppDigitsSql} IN (?, ?, ?))
+         THEN 0 ELSE 1 END`,
+      ).bind(
+        guardId,
+        customer.commercialRegisterNumber,
+        taxReferenceKey(customer.taxCardNumber),
+        customer.customerCode as string,
+        ...phoneLookup,
+        ...phoneLookup,
+      ),
       this.db.prepare("INSERT INTO customers (id, data) VALUES (?, ?)").bind(customer._id, JSON.stringify(customer)),
       this.db.prepare("INSERT INTO users (id, data) VALUES (?, ?)").bind(user._id, JSON.stringify(user)),
       this.db.prepare("DELETE FROM _nilelink_write_guards WHERE id = ?").bind(guardId),

@@ -429,6 +429,54 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-011: Register new company + customer_admin account via `POST /api/auth/register` ONCE. */
+  async registerCompanyAccount(payload: {
+    firstName: string
+    lastName: string
+    username?: string
+    email: string
+    password: string
+    confirmPassword: string
+    phone: string
+    companyName: string
+    commercialRegisterNumber: string
+    taxCardNumber: string
+    industry: string
+    country: string
+    city: string
+  }): Promise<{
+    success: boolean
+    message?: string
+    verificationEmailSent?: boolean
+    user?: {
+      id: string
+      email: string
+      username?: string
+      role: "customer_admin" | "customer"
+      firstName: string
+      lastName: string
+      phone?: string
+      customerId: string | null
+      companyName?: string
+      accountStatus?: string
+      emailVerified?: boolean
+      whatsappVerified?: boolean
+    }
+  }> {
+    return this.execute(
+      "/api/auth/register",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      {
+        operation: "auth.register",
+        skipSessionRefresh: true,
+        skipScopeSignal: true,
+      },
+    )
+  }
+
   /** MOB-010: Public limited shipment tracking (`POST /api/public/track`) — strictly never calls `/api/portal/shipments`. */
   async trackPublicShipment(payload: {
     reference: string

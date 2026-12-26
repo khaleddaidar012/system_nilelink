@@ -14,6 +14,7 @@ import { GuestServiceDetailScreen } from "./src/screens/GuestServiceDetailScreen
 import { GuestServicesScreen } from "./src/screens/GuestServicesScreen"
 import { GuestTrackShipmentScreen } from "./src/screens/GuestTrackShipmentScreen"
 import { OnboardingScreen } from "./src/screens/OnboardingScreen"
+import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
 import { SignInScreen } from "./src/screens/SignInScreen"
@@ -32,6 +33,8 @@ import {
   clearSessionMetadata,
   saveSessionMetadata,
 } from "./src/auth/sessionStorage"
+import { clearSafeRegistrationDraft } from "./src/auth/registrationDraftStorage"
+import type { RegistrationStep } from "./src/auth/registrationCore"
 import {
   detectBiometricCapability,
   promptNativeBiometricAuth,
@@ -173,6 +176,7 @@ export default function App() {
   const [registrationPrefill, setRegistrationPrefill] = useState<GuestRegistrationPrefill | null>(
     null,
   )
+  const [initialRegisterStep, setInitialRegisterStep] = useState<RegistrationStep>(1)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -347,6 +351,14 @@ export default function App() {
             setGuestNav((prev) => ({ ...prev, trackQuery: refParam }))
           }
         }
+        if (requestedWebRoute === "auth_register" && Platform.OS === "web") {
+          const stepParam = new URLSearchParams(
+            ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+          ).get("step")
+          if (stepParam === "2") setInitialRegisterStep(2)
+          else if (stepParam === "3") setInitialRegisterStep(3)
+          else setInitialRegisterStep(1)
+        }
         setActiveRoute(requestedWebRoute)
         setPendingDestination(parsedPending)
         return
@@ -504,6 +516,7 @@ export default function App() {
         setActiveAuthRecord(null)
         setGuestNav(createCleanGuestNavigationContext())
         setRegistrationPrefill(null)
+        void clearSafeRegistrationDraft()
         void clearSessionMetadata()
       }
       const nextSession: SessionBootstrapSnapshot =
@@ -985,8 +998,28 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "auth_register") {
+      return (
+        <RegisterCompanyScreen
+          apiClient={apiClient}
+          initialStep={initialRegisterStep}
+          prefill={registrationPrefill}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToGuest={() => navigateTo("guest_home")}
+          onGoToSignIn={() => navigateTo("auth_signin")}
+          onRegistered={(record) => {
+            setRegistrationPrefill(null)
+            void handleAuthenticatedSession(record)
+          }}
+        />
+      )
+    }
+
     if (
-      activeRoute === "auth_register" ||
       activeRoute === "customer_home" ||
       activeRoute === "staff_home"
     ) {
@@ -1000,7 +1033,7 @@ export default function App() {
           deniedReason={deniedReason}
           restoredDestination={restoredDestination}
           pendingDestination={pendingDestination}
-          registrationPrefill={activeRoute === "auth_register" ? registrationPrefill : null}
+          registrationPrefill={null}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
           onNavigate={navigateTo}

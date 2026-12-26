@@ -96,6 +96,8 @@ export function classifyHttpError(
     fieldErrors = Object.fromEntries(
       Object.entries(obj.fieldErrors as Record<string, unknown>).map(([k, v]) => [k, String(v)]),
     )
+  } else if (typeof obj.field === "string" && obj.field.trim()) {
+    fieldErrors = { [obj.field.trim()]: serverMessage || "Conflict" }
   } else if (Array.isArray(obj.details)) {
     const mapped: Record<string, string> = {}
     for (const entry of obj.details) {
@@ -146,6 +148,7 @@ export function classifyHttpError(
       code: "conflict",
       httpStatus,
       serverMessage,
+      fieldErrors,
       retryable: false,
       allowAutoRetry: false,
       operation: options.operation,

@@ -94,7 +94,7 @@ async function cookieFor(user, overrides = {}) {
   return `${ACCESS_COOKIE_NAME}=${token}`
 }
 function registration(label, overrides = {}) {
-  return { firstName: 'Test', lastName: 'Account', username: label, email: `${label}@example.test`, phone: '+201000000123', password: 'Migrate2026!', confirmPassword: 'Migrate2026!', companyName: `Company ${label}`, commercialRegisterNumber: `CR-${label}`, taxCardNumber: `TAX-${label}`, ...overrides }
+  return { firstName: 'Test', lastName: 'Account', username: label, email: `${label}@example.test`, phone: `+201000${String(100000 + (++ipIndex)).slice(-6)}`, password: 'Migrate2026!', confirmPassword: 'Migrate2026!', companyName: `Company ${label}`, commercialRegisterNumber: `CR-${label}`, taxCardNumber: `TAX-${label}`, ...overrides }
 }
 async function register(label, overrides = {}) {
   const response = await registerRoute(request('/api/auth/register', registration(label, overrides)))

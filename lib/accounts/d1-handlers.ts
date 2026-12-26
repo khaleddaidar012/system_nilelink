@@ -18,6 +18,7 @@ import type { SendOtpOptions, DispatchResult } from "../auth/otp-service"
 import { liveEmailConfigured } from "../email/readiness"
 import { sendEmailWithReceipt } from "../email/send"
 import { taxReferenceKey } from "../references/tax-reference"
+import { normalizeWhatsAppNumber } from "../phone/whatsapp-number"
 
 type Action = "login" | "register" | "refresh" | "me" | "verification-status" | "change-password" | "staff-self-update"
   | "forgot-password" | "reset-password" | "verify-email" | "send-otp" | "verify-otp" | "update-contact"
@@ -34,9 +35,14 @@ export interface D1AccountAction {
 }
 class HttpError extends Error {
   status: number
-  constructor(status: number, message: string) { super(message); this.status = status }
+  field?: string
+  constructor(status: number, message: string, field?: string) {
+    super(message)
+    this.status = status
+    this.field = field
+  }
 }
-const fail = (status: number, message: string): never => { throw new HttpError(status, message) }
+const fail = (status: number, message: string, field?: string): never => { throw new HttpError(status, message, field) }
 const json = (value: unknown, status = 200) => NextResponse.json(value, { status })
 const staffRole = (user: StoredUser) => user.role === "staff" || user.role === "super_admin"
 const active = (user: StoredUser) => user.status === "active" || user.status === "pending_verification"
@@ -171,15 +177,20 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
       }
 
       if (action === "register") {
-        if (!taxReferenceKey(input.taxCardNumber)) return fail(400, "Tax number is required")
-        if (await repository.customerByTaxNumber(input.taxCardNumber)) return fail(409, "A company with this Tax Number is already registered")
-        if (input.username && await repository.findUser("username", input.username)) return fail(409, "Username is already taken")
-        if (await repository.findUser("email", input.email)) return fail(409, "An account with this email address already exists")
-        if (await repository.customerByRegistration(input.commercialRegisterNumber)) return fail(409, "A company with this Commercial Registration Number is already registered")
+        if (!taxReferenceKey(input.taxCardNumber)) return fail(400, "Tax number is required", "taxCardNumber")
+        const normalizedPhoneDigits = normalizeWhatsAppNumber(String(input.phone || ""))
+        if (!normalizedPhoneDigits) return fail(400, "A valid international phone number is required", "phone")
+        const canonicalPhone = `+${normalizedPhoneDigits}`
+
+        if (await repository.customerByTaxNumber(input.taxCardNumber)) return fail(409, "A company with this Tax Number is already registered", "taxCardNumber")
+        if (input.username && await repository.findUser("username", input.username)) return fail(409, "Username is already taken", "username")
+        if (await repository.findUser("email", input.email)) return fail(409, "An account with this email address already exists", "email")
+        if (await repository.phoneExists(canonicalPhone)) return fail(409, "An account with this phone number already exists", "phone")
+        if (await repository.customerByRegistration(input.commercialRegisterNumber)) return fail(409, "A company with this Commercial Registration Number is already registered", "commercialRegisterNumber")
         const now = new Date().toISOString()
         const customer: AccountCustomer = {
           _id: newAccountId(), ...selectFields(input, ["companyName", "commercialRegisterNumber", "taxCardNumber", "industry", "country", "city"]) as Pick<AccountCustomer, "companyName" | "commercialRegisterNumber" | "taxCardNumber">,
-          contactPhone: input.phone, contactEmail: input.email,
+          contactPhone: canonicalPhone, contactEmail: input.email,
           accountStatus: "unverified", statusReason: "Account is not verified yet. Please upload required documents to begin verification.",
           industry: input.industry ?? "Logistics & Trade", country: input.country ?? "Egypt", city: input.city ?? "Cairo",
           address: "", notes: "", assignedStaffId: null, maxAllowedDocuments: 20, createdAt: now, updatedAt: now, __v: 0,
@@ -187,11 +198,22 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
         const user = createUser({
           email: input.email, firstName: input.firstName, lastName: input.lastName,
           ...(input.username ? { username: input.username.toLowerCase().trim() } : {}),
-          phone: input.phone, passwordHash: await hashPassword(input.password), role: "customer_admin", customerId: customer._id,
+          phone: canonicalPhone, passwordHash: await hashPassword(input.password), role: "customer_admin", customerId: customer._id,
           emailVerificationToken: generateSecureToken(32), emailVerificationExpires: new Date(Date.now() + 86400000).toISOString(),
         })
         repository.activity = { user, action }
-        await repository.register(customer, user)
+        try {
+          await repository.register(customer, user)
+        } catch (regErr) {
+          if (regErr instanceof AccountConflictError) {
+            if (await repository.findUser("email", input.email)) return fail(409, "An account with this email address already exists", "email")
+            if (await repository.phoneExists(canonicalPhone)) return fail(409, "An account with this phone number already exists", "phone")
+            if (input.username && await repository.findUser("username", input.username)) return fail(409, "Username is already taken", "username")
+            if (await repository.customerByTaxNumber(input.taxCardNumber)) return fail(409, "A company with this Tax Number is already registered", "taxCardNumber")
+            if (await repository.customerByRegistration(input.commercialRegisterNumber)) return fail(409, "A company with this Commercial Registration Number is already registered", "commercialRegisterNumber")
+          }
+          throw regErr
+        }
         let verificationEmailSent = false
         if (liveEmailConfigured()) {
           const link = `${process.env.NEXT_PUBLIC_APP_URL}/ar/verify-email?token=${encodeURIComponent(user.emailVerificationToken as string)}`
@@ -454,7 +476,7 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
       }
       return fail(503, "Account operation has not been converted to D1")
     } catch (error) {
-      if (error instanceof HttpError) return json({ error: error.message }, error.status)
+      if (error instanceof HttpError) return json({ error: error.message, ...(error.field ? { field: error.field } : {}) }, error.status)
       if (error instanceof AccountConflictError) return json({ error: error.message, code: "ACCOUNT_CONFLICT" }, 409)
       // Never return query text, raw documents, hashes, tokens or connection details.
       return json({ error: "Account operation failed", code: "D1_ACCOUNT_ERROR" }, 500)

@@ -260,7 +260,13 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     own(actor, parent)
     if (action === "quote-get") {
       const customerDetails = actor.customer ? fields(actor.customer.data, ["companyName", "taxCardNumber", "commercialRegisterNumber"]) : null
-      return response({ success: true, quote: { ...customerQuote(quote.data), customerDetails }, items: (await quoteItems(store, quote)).map(item => customerQuoteItem(item.data)) })
+      const requestSummary = fields(parent.data, ["_id", "trackingNumber", "subject", "operationType", "origin", "destination", "status"])
+      return response({
+        success: true,
+        revision: quote.revision,
+        quote: { ...customerQuote(quote.data), revision: quote.revision, customerDetails, requestId: requestSummary },
+        items: (await quoteItems(store, quote)).map(item => customerQuoteItem(item.data)),
+      })
     }
     if (parent.data.quoteRequired === false) reject(409, "This request uses direct processing without a quotation")
     const input = args.input || (http.body ? await body(args) : {})

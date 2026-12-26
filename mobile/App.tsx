@@ -24,6 +24,11 @@ import {
 import { ServiceRequestsScreen } from "./src/screens/ServiceRequestsScreen"
 import { RequestDetailsScreen } from "./src/screens/RequestDetailsScreen"
 import { NewRequestScreen } from "./src/screens/NewRequestScreen"
+import { QuotesListScreen } from "./src/screens/QuotesListScreen"
+import {
+  QuoteDetailsScreen,
+  type QuoteDetailPreviewSim,
+} from "./src/screens/QuoteDetailsScreen"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -136,6 +141,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_requests",
   "portal_request_detail",
   "portal_new_request",
+  "portal_quotes",
+  "portal_quote_detail",
   "customer_home",
   "settings",
   "diagnostics",
@@ -169,6 +176,12 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "new_request" || raw === "portal_new_request") {
       return "portal_new_request"
+    }
+    if (raw === "quotes" || raw === "portal_quotes") {
+      return "portal_quotes"
+    }
+    if (raw === "quote_detail" || raw === "portal_quote_detail" || raw === "quote_details") {
+      return "portal_quote_detail"
     }
     if (
       raw === "verify_contact" ||
@@ -255,6 +268,9 @@ export default function App() {
   const [newRequestInitialStep, setNewRequestInitialStep] = useState<NewRequestWizardStep>(1)
   const [newRequestSubmittedPreview, setNewRequestSubmittedPreview] = useState<CreatedPortalRequestResult | null>(null)
   const [newRequestReturnRoute, setNewRequestReturnRoute] = useState<"customer_home" | "portal_requests">("portal_requests")
+  const [activeQuoteDetailId, setActiveQuoteDetailId] = useState<string>("qt_prev_0019")
+  const [quoteDetailReturnRoute, setQuoteDetailReturnRoute] = useState<"portal_quotes" | "portal_request_detail" | "customer_home">("portal_quotes")
+  const [previewQuoteDetailSim, setPreviewQuoteDetailSim] = useState<QuoteDetailPreviewSim>("active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -492,6 +508,42 @@ export default function App() {
         return
       }
 
+      // MOB-020 direct preview shortcuts for Quotes List & Quote Details (`?screen=quotes`, `?screen=quote_detail&sim=active|expired|price_changed`)
+      if (rawScreenParam === "quotes" || rawScreenParam === "portal_quotes") {
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_quotes")
+        return
+      }
+      if (rawScreenParam === "quote_detail" || rawScreenParam === "portal_quote_detail" || rawScreenParam === "quote_details") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        const resolvedSim: QuoteDetailPreviewSim =
+          sim === "expired" || sim === "price_changed" ? sim : "active"
+        setPreviewQuoteDetailSim(resolvedSim)
+        setActiveQuoteDetailId(params?.get("id") || (resolvedSim === "expired" ? "qt_prev_0015" : "qt_prev_0019"))
+        setQuoteDetailReturnRoute("portal_quotes")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_quote_detail")
+        return
+      }
+
       // MOB-019 direct preview shortcuts for New Service Request (`?screen=new_request&step=1|2|submitted`)
       if (rawScreenParam === "new_request" || rawScreenParam === "portal_new_request") {
         const params =
@@ -711,20 +763,33 @@ export default function App() {
         (resolvedSession.role === "customer" || resolvedSession.role === "customer_admin")
           ? decision.restoredDestination.entityId
           : null
+      const coldDirectQuoteId =
+        decision.restoredDestination?.entityType === "quote" &&
+        decision.restoredDestination.entityId &&
+        resolvedSession.status === "authenticated" &&
+        resolvedSession.role &&
+        (resolvedSession.role === "customer" || resolvedSession.role === "customer_admin")
+          ? decision.restoredDestination.entityId
+          : null
 
       setActiveRoute(
         coldDirectRequestId
           ? "portal_request_detail"
-          : decision.restoredDestination?.rawUrl &&
-              decision.restoredDestination.targetRoute === "customer_home" &&
-              decision.restoredDestination.entityType &&
-              resolvedSession.status === "authenticated"
-            ? "portal_notifications"
-            : decision.route,
+          : coldDirectQuoteId
+            ? "portal_quote_detail"
+            : decision.restoredDestination?.rawUrl &&
+                decision.restoredDestination.targetRoute === "customer_home" &&
+                decision.restoredDestination.entityType &&
+                resolvedSession.status === "authenticated"
+              ? "portal_notifications"
+              : decision.route,
       )
       if (coldDirectRequestId) {
         setActiveRequestDetailId(coldDirectRequestId)
         setRequestDetailReturnRoute("customer_home")
+      } else if (coldDirectQuoteId) {
+        setActiveQuoteDetailId(coldDirectQuoteId)
+        setQuoteDetailReturnRoute("customer_home")
       }
       setRestoredDestination(decision.restoredDestination)
       setPendingDestination(decision.retainedPendingDestination)
@@ -1674,6 +1739,63 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_quotes") {
+      return (
+        <QuotesListScreen
+          apiClient={apiClient}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenQuoteDetail={(q) => {
+            setActiveQuoteDetailId(q.id)
+            setPreviewQuoteDetailSim(q.isExpired ? "expired" : "active")
+            setQuoteDetailReturnRoute("portal_quotes")
+            navigateTo("portal_quote_detail")
+          }}
+          onSelectBottomTab={(tab) => {
+            if (tab === "portal_quotes") return
+            if (tab === "customer_home") {
+              navigateTo("customer_home")
+              return
+            }
+            if (tab === "portal_requests") {
+              navigateTo("portal_requests")
+              return
+            }
+            if (tab === "portal_account") {
+              navigateTo("settings")
+              return
+            }
+            navigateTo("customer_home")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_quote_detail") {
+      return (
+        <QuoteDetailsScreen
+          apiClient={apiClient}
+          quoteId={activeQuoteDetailId}
+          previewSim={previewQuoteDetailSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(quoteDetailReturnRoute)}
+          onOpenLinkedRequest={(reqId) => {
+            setActiveRequestDetailId(reqId)
+            setPreviewRequestDetailMode("full")
+            setRequestDetailReturnRoute("portal_requests")
+            navigateTo("portal_request_detail")
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "portal_request_detail") {
       return (
         <RequestDetailsScreen
@@ -1686,6 +1808,12 @@ export default function App() {
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
           onBack={() => navigateTo(requestDetailReturnRoute)}
+          onOpenLinkedQuote={(qId) => {
+            setActiveQuoteDetailId(qId)
+            setPreviewQuoteDetailSim("active")
+            setQuoteDetailReturnRoute("portal_request_detail")
+            navigateTo("portal_quote_detail")
+          }}
         />
       )
     }
@@ -1719,6 +1847,10 @@ export default function App() {
             if (tab === "portal_requests") return
             if (tab === "customer_home") {
               navigateTo("customer_home")
+              return
+            }
+            if (tab === "portal_quotes") {
+              navigateTo("portal_quotes")
               return
             }
             if (tab === "portal_account") {
@@ -1765,6 +1897,7 @@ export default function App() {
             setNewRequestReturnRoute("customer_home")
             navigateTo("portal_new_request")
           }}
+          onOpenQuotes={() => navigateTo("portal_quotes")}
           onOpenSettings={() => navigateTo("settings")}
           onSignOut={() => handleSimulateSession("guest")}
         />

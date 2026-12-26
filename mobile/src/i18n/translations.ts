@@ -304,6 +304,54 @@ export interface MobileTranslationStrings {
   guestTrackHandoffTitle: string
   guestTrackHandoffSubtitle: string
   guestTrackMob010Notice: string
+  quoteScreenTitle: string
+  quoteScreenSubtitle: string
+  quoteStepForm: string
+  quoteStepSummary: string
+  quoteServicePickerLabel: string
+  quoteOriginLabel: string
+  quoteOriginPlaceholder: string
+  quoteDestinationLabel: string
+  quoteDestinationPlaceholder: string
+  quoteFullNameLabel: string
+  quoteFullNamePlaceholder: string
+  quoteEmailLabel: string
+  quoteEmailPlaceholder: string
+  quotePhoneLabel: string
+  quotePhonePlaceholder: string
+  quoteCargoLabel: string
+  quoteCargoPlaceholder: string
+  quoteReviewSummaryBtn: string
+  quoteEditDetailsBtn: string
+  quoteConfirmSendBtn: string
+  quoteSendingBtn: string
+  quoteSummaryTitle: string
+  quoteSummarySubtitle: string
+  quoteSummaryRouteLabel: string
+  quoteSummaryServiceLabel: string
+  quoteSummaryContactLabel: string
+  quoteSummaryCargoLabel: string
+  quoteSummaryIdempotencyNote: string
+  quoteSentTitle: string
+  quoteSentSubtitle: string
+  quoteSentRegisterCta: string
+  quoteSentRegisterNote: string
+  quoteSentBackHomeBtn: string
+  quoteSentAnotherBtn: string
+  quoteErrService: string
+  quoteErrFrom: string
+  quoteErrTo: string
+  quoteErrPhone: string
+  quoteErrEmail: string
+  quoteErrNetworkRetry: string
+  quoteErrDeliveryUnavailable: string
+  quoteErrConflict: string
+  quotePreviewTitle: string
+  quotePreviewBody: string
+  quotePreviewDropRetryBtn: string
+  quotePreviewRecordsCounter: string
+  registerPrefillBannerTitle: string
+  registerPrefillBannerBody: string
   navSharedStates: string
   stateRetryButton: string
   offlineFirstRunTitle: string
@@ -729,6 +777,54 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     guestTrackHandoffTitle: "تتبع شحنة للزائر",
     guestTrackHandoffSubtitle: "استعلام عام معزول عن بوابة العملاء (يُستكمل في MOB-010).",
     guestTrackMob010Notice: "هذه الواجهة عامة تمامًا ولا تعرض أي بيانات عملاء سابقين أو مسارات إدارة.",
+    quoteScreenTitle: "طلب عرض سعر للزائر",
+    quoteScreenSubtitle: "أرسل تفاصيل شحنتك دون الحاجة لحساب، وسيقوم فريق نايل لينك بمراجعة البنود والرد عليك.",
+    quoteStepForm: "البيانات",
+    quoteStepSummary: "مراجعة الملخص",
+    quoteServicePickerLabel: "اختر الخدمة المتاحة",
+    quoteOriginLabel: "من (ميناء أو مدينة الشحن)",
+    quoteOriginPlaceholder: "مثال: ميناء دمياط، مصر",
+    quoteDestinationLabel: "إلى (ميناء أو مدينة الوصول)",
+    quoteDestinationPlaceholder: "مثال: ميناء جدة الإسلامي، السعودية",
+    quoteFullNameLabel: "الاسم الكامل (اختياري)",
+    quoteFullNamePlaceholder: "مثال: محمد حسن",
+    quoteEmailLabel: "البريد الإلكتروني (اختياري)",
+    quoteEmailPlaceholder: "name@company.com",
+    quotePhoneLabel: "رقم الهاتف / واتساب",
+    quotePhonePlaceholder: "010 1234 5678 أو +2010...",
+    quoteCargoLabel: "تفاصيل البضاعة والكمية (اختياري)",
+    quoteCargoPlaceholder: "نوع البضاعة، حجم الحاوية (20/40 قدم)، الوزن التقريبي...",
+    quoteReviewSummaryBtn: "مراجعة الملخص قبل الإرسال",
+    quoteEditDetailsBtn: "تعديل البيانات",
+    quoteConfirmSendBtn: "تأكيد وإرسال طلب التسعير",
+    quoteSendingBtn: "جارٍ الإرسال إلى نايل لينك…",
+    quoteSummaryTitle: "ملخص طلب عرض السعر",
+    quoteSummarySubtitle: "راجع البيانات قبل الإرسال — لن تظهر شاشة النجاح إلا بعد إقرار الخادم باستلام الطلب.",
+    quoteSummaryRouteLabel: "المسار",
+    quoteSummaryServiceLabel: "الخدمة (serviceKey)",
+    quoteSummaryContactLabel: "بيانات التواصل",
+    quoteSummaryCargoLabel: "تفاصيل البضاعة",
+    quoteSummaryIdempotencyNote: "محمي بمفتاح Idempotency-Key (UUID v4) ثابت لمنع تكرار الطلب عند إعادة المحاولة.",
+    quoteSentTitle: "تم استلام طلب عرض السعر بنجاح",
+    quoteSentSubtitle: "أقرّ الخادم تسجيل طلبك في قائمة العروض الخارجية لفريق العمليات. يمكنك الآن إنشاء حساب شركة لمتابعة شحناتك.",
+    quoteSentRegisterCta: "تسجيل الشركة (الخطوة الأولى)",
+    quoteSentRegisterNote: "يُنقل اسمك وبيانات التواصل المسموح بها فقط لبدء تسجيل الشركة، ولا يُربط أي عرض زائر إلا بعد التحقق من الملكية.",
+    quoteSentBackHomeBtn: "العودة لرئيسية الزائر",
+    quoteSentAnotherBtn: "طلب عرض سعر آخر",
+    quoteErrService: "يرجى اختيار خدمة متاحة من دليل نايل لينك.",
+    quoteErrFrom: "يرجى إدخال نقطة الشحن (من).",
+    quoteErrTo: "يرجى إدخال وجهة الوصول (إلى).",
+    quoteErrPhone: "يرجى إدخال رقم هاتف / واتساب صحيح مع مفتاح الدولة.",
+    quoteErrEmail: "يرجى إدخال بريد إلكتروني صحيح أو تركه فارغًا.",
+    quoteErrNetworkRetry: "انقطع الاتصال قبل إقرار الخادم. اضغط إعادة المحاولة وسيُرسل نفس مفتاح Idempotency-Key لإنشاء طلب واحد فقط.",
+    quoteErrDeliveryUnavailable: "خدمة استلام العروض متوقفة مؤقتًا على الخادم. أعد المحاولة بعد لحظات بنفس المحاولة دون تكرار.",
+    quoteErrConflict: "تم تعديل البيانات لمحاولة سابقة؛ تم توليد مفتاح جديد — اضغط إرسال مرة أخرى.",
+    quotePreviewTitle: "معاينة محلية معزولة (MOB-009 · بدون كتابة على الإنتاج)",
+    quotePreviewBody: "اختبر إرسال نفس المحاولة بعد انقطاع شبكة وهمي للتأكد من تسجيل طلب واحد فقط بنفس UUID v4 في لوحة الموظف:",
+    quotePreviewDropRetryBtn: "محاكاة انقطاع الشبكة ثم إعادة الإرسال",
+    quotePreviewRecordsCounter: "سجلات External Quotations المسجلة",
+    registerPrefillBannerTitle: "بداية تسجيل الشركة (الخطوة 1)",
+    registerPrefillBannerBody: "تم نقل بيانات التواصل المسموح بها من طلبك فقط؛ لا يتم ربط أي عرض خارجي إلا بعد التحقق من الملكية.",
     navSharedStates: "الحالات والانقطاع",
     stateRetryButton: "إعادة المحاولة",
     offlineFirstRunTitle: "لا يوجد اتصال بالإنترنت",
@@ -1152,6 +1248,54 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     guestTrackHandoffTitle: "Guest Shipment Tracking",
     guestTrackHandoffSubtitle: "Public inquiry screen isolated from the customer portal (completed in MOB-010).",
     guestTrackMob010Notice: "This public surface never exposes previous customer records or admin endpoints.",
+    quoteScreenTitle: "Get a Quick Quote",
+    quoteScreenSubtitle: "Submit your shipment route without an account — NileLink's desk reviews every line before quoting.",
+    quoteStepForm: "Details",
+    quoteStepSummary: "Review",
+    quoteServicePickerLabel: "Select an available service",
+    quoteOriginLabel: "From (Origin port or city)",
+    quoteOriginPlaceholder: "e.g. Damietta Port, Egypt",
+    quoteDestinationLabel: "To (Destination port or city)",
+    quoteDestinationPlaceholder: "e.g. Jeddah Islamic Port, Saudi Arabia",
+    quoteFullNameLabel: "Full Name (optional)",
+    quoteFullNamePlaceholder: "e.g. Mohamed Hassan",
+    quoteEmailLabel: "Email Address (optional)",
+    quoteEmailPlaceholder: "name@company.com",
+    quotePhoneLabel: "Phone / WhatsApp Number",
+    quotePhonePlaceholder: "010 1234 5678 or +2010...",
+    quoteCargoLabel: "Cargo Details & Volume (optional)",
+    quoteCargoPlaceholder: "Cargo type, container size (20ft/40ft), estimated weight...",
+    quoteReviewSummaryBtn: "Review Summary Before Sending",
+    quoteEditDetailsBtn: "Edit Details",
+    quoteConfirmSendBtn: "Confirm & Submit Quote Request",
+    quoteSendingBtn: "Sending to NileLink…",
+    quoteSummaryTitle: "Quote Request Summary",
+    quoteSummarySubtitle: "Verify your shipment details — success only appears after server confirmation.",
+    quoteSummaryRouteLabel: "Route",
+    quoteSummaryServiceLabel: "Service (serviceKey)",
+    quoteSummaryContactLabel: "Contact Details",
+    quoteSummaryCargoLabel: "Cargo Notes",
+    quoteSummaryIdempotencyNote: "Protected by a fixed RFC 4122 UUID v4 Idempotency-Key so retries never create duplicates.",
+    quoteSentTitle: "Quote Request Sent",
+    quoteSentSubtitle: "The server confirmed your inquiry in External Quotations. Register your company next to track requests and quotes.",
+    quoteSentRegisterCta: "Register Company (Step 1)",
+    quoteSentRegisterNote: "Only your permitted contact inputs carry over to Step 1 — no external quotation is auto-linked before ownership verification.",
+    quoteSentBackHomeBtn: "Back to Guest Home",
+    quoteSentAnotherBtn: "Submit Another Quote",
+    quoteErrService: "Please choose an available published NileLink service.",
+    quoteErrFrom: "Please enter the origin port or city.",
+    quoteErrTo: "Please enter the destination port or city.",
+    quoteErrPhone: "Please enter a valid Phone / WhatsApp number with country code.",
+    quoteErrEmail: "Please enter a valid email address or leave it blank.",
+    quoteErrNetworkRetry: "Network dropped before server acknowledgement. Retry safely with the exact same Idempotency-Key to create only ONE record.",
+    quoteErrDeliveryUnavailable: "Quote intake is temporarily unavailable on the server. Retry safely without duplicating.",
+    quoteErrConflict: "Form fields changed since the prior key; a fresh key was issued — tap submit again.",
+    quotePreviewTitle: "Isolated Local Preview (MOB-009 · Zero Production Writes)",
+    quotePreviewBody: "Simulate a network drop + retry to verify the exact same UUID v4 creates ONE External Quotation record:",
+    quotePreviewDropRetryBtn: "Simulate Network Drop & Retry",
+    quotePreviewRecordsCounter: "Recorded External Quotations",
+    registerPrefillBannerTitle: "Company Registration (Step 1)",
+    registerPrefillBannerBody: "Carried over only permitted contact fields; external quotes are never auto-linked before ownership verification.",
     navSharedStates: "States & Offline",
     stateRetryButton: "Try again",
     offlineFirstRunTitle: "No Internet Connection",

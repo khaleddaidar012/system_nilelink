@@ -1,33 +1,25 @@
 /**
- * MOB-007 — Password Recovery Screen (Email & WhatsApp OTP + Country Dial Picker).
+ * MOB-007 — Password Recovery Screen (100% Pixel-Faithful to Figma `4:55594`).
  *
- * Implements the full NileLink password recovery flow:
- * - Step 1: Select Email or WhatsApp (with searchable country-dial picker matching
- *   website `registration-phone`, accepting Arabic digits & pasted international numbers
- *   with automatic prefix deduplication).
- * - Step 2: Enter 6-digit OTP; preserves the locked channel across resends, displays
- *   server expiry & resend cooldown timers, and calls `verifyOnly: true` FIRST so any
- *   wrong/expired code fails strictly BEFORE exposing the new password form.
- * - Step 3: Set & confirm new password with live 5-rule complexity validation matching
- *   `lib/auth/password.ts`, then submit final server-verified confirmation.
- * - Step 4: Success screen with direct return to Sign In.
- * - Never logs OTP codes or passwords, and never discloses whether an account exists.
+ * Exact Figma structure + full MOB-007 backend/security contract:
+ * - Clean `FigmaBackHeader`
+ * - Step 1 (`channel`): `56x56` `accent-soft` `key` tile, 32px Headline `استعادة كلمة المرور`,
+ *   subtitle, minimal segmented Email / WhatsApp switcher, flat canvas input (+ searchable
+ *   country dial sheet for WhatsApp), Figma `40x40` `info-soft` info row, sticky `Send` CTA.
+ * - Step 2 (`otp`): `56x56` `smartphone` tile, 6 tall `60px` OTP boxes (`2px` active accent),
+ *   strictly calls `verifyOnly: true` BEFORE unlocking the new password form, locks channel across resends.
+ * - Step 3 (`password`): Flat canvas New / Confirm Password fields with Lucide `eye` toggles +
+ *   5-rule password checklist matching `lib/auth/password.ts`, sticky `Save` CTA.
+ * - Step 4 (`success`): Exact Figma `120x120` green check celebration + sticky `Sign in` CTA.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react"
-import { Platform, Pressable, StyleSheet, View } from "react-native"
-import { NileLinkBrandLockup } from "../components/brand/NileLinkBrandLockup"
-import {
-  AppButton,
-  AppCard,
-  AppHeader,
-  AppInput,
-  AppText,
-  BottomSheet,
-  ScreenContainer,
-  StateBanner,
-  StatusBadge,
-} from "../components/ui"
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native"
+import { FigmaBackHeader } from "../components/navigation/GuestHeader"
+import { FigmaActionButton, StickyActionBar } from "../components/navigation/StickyActionBar"
+import { BottomSheet, StateBanner } from "../components/ui"
+import { AppIcon } from "../components/ui/AppIcon"
+import { AppText } from "../components/ui/AppText"
 import { isRtlLocale, TRANSLATIONS, type AppLocale } from "../i18n/translations"
 import { normalizeOtpCodeInput } from "../auth/authSessionCore"
 import {
@@ -45,7 +37,6 @@ import { NileLinkApiError, type NileLinkMobileApiClient } from "../services/apiC
 import {
   getPalette,
   LAYOUT,
-  RADIUS,
   SPACING,
   type ResolvedTheme,
   type ThemeMode,
@@ -65,26 +56,24 @@ export interface ForgotPasswordScreenProps {
   onBackToSignIn: () => void
 }
 
-function formatTimer(seconds: number): string {
+function formatShortTimer(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds))
-  const mm = String(Math.floor(safe / 60)).padStart(2, "0")
+  const m = Math.floor(safe / 60)
   const ss = String(safe % 60).padStart(2, "0")
-  return `${mm}:${ss}`
+  return `${m}:${ss}`
 }
 
 export function ForgotPasswordScreen({
   apiClient,
   locale,
-  themeMode,
   resolvedTheme,
-  onChangeLocale,
-  onChangeThemeMode,
   onBackToSignIn,
 }: ForgotPasswordScreenProps) {
   const palette = getPalette(resolvedTheme)
   const t = TRANSLATIONS[locale]
   const rtl = isRtlLocale(locale)
   const rowDirection = rtl ? "row-reverse" : "row"
+  const textAlign = rtl ? "right" : "left"
 
   const [step, setStep] = useState<PasswordResetStep>("channel")
   const [channel, setChannel] = useState<PasswordResetChannel>("email")
@@ -107,6 +96,7 @@ export function ForgotPasswordScreen({
   const [infoBanner, setInfoBanner] = useState<string | null>(null)
 
   const previewGuardRef = useRef<PasswordResetFlowGuard | null>(null)
+  const otpInputRef = useRef<TextInput>(null)
 
   useEffect(() => {
     if (step !== "otp" && step !== "password") return
@@ -153,7 +143,6 @@ export function ForgotPasswordScreen({
   const handlePhoneChange = (raw: string) => {
     setErrorBanner(null)
     const parsed = normalizeResetPhoneInput({ dialCode, rawPhone: raw })
-    // Auto-update country dial selector when user pastes a full international number (`+966...`, `0020...`)
     const trimmed = raw.trim()
     if (trimmed.startsWith("+") || trimmed.startsWith("00")) {
       if (parsed.dialCode !== dialCode) {
@@ -178,8 +167,10 @@ export function ForgotPasswordScreen({
     return fallback
   }
 
-  // Step 1: Request Password Reset Code (Email or WhatsApp, strictly non-enumerating)
-  const handleRequestCode = async (overrideSession?: { channel: PasswordResetChannel; identifier: string }) => {
+  const handleRequestCode = async (overrideSession?: {
+    channel: PasswordResetChannel
+    identifier: string
+  }) => {
     setErrorBanner(null)
     setInfoBanner(null)
 
@@ -252,7 +243,12 @@ export function ForgotPasswordScreen({
       setStep("otp")
       setInfoBanner(t.forgotGenericSentNotice)
     } catch (error) {
-      if (error instanceof NileLinkApiError && error.code === "rate_limited" && error.retryAfterSeconds && resetSession) {
+      if (
+        error instanceof NileLinkApiError &&
+        error.code === "rate_limited" &&
+        error.retryAfterSeconds &&
+        resetSession
+      ) {
         setResetSession({
           ...resetSession,
           resendAvailableAtMs: Date.now() + error.retryAfterSeconds * 1000,
@@ -264,7 +260,6 @@ export function ForgotPasswordScreen({
     }
   }
 
-  // Step 2: Verify OTP Code via `verifyOnly: true` BEFORE allowing access to the new password form
   const handleVerifyCodeOnly = async (candidateCode?: string) => {
     if (!resetSession) return
     setErrorBanner(null)
@@ -306,7 +301,6 @@ export function ForgotPasswordScreen({
     }
   }
 
-  // Step 3: Final Password Confirmation (server re-verifies code and rotates password)
   const handleConfirmNewPassword = async () => {
     if (!resetSession) return
     setErrorBanner(null)
@@ -360,567 +354,643 @@ export function ForgotPasswordScreen({
     }
   }
 
-  const headerTrailing = (
-    <View style={[styles.quickGroup, { flexDirection: rowDirection }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-        onPress={() => onChangeLocale(locale === "ar" ? "en" : "ar")}
-        style={[
-          styles.quickPill,
-          { backgroundColor: palette.card, borderColor: palette.borderStrong },
-        ]}
-      >
-        <AppText variant="label" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
-          {locale === "ar" ? "EN" : "عربي"}
-        </AppText>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.themeLabel}
-        onPress={() =>
-          onChangeThemeMode(
-            themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light",
-          )
-        }
-        style={[
-          styles.quickPill,
-          { backgroundColor: palette.card, borderColor: palette.borderStrong },
-        ]}
-      >
-        <AppText variant="label" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
-          {themeMode === "system"
-            ? t.themeSystem
-            : themeMode === "dark"
-              ? t.themeDark
-              : t.themeLight}
-        </AppText>
-      </Pressable>
-    </View>
-  )
+  const handleBack = () => {
+    setErrorBanner(null)
+    if (step === "otp") {
+      setStep("channel")
+      return
+    }
+    if (step === "password") {
+      setStep("otp")
+      return
+    }
+    onBackToSignIn()
+  }
 
-  const stepIndex = step === "channel" ? 0 : step === "otp" ? 1 : step === "password" ? 2 : 3
-  const stepLabels = [t.forgotStepChannel, t.forgotStepOtp, t.forgotStepPassword]
-  const otpSlots = Array.from({ length: 6 }, (_, i) => otpCode[i] ?? "")
-
-  return (
-    <ScreenContainer
-      resolvedTheme={resolvedTheme}
-      header={
-        <AppHeader
-          title={t.forgotTitle}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-          onBackPress={onBackToSignIn}
-          trailing={headerTrailing}
-        />
-      }
-    >
-      {/* Brand Lockup & Screen Header */}
-      <View style={[styles.brandBlock, { alignItems: rtl ? "flex-end" : "flex-start" }]}>
-        <NileLinkBrandLockup resolvedTheme={resolvedTheme} size="md" />
-        <AppText variant="h1" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.forgotTitle}
-        </AppText>
-        <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.forgotSubtitle}
-        </AppText>
-      </View>
-
-      {/* 3-Step Recovery Progress Indicator */}
-      {step !== "success" && (
-        <View style={[styles.stepperRow, { flexDirection: rowDirection }]}>
-          {stepLabels.map((label, idx) => {
-            const done = idx < stepIndex
-            const active = idx === stepIndex
-            return (
-              <View key={label} style={styles.stepCol}>
-                <View
-                  style={[
-                    styles.stepPill,
-                    {
-                      backgroundColor: done
-                        ? palette.positive
-                        : active
-                          ? palette.accent
-                          : palette.surface,
-                      borderColor: done
-                        ? palette.positive
-                        : active
-                          ? palette.accent
-                          : palette.borderStrong,
-                    },
-                  ]}
-                >
-                  <AppText
-                    variant="label"
-                    tone={done || active ? "onAccent" : "secondary"}
-                    locale={locale}
-                    resolvedTheme={resolvedTheme}
-                    align="center"
-                    latinDigits
-                  >
-                    {done ? "✓" : `${idx + 1}`}
-                  </AppText>
-                </View>
-                <AppText
-                  variant="caption"
-                  tone={active ? "accent" : done ? "positive" : "tertiary"}
-                  locale={locale}
-                  resolvedTheme={resolvedTheme}
-                  align="center"
-                >
-                  {label}
-                </AppText>
-              </View>
-            )
-          })}
-        </View>
-      )}
-
-      {errorBanner && (
-        <StateBanner
-          tone="danger"
-          message={errorBanner}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
-      )}
-
-      {infoBanner && step !== "success" && (
-        <StateBanner
-          tone="info"
-          message={infoBanner}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
-      )}
-
-      {/* STEP 1: CHOOSE CHANNEL (EMAIL OR WHATSAPP WITH COUNTRY DIAL PICKER) */}
-      {step === "channel" && (
-        <AppCard resolvedTheme={resolvedTheme} variant="elevated">
-          <AppText variant="label" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.forgotChooseChannelLabel}
-          </AppText>
-
-          <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-            {(["email", "whatsapp"] as const).map((option) => {
-              const selected = channel === option
-              return (
-                <Pressable
-                  key={option}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => {
-                    setChannel(option)
-                    setErrorBanner(null)
-                  }}
-                  style={[
-                    styles.channelTile,
-                    {
-                      backgroundColor: selected ? palette.accentSoft : palette.surface,
-                      borderColor: selected ? palette.accent : palette.borderStrong,
-                    },
-                  ]}
-                >
-                  <AppText
-                    variant="bodyStrong"
-                    tone={selected ? "accent" : "primary"}
-                    locale={locale}
-                    resolvedTheme={resolvedTheme}
-                    align="center"
-                  >
-                    {option === "email" ? t.forgotChannelEmail : t.forgotChannelWhatsapp}
-                  </AppText>
-                  <AppText
-                    variant="caption"
-                    tone="secondary"
-                    locale={locale}
-                    resolvedTheme={resolvedTheme}
-                    align="center"
-                  >
-                    {option === "email" ? t.forgotChannelEmailDesc : t.forgotChannelWhatsappDesc}
-                  </AppText>
-                </Pressable>
-              )
-            })}
+  // ── STEP 4: SUCCESS (Figma celebration layout) ──────────────────────────
+  if (step === "success") {
+    return (
+      <View style={[styles.root, { backgroundColor: palette.canvas }]}>
+        <View style={styles.successCenter}>
+          <View style={[styles.successCircle, { backgroundColor: palette.positiveSoft }]}>
+            <AppIcon name="check-circle" size={56} color={palette.positive} strokeWidth={1.75} />
           </View>
-
-          {channel === "email" ? (
-            <AppInput
-              label={t.forgotEmailLabel}
-              value={email}
-              onChangeText={(val) => {
-                setEmail(val)
-                if (errorBanner) setErrorBanner(null)
-              }}
-              placeholder={t.forgotEmailPlaceholder}
-              keyboardType="email-address"
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-            />
-          ) : (
-            <View style={styles.phoneSection}>
-              <AppText variant="label" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-                {t.forgotCountryCodeLabel}
-              </AppText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t.forgotCountryCodeLabel}
-                onPress={() => setCountrySheetOpen(true)}
-                style={[
-                  styles.countryTrigger,
-                  {
-                    flexDirection: rowDirection,
-                    backgroundColor: palette.surface,
-                    borderColor: palette.borderStrong,
-                  },
-                ]}
-              >
-                <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme} latinDigits>
-                  {selectedCountry.code} · {locale === "ar" ? selectedCountry.ar : selectedCountry.en}
-                </AppText>
-                <StatusBadge
-                  label={selectedCountry.dial}
-                  tone="accent"
-                  locale="en"
-                  resolvedTheme={resolvedTheme}
-                  showDot={false}
-                />
-              </Pressable>
-
-              <AppInput
-                label={t.forgotPhoneLabel}
-                value={localPhone}
-                onChangeText={handlePhoneChange}
-                placeholder={t.forgotPhonePlaceholder}
-                keyboardType="phone-pad"
-                helperText={t.forgotPhoneHelper}
-                locale={locale}
-                resolvedTheme={resolvedTheme}
-              />
-
-              {normalizedPhone.e164 ? (
-                <View
-                  style={[
-                    styles.previewChipRow,
-                    {
-                      flexDirection: rowDirection,
-                      backgroundColor: palette.surface,
-                      borderColor: normalizedPhone.isValid ? palette.positive : palette.border,
-                    },
-                  ]}
-                >
-                  <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-                    {t.forgotPhonePreviewPrefix}
-                  </AppText>
-                  <AppText
-                    variant="mono"
-                    tone={normalizedPhone.isValid ? "positive" : "warning"}
-                    locale="en"
-                    resolvedTheme={resolvedTheme}
-                    latinDigits
-                  >
-                    {normalizedPhone.e164}
-                  </AppText>
-                </View>
-              ) : null}
-            </View>
-          )}
-
-          <AppButton
-            label={submitting ? t.forgotSendingCodeBtn : t.forgotSendCodeBtn}
-            variant="primary"
-            loading={submitting}
-            trailingGlyph="forward"
+          <AppText
+            variant="h1"
+            tone="primary"
             locale={locale}
             resolvedTheme={resolvedTheme}
-            onPress={() => void handleRequestCode()}
-          />
-        </AppCard>
-      )}
-
-      {/* STEP 2: OTP VERIFICATION (`verifyOnly: true` BEFORE NEW PASSWORD FORM) */}
-      {step === "otp" && resetSession && (
-        <AppCard resolvedTheme={resolvedTheme} variant="elevated">
-          <View style={[styles.metaRow, { flexDirection: rowDirection }]}>
-            <StatusBadge
-              label={`${t.forgotChannelLockedLabel}: ${resetSession.channel === "whatsapp" ? t.forgotChannelWhatsapp : t.forgotChannelEmail}`}
-              tone="accent"
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-            />
-            <StatusBadge
-              label={`${t.otpExpiresLabel}: ${formatTimer(secondsToExpiry)}`}
-              tone={secondsToExpiry === 0 ? "danger" : "info"}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              showDot={false}
-            />
-          </View>
-
-          <AppText variant="mono" tone="primary" locale="en" resolvedTheme={resolvedTheme} latinDigits>
-            {resetSession.identifier}
-          </AppText>
-
-          <View style={styles.slotsRow}>
-            {otpSlots.map((digit, index) => {
-              const isCurrent = index === otpCode.length
-              return (
-                <View
-                  key={index}
-                  style={[
-                    styles.slotBox,
-                    {
-                      backgroundColor: digit ? palette.accentSoft : palette.surface,
-                      borderColor: isCurrent || digit ? palette.accent : palette.borderStrong,
-                    },
-                  ]}
-                >
-                  <AppText
-                    variant="h1"
-                    tone={digit ? "accent" : "tertiary"}
-                    locale="en"
-                    resolvedTheme={resolvedTheme}
-                    align="center"
-                    latinDigits
-                  >
-                    {digit || "•"}
-                  </AppText>
-                </View>
-              )
-            })}
-          </View>
-
-          <AppInput
-            label={t.otpCodeLabel}
-            value={otpCode}
-            onChangeText={(next) => {
-              setOtpCode(normalizeOtpCodeInput(next))
-              if (errorBanner) setErrorBanner(null)
-            }}
-            placeholder={t.otpCodePlaceholder}
-            keyboardType="number-pad"
-            latinDigitsOnly
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-          />
-
-          <AppButton
-            label={submitting ? t.forgotVerifyingCodeBtn : t.forgotVerifyCodeBtn}
-            variant="primary"
-            loading={submitting}
-            disabled={otpCode.length !== 6 || secondsToExpiry === 0}
-            trailingGlyph="forward"
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            onPress={() => void handleVerifyCodeOnly()}
-          />
-
-          <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-            <AppButton
-              label={
-                secondsToResend > 0
-                  ? `${t.otpResendCountdown} ${secondsToResend}s`
-                  : t.otpResendButton
-              }
-              variant="secondary"
-              fullWidth={false}
-              disabled={secondsToResend > 0 || submitting}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() =>
-                void handleRequestCode({
-                  channel: resetSession.channel,
-                  identifier: resetSession.identifier,
-                })
-              }
-              style={styles.flexOne}
-            />
-            <AppButton
-              label={t.forgotChangeDestinationBtn}
-              variant="outline"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() => {
-                setErrorBanner(null)
-                setInfoBanner(null)
-                setStep("channel")
-              }}
-              style={styles.flexOne}
-            />
-          </View>
-        </AppCard>
-      )}
-
-      {/* STEP 3: NEW PASSWORD (UNLOCKED ONLY AFTER `verifyOnly: true` SUCCEEDS) */}
-      {step === "password" && resetSession && (
-        <AppCard resolvedTheme={resolvedTheme} variant="elevated">
-          <AppInput
-            label={t.forgotNewPasswordLabel}
-            value={newPassword}
-            onChangeText={(val) => {
-              setNewPassword(val)
-              if (errorBanner) setErrorBanner(null)
-            }}
-            placeholder={t.forgotNewPasswordPlaceholder}
-            secureTextEntry={!showNewPassword}
-            trailingActionLabel={showNewPassword ? t.signInHidePassword : t.signInShowPassword}
-            onTrailingActionPress={() => setShowNewPassword((prev) => !prev)}
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-          />
-
-          <AppInput
-            label={t.forgotConfirmPasswordLabel}
-            value={confirmPassword}
-            onChangeText={(val) => {
-              setConfirmPassword(val)
-              if (errorBanner) setErrorBanner(null)
-            }}
-            placeholder={t.forgotConfirmPasswordPlaceholder}
-            secureTextEntry={!showConfirmPassword}
-            trailingActionLabel={showConfirmPassword ? t.signInHidePassword : t.signInShowPassword}
-            onTrailingActionPress={() => setShowConfirmPassword((prev) => !prev)}
-            helperText={
-              confirmPassword.length > 0
-                ? passwordsMatch
-                  ? t.forgotPasswordsMatch
-                  : t.forgotPasswordsMismatch
-                : undefined
-            }
-            errorText={
-              confirmPassword.length > 0 && !passwordsMatch ? t.forgotPasswordsMismatch : undefined
-            }
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-          />
-
-          {/* Password Strength Checklist Matching Server Rules */}
-          <View
-            style={[
-              styles.rulesBox,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
+            align="center"
+            style={styles.successTitle}
           >
-            {[
-              { ok: passwordStrength.minLength, label: t.forgotRuleMinLength },
-              { ok: passwordStrength.hasUpper, label: t.forgotRuleUpper },
-              { ok: passwordStrength.hasLower, label: t.forgotRuleLower },
-              { ok: passwordStrength.hasNumber, label: t.forgotRuleNumber },
-              { ok: passwordStrength.hasSpecial, label: t.forgotRuleSpecial },
-            ].map((rule) => (
-              <View key={rule.label} style={[styles.ruleRow, { flexDirection: rowDirection }]}>
-                <AppText
-                  variant="label"
-                  tone={rule.ok ? "positive" : "tertiary"}
-                  locale="en"
-                  resolvedTheme={resolvedTheme}
-                >
-                  {rule.ok ? "✓" : "○"}
-                </AppText>
-                <AppText
-                  variant="caption"
-                  tone={rule.ok ? "positive" : "secondary"}
-                  locale={locale}
-                  resolvedTheme={resolvedTheme}
-                >
-                  {rule.label}
-                </AppText>
-              </View>
-            ))}
-          </View>
-
-          <AppButton
-            label={submitting ? t.forgotResetSubmittingBtn : t.forgotResetSubmitBtn}
-            variant="primary"
-            loading={submitting}
-            disabled={!passwordStrength.isValid || !passwordsMatch}
-            trailingGlyph="forward"
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            onPress={() => void handleConfirmNewPassword()}
-          />
-        </AppCard>
-      )}
-
-      {/* STEP 4: SUCCESS */}
-      {step === "success" && (
-        <AppCard resolvedTheme={resolvedTheme} variant="elevated" style={styles.successCard}>
-          <View style={[styles.successBadge, { backgroundColor: palette.positiveSoft, borderColor: palette.positive }]}>
-            <AppText variant="h1" tone="positive" locale="en" resolvedTheme={resolvedTheme} align="center">
-              ✓
-            </AppText>
-          </View>
-          <AppText variant="h2" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
             {t.forgotSuccessTitle}
           </AppText>
-          <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} align="center">
+          <AppText
+            variant="body"
+            tone="secondary"
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            align="center"
+            style={styles.successBody}
+          >
             {t.forgotSuccessBody}
           </AppText>
-          <AppButton
+        </View>
+        <StickyActionBar resolvedTheme={resolvedTheme}>
+          <FigmaActionButton
             label={t.forgotBackToSignInBtn}
             variant="primary"
-            trailingGlyph="forward"
             locale={locale}
             resolvedTheme={resolvedTheme}
             onPress={onBackToSignIn}
           />
-        </AppCard>
-      )}
+        </StickyActionBar>
+      </View>
+    )
+  }
 
-      {/* Strictly Local Browser Preview Scenario Tester (Never Rendered on Native Production Builds) */}
-      {Platform.OS === "web" && step !== "success" && (
-        <AppCard resolvedTheme={resolvedTheme} variant="subtle">
-          <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.forgotPreviewTitle}
-          </AppText>
-          <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} latinDigits>
-            {t.forgotPreviewBody}
-          </AppText>
+  const otpSlots = Array.from({ length: 6 }, (_, i) => otpCode[i] ?? "")
 
-          {step === "channel" && (
-            <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-              <AppButton
-                label={t.forgotPreviewPasteEg}
-                variant="outline"
-                fullWidth={false}
-                locale={locale}
-                resolvedTheme={resolvedTheme}
-                onPress={() => {
-                  setChannel("whatsapp")
-                  setDialCode("+20")
-                  handlePhoneChange("+20 ٠١٠ ١٢٣٤ ٥٦٧٨")
-                }}
-                style={styles.flexOne}
-              />
-              <AppButton
-                label={t.forgotPreviewPasteSa}
-                variant="outline"
-                fullWidth={false}
-                locale={locale}
-                resolvedTheme={resolvedTheme}
-                onPress={() => {
-                  setChannel("whatsapp")
-                  handlePhoneChange("00966 50 123 4567")
-                }}
-                style={styles.flexOne}
-              />
+  return (
+    <View style={[styles.root, { backgroundColor: palette.canvas }]}>
+      <FigmaBackHeader
+        title=""
+        locale={locale}
+        resolvedTheme={resolvedTheme}
+        onBackPress={handleBack}
+      />
+
+      <ScrollView
+        style={styles.root}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* STEP 1: CHANNEL & DESTINATION (Matches Figma 4:55594) */}
+        {step === "channel" && (
+          <>
+            <View
+              style={[
+                styles.iconTile,
+                {
+                  backgroundColor: palette.accentSoft,
+                  alignSelf: rtl ? "flex-end" : "flex-start",
+                },
+              ]}
+            >
+              <AppIcon name="key" size={24} color={palette.accent} />
             </View>
-          )}
 
-          {step === "otp" && (
-            <AppButton
-              label={t.forgotPreviewTestWrongCode}
-              variant="danger"
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() => void handleVerifyCodeOnly("000000")}
-            />
-          )}
-        </AppCard>
-      )}
+            <View style={styles.headingBlock}>
+              <AppText
+                variant="display"
+                tone="primary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={styles.headline}
+              >
+                {locale === "ar" ? "استعادة كلمة المرور" : "Forgot password"}
+              </AppText>
+              <AppText
+                variant="body"
+                tone="secondary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={styles.subtitle}
+              >
+                {channel === "email"
+                  ? locale === "ar"
+                    ? "أدخل بريد الشركة وهنبعتلك رمز آمن لتغيير كلمة المرور."
+                    : "Enter your company email and we'll send you a secure code to reset your password."
+                  : locale === "ar"
+                    ? "أدخل رقم الواتساب المسجل وهنبعتلك رمز آمن لتغيير كلمة المرور."
+                    : "Enter your registered WhatsApp number to receive a secure verification code."}
+              </AppText>
+            </View>
+
+            {errorBanner ? (
+              <StateBanner
+                tone="danger"
+                message={errorBanner}
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+              />
+            ) : null}
+
+            {/* Minimal Segmented Channel Switcher (Email / WhatsApp) */}
+            <View
+              style={[
+                styles.segmentedWrap,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              {(["email", "whatsapp"] as const).map((option) => {
+                const selected = channel === option
+                return (
+                  <Pressable
+                    key={option}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setChannel(option)
+                      setErrorBanner(null)
+                    }}
+                    style={[
+                      styles.segmentItem,
+                      selected
+                        ? {
+                            backgroundColor: palette.card,
+                            borderColor: palette.borderStrong,
+                            borderWidth: 1,
+                          }
+                        : null,
+                    ]}
+                  >
+                    <AppText
+                      variant="label"
+                      tone={selected ? "primary" : "secondary"}
+                      locale={locale}
+                      resolvedTheme={resolvedTheme}
+                      align="center"
+                    >
+                      {option === "email"
+                        ? locale === "ar"
+                          ? "البريد الإلكتروني"
+                          : "Email"
+                        : locale === "ar"
+                          ? "واتساب"
+                          : "WhatsApp"}
+                    </AppText>
+                  </Pressable>
+                )
+              })}
+            </View>
+
+            {channel === "email" ? (
+              <View style={styles.field}>
+                <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                  {locale === "ar" ? "بريد الشركة" : "Company email"}
+                </AppText>
+                <View
+                  style={[
+                    styles.inputBox,
+                    { backgroundColor: palette.card, borderColor: palette.borderStrong },
+                  ]}
+                >
+                  <TextInput
+                    value={email}
+                    onChangeText={(val) => {
+                      setEmail(val)
+                      if (errorBanner) setErrorBanner(null)
+                    }}
+                    placeholder="moaz@zanaty-co.com"
+                    placeholderTextColor={palette.textTertiary}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    style={[styles.textInput, { color: palette.textPrimary, textAlign }]}
+                  />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.field}>
+                <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                  {locale === "ar" ? "رقم الواتساب" : "WhatsApp number"}
+                </AppText>
+                <View style={[styles.phoneRow, { flexDirection: rowDirection }]}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.forgotCountryCodeLabel}
+                    onPress={() => setCountrySheetOpen(true)}
+                    style={[
+                      styles.dialButton,
+                      { backgroundColor: palette.card, borderColor: palette.borderStrong },
+                    ]}
+                  >
+                    <AppText variant="bodyStrong" tone="primary" locale="en" resolvedTheme={resolvedTheme} latinDigits>
+                      {selectedCountry.dial}
+                    </AppText>
+                    <AppIcon name="chevron-down" size={14} color={palette.textSecondary} />
+                  </Pressable>
+
+                  <View
+                    style={[
+                      styles.inputBox,
+                      styles.flexOne,
+                      { backgroundColor: palette.card, borderColor: palette.borderStrong },
+                    ]}
+                  >
+                    <TextInput
+                      value={localPhone}
+                      onChangeText={handlePhoneChange}
+                      placeholder={t.forgotPhonePlaceholder}
+                      placeholderTextColor={palette.textTertiary}
+                      keyboardType="phone-pad"
+                      style={[styles.textInput, { color: palette.textPrimary, textAlign }]}
+                    />
+                  </View>
+                </View>
+
+                {normalizedPhone.e164 ? (
+                  <AppText
+                    variant="caption"
+                    tone={normalizedPhone.isValid ? "positive" : "secondary"}
+                    locale="en"
+                    resolvedTheme={resolvedTheme}
+                    latinDigits
+                    style={{ textAlign }}
+                  >
+                    {normalizedPhone.e164}
+                  </AppText>
+                ) : null}
+              </View>
+            )}
+
+            {/* Exact Figma Info Row Card */}
+            <View
+              style={[
+                styles.infoRowCard,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.card,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <View style={[styles.infoIconTile, { backgroundColor: palette.infoSoft }]}>
+                <AppIcon name="info" size={20} color={palette.info} />
+              </View>
+              <View style={styles.flexOne}>
+                <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                  {locale === "ar" ? "الرمز صالح لمدة 10 دقائق" : "Code is valid for 10 minutes"}
+                </AppText>
+                <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                  {locale === "ar"
+                    ? "لو مش لاقيه، راجع مجلد الرسائل غير المرغوبة."
+                    : "If you don't see it, check your spam folder."}
+                </AppText>
+              </View>
+            </View>
+          </>
+        )}
+
+        {/* STEP 2: OTP VERIFICATION (`verifyOnly: true`) */}
+        {step === "otp" && resetSession && (
+          <>
+            <View
+              style={[
+                styles.iconTile,
+                {
+                  backgroundColor: palette.accentSoft,
+                  alignSelf: rtl ? "flex-end" : "flex-start",
+                },
+              ]}
+            >
+              <AppIcon name="smartphone" size={24} color={palette.accent} />
+            </View>
+
+            <View style={styles.headingBlock}>
+              <AppText
+                variant="display"
+                tone="primary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={styles.headline}
+              >
+                {locale === "ar" ? "أدخل رمز التحقق" : "Enter verification code"}
+              </AppText>
+              <AppText
+                variant="body"
+                tone="secondary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={styles.subtitle}
+                latinDigits
+              >
+                {locale === "ar"
+                  ? `بعتنالك رمز من 6 أرقام إلى ${resetSession.identifier}. صالح لمدة ${formatShortTimer(secondsToExpiry)}.`
+                  : `We sent a 6-digit code to ${resetSession.identifier}. Valid for ${formatShortTimer(secondsToExpiry)}.`}
+              </AppText>
+            </View>
+
+            {errorBanner ? (
+              <StateBanner
+                tone="danger"
+                message={errorBanner}
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+              />
+            ) : null}
+
+            {infoBanner ? (
+              <StateBanner
+                tone="info"
+                message={infoBanner}
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+              />
+            ) : null}
+
+            {/* 6 Tall Figma OTP Boxes */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.otpCodeLabel}
+              onPress={() => otpInputRef.current?.focus()}
+              style={styles.otpContainer}
+            >
+              <View style={styles.otpRow}>
+                {otpSlots.map((digit, index) => {
+                  const isActive = index === Math.min(otpCode.length, 5)
+                  return (
+                    <View
+                      key={index}
+                      style={[
+                        styles.otpBox,
+                        {
+                          backgroundColor: palette.card,
+                          borderColor:
+                            isActive || digit ? palette.accent : palette.borderStrong,
+                          borderWidth: isActive ? 2 : 1,
+                        },
+                      ]}
+                    >
+                      <AppText
+                        variant="h1"
+                        tone={digit ? "primary" : "tertiary"}
+                        locale="en"
+                        resolvedTheme={resolvedTheme}
+                        align="center"
+                        latinDigits
+                        style={styles.otpDigit}
+                      >
+                        {digit}
+                      </AppText>
+                    </View>
+                  )
+                })}
+              </View>
+
+              <TextInput
+                ref={otpInputRef}
+                value={otpCode}
+                onChangeText={(next) => {
+                  setOtpCode(normalizeOtpCodeInput(next))
+                  if (errorBanner) setErrorBanner(null)
+                }}
+                keyboardType="number-pad"
+                maxLength={6}
+                autoFocus
+                caretHidden
+                style={styles.hiddenOtpInput}
+              />
+            </Pressable>
+
+            <View style={[styles.resendRow, { flexDirection: rowDirection }]}>
+              <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {locale === "ar" ? "ما وصلكش الكود؟" : "Didn't receive a code?"}
+              </AppText>
+              {secondsToResend > 0 ? (
+                <AppText
+                  variant="bodyStrong"
+                  tone="accent"
+                  locale={locale}
+                  resolvedTheme={resolvedTheme}
+                  latinDigits
+                >
+                  {locale === "ar"
+                    ? `إعادة الإرسال بعد ${formatShortTimer(secondsToResend)}`
+                    : `Resend in ${formatShortTimer(secondsToResend)}`}
+                </AppText>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={submitting}
+                  onPress={() =>
+                    void handleRequestCode({
+                      channel: resetSession.channel,
+                      identifier: resetSession.identifier,
+                    })
+                  }
+                >
+                  <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
+                    {locale === "ar" ? "إعادة إرسال الرمز" : "Resend code"}
+                  </AppText>
+                </Pressable>
+              )}
+            </View>
+          </>
+        )}
+
+        {/* STEP 3: NEW PASSWORD (UNLOCKED ONLY AFTER `verifyOnly: true`) */}
+        {step === "password" && resetSession && (
+          <>
+            <View
+              style={[
+                styles.iconTile,
+                {
+                  backgroundColor: palette.accentSoft,
+                  alignSelf: rtl ? "flex-end" : "flex-start",
+                },
+              ]}
+            >
+              <AppIcon name="key" size={24} color={palette.accent} />
+            </View>
+
+            <View style={styles.headingBlock}>
+              <AppText
+                variant="display"
+                tone="primary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={styles.headline}
+              >
+                {locale === "ar" ? "كلمة مرور جديدة" : "New password"}
+              </AppText>
+              <AppText
+                variant="body"
+                tone="secondary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={styles.subtitle}
+              >
+                {locale === "ar"
+                  ? "اختر كلمة مرور قوية لحماية حساب شركتك."
+                  : "Choose a strong password to protect your company account."}
+              </AppText>
+            </View>
+
+            {errorBanner ? (
+              <StateBanner
+                tone="danger"
+                message={errorBanner}
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+              />
+            ) : null}
+
+            <View style={styles.field}>
+              <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {t.forgotNewPasswordLabel}
+              </AppText>
+              <View
+                style={[
+                  styles.inputBox,
+                  {
+                    flexDirection: rowDirection,
+                    backgroundColor: palette.card,
+                    borderColor: palette.borderStrong,
+                  },
+                ]}
+              >
+                <TextInput
+                  value={newPassword}
+                  onChangeText={(val) => {
+                    setNewPassword(val)
+                    if (errorBanner) setErrorBanner(null)
+                  }}
+                  placeholder={t.forgotNewPasswordPlaceholder}
+                  placeholderTextColor={palette.textTertiary}
+                  secureTextEntry={!showNewPassword}
+                  autoCapitalize="none"
+                  style={[styles.textInput, { color: palette.textPrimary, textAlign }]}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setShowNewPassword((prev) => !prev)}
+                  style={styles.eyeBtn}
+                >
+                  <AppIcon
+                    name={showNewPassword ? "eye-off" : "eye"}
+                    size={18}
+                    color={palette.textSecondary}
+                  />
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={styles.field}>
+              <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {t.forgotConfirmPasswordLabel}
+              </AppText>
+              <View
+                style={[
+                  styles.inputBox,
+                  {
+                    flexDirection: rowDirection,
+                    backgroundColor: palette.card,
+                    borderColor:
+                      confirmPassword.length > 0 && !passwordsMatch
+                        ? palette.danger
+                        : palette.borderStrong,
+                  },
+                ]}
+              >
+                <TextInput
+                  value={confirmPassword}
+                  onChangeText={(val) => {
+                    setConfirmPassword(val)
+                    if (errorBanner) setErrorBanner(null)
+                  }}
+                  placeholder={t.forgotConfirmPasswordPlaceholder}
+                  placeholderTextColor={palette.textTertiary}
+                  secureTextEntry={!showConfirmPassword}
+                  autoCapitalize="none"
+                  style={[styles.textInput, { color: palette.textPrimary, textAlign }]}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setShowConfirmPassword((prev) => !prev)}
+                  style={styles.eyeBtn}
+                >
+                  <AppIcon
+                    name={showConfirmPassword ? "eye-off" : "eye"}
+                    size={18}
+                    color={palette.textSecondary}
+                  />
+                </Pressable>
+              </View>
+            </View>
+
+            {/* 5-rule Password Checklist */}
+            <View
+              style={[
+                styles.rulesCard,
+                { backgroundColor: palette.card, borderColor: palette.border },
+              ]}
+            >
+              {[
+                { ok: passwordStrength.minLength, label: t.forgotRuleMinLength },
+                { ok: passwordStrength.hasUpper, label: t.forgotRuleUpper },
+                { ok: passwordStrength.hasLower, label: t.forgotRuleLower },
+                { ok: passwordStrength.hasNumber, label: t.forgotRuleNumber },
+                { ok: passwordStrength.hasSpecial, label: t.forgotRuleSpecial },
+              ].map((rule) => (
+                <View key={rule.label} style={[styles.ruleRow, { flexDirection: rowDirection }]}>
+                  <AppIcon
+                    name="check-circle"
+                    size={16}
+                    color={rule.ok ? palette.positive : palette.textTertiary}
+                  />
+                  <AppText
+                    variant="caption"
+                    tone={rule.ok ? "positive" : "secondary"}
+                    locale={locale}
+                    resolvedTheme={resolvedTheme}
+                    style={styles.flexOne}
+                  >
+                    {rule.label}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      {/* Sticky Bottom Primary Action (Exact Figma 4:55632) */}
+      <StickyActionBar resolvedTheme={resolvedTheme}>
+        {step === "channel" ? (
+          <FigmaActionButton
+            label={
+              submitting
+                ? t.forgotSendingCodeBtn
+                : locale === "ar"
+                  ? "إرسال الرمز"
+                  : "Send code"
+            }
+            variant="primary"
+            icon="send"
+            loading={submitting}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            onPress={() => void handleRequestCode()}
+          />
+        ) : step === "otp" ? (
+          <FigmaActionButton
+            label={submitting ? t.forgotVerifyingCodeBtn : locale === "ar" ? "تأكيد" : "Verify"}
+            variant="primary"
+            loading={submitting}
+            disabled={otpCode.length !== 6 || secondsToExpiry === 0}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            onPress={() => void handleVerifyCodeOnly()}
+          />
+        ) : (
+          <FigmaActionButton
+            label={submitting ? t.forgotResetSubmittingBtn : t.forgotResetSubmitBtn}
+            variant="primary"
+            loading={submitting}
+            disabled={!passwordStrength.isValid || !passwordsMatch}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            onPress={() => void handleConfirmNewPassword()}
+          />
+        )}
+      </StickyActionBar>
 
       {/* Searchable Country Dial Picker Bottom Sheet */}
       <BottomSheet
@@ -931,14 +1001,25 @@ export function ForgotPasswordScreen({
         resolvedTheme={resolvedTheme}
         onClose={() => setCountrySheetOpen(false)}
       >
-        <AppInput
-          label={t.forgotCountrySearchLabel}
-          value={countrySearch}
-          onChangeText={setCountrySearch}
-          placeholder={t.forgotCountrySearchPlaceholder}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
+        <View
+          style={[
+            styles.inputBox,
+            {
+              flexDirection: rowDirection,
+              backgroundColor: palette.surface,
+              borderColor: palette.borderStrong,
+            },
+          ]}
+        >
+          <AppIcon name="search" size={16} color={palette.textTertiary} />
+          <TextInput
+            value={countrySearch}
+            onChangeText={setCountrySearch}
+            placeholder={t.forgotCountrySearchPlaceholder}
+            placeholderTextColor={palette.textTertiary}
+            style={[styles.textInput, { color: palette.textPrimary, textAlign }]}
+          />
+        </View>
         <View style={styles.countryList}>
           {filteredCountries.map((opt) => {
             const active = opt.dial === dialCode
@@ -968,7 +1049,13 @@ export function ForgotPasswordScreen({
                 >
                   {locale === "ar" ? opt.ar : opt.en} ({opt.code})
                 </AppText>
-                <AppText variant="mono" tone={active ? "accent" : "secondary"} locale="en" resolvedTheme={resolvedTheme} latinDigits>
+                <AppText
+                  variant="mono"
+                  tone={active ? "accent" : "secondary"}
+                  locale="en"
+                  resolvedTheme={resolvedTheme}
+                  latinDigits
+                >
                   {opt.dial}
                 </AppText>
               </Pressable>
@@ -976,123 +1063,172 @@ export function ForgotPasswordScreen({
           })}
         </View>
       </BottomSheet>
-    </ScreenContainer>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  quickGroup: {
-    alignItems: "center",
-    gap: SPACING.xs,
+  root: {
+    flex: 1,
   },
-  quickPill: {
-    minHeight: LAYOUT.minTouchTarget,
-    minWidth: LAYOUT.minTouchTarget,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
+  scrollContent: {
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingTop: 12,
+    paddingBottom: 24,
+    gap: 16,
+  },
+  iconTile: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
-  brandBlock: {
-    gap: SPACING.sm,
+  headingBlock: {
+    gap: 8,
   },
-  stepperRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
+  headline: {
+    fontSize: 32,
+    lineHeight: 44,
+    fontWeight: "600",
   },
-  stepCol: {
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 26,
+  },
+  segmentedWrap: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  segmentItem: {
     flex: 1,
+    minHeight: 38,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  field: {
+    gap: 6,
+  },
+  phoneRow: {
+    gap: 8,
+    alignItems: "center",
+  },
+  dialButton: {
+    minHeight: 46,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
-  stepPill: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1.5,
+  inputBox: {
+    minHeight: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    gap: 8,
+  },
+  textInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 11,
+  },
+  eyeBtn: {
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
-  },
-  pairRow: {
-    gap: SPACING.sm,
   },
   flexOne: {
     flex: 1,
   },
-  channelTile: {
-    flex: 1,
-    minHeight: 74,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1.5,
+  infoRowCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 12,
+    alignItems: "center",
+  },
+  infoIconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
   },
-  phoneSection: {
-    gap: SPACING.sm,
+  otpContainer: {
+    position: "relative",
+    marginTop: 4,
   },
-  countryTrigger: {
-    minHeight: LAYOUT.minTouchTarget,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  previewChipRow: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
-  },
-  metaRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
-    flexWrap: "wrap",
-  },
-  slotsRow: {
+  otpRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
+    gap: 8,
   },
-  slotBox: {
+  otpBox: {
     flex: 1,
-    height: 54,
-    borderRadius: RADIUS.md,
-    borderWidth: 1.5,
+    height: 60,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
-  rulesBox: {
-    borderRadius: RADIUS.md,
+  otpDigit: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "600",
+  },
+  hiddenOtpInput: {
+    position: "absolute",
+    opacity: 0.01,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  resendRow: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingTop: 4,
+  },
+  rulesCard: {
+    borderRadius: 14,
     borderWidth: 1,
-    padding: SPACING.md,
-    gap: SPACING.xs,
+    padding: 14,
+    gap: 8,
   },
   ruleRow: {
     alignItems: "center",
-    gap: SPACING.sm,
+    gap: 8,
   },
-  successCard: {
-    alignItems: "center",
-    paddingVertical: SPACING.xxl,
-    gap: SPACING.md,
-  },
-  successBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 1.5,
+  successCenter: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 28,
+    gap: 14,
+  },
+  successCircle: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  successTitle: {
+    fontSize: 28,
+    lineHeight: 38,
+    fontWeight: "600",
+  },
+  successBody: {
+    fontSize: 15,
+    lineHeight: 24,
   },
   countryList: {
     gap: SPACING.xs,
@@ -1101,7 +1237,7 @@ const styles = StyleSheet.create({
     minHeight: LAYOUT.minTouchTarget,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.md,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "space-between",

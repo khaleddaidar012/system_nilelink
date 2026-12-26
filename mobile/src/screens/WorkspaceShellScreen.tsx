@@ -16,6 +16,7 @@ import {
   StateBanner,
   StatusBadge,
 } from "../components/ui"
+import type { GuestRegistrationPrefill } from "../guest/quickQuoteCore"
 import { isRtlLocale, TRANSLATIONS, type AppLocale } from "../i18n/translations"
 import type {
   AppRouteId,
@@ -47,6 +48,7 @@ export interface WorkspaceShellScreenProps {
   deniedReason: "unauthorized_role_link" | null
   restoredDestination: ParsedDeepLinkDestination | null
   pendingDestination: ParsedDeepLinkDestination | null
+  registrationPrefill?: GuestRegistrationPrefill | null
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onNavigate: (route: AppRouteId) => void
@@ -65,6 +67,7 @@ export function WorkspaceShellScreen({
   deniedReason,
   restoredDestination,
   pendingDestination,
+  registrationPrefill = null,
   onChangeLocale,
   onChangeThemeMode,
   onNavigate,
@@ -200,6 +203,43 @@ export function WorkspaceShellScreen({
           locale={locale}
           resolvedTheme={resolvedTheme}
         />
+      )}
+
+      {/* MOB-009 Safe Registration Step 1 Prefill (Allowed Contact Fields Only — Never Auto-Links Quotes) */}
+      {route === "auth_register" && registrationPrefill && (
+        <AppCard resolvedTheme={resolvedTheme} variant="subtle">
+          <StateBanner
+            tone="positive"
+            title={t.registerPrefillBannerTitle}
+            message={t.registerPrefillBannerBody}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+          />
+          {registrationPrefill.firstName || registrationPrefill.lastName ? (
+            <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+              {`${registrationPrefill.firstName} ${registrationPrefill.lastName}`.trim()}
+            </AppText>
+          ) : null}
+          {registrationPrefill.e164Phone ? (
+            <AppText variant="mono" tone="accent" locale="en" resolvedTheme={resolvedTheme} latinDigits>
+              {registrationPrefill.e164Phone}
+            </AppText>
+          ) : null}
+          {registrationPrefill.email ? (
+            <AppText variant="caption" tone="secondary" locale="en" resolvedTheme={resolvedTheme}>
+              {registrationPrefill.email}
+            </AppText>
+          ) : null}
+          {registrationPrefill.selectedServiceKey ? (
+            <StatusBadge
+              label={`serviceKey: ${registrationPrefill.selectedServiceKey}`}
+              tone="info"
+              locale="en"
+              resolvedTheme={resolvedTheme}
+              showDot={false}
+            />
+          ) : null}
+        </AppCard>
       )}
 
       {/* Active Workspace Actions */}

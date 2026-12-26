@@ -398,6 +398,37 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-009: Submit public guest quick quote (`POST /api/quick-quote`) with RFC 4122 UUID v4 Idempotency-Key. */
+  async submitGuestQuickQuote(
+    payload: {
+      from: string
+      to: string
+      shipmentType: string
+      phone: string
+      fullName?: string
+      email?: string
+      cargo?: string
+    },
+    idempotencyUuidV4: string,
+  ): Promise<{ success: boolean; code?: string; fields?: string[] }> {
+    return this.execute<{ success: boolean; code?: string; fields?: string[] }>(
+      "/api/quick-quote",
+      {
+        method: "POST",
+        credentials: "omit",
+        headers: {
+          "Idempotency-Key": idempotencyUuidV4,
+        },
+        body: JSON.stringify(payload),
+      },
+      {
+        operation: "guest.quickQuote.submit",
+        skipSessionRefresh: true,
+        skipScopeSignal: true,
+      },
+    )
+  }
+
   /** Read-only public probe used by MOB-001 diagnostics without user credentials. */
   async checkEnvironmentHealth(signal?: AbortSignal): Promise<{ success: boolean; categories?: unknown[] }> {
     return this.execute<{ success: boolean; categories?: unknown[] }>(

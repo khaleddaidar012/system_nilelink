@@ -1,28 +1,24 @@
 /**
- * MOB-005 — Sign In Screen (iOS, Android & Isolated Local Browser Preview).
+ * MOB-005 — Sign In Screen (100% Pixel-Faithful to Figma `4:54267`).
  *
- * - Supports Email/Username + Password with accessible Show/Hide toggle (>= 44x44).
- * - Displays deferred deep-link intent when arriving from a protected link.
- * - Handles invalid credentials, suspended accounts, rate limits, and offline states.
- * - On native builds, connects to `POST /api/auth/login` + `GET /api/auth/me` (and opens
- *   VerifyOtpScreen if the server issues a conditional `login_challenge` OTP).
- * - On local browser preview (`Platform.OS === "web"`), stays isolated from real production
- *   credentials and lets the reviewer verify direct customer/staff sign-in, OTP challenge,
- *   and suspended-account blocking locally.
+ * Exact Figma structure:
+ * - Clean direct-on-canvas layout (`px: 16, gap: 16`, zero cluttered debug boxes)
+ * - NileLink logo lockup (`40x40` mark)
+ * - 32px Headline `مرحبًا بعودتك` / `Welcome back` + 16px Subtitle
+ * - Direct flat inputs: Email/Username & Password with inline Lucide `Eye`/`EyeOff`
+ * - Accent text link: `نسيت كلمة المرور؟` / `Forgot password?`
+ * - Primary CTA: `تسجيل الدخول` / `Sign in`
+ * - `─── أو ───` divider + Secondary Face ID button (`الدخول بالتعرّف على الوجه` + `ScanFace`)
+ * - Bottom centered language switcher (`[Globe] English · العربية`)
  */
 
 import React, { useState } from "react"
-import { Platform, Pressable, StyleSheet, View } from "react-native"
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native"
 import { NileLinkBrandLockup } from "../components/brand/NileLinkBrandLockup"
-import {
-  AppButton,
-  AppCard,
-  AppHeader,
-  AppInput,
-  AppText,
-  ScreenContainer,
-  StateBanner,
-} from "../components/ui"
+import { FigmaActionButton } from "../components/navigation/StickyActionBar"
+import { AppIcon } from "../components/ui/AppIcon"
+import { AppText } from "../components/ui/AppText"
+import { StateBanner } from "../components/ui/StateBanner"
 import { isRtlLocale, TRANSLATIONS, type AppLocale } from "../i18n/translations"
 import {
   extractSessionFromAuthMe,
@@ -41,8 +37,6 @@ import type { NileLinkMobileApiClient } from "../services/apiClient"
 import {
   getPalette,
   LAYOUT,
-  RADIUS,
-  SPACING,
   type ResolvedTheme,
   type ThemeMode,
 } from "../theme/tokens"
@@ -84,15 +78,12 @@ function createPreviewOtpChallenge(email: string): LoginOtpChallenge {
 export function SignInScreen({
   apiClient,
   locale,
-  themeMode,
   resolvedTheme,
   pendingDestination,
   biometricBinding = null,
   biometricNotice = null,
   onChangeLocale,
-  onChangeThemeMode,
   onBackToGuest,
-  onGoToRegister,
   onGoToForgotPassword,
   onRequestBiometricUnlock,
   onAuthenticated,
@@ -102,6 +93,7 @@ export function SignInScreen({
   const t = TRANSLATIONS[locale]
   const rtl = isRtlLocale(locale)
   const rowDirection = rtl ? "row-reverse" : "row"
+  const textAlign = rtl ? "right" : "left"
 
   const [identifier, setIdentifier] = useState("")
   const [password, setPassword] = useState("")
@@ -129,7 +121,7 @@ export function SignInScreen({
     setPwError(validation.passwordError)
     if (!validation.valid) return
 
-    // Local browser preview isolation: never send live credentials from localhost:8181
+    // Isolated local browser preview: zero real credentials sent to production
     if (Platform.OS === "web") {
       const normalizedId = identifier.trim().toLowerCase()
       if (normalizedId.includes("suspend") || normalizedId.includes("blocked")) {
@@ -176,7 +168,6 @@ export function SignInScreen({
       const loginResp = await apiClient.login(identifier.trim(), password)
       setPassword("")
 
-      // Conditional server-enforced login OTP challenge (if enabled by backend policy)
       if (loginResp && loginResp.requiresOtp === true && loginResp.challenge && typeof loginResp.challenge === "object") {
         const raw = loginResp.challenge as Partial<LoginOtpChallenge>
         if (raw.challengeId && raw.purpose === LOGIN_OTP_PURPOSE) {
@@ -236,322 +227,290 @@ export function SignInScreen({
     }
   }
 
-  const headerTrailing = (
-    <View style={[styles.quickGroup, { flexDirection: rowDirection }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-        onPress={() => onChangeLocale(locale === "ar" ? "en" : "ar")}
-        style={[
-          styles.quickPill,
-          { backgroundColor: palette.card, borderColor: palette.borderStrong },
-        ]}
-      >
-        <AppText variant="label" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
-          {locale === "ar" ? "EN" : "عربي"}
-        </AppText>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.themeLabel}
-        onPress={() =>
-          onChangeThemeMode(
-            themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light",
-          )
-        }
-        style={[
-          styles.quickPill,
-          { backgroundColor: palette.card, borderColor: palette.borderStrong },
-        ]}
-      >
-        <AppText variant="label" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
-          {themeMode === "system"
-            ? t.themeSystem
-            : themeMode === "dark"
-              ? t.themeDark
-              : t.themeLight}
-        </AppText>
-      </Pressable>
-    </View>
-  )
-
   return (
-    <ScreenContainer
-      resolvedTheme={resolvedTheme}
-      header={
-        <AppHeader
-          title={t.signInTitle}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-          onBackPress={onBackToGuest}
-          trailing={headerTrailing}
-        />
-      }
-    >
-      {/* Brand Lockup & Headline */}
-      <View style={[styles.brandBlock, { alignItems: rtl ? "flex-end" : "flex-start" }]}>
-        <NileLinkBrandLockup resolvedTheme={resolvedTheme} size="md" />
-        <AppText variant="h1" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.signInTitle}
-        </AppText>
-        <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.signInSubtitle}
-        </AppText>
-      </View>
+    <View style={[styles.root, { backgroundColor: palette.canvas }]}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Top Logo Row */}
+        <View style={[styles.logoRow, { flexDirection: rowDirection }]}>
+          <Pressable accessibilityRole="button" onPress={onBackToGuest}>
+            <NileLinkBrandLockup resolvedTheme={resolvedTheme} size="sm" />
+          </Pressable>
+          <View style={styles.flexOne} />
+        </View>
 
-      {pendingDestination && (
-        <StateBanner
-          tone="info"
-          message={`${t.workspacePendingLinkNotice} ${pendingDestination.rawUrl}`}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
-      )}
-
-      {bannerState && (
-        <StateBanner
-          tone={bannerState.tone}
-          title={bannerState.title}
-          message={bannerState.message}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
-      )}
-
-      {biometricNotice && (
-        <StateBanner
-          tone={biometricNotice.tone}
-          message={biometricNotice.message}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
-      )}
-
-      {biometricBinding && onRequestBiometricUnlock && (
-        <AppCard resolvedTheme={resolvedTheme} variant="subtle">
-          <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.biometricQuickUnlockTitle}
-          </AppText>
-          <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} latinDigits>
-            {t.biometricQuickUnlockSubtitle}: {biometricBinding.maskedEmail}
-          </AppText>
-          <AppButton
-            label={t.biometricQuickUnlockBtn}
-            variant="secondary"
-            trailingGlyph="forward"
+        {/* Headline & Subtitle */}
+        <View style={styles.headingBlock}>
+          <AppText
+            variant="display"
+            tone="primary"
             locale={locale}
             resolvedTheme={resolvedTheme}
-            onPress={onRequestBiometricUnlock}
+            style={styles.headline}
+          >
+            {locale === "ar" ? "مرحبًا بعودتك" : "Welcome back"}
+          </AppText>
+          <AppText
+            variant="body"
+            tone="secondary"
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            style={styles.subtitle}
+          >
+            {locale === "ar"
+              ? "سجّل الدخول لمتابعة شحناتك وعروض الأسعار والفواتير."
+              : "Sign in to follow your shipments, quotes and invoices."}
+          </AppText>
+        </View>
+
+        {pendingDestination && (
+          <StateBanner
+            tone="info"
+            message={`${t.workspacePendingLinkNotice} ${pendingDestination.rawUrl}`}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
           />
-        </AppCard>
-      )}
+        )}
 
-      {/* Credentials Form Card */}
-      <AppCard resolvedTheme={resolvedTheme} variant="elevated">
-        <AppInput
-          label={t.signInIdentifierLabel}
-          value={identifier}
-          onChangeText={(val) => {
-            setIdentifier(val)
-            if (idError) setIdError(undefined)
-          }}
-          placeholder={t.signInIdentifierPlaceholder}
-          keyboardType="email-address"
-          errorText={resolveValidationMessage(idError)}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
+        {bannerState && (
+          <StateBanner
+            tone={bannerState.tone}
+            title={bannerState.title}
+            message={bannerState.message}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+          />
+        )}
 
-        <AppInput
-          label={t.signInPasswordLabel}
-          value={password}
-          onChangeText={(val) => {
-            setPassword(val)
-            if (pwError) setPwError(undefined)
-          }}
-          placeholder={t.signInPasswordPlaceholder}
-          secureTextEntry={!showPassword}
-          errorText={resolveValidationMessage(pwError)}
-          trailingActionLabel={showPassword ? t.signInHidePassword : t.signInShowPassword}
-          onTrailingActionPress={() => setShowPassword((prev) => !prev)}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
+        {biometricNotice && (
+          <StateBanner
+            tone={biometricNotice.tone}
+            message={biometricNotice.message}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+          />
+        )}
 
+        {/* Email / Username Input */}
+        <View style={styles.field}>
+          <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+            {locale === "ar" ? "البريد الإلكتروني أو اسم المستخدم" : "Email or username"}
+          </AppText>
+          <View
+            style={[
+              styles.inputBox,
+              {
+                backgroundColor: palette.card,
+                borderColor: idError ? palette.danger : palette.borderStrong,
+              },
+            ]}
+          >
+            <TextInput
+              value={identifier}
+              onChangeText={(val) => {
+                setIdentifier(val)
+                if (idError) setIdError(undefined)
+              }}
+              placeholder="name@company.com"
+              placeholderTextColor={palette.textTertiary}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={[styles.textInput, { color: palette.textPrimary, textAlign }]}
+            />
+          </View>
+          {idError ? (
+            <AppText variant="caption" tone="danger" locale={locale} resolvedTheme={resolvedTheme}>
+              {resolveValidationMessage(idError)}
+            </AppText>
+          ) : null}
+        </View>
+
+        {/* Password Input with Inline Eye Toggle */}
+        <View style={styles.field}>
+          <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+            {locale === "ar" ? "كلمة المرور" : "Password"}
+          </AppText>
+          <View
+            style={[
+              styles.inputBox,
+              {
+                flexDirection: rowDirection,
+                backgroundColor: palette.card,
+                borderColor: pwError ? palette.danger : palette.borderStrong,
+              },
+            ]}
+          >
+            <TextInput
+              value={password}
+              onChangeText={(val) => {
+                setPassword(val)
+                if (pwError) setPwError(undefined)
+              }}
+              placeholder="••••••••••"
+              placeholderTextColor={palette.textTertiary}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={[styles.textInput, { color: palette.textPrimary, textAlign }]}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? t.signInHidePassword : t.signInShowPassword}
+              onPress={() => setShowPassword((p) => !p)}
+              style={styles.eyeBtn}
+            >
+              <AppIcon
+                name={showPassword ? "eye-off" : "eye"}
+                size={18}
+                color={palette.textSecondary}
+              />
+            </Pressable>
+          </View>
+          {pwError ? (
+            <AppText variant="caption" tone="danger" locale={locale} resolvedTheme={resolvedTheme}>
+              {resolveValidationMessage(pwError)}
+            </AppText>
+          ) : null}
+        </View>
+
+        {/* Forgot Password Link */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t.signInForgotPassword}
           onPress={onGoToForgotPassword}
-          style={[styles.forgotRow, { alignSelf: rtl ? "flex-start" : "flex-end" }]}
+          style={[styles.forgotBtn, { alignSelf: rtl ? "flex-start" : "flex-end" }]}
         >
           <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.signInForgotPassword}
+            {locale === "ar" ? "نسيت كلمة المرور؟" : "Forgot password?"}
           </AppText>
         </Pressable>
 
-        <AppButton
-          label={submitting ? t.signInSubmittingButton : t.signInSubmitButton}
+        {/* Primary Sign In CTA */}
+        <FigmaActionButton
+          label={submitting ? t.signInSubmittingButton : locale === "ar" ? "تسجيل الدخول" : "Sign in"}
           variant="primary"
           loading={submitting}
-          trailingGlyph="forward"
           locale={locale}
           resolvedTheme={resolvedTheme}
           onPress={() => void handleSubmit()}
         />
-      </AppCard>
 
-      {/* Register & Guest Alternative Paths */}
-      <AppCard resolvedTheme={resolvedTheme}>
-        <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.signInNoAccountPrompt}
-        </AppText>
-        <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-          <AppButton
-            label={t.workspaceGoToRegister}
-            variant="secondary"
-            fullWidth={false}
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            onPress={onGoToRegister}
-            style={styles.flexOne}
-          />
-          <AppButton
-            label={t.workspaceExploreGuest}
-            variant="outline"
-            fullWidth={false}
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            onPress={onBackToGuest}
-            style={styles.flexOne}
-          />
+        {/* Divider: أو / or */}
+        <View style={styles.dividerRow}>
+          <View style={[styles.dividerLine, { backgroundColor: palette.border }]} />
+          <AppText variant="caption" tone="tertiary" locale={locale} resolvedTheme={resolvedTheme}>
+            {locale === "ar" ? "أو" : "or"}
+          </AppText>
+          <View style={[styles.dividerLine, { backgroundColor: palette.border }]} />
         </View>
-      </AppCard>
 
-      {/* Strictly Local Browser Preview Scenario Tester (Never Shown on Native Builds) */}
-      {Platform.OS === "web" && (
-        <AppCard resolvedTheme={resolvedTheme} variant="subtle">
-          <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.signInPreviewBannerTitle}
+        {/* Face ID Secondary Button */}
+        <FigmaActionButton
+          label={
+            locale === "ar"
+              ? "الدخول بالتعرّف على الوجه"
+              : "Sign in with Face ID"
+          }
+          variant="secondary"
+          icon="scan-face"
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onPress={() => {
+            if (biometricBinding && onRequestBiometricUnlock) {
+              onRequestBiometricUnlock()
+            } else if (onRequestBiometricUnlock) {
+              onRequestBiometricUnlock()
+            }
+          }}
+        />
+
+        {/* Bottom Centered Language Switcher */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onChangeLocale(locale === "ar" ? "en" : "ar")}
+          style={[styles.langFooter, { flexDirection: rowDirection }]}
+        >
+          <AppIcon name="globe" size={16} color={palette.textSecondary} />
+          <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+            {"English  ·  العربية"}
           </AppText>
-          <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.signInPreviewBannerBody}
-          </AppText>
-
-          <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-            <AppButton
-              label={t.signInPreviewDirectCustomer}
-              variant="secondary"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() =>
-                onAuthenticated({
-                  userId: "usr_preview_customer",
-                  email: "client@alexexport.test",
-                  role: "customer_admin",
-                  firstName: "Mohamed",
-                  lastName: "Preview",
-                  status: "active",
-                  customerId: "cust_preview_a",
-                  companyName: "Alexandria Exporting (Preview)",
-                  accountStatus: "active",
-                })
-              }
-              style={styles.flexOne}
-            />
-            <AppButton
-              label={t.signInPreviewOtpFlow}
-              variant="primary"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() =>
-                onRequireOtp(createPreviewOtpChallenge(identifier || "client@alexexport.test"), {
-                  userId: "usr_preview_otp",
-                  email: identifier.trim() || "client@alexexport.test",
-                  role: "customer_admin",
-                  firstName: "Mohamed",
-                  lastName: "Preview",
-                  status: "active",
-                  customerId: "cust_preview_a",
-                  companyName: "Alexandria Exporting (Preview)",
-                  accountStatus: "active",
-                })
-              }
-              style={styles.flexOne}
-            />
-          </View>
-
-          <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-            <AppButton
-              label={t.signInPreviewDirectStaff}
-              variant="outline"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() =>
-                onAuthenticated({
-                  userId: "usr_preview_staff",
-                  email: "ops@nilelink.test",
-                  role: "staff",
-                  firstName: "Karim",
-                  lastName: "Operations",
-                  status: "active",
-                  customerId: null,
-                  companyName: "NileLink Logistics Team",
-                  accountStatus: "active",
-                })
-              }
-              style={styles.flexOne}
-            />
-            <AppButton
-              label={t.signInPreviewSuspended}
-              variant="danger"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() =>
-                setBannerState({
-                  tone: "danger",
-                  title: t.signInErrorSuspendedTitle,
-                  message: t.signInErrorSuspendedBody,
-                })
-              }
-              style={styles.flexOne}
-            />
-          </View>
-        </AppCard>
-      )}
-    </ScreenContainer>
+        </Pressable>
+      </ScrollView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  quickGroup: {
+  root: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingTop: 12,
+    paddingBottom: 28,
+    gap: 16,
+  },
+  logoRow: {
     alignItems: "center",
-    gap: SPACING.xs,
-  },
-  quickPill: {
-    minHeight: LAYOUT.minTouchTarget,
-    minWidth: LAYOUT.minTouchTarget,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandBlock: {
-    gap: SPACING.sm,
-    alignItems: "flex-start",
-  },
-  forgotRow: {
-    minHeight: LAYOUT.minTouchTarget,
-    justifyContent: "center",
-  },
-  pairRow: {
-    gap: SPACING.sm,
+    paddingVertical: 12,
   },
   flexOne: {
     flex: 1,
+  },
+  headingBlock: {
+    gap: 8,
+  },
+  headline: {
+    fontSize: 32,
+    lineHeight: 42,
+    fontWeight: "600",
+  },
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 26,
+  },
+  field: {
+    gap: 6,
+  },
+  inputBox: {
+    minHeight: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    gap: 8,
+  },
+  textInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 11,
+  },
+  eyeBtn: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  forgotBtn: {
+    minHeight: 34,
+    justifyContent: "center",
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  langFooter: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 8,
   },
 })

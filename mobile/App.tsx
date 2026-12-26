@@ -9,6 +9,7 @@ import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
 import { GuestHomeScreen } from "./src/screens/GuestHomeScreen"
+import { GuestQuickQuoteScreen } from "./src/screens/GuestQuickQuoteScreen"
 import {
   GuestHandoffPlaceholderScreen,
   GuestServiceDetailScreen,
@@ -43,6 +44,7 @@ import {
   type BiometricBindingRecord,
   type BiometricCapabilityInfo,
 } from "./src/auth/biometricStorage"
+import type { GuestRegistrationPrefill } from "./src/guest/quickQuoteCore"
 import {
   createCleanGuestNavigationContext,
   getServiceByKey,
@@ -169,6 +171,9 @@ export default function App() {
   const [activeAuthRecord, setActiveAuthRecord] = useState<AuthenticatedSessionRecord | null>(null)
   const [guestNav, setGuestNav] = useState<GuestNavigationContext>(() =>
     createCleanGuestNavigationContext(),
+  )
+  const [registrationPrefill, setRegistrationPrefill] = useState<GuestRegistrationPrefill | null>(
+    null,
   )
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
@@ -297,7 +302,7 @@ export default function App() {
         return
       }
 
-      // MOB-006 direct preview shortcut: open the Face ID enrollment sheet cleanly over verified preview context
+      // MOB-006 direct preview shortcut: open Face ID sheet over Sign In screen (exact Figma 4:54787)
       if (rawScreenParam === "biometric_prompt" || rawScreenParam === "face-id" || rawScreenParam === "biometrics") {
         const previewRec: AuthenticatedSessionRecord = {
           userId: "usr_preview_biometric",
@@ -311,14 +316,7 @@ export default function App() {
           accountStatus: "active",
         }
         setActiveAuthRecord(previewRec)
-        setSession({
-          status: "authenticated",
-          role: previewRec.role,
-          userName: "Mohamed Preview",
-          companyName: previewRec.companyName,
-          accountStatus: "active",
-        })
-        setActiveRoute("customer_home")
+        setActiveRoute("auth_signin")
         setBiometricError(null)
         setBiometricInfo(null)
         setBiometricSheetMode("enroll")
@@ -326,15 +324,19 @@ export default function App() {
       }
 
       if (requestedWebRoute && canAccessRoute(requestedWebRoute, resolvedSession.role)) {
-        if (requestedWebRoute === "guest_service_detail" && Platform.OS === "web") {
+        if (
+          (requestedWebRoute === "guest_service_detail" || requestedWebRoute === "guest_quote") &&
+          Platform.OS === "web"
+        ) {
           const svcParam = new URLSearchParams(
             ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
           ).get("service")
-          const matched = getServiceByKey(svcParam) ?? getServiceByKey("sea_freight")
+          const matched = getServiceByKey(svcParam) ?? (requestedWebRoute === "guest_service_detail" ? getServiceByKey("sea_freight") : null)
           if (matched) {
             setGuestNav((prev) => ({
               ...prev,
               selectedServiceKey: matched.serviceKey,
+              quoteHandoffServiceKey: matched.serviceKey,
               detailReturnRoute: "guest_services",
             }))
           }
@@ -489,12 +491,13 @@ export default function App() {
           void mobileOfflineCache.purgeAccount(previousUserId)
           void mobileUploadQueue.purgeAccountOnLogout(previousUserId)
         }
-        // MOB-006 & MOB-008: Unlink biometrics and reset guest context cleanly on sign out
+        // MOB-006, MOB-008 & MOB-009: Unlink biometrics and reset guest/registration prefill on sign out
         void mobileBiometricManager.revokeBinding()
         setBiometricBinding(null)
         setBiometricSheetMode(null)
         setActiveAuthRecord(null)
         setGuestNav(createCleanGuestNavigationContext())
+        setRegistrationPrefill(null)
         void clearSessionMetadata()
       }
       const nextSession: SessionBootstrapSnapshot =
@@ -830,7 +833,16 @@ export default function App() {
           onRequestBiometricUnlock={() => {
             setBiometricError(null)
             setBiometricInfo(null)
-            setBiometricSheetMode("unlock")
+            if (biometricBinding) {
+              setBiometricSheetMode("unlock")
+            } else if (Platform.OS === "web") {
+              setBiometricSheetMode("enroll")
+            } else {
+              setSignInBiometricNotice({
+                tone: "info",
+                message: t.biometricErrorUnavailable,
+              })
+            }
           }}
           onAuthenticated={(record) => void handleAuthenticatedSession(record)}
           onRequireOtp={handleRequireOtp}
@@ -901,6 +913,8 @@ export default function App() {
           onBackToHome={() => navigateTo("guest_home")}
           onOpenServiceDetail={(key) => handleOpenServiceDetail(key, "guest_services")}
           onRequestQuoteForService={(key) => handleRequestQuoteForService(key)}
+          onOpenTrackShipment={() => navigateTo("guest_track")}
+          onGoToSignIn={() => navigateTo("auth_signin")}
         />
       )
     }
@@ -920,10 +934,32 @@ export default function App() {
       )
     }
 
-    if (activeRoute === "guest_quote" || activeRoute === "guest_track") {
+    if (activeRoute === "guest_quote") {
+      return (
+        <GuestQuickQuoteScreen
+          apiClient={apiClient}
+          initialServiceKey={guestNav.quoteHandoffServiceKey ?? guestNav.selectedServiceKey}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToGuest={() => navigateTo("guest_home")}
+          onOpenServices={() => navigateTo("guest_services")}
+          onOpenTrack={() => navigateTo("guest_track")}
+          onGoToSignIn={() => navigateTo("auth_signin")}
+          onProceedToRegisterCompany={(prefill) => {
+            setRegistrationPrefill(prefill)
+            navigateTo("auth_register")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "guest_track") {
       return (
         <GuestHandoffPlaceholderScreen
-          kind={activeRoute === "guest_quote" ? "quote" : "track"}
+          kind="track"
           selectedServiceKey={guestNav.quoteHandoffServiceKey}
           locale={prefs.locale}
           resolvedTheme={resolvedTheme}
@@ -948,6 +984,7 @@ export default function App() {
           deniedReason={deniedReason}
           restoredDestination={restoredDestination}
           pendingDestination={pendingDestination}
+          registrationPrefill={activeRoute === "auth_register" ? registrationPrefill : null}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
           onNavigate={navigateTo}

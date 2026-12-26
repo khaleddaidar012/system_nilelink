@@ -26,6 +26,8 @@ export interface AppInputProps {
   keyboardType?: KeyboardTypeOptions
   autoCapitalize?: "none" | "sentences" | "words" | "characters"
   editable?: boolean
+  multiline?: boolean
+  numberOfLines?: number
   latinDigitsOnly?: boolean
   trailingActionLabel?: string
   onTrailingActionPress?: () => void
@@ -45,6 +47,8 @@ export function AppInput({
   keyboardType = "default",
   autoCapitalize = "none",
   editable = true,
+  multiline = false,
+  numberOfLines = 3,
   latinDigitsOnly = false,
   trailingActionLabel,
   onTrailingActionPress,
@@ -93,10 +97,14 @@ export function AppInput({
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
           editable={editable}
+          multiline={multiline}
+          numberOfLines={multiline ? numberOfLines : 1}
+          textAlignVertical={multiline ? "top" : "center"}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={[
             styles.input,
+            multiline && styles.multilineInput,
             {
               color: editable ? palette.textPrimary : palette.textDisabled,
               textAlign,
@@ -154,6 +162,9 @@ const styles = StyleSheet.create({
     minHeight: LAYOUT.minTouchTarget,
     fontSize: 14,
     paddingVertical: SPACING.sm,
+  },
+  multilineInput: {
+    minHeight: 88,
   },
   trailingButton: {
     minHeight: LAYOUT.minTouchTarget,

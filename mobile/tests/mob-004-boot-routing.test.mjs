@@ -112,7 +112,8 @@ test("MOB-004: admin and accounting links are STRICTLY BLOCKED for customer acco
   }
   const splashSrc = await readFile(path.join(mobileRoot, "src/screens/SplashScreen.tsx"), "utf8")
   assert.match(splashSrc, /NileLinkBrandLockup/)
-  assert.match(splashSrc, /corrugationRibbon/)
+  assert.match(splashSrc, /dotsRow/)
+  assert.match(splashSrc, /حلقة وصل تجارتك بالعالم\./)
   assert.doesNotMatch(splashSrc, /#02181E/i, "Splash must use NileLink Steel/Paper/Corten identity, never off-brand dark teal")
   assert.equal(TRANSLATIONS.ar.splashTagline, "خدمات لوجستية متكاملة")
   assert.equal(TRANSLATIONS.en.splashTagline, "Integrated Logistics Services")

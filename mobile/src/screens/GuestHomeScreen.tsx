@@ -1,40 +1,43 @@
 /**
- * MOB-008 — Guest · Home Screen.
+ * MOB-008 — Guest · Home Screen (100% Pixel-Faithful to Figma `4:48873` & `4:48396`).
  *
- * Public visitor entry matching NileLink Logistics' official brand identity
- * (Paper/Steel/Corten/Ember) with zero customer leakage and zero admin API calls:
- * - Official NileLink brand lockup + Language & Theme quick pills.
- * - Hero card with Request Quote & Track Shipment CTAs.
- * - Featured published services cards (opening exact Service Detail or Quote with serviceKey).
- * - Preserves & highlights `lastViewedServiceKey` when returning from Service Detail.
- * - Portal Sign In / Register entry + direct Damietta operations contact strip.
+ * Exact Figma structure:
+ * - `Header · Guest` (NileLink logo + language select pill)
+ * - Dark `Hero` card (`rounded-[24px]`, `p: 22`): Headline, subtitle, Primary Quote CTA, Light Register CTA
+ * - Inline `Track a shipment` card with search input + circular `42x42` arrow button
+ * - `Every service, one contact` section header + `All` link + 2x2 Service Icon Tile grid
+ * - `Trade lanes from Egypt` pill chips (`Europe`, `Gulf`, `Asia`, `Africa & Americas`)
+ * - `Talk to us on WhatsApp` contact row (`+20 100 001 8549`)
+ * - Persistent 5-tab `GuestBottomNav` (`Home` active)
  */
 
-import React from "react"
-import { Pressable, StyleSheet, View } from "react-native"
-import { NileLinkBrandLockup } from "../components/brand/NileLinkBrandLockup"
-import {
-  AppButton,
-  AppCard,
-  AppText,
-  ScreenContainer,
-  StatusBadge,
-} from "../components/ui"
+import React, { useState } from "react"
+import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native"
+import { GuestBottomNav, type GuestTabKey } from "../components/navigation/GuestBottomNav"
+import { GuestHeader } from "../components/navigation/GuestHeader"
+import { FigmaActionButton } from "../components/navigation/StickyActionBar"
+import { AppIcon } from "../components/ui/AppIcon"
+import { AppText } from "../components/ui/AppText"
 import {
   getPublishedServicesCatalog,
-  NILELINK_PUBLIC_CONTACT,
   type PortalRequestServiceKey,
   type PublishedServiceItem,
 } from "../guest/servicesCatalogCore"
-import { isRtlLocale, TRANSLATIONS, type AppLocale } from "../i18n/translations"
+import { isRtlLocale, type AppLocale } from "../i18n/translations"
 import {
   getPalette,
   LAYOUT,
   RADIUS,
-  SPACING,
   type ResolvedTheme,
   type ThemeMode,
 } from "../theme/tokens"
+
+const TRADE_LANES = [
+  { id: "europe", ar: "أوروبا", en: "Europe" },
+  { id: "gulf", ar: "الخليج", en: "Gulf" },
+  { id: "asia", ar: "آسيا", en: "Asia" },
+  { id: "africa_americas", ar: "أفريقيا والأمريكتين", en: "Africa & Americas" },
+] as const
 
 export interface GuestHomeScreenProps {
   locale: AppLocale
@@ -46,7 +49,7 @@ export interface GuestHomeScreenProps {
   onOpenAllServices: () => void
   onOpenServiceDetail: (serviceKey: PortalRequestServiceKey) => void
   onRequestQuoteForService: (serviceKey?: PortalRequestServiceKey) => void
-  onOpenTrackShipment: () => void
+  onOpenTrackShipment: (initialQuery?: string) => void
   onGoToSignIn: () => void
   onGoToRegister: () => void
   onOpenSettings: () => void
@@ -65,329 +68,405 @@ export function GuestHomeScreen({
   onOpenTrackShipment,
   onGoToSignIn,
   onGoToRegister,
-  onOpenSettings,
 }: GuestHomeScreenProps) {
   const palette = getPalette(resolvedTheme)
-  const t = TRANSLATIONS[locale]
   const rtl = isRtlLocale(locale)
   const rowDirection = rtl ? "row-reverse" : "row"
+  const textAlign = rtl ? "right" : "left"
+
+  const [trackQuery, setTrackQuery] = useState("")
 
   const featuredServices: PublishedServiceItem[] = getPublishedServicesCatalog().filter(
     (item) => item.featured,
   )
 
+  const handleSelectTab = (tab: GuestTabKey) => {
+    if (tab === "guest_home") return
+    if (tab === "guest_services") onOpenAllServices()
+    else if (tab === "guest_track") onOpenTrackShipment(trackQuery.trim() || undefined)
+    else if (tab === "guest_quote") onRequestQuoteForService(lastViewedServiceKey ?? undefined)
+    else if (tab === "auth_signin") onGoToSignIn()
+  }
+
   return (
-    <ScreenContainer resolvedTheme={resolvedTheme}>
-      {/* Top Brand Bar & Quick Controls */}
-      <View style={[styles.topBar, { flexDirection: rowDirection }]}>
-        <NileLinkBrandLockup resolvedTheme={resolvedTheme} size="sm" />
-        <View style={[styles.quickGroup, { flexDirection: rowDirection }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-            onPress={() => onChangeLocale(locale === "ar" ? "en" : "ar")}
-            style={[
-              styles.quickPill,
-              { backgroundColor: palette.card, borderColor: palette.borderStrong },
-            ]}
-          >
-            <AppText variant="label" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
-              {locale === "ar" ? "EN" : "عربي"}
-            </AppText>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.themeLabel}
-            onPress={() =>
-              onChangeThemeMode(
-                themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light",
-              )
-            }
-            style={[
-              styles.quickPill,
-              { backgroundColor: palette.card, borderColor: palette.borderStrong },
-            ]}
-          >
-            <AppText variant="label" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
-              {themeMode === "system"
-                ? t.themeSystem
-                : themeMode === "dark"
-                  ? t.themeDark
-                  : t.themeLight}
-            </AppText>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Hero Card with NileLink Corten Top Accent Rail */}
-      <View
-        style={[
-          styles.heroCard,
-          {
-            backgroundColor: resolvedTheme === "dark" ? "#1A1918" : "#161616",
-            borderColor: palette.borderStrong,
-          },
-        ]}
-      >
-        <View style={[styles.heroAccentBar, { backgroundColor: palette.accent }]} />
-        <View style={styles.heroBody}>
-          <View style={[styles.badgeRow, { flexDirection: rowDirection }]}>
-            <StatusBadge
-              label={t.guestHeroBadge}
-              tone="accent"
-              locale={locale}
-              resolvedTheme="dark"
-            />
-          </View>
-          <AppText variant="display" tone="primary" locale={locale} resolvedTheme="dark">
-            {t.guestHeroTitle}
-          </AppText>
-          <AppText variant="body" tone="secondary" locale={locale} resolvedTheme="dark">
-            {t.guestHeroSubtitle}
-          </AppText>
-          <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-            <AppButton
-              label={t.guestQuickQuoteCta}
-              variant="primary"
-              fullWidth={false}
-              trailingGlyph="forward"
-              locale={locale}
-              resolvedTheme="dark"
-              onPress={() => onRequestQuoteForService(lastViewedServiceKey ?? undefined)}
-              style={styles.flexOne}
-            />
-            <AppButton
-              label={t.guestTrackShipmentCta}
-              variant="outline"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme="dark"
-              onPress={onOpenTrackShipment}
-              style={styles.flexOne}
-            />
-          </View>
-        </View>
-      </View>
-
-      {/* Featured Published Services Header */}
-      <View style={[styles.sectionHeader, { flexDirection: rowDirection }]}>
-        <AppText variant="h2" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.guestFeaturedTitle}
-        </AppText>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onOpenAllServices}
-          style={styles.inlineLink}
-        >
-          <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.guestBrowseAllServicesBtn}
-          </AppText>
-        </Pressable>
-      </View>
-
-      {/* Featured Services Cards */}
-      <View style={styles.cardsStack}>
-        {featuredServices.map((service) => {
-          const copy = locale === "ar" ? service.ar : service.en
-          const isLastViewed = lastViewedServiceKey === service.serviceKey
-          return (
-            <Pressable
-              key={service.serviceKey}
-              accessibilityRole="button"
-              onPress={() => onOpenServiceDetail(service.serviceKey)}
-            >
-              <AppCard
-                resolvedTheme={resolvedTheme}
-                variant="elevated"
-                style={
-                  isLastViewed
-                    ? { borderColor: palette.accent, borderWidth: 1.5 }
-                    : undefined
-                }
-              >
-                <View style={[styles.cardTopRow, { flexDirection: rowDirection }]}>
-                  <StatusBadge
-                    label={service.codeBadge}
-                    tone={isLastViewed ? "accent" : "neutral"}
-                    locale="en"
-                    resolvedTheme={resolvedTheme}
-                    showDot={false}
-                  />
-                  {isLastViewed ? (
-                    <StatusBadge
-                      label={t.guestLastViewedBadge}
-                      tone="positive"
-                      locale={locale}
-                      resolvedTheme={resolvedTheme}
-                    />
-                  ) : null}
-                </View>
-
-                <AppText variant="h2" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-                  {copy.title}
-                </AppText>
-                <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-                  {copy.shortDescription}
-                </AppText>
-
-                <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-                  <AppButton
-                    label={t.guestViewDetailsBtn}
-                    variant="secondary"
-                    fullWidth={false}
-                    locale={locale}
-                    resolvedTheme={resolvedTheme}
-                    onPress={() => onOpenServiceDetail(service.serviceKey)}
-                    style={styles.flexOne}
-                  />
-                  <AppButton
-                    label={t.guestRequestServiceQuoteBtn}
-                    variant="primary"
-                    fullWidth={false}
-                    trailingGlyph="forward"
-                    locale={locale}
-                    resolvedTheme={resolvedTheme}
-                    onPress={() => onRequestQuoteForService(service.serviceKey)}
-                    style={styles.flexOne}
-                  />
-                </View>
-              </AppCard>
-            </Pressable>
-          )
-        })}
-      </View>
-
-      <AppButton
-        label={t.guestBrowseAllServicesBtn}
-        variant="outline"
-        trailingGlyph="forward"
+    <View style={[styles.root, { backgroundColor: palette.canvas }]}>
+      <GuestHeader
+        variant="logo"
         locale={locale}
+        themeMode={themeMode}
         resolvedTheme={resolvedTheme}
-        onPress={onOpenAllServices}
+        onChangeLocale={onChangeLocale}
+        onChangeThemeMode={onChangeThemeMode}
       />
 
-      {/* Portal Sign In / Register Card */}
-      <AppCard resolvedTheme={resolvedTheme} variant="subtle">
-        <AppText variant="h2" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.guestPortalAccessTitle}
-        </AppText>
-        <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.guestPortalAccessSubtitle}
-        </AppText>
-        <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-          <AppButton
-            label={t.workspaceGoToSignIn}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Dark Hero Card (`rounded-[24px]`, `p: 22`) */}
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: resolvedTheme === "dark" ? "#1e1c1a" : "#141413",
+              borderColor: resolvedTheme === "dark" ? palette.borderStrong : "transparent",
+              borderWidth: resolvedTheme === "dark" ? 1 : 0,
+            },
+          ]}
+        >
+          <AppText
+            variant="display"
+            locale={locale}
+            resolvedTheme="dark"
+            style={[styles.heroHeadline, { color: "#f2eee6", textAlign }]}
+          >
+            {locale === "ar" ? "حلقة وصل تجارتك بالعالم." : "Your Link to Global Trade."}
+          </AppText>
+          <AppText
+            variant="body"
+            locale={locale}
+            resolvedTheme="dark"
+            style={[styles.heroSub, { color: "#f2eee6", textAlign }]}
+          >
+            {locale === "ar"
+              ? "بننقل بضاعتك من مصر بحرًا وجوًا وبرًا — وكل تكلفة مكتوبة في سطر لوحدها قبل أي خطوة."
+              : "We move cargo out of Egypt by sea, air and land — and write every cost on its own line before anything moves."}
+          </AppText>
+
+          <FigmaActionButton
+            label={locale === "ar" ? "اطلب عرض سعر مفصّل" : "Get an itemised quote"}
             variant="primary"
-            fullWidth={false}
+            icon="quotes"
             locale={locale}
             resolvedTheme={resolvedTheme}
-            onPress={onGoToSignIn}
-            style={styles.flexOne}
+            onPress={() => onRequestQuoteForService(lastViewedServiceKey ?? undefined)}
           />
-          <AppButton
-            label={t.workspaceGoToRegister}
-            variant="secondary"
-            fullWidth={false}
+          <FigmaActionButton
+            label={locale === "ar" ? "سجّل شركتك" : "Register your company"}
+            variant="light"
+            icon="company"
             locale={locale}
             resolvedTheme={resolvedTheme}
             onPress={onGoToRegister}
-            style={styles.flexOne}
           />
         </View>
-      </AppCard>
 
-      {/* Public Damietta Contact & Settings Footer */}
-      <AppCard resolvedTheme={resolvedTheme}>
-        <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.guestContactTitle}
-        </AppText>
-        <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.guestContactSubtitle}
-        </AppText>
-        <View style={[styles.contactMetaRow, { flexDirection: rowDirection }]}>
-          <AppText variant="mono" tone="accent" locale="en" resolvedTheme={resolvedTheme} latinDigits>
-            {NILELINK_PUBLIC_CONTACT.phone}
+        {/* Inline Track Shipment Card */}
+        <View
+          style={[
+            styles.trackCard,
+            { backgroundColor: palette.card, borderColor: palette.border },
+          ]}
+        >
+          <AppText
+            variant="title"
+            tone="primary"
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            style={styles.cardHeading}
+          >
+            {locale === "ar" ? "تتبع شحنة" : "Track a shipment"}
           </AppText>
-          <AppText variant="caption" tone="secondary" locale="en" resolvedTheme={resolvedTheme}>
-            {NILELINK_PUBLIC_CONTACT.email}
+          <View style={[styles.trackRow, { flexDirection: rowDirection }]}>
+            <View
+              style={[
+                styles.trackSearchBox,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.card,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+            >
+              <AppIcon name="search" size={18} color={palette.textTertiary} />
+              <TextInput
+                value={trackQuery}
+                onChangeText={setTrackQuery}
+                placeholder={locale === "ar" ? "رقم الحجز أو الطلب" : "Booking or request number"}
+                placeholderTextColor={palette.textTertiary}
+                returnKeyType="search"
+                onSubmitEditing={() => onOpenTrackShipment(trackQuery.trim() || undefined)}
+                style={[styles.trackInput, { color: palette.textPrimary, textAlign }]}
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={locale === "ar" ? "تتبع" : "Track"}
+              onPress={() => onOpenTrackShipment(trackQuery.trim() || undefined)}
+              style={[
+                styles.trackGoBtn,
+                { backgroundColor: palette.card, borderColor: palette.borderStrong },
+              ]}
+            >
+              <AppIcon
+                name="arrow-right"
+                size={20}
+                color={palette.textPrimary}
+              />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Services 2x2 Section Header */}
+        <View style={[styles.sectionHeader, { flexDirection: rowDirection }]}>
+          <AppText
+            variant="title"
+            tone="primary"
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            style={styles.cardHeading}
+          >
+            {locale === "ar" ? "كل الخدمات من جهة واحدة" : "Every service, one contact"}
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onOpenAllServices}
+            style={styles.allLinkBtn}
+          >
+            <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
+              {locale === "ar" ? "الكل" : "All"}
+            </AppText>
+          </Pressable>
+        </View>
+
+        {/* 2x2 Services Grid */}
+        <View style={[styles.gridWrap, { flexDirection: rowDirection }]}>
+          {featuredServices.map((service) => {
+            const copy = locale === "ar" ? service.ar : service.en
+            const isHighlighted = lastViewedServiceKey === service.serviceKey
+            return (
+              <Pressable
+                key={service.serviceKey}
+                accessibilityRole="button"
+                accessibilityLabel={copy.title}
+                onPress={() => onOpenServiceDetail(service.serviceKey)}
+                style={[
+                  styles.serviceTile,
+                  {
+                    backgroundColor: palette.card,
+                    borderColor: isHighlighted ? palette.accent : palette.border,
+                    alignItems: rtl ? "flex-end" : "flex-start",
+                  },
+                ]}
+              >
+                <View style={[styles.iconTile, { backgroundColor: palette.accentSoft }]}>
+                  <AppIcon name={service.iconName} size={22} color={palette.accent} />
+                </View>
+                <AppText
+                  variant="bodyStrong"
+                  tone="primary"
+                  locale={locale}
+                  resolvedTheme={resolvedTheme}
+                  numberOfLines={1}
+                  style={styles.tileLabel}
+                >
+                  {copy.title}
+                </AppText>
+              </Pressable>
+            )
+          })}
+        </View>
+
+        {/* Trade Lanes Section */}
+        <View style={[styles.sectionHeader, { flexDirection: rowDirection }]}>
+          <AppText
+            variant="title"
+            tone="primary"
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            style={styles.cardHeading}
+          >
+            {locale === "ar" ? "خطوط التجارة من مصر" : "Trade lanes from Egypt"}
           </AppText>
         </View>
-        <AppButton
-          label={t.workspaceOpenSettings}
-          variant="outline"
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-          onPress={onOpenSettings}
-        />
-      </AppCard>
-    </ScreenContainer>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.lanesRow,
+            { flexDirection: rowDirection },
+          ]}
+        >
+          {TRADE_LANES.map((lane) => (
+            <View
+              key={lane.id}
+              style={[
+                styles.laneChip,
+                { backgroundColor: palette.card, borderColor: palette.borderStrong },
+              ]}
+            >
+              <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {locale === "ar" ? lane.ar : lane.en}
+              </AppText>
+            </View>
+          ))}
+        </ScrollView>
+
+        {/* WhatsApp Contact Row */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={locale === "ar" ? "كلّمنا على واتساب" : "Talk to us on WhatsApp"}
+          onPress={() => void Linking.openURL("https://wa.me/201000018549").catch(() => undefined)}
+          style={[
+            styles.whatsappRow,
+            {
+              flexDirection: rowDirection,
+              backgroundColor: palette.card,
+              borderColor: palette.border,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.iconTile,
+              { backgroundColor: resolvedTheme === "dark" ? "#1b2a20" : "#e4efe7" },
+            ]}
+          >
+            <AppIcon name="whatsapp" size={22} color={palette.positive} />
+          </View>
+          <View style={[styles.waCopy, { alignItems: rtl ? "flex-end" : "flex-start" }]}>
+            <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+              {locale === "ar" ? "كلّمنا على واتساب" : "Talk to us on WhatsApp"}
+            </AppText>
+            <AppText variant="caption" tone="secondary" locale="en" resolvedTheme={resolvedTheme} latinDigits>
+              +20 100 001 8549
+            </AppText>
+          </View>
+          <AppIcon
+            name={rtl ? "chevron-left" : "chevron-right"}
+            size={18}
+            color={palette.textTertiary}
+          />
+        </Pressable>
+      </ScrollView>
+
+      <GuestBottomNav
+        activeTab="guest_home"
+        locale={locale}
+        resolvedTheme={resolvedTheme}
+        onSelectTab={handleSelectTab}
+      />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
+  root: {
+    flex: 1,
   },
-  quickGroup: {
-    alignItems: "center",
-    gap: SPACING.xs,
+  scrollContent: {
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingTop: 12,
+    paddingBottom: 24,
+    gap: 16,
   },
-  quickPill: {
-    minHeight: LAYOUT.minTouchTarget,
-    minWidth: LAYOUT.minTouchTarget,
-    paddingHorizontal: SPACING.sm,
+  heroCard: {
+    borderRadius: 24,
+    padding: 22,
+    gap: 12,
+  },
+  heroHeadline: {
+    fontSize: 32,
+    lineHeight: 42,
+    fontWeight: "600",
+    letterSpacing: -0.6,
+  },
+  heroSub: {
+    fontSize: 14,
+    lineHeight: 22,
+    opacity: 0.9,
+  },
+  trackCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 10,
+  },
+  cardHeading: {
+    fontSize: 16,
+    lineHeight: 26,
+    fontWeight: "600",
+  },
+  trackRow: {
+    alignItems: "center",
+    gap: 8,
+  },
+  trackSearchBox: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    gap: 8,
+  },
+  trackInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 10,
+  },
+  trackGoBtn: {
+    width: 42,
+    height: 42,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  heroCard: {
-    borderRadius: LAYOUT.cardRadiusLarge,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  heroAccentBar: {
-    height: 4,
-    width: "100%",
-  },
-  heroBody: {
-    padding: SPACING.lg,
-    gap: SPACING.md,
-  },
-  badgeRow: {
-    alignItems: "center",
-  },
   sectionHeader: {
     alignItems: "center",
     justifyContent: "space-between",
-    gap: SPACING.sm,
   },
-  inlineLink: {
-    minHeight: LAYOUT.minTouchTarget,
+  allLinkBtn: {
+    minHeight: 36,
     justifyContent: "center",
-    paddingHorizontal: SPACING.xs,
+    paddingHorizontal: 4,
   },
-  cardsStack: {
-    gap: SPACING.md,
-  },
-  cardTopRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
+  gridWrap: {
     flexWrap: "wrap",
+    gap: 10,
+    justifyContent: "space-between",
   },
-  pairRow: {
-    gap: SPACING.sm,
+  serviceTile: {
+    width: "48.4%",
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    gap: 10,
   },
-  flexOne: {
+  iconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileLabel: {
+    fontSize: 14,
+    lineHeight: 22,
+    fontWeight: "500",
+  },
+  lanesRow: {
+    gap: 8,
+  },
+  laneChip: {
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  whatsappRow: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    alignItems: "center",
+    gap: 12,
+  },
+  waCopy: {
     flex: 1,
-  },
-  contactMetaRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
-    flexWrap: "wrap",
+    gap: 2,
   },
 })

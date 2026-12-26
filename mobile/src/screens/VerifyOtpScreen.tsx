@@ -1,24 +1,23 @@
 /**
- * MOB-005 — Conditional Login OTP Verification Screen (`Verify code (OTP)`).
+ * MOB-005 — Verify Code (OTP) Screen (100% Pixel-Faithful to Figma `4:54470`).
  *
- * Enforces single-use, time-bounded `login_challenge` OTP verification:
- * - Auto-normalizes Arabic-Indic numerals to Latin `0-9`.
- * - Rejects wrong, expired, reused, or non-login (`password_reset`) codes.
- * - Never grants a protected route unless verification succeeds.
+ * Exact Figma structure:
+ * - Clean `Header · Back`
+ * - 56x56 `accent-soft` `rounded-[12px]` tile with Lucide `Smartphone` icon
+ * - 32px Headline `تأكيد رقم الهاتف` / `Verify code` + 16px masked destination
+ * - 6 tall `60px` rounded-`12px` OTP boxes (tapping focuses transparent numeric input,
+ *   active box shows `2px` accent border, auto-normalizes Arabic digits to Latin `0-9`)
+ * - Inline resend row: `ما وصلكش الكود؟` + accent `إعادة الإرسال بعد 0:42`
+ * - Sticky bottom bar: Primary `تأكيد` / `Verify`
  */
 
 import React, { useEffect, useRef, useState } from "react"
-import { Platform, StyleSheet, View } from "react-native"
-import {
-  AppButton,
-  AppCard,
-  AppHeader,
-  AppInput,
-  AppText,
-  ScreenContainer,
-  StateBanner,
-  StatusBadge,
-} from "../components/ui"
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native"
+import { FigmaBackHeader } from "../components/navigation/GuestHeader"
+import { FigmaActionButton, StickyActionBar } from "../components/navigation/StickyActionBar"
+import { AppIcon } from "../components/ui/AppIcon"
+import { AppText } from "../components/ui/AppText"
+import { StateBanner } from "../components/ui/StateBanner"
 import { isRtlLocale, TRANSLATIONS, type AppLocale } from "../i18n/translations"
 import {
   extractSessionFromAuthMe,
@@ -32,7 +31,7 @@ import {
   type LoginOtpRejectionCode,
 } from "../auth/authSessionCore"
 import type { NileLinkMobileApiClient } from "../services/apiClient"
-import { getPalette, RADIUS, SPACING, type ResolvedTheme } from "../theme/tokens"
+import { getPalette, LAYOUT, type ResolvedTheme } from "../theme/tokens"
 
 const PREVIEW_VALID_OTP_CODE = "482910"
 
@@ -46,11 +45,11 @@ export interface VerifyOtpScreenProps {
   onVerified: (session: AuthenticatedSessionRecord) => void
 }
 
-function formatCountdown(seconds: number): string {
+function formatShortTimer(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds))
-  const mm = String(Math.floor(safe / 60)).padStart(2, "0")
+  const m = Math.floor(safe / 60)
   const ss = String(safe % 60).padStart(2, "0")
-  return `${mm}:${ss}`
+  return `${m}:${ss}`
 }
 
 export function VerifyOtpScreen({
@@ -68,11 +67,11 @@ export function VerifyOtpScreen({
   const rowDirection = rtl ? "row-reverse" : "row"
 
   const guardRef = useRef(new LoginOtpChallengeGuard(5))
+  const hiddenInputRef = useRef<TextInput>(null)
   const [challenge, setChallenge] = useState<LoginOtpChallenge>(initialChallenge)
   const [code, setCode] = useState("")
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [verifying, setVerifying] = useState(false)
-  const [attemptsLeft, setAttemptsLeft] = useState(initialChallenge.attemptsRemaining)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
   const [infoBanner, setInfoBanner] = useState<string | null>(null)
 
@@ -101,31 +100,21 @@ export function VerifyOtpScreen({
     }
   }
 
-  const runVerification = async (
-    candidateCode: string,
-    overrideOptions?: { expired?: boolean; wrongPurpose?: boolean },
-  ) => {
+  const runVerification = async (candidateCode: string) => {
     setErrorBanner(null)
     setInfoBanner(null)
     const normalized = normalizeOtpCodeInput(candidateCode)
 
     if (Platform.OS === "web") {
       const result = guardRef.current.verify({
-        challenge: {
-          ...challenge,
-          purpose: overrideOptions?.wrongPurpose ? "password_reset" : LOGIN_OTP_PURPOSE,
-        },
+        challenge: { ...challenge, purpose: LOGIN_OTP_PURPOSE },
         providedCode: normalized,
         expectedCode: PREVIEW_VALID_OTP_CODE,
-        nowMs: overrideOptions?.expired ? challenge.expiresAtMs + 5000 : Date.now(),
       })
-
       if (!result.ok) {
-        setAttemptsLeft(result.attemptsRemaining)
         setErrorBanner(mapRejectionMessage(result.reason))
         return
       }
-
       onVerified(
         pendingPreviewSession ?? {
           userId: "usr_preview_otp",
@@ -169,6 +158,7 @@ export function VerifyOtpScreen({
   }
 
   const handleResend = () => {
+    if (secondsToResend > 0) return
     const now = Date.now()
     setChallenge((prev) => ({
       ...prev,
@@ -177,7 +167,6 @@ export function VerifyOtpScreen({
       resendAvailableAtMs: now + LOGIN_OTP_RESEND_COOLDOWN_SEC * 1000,
       attemptsRemaining: 5,
     }))
-    setAttemptsLeft(5)
     setCode("")
     setErrorBanner(null)
     setInfoBanner(t.otpResentNotice)
@@ -186,209 +175,188 @@ export function VerifyOtpScreen({
   const slots = Array.from({ length: LOGIN_OTP_LENGTH }, (_, idx) => code[idx] ?? "")
 
   return (
-    <ScreenContainer
-      resolvedTheme={resolvedTheme}
-      header={
-        <AppHeader
-          title={t.otpTitle}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-          onBackPress={onBackToSignIn}
-        />
-      }
-    >
-      <View style={styles.headerBlock}>
-        <View style={[styles.metaRow, { flexDirection: rowDirection }]}>
-          <StatusBadge
-            label={challenge.channel === "whatsapp" ? "WhatsApp OTP" : "Email OTP"}
-            tone="accent"
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-          />
-          <StatusBadge
-            label={`${t.otpExpiresLabel}: ${formatCountdown(secondsToExpiry)}`}
-            tone={secondsToExpiry === 0 ? "danger" : "info"}
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            showDot={false}
-          />
+    <View style={[styles.root, { backgroundColor: palette.canvas }]}>
+      <FigmaBackHeader
+        locale={locale}
+        resolvedTheme={resolvedTheme}
+        onBackPress={onBackToSignIn}
+      />
+
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* 56x56 Accent-Soft Icon Tile */}
+        <View
+          style={[
+            styles.iconTile,
+            {
+              backgroundColor: palette.accentSoft,
+              alignSelf: rtl ? "flex-end" : "flex-start",
+            },
+          ]}
+        >
+          <AppIcon name="smartphone" size={24} color={palette.accent} />
         </View>
 
-        <AppText variant="h1" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.otpTitle}
+        <AppText variant="display" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={styles.headline}>
+          {locale === "ar" ? "تأكيد رمز الدخول" : "Verify your code"}
         </AppText>
-        <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-          {t.otpSubtitle}
+        <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} style={styles.subtitle} latinDigits>
+          {locale === "ar"
+            ? `أدخل الكود المكوّن من 6 أرقام اللي وصلك على ${challenge.maskedDestination}`
+            : `Enter the 6-digit code sent to ${challenge.maskedDestination}`}
         </AppText>
-        <AppText variant="mono" tone="accent" locale={locale} resolvedTheme={resolvedTheme} latinDigits>
-          {t.otpDestinationPrefix}: {challenge.maskedDestination}
-        </AppText>
-      </View>
 
-      {errorBanner && (
-        <StateBanner
-          tone="danger"
-          message={errorBanner}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
-      )}
+        {errorBanner && (
+          <StateBanner tone="danger" message={errorBanner} locale={locale} resolvedTheme={resolvedTheme} />
+        )}
+        {infoBanner && (
+          <StateBanner tone="positive" message={infoBanner} locale={locale} resolvedTheme={resolvedTheme} />
+        )}
 
-      {infoBanner && (
-        <StateBanner
-          tone="positive"
-          message={infoBanner}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
-      )}
-
-      {/* 6-Digit Visual Slots + Accessible Input */}
-      <AppCard resolvedTheme={resolvedTheme} variant="elevated">
-        <View style={styles.slotsRow}>
+        {/* 6 Tall 60px OTP Boxes (LTR digit order) */}
+        <Pressable
+          onPress={() => hiddenInputRef.current?.focus()}
+          style={styles.otpRow}
+        >
           {slots.map((digit, index) => {
-            const isCurrent = index === code.length
+            const isCurrent = index === Math.min(code.length, LOGIN_OTP_LENGTH - 1) && code.length < LOGIN_OTP_LENGTH
             return (
               <View
                 key={index}
                 style={[
-                  styles.slotBox,
+                  styles.otpBox,
                   {
-                    backgroundColor: digit ? palette.accentSoft : palette.surface,
-                    borderColor: isCurrent
-                      ? palette.accent
-                      : digit
-                        ? palette.accent
-                        : palette.borderStrong,
+                    backgroundColor: palette.card,
+                    borderColor: isCurrent ? palette.accent : palette.borderStrong,
+                    borderWidth: isCurrent ? 2 : 1,
                   },
                 ]}
               >
                 <AppText
                   variant="h1"
-                  tone={digit ? "accent" : "tertiary"}
+                  tone="primary"
                   locale="en"
                   resolvedTheme={resolvedTheme}
                   align="center"
                   latinDigits
+                  style={styles.otpDigit}
                 >
-                  {digit || "•"}
+                  {digit}
                 </AppText>
               </View>
             )
           })}
+          <TextInput
+            ref={hiddenInputRef}
+            value={code}
+            onChangeText={(next) => {
+              setCode(normalizeOtpCodeInput(next))
+              if (errorBanner) setErrorBanner(null)
+            }}
+            keyboardType="number-pad"
+            maxLength={LOGIN_OTP_LENGTH}
+            autoFocus
+            style={styles.hiddenInput}
+          />
+        </Pressable>
+
+        {/* Inline Resend Row */}
+        <View style={[styles.resendRow, { flexDirection: rowDirection }]}>
+          <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+            {locale === "ar" ? "ما وصلكش الكود؟" : "Didn't receive a code?"}
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            disabled={secondsToResend > 0}
+            onPress={handleResend}
+          >
+            <AppText
+              variant="bodyStrong"
+              tone="accent"
+              locale={locale}
+              resolvedTheme={resolvedTheme}
+              latinDigits
+            >
+              {secondsToResend > 0
+                ? locale === "ar"
+                  ? `إعادة الإرسال بعد ${formatShortTimer(secondsToResend)}`
+                  : `Resend in ${formatShortTimer(secondsToResend)}`
+                : locale === "ar"
+                  ? "إعادة الإرسال الآن"
+                  : "Resend code"}
+            </AppText>
+          </Pressable>
         </View>
+      </ScrollView>
 
-        <AppInput
-          label={t.otpCodeLabel}
-          value={code}
-          onChangeText={(next) => {
-            setCode(normalizeOtpCodeInput(next))
-            if (errorBanner) setErrorBanner(null)
-          }}
-          placeholder={t.otpCodePlaceholder}
-          keyboardType="number-pad"
-          latinDigitsOnly
-          helperText={`${t.otpAttemptsRemaining}: ${attemptsLeft}`}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-        />
-
-        <AppButton
-          label={verifying ? t.otpVerifyingButton : t.otpVerifyButton}
+      <StickyActionBar resolvedTheme={resolvedTheme}>
+        <FigmaActionButton
+          label={verifying ? t.otpVerifyingButton : locale === "ar" ? "تأكيد" : "Verify"}
           variant="primary"
           loading={verifying}
           disabled={code.length < LOGIN_OTP_LENGTH || secondsToExpiry === 0}
-          trailingGlyph="forward"
           locale={locale}
           resolvedTheme={resolvedTheme}
           onPress={() => void runVerification(code)}
         />
-
-        <AppButton
-          label={
-            secondsToResend > 0
-              ? `${t.otpResendCountdown} ${secondsToResend}s`
-              : t.otpResendButton
-          }
-          variant="outline"
-          disabled={secondsToResend > 0}
-          locale={locale}
-          resolvedTheme={resolvedTheme}
-          onPress={handleResend}
-        />
-      </AppCard>
-
-      {/* Strictly Local Browser Preview OTP Acceptance Controls */}
-      {Platform.OS === "web" && (
-        <AppCard resolvedTheme={resolvedTheme} variant="subtle">
-          <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.otpPreviewHintTitle}
-          </AppText>
-          <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} latinDigits>
-            {t.otpPreviewHintBody}
-          </AppText>
-
-          <View style={[styles.pairRow, { flexDirection: rowDirection }]}>
-            <AppButton
-              label={t.otpPreviewTestWrong}
-              variant="outline"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() => void runVerification("111111")}
-              style={styles.flexOne}
-            />
-            <AppButton
-              label={t.otpPreviewTestExpired}
-              variant="outline"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() => void runVerification(PREVIEW_VALID_OTP_CODE, { expired: true })}
-              style={styles.flexOne}
-            />
-          </View>
-          <AppButton
-            label={t.otpPreviewTestResetPurpose}
-            variant="danger"
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            onPress={() => void runVerification(PREVIEW_VALID_OTP_CODE, { wrongPurpose: true })}
-          />
-        </AppCard>
-      )}
-    </ScreenContainer>
+      </StickyActionBar>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  headerBlock: {
-    gap: SPACING.xs,
-  },
-  metaRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
-    flexWrap: "wrap",
-    marginBottom: SPACING.xs,
-  },
-  slotsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
-  },
-  slotBox: {
+  root: {
     flex: 1,
-    height: 54,
-    borderRadius: RADIUS.md,
-    borderWidth: 1.5,
+  },
+  scrollContent: {
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingTop: 12,
+    paddingBottom: 24,
+    gap: 16,
+  },
+  iconTile: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
-  pairRow: {
-    gap: SPACING.sm,
+  headline: {
+    fontSize: 32,
+    lineHeight: 42,
+    fontWeight: "600",
   },
-  flexOne: {
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 26,
+  },
+  otpRow: {
+    flexDirection: "row",
+    gap: 8,
+    position: "relative",
+  },
+  otpBox: {
     flex: 1,
+    height: 60,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  otpDigit: {
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: "600",
+  },
+  hiddenInput: {
+    position: "absolute",
+    inset: 0,
+    opacity: 0.01,
+  },
+  resendRow: {
+    alignItems: "center",
+    gap: 6,
   },
 })

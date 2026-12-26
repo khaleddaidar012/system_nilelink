@@ -1,33 +1,96 @@
 /**
- * MOB-004 — 3-Slide Interactive Onboarding Experience (1/3, 2/3, 3/3).
+ * MOB-004 — 3-Slide Onboarding Screen (100% Pixel-Faithful to Figma `4:53616`, `4:53828`, `4:54028`).
  *
- * Shown once to new users after Splash:
- * - Skip -> persists completion & routes to Guest Home.
- * - "I have an account" -> persists completion & routes to Sign In.
- * - "Register company" -> persists completion & routes to Registration.
- * - Supports AR (RTL) / EN (LTR), Light & Dark themes, Latin numerals, and >= 44px touch targets.
+ * Exact Figma structure:
+ * - Top `تخطي / Skip` text button (hidden on slide 3)
+ * - 330px tall `rounded-[28px]` `accent-soft` illustration stage with floating top badge,
+ *   132x132 `bg-card` icon circle (64px Lucide icon), and floating bottom status badge
+ * - Active capsule Page Dots (`22x8` accent + `8x8` muted, RTL-mirrored)
+ * - 32px Headline + 16px Subtitle matching Figma copy
+ * - Sticky bottom bar: Primary (`التالي →` / `ابدأ الآن`) + Ghost (`لدي حساب بالفعل`)
  */
 
 import React, { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import { NileLinkBrandLockup } from "../components/brand/NileLinkBrandLockup"
-import {
-  AppButton,
-  AppCard,
-  AppText,
-  ScreenContainer,
-  StatusBadge,
-} from "../components/ui"
-import { isRtlLocale, TRANSLATIONS, type AppLocale } from "../i18n/translations"
-import { ONBOARDING_SLIDE_COUNT } from "../navigation/routingCore"
+import { FigmaActionButton, StickyActionBar } from "../components/navigation/StickyActionBar"
+import { AppIcon, type AppIconName } from "../components/ui/AppIcon"
+import { AppText } from "../components/ui/AppText"
+import { isRtlLocale, type AppLocale } from "../i18n/translations"
 import {
   getPalette,
   LAYOUT,
   RADIUS,
-  SPACING,
   type ResolvedTheme,
   type ThemeMode,
 } from "../theme/tokens"
+
+interface SlideSpec {
+  id: string
+  topBadgeIcon: AppIconName
+  topBadgeText: string
+  heroIcon: AppIconName
+  bottomBadgeIcon: AppIconName
+  bottomBadgeTone: "positive" | "accent" | "warning"
+  ar: { title: string; subtitle: string; bottomBadge: string }
+  en: { title: string; subtitle: string; bottomBadge: string }
+}
+
+const SLIDES: readonly SlideSpec[] = [
+  {
+    id: "track",
+    topBadgeIcon: "container",
+    topBadgeText: "NL-20261107-0246",
+    heroIcon: "ship",
+    bottomBadgeIcon: "check-circle",
+    bottomBadgeTone: "positive",
+    ar: {
+      title: "تابع كل شحنة لحظة بلحظة",
+      subtitle: "مراحل كل عملية عبر كل الموانئ المصرية، بتتحدّث أول بأول.",
+      bottomBadge: "تم التحميل على السفينة",
+    },
+    en: {
+      title: "Track every shipment live",
+      subtitle: "Milestones across all Egyptian ports, updated as each step clears.",
+      bottomBadge: "Loaded on vessel",
+    },
+  },
+  {
+    id: "quotes",
+    topBadgeIcon: "quotes",
+    topBadgeText: "NL-QT-2026-000010",
+    heroIcon: "quotes",
+    bottomBadgeIcon: "invoice",
+    bottomBadgeTone: "accent",
+    ar: {
+      title: "عروض الأسعار والفواتير في جيبك",
+      subtitle: "راجع واقبل العروض بضغطة، وحمّل الفواتير وكشف الحساب في أي وقت.",
+      bottomBadge: "46,000 ج.م · العرض جاهز",
+    },
+    en: {
+      title: "Quotes & invoices in your pocket",
+      subtitle: "Review and accept quotes in one tap, and download invoices anytime.",
+      bottomBadge: "EGP 46,000 · Quote ready",
+    },
+  },
+  {
+    id: "documents",
+    topBadgeIcon: "legal-documents",
+    topBadgeText: "Commercial Register.pdf",
+    heroIcon: "camera",
+    bottomBadgeIcon: "clock",
+    bottomBadgeTone: "warning",
+    ar: {
+      title: "ارفع مستنداتك في ثواني",
+      subtitle: "صوّر السجل والبطاقة الضريبية والرخص بالكاميرا — وهنفكّرك قبل ما تنتهي.",
+      bottomBadge: "تم الرفع · قيد المراجعة",
+    },
+    en: {
+      title: "Upload documents in seconds",
+      subtitle: "Scan your register, tax card, and permits — we remind you before expiry.",
+      bottomBadge: "Uploaded · Under review",
+    },
+  },
+]
 
 export interface OnboardingScreenProps {
   locale: AppLocale
@@ -40,386 +103,235 @@ export interface OnboardingScreenProps {
   onGoToRegister: () => void
 }
 
-interface SlideContent {
-  index: number
-  code: string
-  eyebrow: string
-  title: string
-  body: string
-  points: [string, string]
-  tone: "accent" | "info" | "positive"
-}
-
 export function OnboardingScreen({
   locale,
-  themeMode,
   resolvedTheme,
-  onChangeLocale,
-  onChangeThemeMode,
   onSkipToGuest,
   onGoToSignIn,
-  onGoToRegister,
 }: OnboardingScreenProps) {
-  const [slideIndex, setSlideIndex] = useState(0)
   const palette = getPalette(resolvedTheme)
-  const t = TRANSLATIONS[locale]
   const rtl = isRtlLocale(locale)
   const rowDirection = rtl ? "row-reverse" : "row"
+  const [slideIndex, setSlideIndex] = useState(0)
 
-  const slides: SlideContent[] = [
-    {
-      index: 0,
-      code: "01",
-      eyebrow: t.onboardingSlide1Eyebrow,
-      title: t.onboardingSlide1Title,
-      body: t.onboardingSlide1Body,
-      points: [t.onboardingSlide1Point1, t.onboardingSlide1Point2],
-      tone: "accent",
-    },
-    {
-      index: 1,
-      code: "02",
-      eyebrow: t.onboardingSlide2Eyebrow,
-      title: t.onboardingSlide2Title,
-      body: t.onboardingSlide2Body,
-      points: [t.onboardingSlide2Point1, t.onboardingSlide2Point2],
-      tone: "info",
-    },
-    {
-      index: 2,
-      code: "03",
-      eyebrow: t.onboardingSlide3Eyebrow,
-      title: t.onboardingSlide3Title,
-      body: t.onboardingSlide3Body,
-      points: [t.onboardingSlide3Point1, t.onboardingSlide3Point2],
-      tone: "positive",
-    },
-  ]
+  const slide = SLIDES[slideIndex]!
+  const copy = locale === "ar" ? slide.ar : slide.en
+  const isLast = slideIndex === SLIDES.length - 1
 
-  const current = slides[slideIndex]
-  const isLastSlide = slideIndex === ONBOARDING_SLIDE_COUNT - 1
-
-  const accentBg =
-    current.tone === "info"
-      ? palette.infoSoft
-      : current.tone === "positive"
-        ? palette.positiveSoft
-        : palette.accentSoft
-  const accentFg =
-    current.tone === "info"
-      ? palette.info
-      : current.tone === "positive"
-        ? palette.positive
+  const bottomBadgeColor =
+    slide.bottomBadgeTone === "positive"
+      ? palette.positive
+      : slide.bottomBadgeTone === "warning"
+        ? palette.warning
         : palette.accent
 
-  const footer = (
-    <View style={styles.footerStack}>
-      {isLastSlide ? (
-        <>
-          <AppButton
-            label={t.onboardingRegisterCompany}
-            variant="primary"
-            trailingGlyph="forward"
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            onPress={onGoToRegister}
-          />
-          <View style={[styles.footerPair, { flexDirection: rowDirection }]}>
-            <AppButton
-              label={t.onboardingHaveAccount}
-              variant="secondary"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={onGoToSignIn}
-              style={styles.flexOne}
-            />
-            <AppButton
-              label={t.onboardingStartGuest}
-              variant="outline"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={onSkipToGuest}
-              style={styles.flexOne}
-            />
-          </View>
-        </>
-      ) : (
-        <>
-          <View style={[styles.footerPair, { flexDirection: rowDirection }]}>
-            {slideIndex > 0 ? (
-              <AppButton
-                label={t.onboardingBack}
-                variant="outline"
-                trailingGlyph="back"
-                fullWidth={false}
-                locale={locale}
-                resolvedTheme={resolvedTheme}
-                onPress={() => setSlideIndex((i) => Math.max(0, i - 1))}
-                style={styles.backBtn}
-              />
-            ) : null}
-            <AppButton
-              label={t.onboardingNext}
-              variant="primary"
-              trailingGlyph="forward"
-              fullWidth={false}
-              locale={locale}
-              resolvedTheme={resolvedTheme}
-              onPress={() => setSlideIndex((i) => Math.min(ONBOARDING_SLIDE_COUNT - 1, i + 1))}
-              style={styles.flexOne}
-            />
-          </View>
-          <AppButton
-            label={t.onboardingHaveAccount}
-            variant="ghost"
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            onPress={onGoToSignIn}
-          />
-        </>
-      )}
-    </View>
-  )
+  const handlePrimary = () => {
+    if (!isLast) {
+      setSlideIndex((i) => Math.min(SLIDES.length - 1, i + 1))
+      return
+    }
+    onSkipToGuest()
+  }
 
   return (
-    <ScreenContainer resolvedTheme={resolvedTheme} footer={footer}>
-      {/* Top Bar: Step Indicator, Quick Language/Theme, and Skip */}
-      <View style={[styles.topBar, { flexDirection: rowDirection }]}>
-        <View style={[styles.topLeftGroup, { flexDirection: rowDirection }]}>
-          <StatusBadge
-            label={`${slideIndex + 1} / ${ONBOARDING_SLIDE_COUNT}`}
-            tone={current.tone}
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-            showDot={false}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-            onPress={() => onChangeLocale(locale === "ar" ? "en" : "ar")}
+    <View style={[styles.root, { backgroundColor: palette.canvas }]}>
+      <View style={styles.content}>
+        {/* Top Skip Row (blank height on Slide 3 matching Figma `4:54041`) */}
+        <View style={[styles.topRow, { flexDirection: rowDirection }]}>
+          <View style={styles.flexOne} />
+          {!isLast ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onSkipToGuest}
+              style={styles.skipBtn}
+            >
+              <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {locale === "ar" ? "تخطي" : "Skip"}
+              </AppText>
+            </Pressable>
+          ) : (
+            <View style={styles.skipBtn} />
+          )}
+        </View>
+
+        {/* 330px Rounded-28 Illustration Stage */}
+        <View style={[styles.illustrationCard, { backgroundColor: palette.accentSoft }]}>
+          <View
             style={[
-              styles.miniPill,
-              { backgroundColor: palette.card, borderColor: palette.borderStrong },
+              styles.floatingPill,
+              { flexDirection: rowDirection, backgroundColor: palette.card },
             ]}
           >
-            <AppText variant="label" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
-              {locale === "ar" ? "EN" : "عربي"}
+            <AppIcon name={slide.topBadgeIcon} size={14} color={palette.textSecondary} />
+            <AppText variant="caption" tone="primary" locale="en" resolvedTheme={resolvedTheme} latinDigits>
+              {slide.topBadgeText}
             </AppText>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.themeLabel}
-            onPress={() =>
-              onChangeThemeMode(
-                themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light",
-              )
-            }
+          </View>
+
+          <View style={[styles.heroCircle, { backgroundColor: palette.card }]}>
+            <AppIcon name={slide.heroIcon} size={56} color={palette.accent} />
+          </View>
+
+          <View
             style={[
-              styles.miniPill,
-              { backgroundColor: palette.card, borderColor: palette.borderStrong },
+              styles.floatingPill,
+              { flexDirection: rowDirection, backgroundColor: palette.card },
             ]}
           >
-            <AppText variant="label" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align="center">
-              {themeMode === "system"
-                ? t.themeSystem
-                : themeMode === "dark"
-                  ? t.themeDark
-                  : t.themeLight}
-            </AppText>
-          </Pressable>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.onboardingSkip}
-          onPress={onSkipToGuest}
-          style={styles.skipButton}
-        >
-          <AppText variant="bodyStrong" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-            {t.onboardingSkip}
-          </AppText>
-        </Pressable>
-      </View>
-
-      {/* Visual Hero Card */}
-      <AppCard
-        resolvedTheme={resolvedTheme}
-        variant="elevated"
-        style={[styles.heroCard, { backgroundColor: accentBg, borderColor: accentFg }]}
-      >
-        <View style={[styles.heroTopRow, { flexDirection: rowDirection }]}>
-          <View style={[styles.stepBadge, { backgroundColor: accentFg }]}>
-            <AppText variant="h2" tone="onAccent" locale="en" resolvedTheme={resolvedTheme} align="center">
-              {current.code}
-            </AppText>
-          </View>
-          <View style={[styles.brandPill, { backgroundColor: palette.card, borderColor: palette.border }]}>
-            <NileLinkBrandLockup resolvedTheme={resolvedTheme} size="sm" />
-          </View>
-        </View>
-
-        <View style={styles.heroIllustrationLines}>
-          <View style={[styles.lineBar, { width: "78%", backgroundColor: accentFg, opacity: 0.28 }]} />
-          <View style={[styles.lineBar, { width: "54%", backgroundColor: accentFg, opacity: 0.18 }]} />
-        </View>
-      </AppCard>
-
-      {/* Slide Copy */}
-      <View style={styles.copyBlock}>
-        <AppText variant="label" locale={locale} resolvedTheme={resolvedTheme} style={{ color: accentFg }}>
-          {current.eyebrow}
-        </AppText>
-        <AppText variant="h1" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-          {current.title}
-        </AppText>
-        <AppText variant="body" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-          {current.body}
-        </AppText>
-      </View>
-
-      {/* Structured Feature Points */}
-      <AppCard resolvedTheme={resolvedTheme}>
-        {current.points.map((point, idx) => (
-          <View key={idx} style={[styles.pointRow, { flexDirection: rowDirection }]}>
-            <View style={[styles.pointDot, { backgroundColor: accentFg }]} />
+            <AppIcon name={slide.bottomBadgeIcon} size={14} color={bottomBadgeColor} />
             <AppText
-              variant="bodyStrong"
-              tone="primary"
+              variant="caption"
               locale={locale}
               resolvedTheme={resolvedTheme}
-              style={styles.flexOne}
+              latinDigits
+              style={{ color: bottomBadgeColor, fontWeight: "500" }}
             >
-              {point}
+              {copy.bottomBadge}
             </AppText>
           </View>
-        ))}
-      </AppCard>
+        </View>
 
-      {/* Interactive Progress Dots (1/3, 2/3, 3/3) */}
-      <View style={[styles.dotsRow, { flexDirection: rowDirection }]}>
-        {slides.map((s) => {
-          const active = s.index === slideIndex
-          return (
-            <Pressable
-              key={s.code}
-              accessibilityRole="button"
-              accessibilityLabel={`${s.index + 1} / ${ONBOARDING_SLIDE_COUNT}`}
-              accessibilityState={{ selected: active }}
-              onPress={() => setSlideIndex(s.index)}
-              style={styles.dotHitArea}
-            >
-              <View
+        {/* Page Dots */}
+        <View
+          style={[
+            styles.dotsRow,
+            {
+              flexDirection: rtl ? "row-reverse" : "row",
+              alignSelf: rtl ? "flex-end" : "flex-start",
+            },
+          ]}
+        >
+          {SLIDES.map((item, idx) => {
+            const active = idx === slideIndex
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                onPress={() => setSlideIndex(idx)}
                 style={[
                   styles.dot,
                   {
-                    width: active ? 28 : 8,
+                    width: active ? 22 : 8,
                     backgroundColor: active ? palette.accent : palette.muted,
                   },
                 ]}
               />
-            </Pressable>
-          )
-        })}
+            )
+          })}
+        </View>
+
+        {/* Copy */}
+        <AppText
+          variant="display"
+          tone="primary"
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          style={styles.headline}
+        >
+          {copy.title}
+        </AppText>
+        <AppText
+          variant="body"
+          tone="secondary"
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          style={styles.subtitle}
+        >
+          {copy.subtitle}
+        </AppText>
       </View>
-    </ScreenContainer>
+
+      {/* Sticky Actions */}
+      <StickyActionBar resolvedTheme={resolvedTheme}>
+        <FigmaActionButton
+          label={
+            isLast
+              ? locale === "ar"
+                ? "ابدأ الآن"
+                : "Get started"
+              : locale === "ar"
+                ? "التالي"
+                : "Next"
+          }
+          variant="primary"
+          icon={isLast ? undefined : "arrow-right"}
+          iconPosition="start"
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onPress={handlePrimary}
+        />
+        <FigmaActionButton
+          label={locale === "ar" ? "لدي حساب بالفعل" : "I already have an account"}
+          variant="ghost"
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onPress={onGoToSignIn}
+        />
+      </StickyActionBar>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  topBar: {
+  root: {
+    flex: 1,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingTop: 12,
+    paddingBottom: 20,
+    gap: 16,
+  },
+  topRow: {
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: SPACING.sm,
-  },
-  topLeftGroup: {
-    alignItems: "center",
-    gap: SPACING.xs,
-  },
-  miniPill: {
-    minHeight: LAYOUT.minTouchTarget,
-    minWidth: LAYOUT.minTouchTarget,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  skipButton: {
-    minHeight: LAYOUT.minTouchTarget,
-    minWidth: LAYOUT.minTouchTarget,
-    paddingHorizontal: SPACING.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroCard: {
-    minHeight: 168,
-    justifyContent: "space-between",
-  },
-  heroTopRow: {
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  stepBadge: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandPill: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 6,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-  },
-  heroIllustrationLines: {
-    gap: SPACING.sm,
-    marginTop: SPACING.lg,
-  },
-  lineBar: {
-    height: 10,
-    borderRadius: RADIUS.pill,
-  },
-  copyBlock: {
-    gap: SPACING.xs,
-  },
-  pointRow: {
-    alignItems: "center",
-    gap: SPACING.sm,
-    minHeight: 28,
-  },
-  pointDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: "100%",
   },
   flexOne: {
     flex: 1,
   },
-  dotsRow: {
-    alignItems: "center",
+  skipBtn: {
+    minHeight: 36,
     justifyContent: "center",
-    gap: 2,
+    paddingHorizontal: 4,
   },
-  dotHitArea: {
-    minWidth: LAYOUT.minTouchTarget,
-    minHeight: LAYOUT.minTouchTarget,
+  illustrationCard: {
+    height: 330,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
+    gap: 14,
+    paddingHorizontal: 16,
+  },
+  floatingPill: {
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    alignItems: "center",
+    gap: 6,
+  },
+  heroCircle: {
+    width: 132,
+    height: 132,
+    borderRadius: 66,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dotsRow: {
+    gap: 6,
+    alignItems: "center",
   },
   dot: {
     height: 8,
-    borderRadius: RADIUS.pill,
+    borderRadius: 4,
   },
-  footerStack: {
-    gap: SPACING.sm,
+  headline: {
+    fontSize: 32,
+    lineHeight: 42,
+    fontWeight: "600",
   },
-  footerPair: {
-    gap: SPACING.sm,
-  },
-  backBtn: {
-    minWidth: 112,
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 26,
   },
 })

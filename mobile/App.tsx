@@ -3,6 +3,7 @@ import { AppState, I18nManager, Platform, StyleSheet, useColorScheme, View } fro
 import { StatusBar } from "expo-status-bar"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { AppHeader } from "./src/components/ui"
+import { BiometricPromptSheet } from "./src/components/auth/BiometricPromptSheet"
 import { ApiContractScreen } from "./src/screens/ApiContractScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
@@ -26,6 +27,16 @@ import {
   clearSessionMetadata,
   saveSessionMetadata,
 } from "./src/auth/sessionStorage"
+import {
+  detectBiometricCapability,
+  promptNativeBiometricAuth,
+} from "./src/auth/biometricRuntime"
+import {
+  mobileBiometricManager,
+  maskEmailForBiometricSheet,
+  type BiometricBindingRecord,
+  type BiometricCapabilityInfo,
+} from "./src/auth/biometricStorage"
 import {
   mobileOfflineCache,
   mobileUploadQueue,
@@ -89,6 +100,7 @@ function readRequestedWebRoute(): AppRouteId | null {
     const raw = params.get("screen")
     if (raw === "design-system") return "design_system"
     if (raw === "forgot-password" || raw === "forgot_password") return "auth_forgot_password"
+    if (raw === "biometric_prompt" || raw === "face-id" || raw === "biometrics") return "auth_signin"
     if (raw && VALID_QUERY_ROUTES.has(raw as AppRouteId)) {
       return raw as AppRouteId
     }
@@ -137,6 +149,21 @@ export default function App() {
   const [deniedReason, setDeniedReason] = useState<"unauthorized_role_link" | null>(null)
   const [otpChallenge, setOtpChallenge] = useState<LoginOtpChallenge | null>(null)
   const [pendingOtpSession, setPendingOtpSession] = useState<AuthenticatedSessionRecord | null>(null)
+  const [activeAuthRecord, setActiveAuthRecord] = useState<AuthenticatedSessionRecord | null>(null)
+  const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
+    available: false,
+    enrolled: false,
+    hardwareType: "none",
+  })
+  const [biometricBinding, setBiometricBinding] = useState<BiometricBindingRecord | null>(null)
+  const [biometricSheetMode, setBiometricSheetMode] = useState<"enroll" | "unlock" | null>(null)
+  const [biometricBusy, setBiometricBusy] = useState(false)
+  const [biometricError, setBiometricError] = useState<string | null>(null)
+  const [biometricInfo, setBiometricInfo] = useState<string | null>(null)
+  const [signInBiometricNotice, setSignInBiometricNotice] = useState<{
+    tone: "danger" | "warning" | "info" | "positive"
+    message: string
+  } | null>(null)
   const [bootNonce, setBootNonce] = useState(0)
 
   const prefsRef = useRef(prefs)
@@ -169,10 +196,12 @@ export default function App() {
       setDeniedReason(null)
       setRestoredDestination(null)
 
-      const [loadedPrefs, savedOnboarding, savedPendingUrl] = await Promise.all([
+      const [loadedPrefs, savedOnboarding, savedPendingUrl, bioCap, bioState] = await Promise.all([
         loadUserPreferences(),
         loadOnboardingCompleted(),
         loadPendingDeepLink(),
+        detectBiometricCapability(),
+        mobileBiometricManager.loadState(),
       ])
 
       const [channelReport, perm] = await Promise.all([
@@ -229,14 +258,50 @@ export default function App() {
       setPrefs(nextPrefs)
       setPermissionState(perm)
       setOnboardingCompleted(savedOnboarding)
+      setBiometricCapability(bioCap)
+      setBiometricBinding(bioState.binding)
       setSession(resolvedSession)
 
       const parsedPending = savedPendingUrl ? parseDeepLinkDestination(savedPendingUrl) : null
       const requestedWebRoute = bootNonce === 0 ? readRequestedWebRoute() : null
+      const rawScreenParam =
+        Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+          ? new URLSearchParams(
+              ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+            ).get("screen")
+          : null
 
       // Hold Splash on web only when explicitly requested via ?screen=splash for visual review.
       if (requestedWebRoute === "splash") {
         setActiveRoute("splash")
+        return
+      }
+
+      // MOB-006 direct preview shortcut: open the Face ID enrollment sheet cleanly over verified preview context
+      if (rawScreenParam === "biometric_prompt" || rawScreenParam === "face-id" || rawScreenParam === "biometrics") {
+        const previewRec: AuthenticatedSessionRecord = {
+          userId: "usr_preview_biometric",
+          email: "client@alexexport.test",
+          role: "customer_admin",
+          firstName: "Mohamed",
+          lastName: "Preview",
+          status: "active",
+          customerId: "cust_preview_a",
+          companyName: "Alexandria Exporting (Preview)",
+          accountStatus: "active",
+        }
+        setActiveAuthRecord(previewRec)
+        setSession({
+          status: "authenticated",
+          role: previewRec.role,
+          userName: "Mohamed Preview",
+          companyName: previewRec.companyName,
+          accountStatus: "active",
+        })
+        setActiveRoute("customer_home")
+        setBiometricError(null)
+        setBiometricInfo(null)
+        setBiometricSheetMode("enroll")
         return
       }
 
@@ -318,6 +383,12 @@ export default function App() {
   const handleAuthenticatedSession = useCallback(
     async (record: AuthenticatedSessionRecord) => {
       await saveSessionMetadata(record)
+      setActiveAuthRecord(record)
+      setSignInBiometricNotice(null)
+      const wipedPrevious = await mobileBiometricManager.enforceAccountSwitchIsolation(record.userId)
+      if (wipedPrevious) {
+        setBiometricBinding(null)
+      }
       apiClient.scopeGuard.setScope({
         userId: record.userId,
         customerId: record.customerId,
@@ -347,8 +418,19 @@ export default function App() {
         await savePendingDeepLink(null)
       }
       syncWebQueryRoute(decision.route)
+
+      // MOB-006: Prompt biometric enrollment once after verification unless already enabled or skipped
+      const shouldPrompt = await mobileBiometricManager.shouldShowEnrollmentPrompt(
+        record.userId,
+        biometricCapability,
+      )
+      if (shouldPrompt) {
+        setBiometricError(null)
+        setBiometricInfo(null)
+        setBiometricSheetMode("enroll")
+      }
     },
-    [apiClient, pendingDestination],
+    [apiClient, biometricCapability, pendingDestination],
   )
 
   const handleRequireOtp = useCallback(
@@ -374,6 +456,11 @@ export default function App() {
           void mobileOfflineCache.purgeAccount(previousUserId)
           void mobileUploadQueue.purgeAccountOnLogout(previousUserId)
         }
+        // MOB-006: Unlink biometric session binding immediately on sign out
+        void mobileBiometricManager.revokeBinding()
+        setBiometricBinding(null)
+        setBiometricSheetMode(null)
+        setActiveAuthRecord(null)
         void clearSessionMetadata()
       }
       const nextSession: SessionBootstrapSnapshot =
@@ -497,6 +584,146 @@ export default function App() {
     setPermissionState(nextState)
   }, [])
 
+  // MOB-006: Handle biometric enrollment or biometric session unlock
+  const handleConfirmBiometricSheet = useCallback(async () => {
+    setBiometricError(null)
+    setBiometricInfo(null)
+    setBiometricBusy(true)
+    try {
+      if (biometricSheetMode === "enroll") {
+        const targetRecord = activeAuthRecord ?? {
+          userId: "usr_preview_biometric",
+          email: "client@alexexport.test",
+          role: session.role ?? "customer_admin",
+          firstName: "Mohamed",
+          lastName: "Preview",
+          status: "active",
+          customerId: "cust_preview_a",
+          companyName: session.companyName ?? "Alexandria Exporting (Preview)",
+          accountStatus: "active",
+        }
+        const hw =
+          biometricCapability.hardwareType === "none" ? "face_id" : biometricCapability.hardwareType
+        const enrolled = await mobileBiometricManager.enrollForUser({
+          session: targetRecord,
+          hardwareType: hw,
+          authenticate: () =>
+            promptNativeBiometricAuth({
+              promptMessage: t.biometricSheetEnrollTitle,
+              cancelLabel: t.biometricSkipBtn,
+              fallbackLabel: t.biometricUsePasswordBtn,
+            }),
+        })
+        if (!enrolled.ok) {
+          setBiometricError(
+            enrolled.reason === "cancelled"
+              ? t.biometricErrorCancelled
+              : enrolled.reason === "unavailable"
+                ? t.biometricErrorUnavailable
+                : t.biometricErrorFailed,
+          )
+          return
+        }
+        setBiometricBinding(enrolled.binding)
+        setBiometricInfo(t.biometricEnabledNotice)
+        setTimeout(() => {
+          setBiometricSheetMode(null)
+          setBiometricInfo(null)
+        }, 700)
+        return
+      }
+
+      if (biometricSheetMode === "unlock") {
+        const outcome = await mobileBiometricManager.unlockSession({
+          authenticate: () =>
+            promptNativeBiometricAuth({
+              promptMessage: t.biometricSheetUnlockTitle,
+              cancelLabel: t.biometricUsePasswordBtn,
+              fallbackLabel: t.biometricUsePasswordBtn,
+            }),
+          refreshSession: async () => {
+            if (Platform.OS === "web") return true
+            return apiClient.refreshSession()
+          },
+          fetchAuthMe: async () => {
+            if (Platform.OS === "web" && biometricBinding) {
+              return {
+                authenticated: true,
+                user: {
+                  id: biometricBinding.boundUserId,
+                  email: "client@alexexport.test",
+                  firstName: "Mohamed",
+                  lastName: "Preview",
+                  role: biometricBinding.role,
+                  status: "active",
+                },
+                customer: {
+                  id: "cust_preview_a",
+                  companyName: "Alexandria Exporting (Preview)",
+                  accountStatus: "active",
+                },
+              }
+            }
+            return apiClient.getAuthMe()
+          },
+        })
+
+        if (!outcome.ok) {
+          if (outcome.reason === "server_session_revoked" || outcome.reason === "account_mismatch") {
+            setBiometricBinding(null)
+          }
+          const msg =
+            outcome.reason === "biometric_cancelled"
+              ? t.biometricErrorCancelled
+              : outcome.reason === "server_session_revoked"
+                ? t.biometricErrorServerRevoked
+                : outcome.reason === "account_mismatch"
+                  ? t.biometricErrorAccountMismatch
+                  : outcome.reason === "biometric_unavailable"
+                    ? t.biometricErrorUnavailable
+                    : t.biometricErrorFailed
+          setBiometricError(msg)
+          setSignInBiometricNotice({ tone: "danger", message: msg })
+          return
+        }
+
+        setBiometricSheetMode(null)
+        await handleAuthenticatedSession(outcome.session)
+      }
+    } finally {
+      setBiometricBusy(false)
+    }
+  }, [
+    activeAuthRecord,
+    apiClient,
+    biometricBinding,
+    biometricCapability.hardwareType,
+    biometricSheetMode,
+    handleAuthenticatedSession,
+    session.companyName,
+    session.role,
+    t,
+  ])
+
+  const handleSkipOrPasswordFallback = useCallback(async () => {
+    setBiometricError(null)
+    if (biometricSheetMode === "enroll") {
+      const uid = activeAuthRecord?.userId ?? "usr_preview_biometric"
+      await mobileBiometricManager.skipForUser(uid)
+      setBiometricSheetMode(null)
+      return
+    }
+    // Unlock mode fallback -> stay on Sign In with password input ready
+    setBiometricSheetMode(null)
+    setActiveRoute("auth_signin")
+    syncWebQueryRoute("auth_signin")
+  }, [activeAuthRecord?.userId, biometricSheetMode])
+
+  const handleDisableBiometrics = useCallback(async () => {
+    await mobileBiometricManager.revokeBinding()
+    setBiometricBinding(null)
+  }, [])
+
   const fallbackWorkspaceRoute: WorkspaceAreaRoute =
     session.status === "authenticated"
       ? (getHomeRouteForRole(session.role) as WorkspaceAreaRoute)
@@ -530,11 +757,18 @@ export default function App() {
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
           pendingDestination={pendingDestination}
+          biometricBinding={biometricBinding}
+          biometricNotice={signInBiometricNotice}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
           onBackToGuest={() => navigateTo("guest_home")}
           onGoToRegister={() => navigateTo("auth_register")}
           onGoToForgotPassword={() => navigateTo("auth_forgot_password")}
+          onRequestBiometricUnlock={() => {
+            setBiometricError(null)
+            setBiometricInfo(null)
+            setBiometricSheetMode("unlock")
+          }}
           onAuthenticated={(record) => void handleAuthenticatedSession(record)}
           onRequireOtp={handleRequireOtp}
         />
@@ -630,6 +864,14 @@ export default function App() {
               soundEnabled={prefs.sound.soundEnabled}
               soundChoice={prefs.sound.soundChoice}
               syncWarning={syncWarning}
+              biometricBinding={biometricBinding}
+              canEnableBiometrics={biometricCapability.available && session.status === "authenticated"}
+              onEnableBiometrics={() => {
+                setBiometricError(null)
+                setBiometricInfo(null)
+                setBiometricSheetMode("enroll")
+              }}
+              onDisableBiometrics={() => void handleDisableBiometrics()}
               onChangeLocale={handleChangeLocale}
               onChangeThemeMode={handleChangeThemeMode}
               onRequestPermission={handleRequestPermission}
@@ -682,6 +924,47 @@ export default function App() {
         style={[styles.appShell, { backgroundColor: palette.canvas }]}
       >
         {renderContent()}
+        <BiometricPromptSheet
+          visible={biometricSheetMode !== null}
+          mode={biometricSheetMode ?? "enroll"}
+          hardwareType={
+            biometricCapability.hardwareType === "none" ? "face_id" : biometricCapability.hardwareType
+          }
+          maskedEmail={
+            biometricBinding?.maskedEmail ??
+            maskEmailForBiometricSheet(activeAuthRecord?.email ?? "client@alexexport.test")
+          }
+          busy={biometricBusy}
+          errorMessage={biometricError}
+          infoMessage={biometricInfo}
+          locale={prefs.locale}
+          resolvedTheme={resolvedTheme}
+          onConfirmBiometric={() => void handleConfirmBiometricSheet()}
+          onSkipOrPasswordFallback={() => void handleSkipOrPasswordFallback()}
+          onClose={() => setBiometricSheetMode(null)}
+          onPreviewSimulateFail={
+            Platform.OS === "web"
+              ? () => {
+                  setBiometricInfo(null)
+                  setBiometricError(t.biometricErrorFailed)
+                }
+              : undefined
+          }
+          onPreviewSimulateRevoked={
+            Platform.OS === "web"
+              ? () => {
+                  void mobileBiometricManager.revokeBinding()
+                  setBiometricBinding(null)
+                  setBiometricInfo(null)
+                  setBiometricError(t.biometricErrorServerRevoked)
+                  setSignInBiometricNotice({
+                    tone: "danger",
+                    message: t.biometricErrorServerRevoked,
+                  })
+                }
+              : undefined
+          }
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   )

@@ -35,6 +35,7 @@ import {
   TRANSLATIONS,
   type AppLocale,
 } from "../i18n/translations"
+import type { BiometricBindingRecord } from "../auth/biometricUnlockCore"
 import type { SoundChoice } from "../notifications/soundConfig"
 import type { PermissionState } from "../notifications/expoNotificationsRuntime"
 import { playApprovedStampPreview, stopSoundPreview } from "../notifications/soundPreview"
@@ -53,6 +54,10 @@ export interface SettingsScreenProps {
   soundEnabled: boolean
   soundChoice: SoundChoice
   syncWarning?: boolean
+  biometricBinding?: BiometricBindingRecord | null
+  canEnableBiometrics?: boolean
+  onEnableBiometrics?: () => void
+  onDisableBiometrics?: () => void
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onRequestPermission: () => Promise<void>
@@ -69,6 +74,10 @@ export function SettingsScreen({
   soundEnabled,
   soundChoice,
   syncWarning = false,
+  biometricBinding = null,
+  canEnableBiometrics = false,
+  onEnableBiometrics,
+  onDisableBiometrics,
   onChangeLocale,
   onChangeThemeMode,
   onRequestPermission,
@@ -398,7 +407,49 @@ export function SettingsScreen({
           </View>
         </View>
 
-        {/* Section 2: Appearance & Language (MOB-029) */}
+        {/* Section 2: Biometric App Unlock (MOB-006) */}
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.sectionTitle, { color: palette.textPrimary, textAlign }]}>
+            {t.biometricSettingsTitle}
+          </Text>
+          <View style={[styles.row, { flexDirection: rowDirection }]}>
+            <View style={styles.flexOne}>
+              <Text style={[styles.rowLabel, { color: palette.textPrimary, textAlign }]}>
+                {biometricBinding
+                  ? `${biometricBinding.maskedEmail}`
+                  : t.biometricSettingsTitle}
+              </Text>
+              <Text style={[styles.rowDescription, { color: palette.textSecondary, textAlign }]}>
+                {biometricBinding
+                  ? t.biometricSettingsEnabledDesc
+                  : t.biometricSettingsDisabledDesc}
+              </Text>
+            </View>
+            {biometricBinding && onDisableBiometrics ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onDisableBiometrics}
+                style={[styles.secondaryActionButton, { borderColor: palette.danger, backgroundColor: palette.surface }]}
+              >
+                <Text style={[styles.secondaryActionText, { color: palette.danger }]}>
+                  {t.biometricSettingsDisableBtn}
+                </Text>
+              </Pressable>
+            ) : canEnableBiometrics && onEnableBiometrics ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onEnableBiometrics}
+                style={[styles.pillButton, { backgroundColor: palette.accent }]}
+              >
+                <Text style={[styles.pillButtonText, { color: palette.accentOnFill }]}>
+                  {t.biometricSettingsEnableBtn}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Section 3: Appearance & Language (MOB-029) */}
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.sectionTitle, { color: palette.textPrimary, textAlign }]}>
             {t.sectionAppearance}

@@ -35,6 +35,7 @@ import {
   type LoginOtpChallenge,
   type SignInValidationError,
 } from "../auth/authSessionCore"
+import type { BiometricBindingRecord } from "../auth/biometricUnlockCore"
 import type { ParsedDeepLinkDestination } from "../navigation/routingCore"
 import type { NileLinkMobileApiClient } from "../services/apiClient"
 import {
@@ -52,11 +53,14 @@ export interface SignInScreenProps {
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
   pendingDestination: ParsedDeepLinkDestination | null
+  biometricBinding?: BiometricBindingRecord | null
+  biometricNotice?: { tone: "danger" | "warning" | "info" | "positive"; message: string } | null
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onBackToGuest: () => void
   onGoToRegister: () => void
   onGoToForgotPassword: () => void
+  onRequestBiometricUnlock?: () => void
   onAuthenticated: (session: AuthenticatedSessionRecord) => void
   onRequireOtp: (challenge: LoginOtpChallenge, pendingSession?: AuthenticatedSessionRecord) => void
 }
@@ -83,11 +87,14 @@ export function SignInScreen({
   themeMode,
   resolvedTheme,
   pendingDestination,
+  biometricBinding = null,
+  biometricNotice = null,
   onChangeLocale,
   onChangeThemeMode,
   onBackToGuest,
   onGoToRegister,
   onGoToForgotPassword,
+  onRequestBiometricUnlock,
   onAuthenticated,
   onRequireOtp,
 }: SignInScreenProps) {
@@ -309,6 +316,34 @@ export function SignInScreen({
           locale={locale}
           resolvedTheme={resolvedTheme}
         />
+      )}
+
+      {biometricNotice && (
+        <StateBanner
+          tone={biometricNotice.tone}
+          message={biometricNotice.message}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+        />
+      )}
+
+      {biometricBinding && onRequestBiometricUnlock && (
+        <AppCard resolvedTheme={resolvedTheme} variant="subtle">
+          <AppText variant="bodyStrong" tone="accent" locale={locale} resolvedTheme={resolvedTheme}>
+            {t.biometricQuickUnlockTitle}
+          </AppText>
+          <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} latinDigits>
+            {t.biometricQuickUnlockSubtitle}: {biometricBinding.maskedEmail}
+          </AppText>
+          <AppButton
+            label={t.biometricQuickUnlockBtn}
+            variant="secondary"
+            trailingGlyph="forward"
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            onPress={onRequestBiometricUnlock}
+          />
+        </AppCard>
       )}
 
       {/* Credentials Form Card */}

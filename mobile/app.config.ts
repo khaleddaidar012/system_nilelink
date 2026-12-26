@@ -39,6 +39,8 @@ const config: ExpoConfig = {
       CFBundleAllowMixedLocalizations: true,
       CFBundleLocalizations: ["ar", "en"],
       UIBackgroundModes: ["remote-notification"],
+      NSFaceIDUsageDescription:
+        "Use Face ID to quickly and securely resume your verified NileLink Logistics session.",
       NileLinkApprovedNotificationSound: "Stamp-362622.wav",
     },
     // MOB-041: Explicitly no critical-alerts entitlement; respect iOS silent switch & Focus/DND.
@@ -53,6 +55,8 @@ const config: ExpoConfig = {
     permissions: [
       "android.permission.POST_NOTIFICATIONS",
       "android.permission.VIBRATE",
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
     ],
     // MOB-041: Never request ACCESS_NOTIFICATION_POLICY (DND bypass).
     blockedPermissions: [

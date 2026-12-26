@@ -230,6 +230,39 @@ export interface MobileTranslationStrings {
   forgotPreviewPasteEg: string
   forgotPreviewPasteSa: string
   forgotPreviewTestWrongCode: string
+  biometricHardwareFaceId: string
+  biometricHardwareTouchId: string
+  biometricHardwareAndroid: string
+  biometricSheetEnrollTitle: string
+  biometricSheetEnrollSubtitle: string
+  biometricSheetUnlockTitle: string
+  biometricSheetUnlockSubtitle: string
+  biometricEnableBtnPrefix: string
+  biometricUnlockBtnPrefix: string
+  biometricBusyBtn: string
+  biometricSkipBtn: string
+  biometricUsePasswordBtn: string
+  biometricRuleNoStorage: string
+  biometricRuleServerVerify: string
+  biometricRuleLogoutUnlink: string
+  biometricQuickUnlockTitle: string
+  biometricQuickUnlockSubtitle: string
+  biometricQuickUnlockBtn: string
+  biometricErrorFailed: string
+  biometricErrorCancelled: string
+  biometricErrorServerRevoked: string
+  biometricErrorAccountMismatch: string
+  biometricErrorUnavailable: string
+  biometricEnabledNotice: string
+  biometricSkippedNotice: string
+  biometricSettingsTitle: string
+  biometricSettingsEnabledDesc: string
+  biometricSettingsDisabledDesc: string
+  biometricSettingsDisableBtn: string
+  biometricSettingsEnableBtn: string
+  biometricPreviewControlsTitle: string
+  biometricPreviewTestFailBtn: string
+  biometricPreviewTestRevokedBtn: string
   navSharedStates: string
   stateRetryButton: string
   offlineFirstRunTitle: string
@@ -581,6 +614,39 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     forgotPreviewPasteEg: "لصق رقم مصري عربي",
     forgotPreviewPasteSa: "لصق رقم دولي (+966)",
     forgotPreviewTestWrongCode: "اختبار رمز خاطئ (verifyOnly)",
+    biometricHardwareFaceId: "Face ID",
+    biometricHardwareTouchId: "Touch ID",
+    biometricHardwareAndroid: "البصمة الحيوية",
+    biometricSheetEnrollTitle: "فتح التطبيق بسرعة وأمان",
+    biometricSheetEnrollSubtitle: "فعّل الفتح بالبصمة أو الوجه لاستئناف جلستك الموثّقة على هذا الجهاز، أو تخطَّ هذه الخطوة.",
+    biometricSheetUnlockTitle: "استئناف الجلسة بالبصمة أو الوجه",
+    biometricSheetUnlockSubtitle: "يتحقق النظام من هويتك محليًا ثم يجدد جلستك عبر خادم نايل لينك.",
+    biometricEnableBtnPrefix: "تفعيل",
+    biometricUnlockBtnPrefix: "فتح باستخدام",
+    biometricBusyBtn: "جارٍ التحقق…",
+    biometricSkipBtn: "تخطي الآن (عدم السؤال مجددًا)",
+    biometricUsePasswordBtn: "استخدام كلمة المرور بدلًا من ذلك",
+    biometricRuleNoStorage: "لا يتم تخزين أي بصمة أو كلمة مرور على الجهاز مطلقًا.",
+    biometricRuleServerVerify: "يتم استئناف الجلسة عبر تجديد الخادم والتحقق من الحساب في كل مرة.",
+    biometricRuleLogoutUnlink: "يُلغى الارتباط تلقائيًا عند تسجيل الخروج أو تغيير الحساب.",
+    biometricQuickUnlockTitle: "الفتح السريع بالبصمة أو الوجه",
+    biometricQuickUnlockSubtitle: "مرتبط بجهازك للحساب",
+    biometricQuickUnlockBtn: "فتح الجلسة بالبصمة / الوجه",
+    biometricErrorFailed: "تعذر التحقق بالبصمة أو الوجه. لم يتم فتح الحساب — يمكنك استخدام كلمة المرور.",
+    biometricErrorCancelled: "تم إلغاء التحقق الحيوي. يمكنك تسجيل الدخول بكلمة المرور في أي وقت.",
+    biometricErrorServerRevoked: "انتهت الجلسة أو تم إبطالها على الخادم، وتم إلغاء ربط البصمة. سجّل الدخول بكلمة المرور.",
+    biometricErrorAccountMismatch: "تم تغيير الحساب على هذا الجهاز؛ تم إلغاء ربط البصمة لحماية بياناتك.",
+    biometricErrorUnavailable: "البصمة أو الوجه غير متاح حاليًا على هذا الجهاز. استخدم كلمة المرور.",
+    biometricEnabledNotice: "تم تفعيل فتح الجلسة بالبصمة/الوجه لهذا الحساب بنجاح.",
+    biometricSkippedNotice: "تم التخطي — لن نطلب التفعيل مجددًا لهذا الحساب، ويمكنك تفعيله لاحقًا من الإعدادات.",
+    biometricSettingsTitle: "الفتح بالبصمة أو الوجه (MOB-006)",
+    biometricSettingsEnabledDesc: "مفعّل لاستئناف جلسة الحساب المرتبط بعد التحقق من الخادم",
+    biometricSettingsDisabledDesc: "غير مفعّل حاليًا على هذا الجهاز. لا يتم تخزين كلمات مرور أو بصمات.",
+    biometricSettingsDisableBtn: "إلغاء ربط البصمة",
+    biometricSettingsEnableBtn: "تفعيل الآن",
+    biometricPreviewControlsTitle: "اختبار شروط القبول (معاينة محلية معزولة)",
+    biometricPreviewTestFailBtn: "محاكاة فشل / إلغاء البصمة",
+    biometricPreviewTestRevokedBtn: "محاكاة جلسة مبطلة بالخادم",
     navSharedStates: "الحالات والانقطاع",
     stateRetryButton: "إعادة المحاولة",
     offlineFirstRunTitle: "لا يوجد اتصال بالإنترنت",
@@ -930,6 +996,39 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     forgotPreviewPasteEg: "Paste Arabic EG Phone",
     forgotPreviewPasteSa: "Paste Intl (+966)",
     forgotPreviewTestWrongCode: "Test Wrong Code (verifyOnly)",
+    biometricHardwareFaceId: "Face ID",
+    biometricHardwareTouchId: "Touch ID",
+    biometricHardwareAndroid: "Biometrics",
+    biometricSheetEnrollTitle: "Unlock Faster with Biometrics",
+    biometricSheetEnrollSubtitle: "Enable Face ID or Biometric unlock to resume your verified session on this device, or skip.",
+    biometricSheetUnlockTitle: "Resume Session with Biometrics",
+    biometricSheetUnlockSubtitle: "Verifies your device locally, then refreshes and confirms your account with NileLink.",
+    biometricEnableBtnPrefix: "Enable",
+    biometricUnlockBtnPrefix: "Unlock with",
+    biometricBusyBtn: "Verifying…",
+    biometricSkipBtn: "Skip for now (don't ask again)",
+    biometricUsePasswordBtn: "Use password instead",
+    biometricRuleNoStorage: "Zero biometric templates or passwords are ever stored on device.",
+    biometricRuleServerVerify: "Every unlock re-verifies your session via NileLink server refresh.",
+    biometricRuleLogoutUnlink: "Automatically unlinked on Sign Out or switching accounts.",
+    biometricQuickUnlockTitle: "Quick Biometric Unlock",
+    biometricQuickUnlockSubtitle: "Linked on this device for",
+    biometricQuickUnlockBtn: "Unlock with Face ID / Biometrics",
+    biometricErrorFailed: "Biometric verification failed. Home screen remains locked — sign in with password.",
+    biometricErrorCancelled: "Biometric prompt was cancelled. Continue anytime with your password.",
+    biometricErrorServerRevoked: "Session was revoked on the server; biometric link was cleared. Sign in with password.",
+    biometricErrorAccountMismatch: "Account changed on this device; previous biometric binding was cleared for safety.",
+    biometricErrorUnavailable: "Biometric authentication is unavailable on this device. Use password.",
+    biometricEnabledNotice: "Biometric session unlock enabled for this account.",
+    biometricSkippedNotice: "Skipped — we won't prompt again for this account. You can enable it later in Settings.",
+    biometricSettingsTitle: "Biometric App Unlock (MOB-006)",
+    biometricSettingsEnabledDesc: "Active for resuming the bound session via server verification",
+    biometricSettingsDisabledDesc: "Currently off on this device. No passwords or biometric data are stored.",
+    biometricSettingsDisableBtn: "Unlink Biometrics",
+    biometricSettingsEnableBtn: "Enable Now",
+    biometricPreviewControlsTitle: "Acceptance Scenarios (Isolated Local Preview)",
+    biometricPreviewTestFailBtn: "Simulate Biometric Fail",
+    biometricPreviewTestRevokedBtn: "Simulate Revoked Server Session",
     navSharedStates: "States & Offline",
     stateRetryButton: "Try again",
     offlineFirstRunTitle: "No Internet Connection",

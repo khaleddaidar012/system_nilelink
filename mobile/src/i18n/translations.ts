@@ -174,6 +174,42 @@ export interface MobileTranslationStrings {
   otpPreviewTestWrong: string
   otpPreviewTestExpired: string
   otpPreviewTestResetPurpose: string
+  navSharedStates: string
+  stateRetryButton: string
+  offlineFirstRunTitle: string
+  offlineFirstRunBody: string
+  offlineCachedTitle: string
+  offlineCachedSubtitle: string
+  offlineCachedBalancesWarning: string
+  offlineBarBadge: string
+  offlineSyncingBadge: string
+  offlineQueuedCountLabel: string
+  statesScreenTitle: string
+  statesScreenSubtitle: string
+  statesTabLoading: string
+  statesTabEmpty: string
+  statesTabOfflineFirst: string
+  statesTabOfflineCached: string
+  statesTabError: string
+  statesEmptySampleTitle: string
+  statesEmptySampleBody: string
+  statesEmptySampleAction: string
+  statesErrorSampleTitle: string
+  statesErrorSampleBody: string
+  statesCachedSampleInvoiceTitle: string
+  statesCachedSampleInvoiceNote: string
+  statesQueueSectionTitle: string
+  statesNetworkOnline: string
+  statesNetworkOffline: string
+  statesToggleAirplaneBtn: string
+  statesEnqueueDocBtn: string
+  statesTryDeferFinancialBtn: string
+  statesResumeUploadBtn: string
+  statesCancelUploadBtn: string
+  statesLogoutPurgeBtn: string
+  statesQueueEmptyNote: string
+  statesFinancialBlockedNotice: string
+  statesLogoutPurgedNotice: string
   dsTitle: string
   dsSubtitle: string
   dsGeometryNote: string
@@ -433,6 +469,42 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     otpPreviewTestWrong: "اختبار رمز خاطئ",
     otpPreviewTestExpired: "اختبار رمز منتهي",
     otpPreviewTestResetPurpose: "رفض رمز استعادة كلمة السر",
+    navSharedStates: "الحالات والانقطاع",
+    stateRetryButton: "إعادة المحاولة",
+    offlineFirstRunTitle: "لا يوجد اتصال بالإنترنت",
+    offlineFirstRunBody: "تعذر تحميل البيانات في أول تشغيل. اتصل بالإنترنت واضغط «إعادة المحاولة» للمتابعة.",
+    offlineCachedTitle: "عرض آخر نسخة محفوظة (دون اتصال)",
+    offlineCachedSubtitle: "هذه بيانات محفوظة محليًا منذ آخر مزامنة",
+    offlineCachedBalancesWarning: "الأرصدة والمبالغ المعروضة من آخر مزامنة محفوظة وليست رصيدًا لحظيًا",
+    offlineBarBadge: "وضع عدم الاتصال",
+    offlineSyncingBadge: "مزامنة الطابور",
+    offlineQueuedCountLabel: "ملفات بانتظار الرفع",
+    statesScreenTitle: "الحالات المشتركة والعمل دون اتصال",
+    statesScreenSubtitle: "هيكل التحميل، الفراغ، الانقطاع، الخطأ، وطابور رفع المستندات دون تكرار",
+    statesTabLoading: "تحميل",
+    statesTabEmpty: "فراغ",
+    statesTabOfflineFirst: "انقطاع أولي",
+    statesTabOfflineCached: "نسخة مؤرخة",
+    statesTabError: "خطأ",
+    statesEmptySampleTitle: "لا توجد طلبات خدمة بعد",
+    statesEmptySampleBody: "هذه حالة فراغ واضحة ومنفصلة عن الأخطاء. يمكنك إنشاء أول طلب شحن أو تخليص الآن.",
+    statesEmptySampleAction: "إنشاء طلب جديد",
+    statesErrorSampleTitle: "تعذر تحميل القائمة من الخادم",
+    statesErrorSampleBody: "حدث خطأ مؤقت في الخادم — تظل هذه الحالة منفصلة عن الفراغ مع زر إعادة المحاولة.",
+    statesCachedSampleInvoiceTitle: "فاتورة مخزّنة مؤقتًا (INV-2026-0041)",
+    statesCachedSampleInvoiceNote: "المتبقي المسجّل بآخر مزامنة (غير لحظي)",
+    statesQueueSectionTitle: "طابور رفع المستندات القابل للاستئناف (MOB-013)",
+    statesNetworkOnline: "متصل بالشبكة",
+    statesNetworkOffline: "وضع الطيران (دون اتصال)",
+    statesToggleAirplaneBtn: "تبديل وضع الطيران",
+    statesEnqueueDocBtn: "إضافة مستند للطابور",
+    statesTryDeferFinancialBtn: "اختبار منع تأجيل قرار مالي",
+    statesResumeUploadBtn: "استئناف الرفع الآن",
+    statesCancelUploadBtn: "إلغاء",
+    statesLogoutPurgeBtn: "تنظيف الخروج (مسح الكاش والطابور)",
+    statesQueueEmptyNote: "لا توجد مستندات معلّقة في الطابور حاليًا.",
+    statesFinancialBlockedNotice: "مرفوض: لا يجوز تأجيل القرارات المالية أو الموافقات الحساسة دون اتصال.",
+    statesLogoutPurgedNotice: "تم إلغاء المحاولات ومسح الملفات المؤقتة والكاش الخاص بالحساب بنجاح.",
     dsTitle: "نظام تصميم نايل لينك",
     dsSubtitle: "مكونات موحّدة بالعربية والإنجليزية والمظهر الفاتح والداكن على مرجع 390×844",
     dsGeometryNote: "هوامش 16 · فواصل 16 · بطاقات 16–20 · أزرار 52/12 · لمس ≥ 44",
@@ -690,6 +762,42 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     otpPreviewTestWrong: "Test Wrong Code",
     otpPreviewTestExpired: "Test Expired Code",
     otpPreviewTestResetPurpose: "Reject Reset-Password Code",
+    navSharedStates: "States & Offline",
+    stateRetryButton: "Try again",
+    offlineFirstRunTitle: "No Internet Connection",
+    offlineFirstRunBody: "Unable to load initial data while offline. Reconnect to the internet and tap Try again.",
+    offlineCachedTitle: "Viewing Last Saved Snapshot (Offline)",
+    offlineCachedSubtitle: "Showing locally cached data from your last sync",
+    offlineCachedBalancesWarning: "Displayed balances come from your last sync and are NOT live figures",
+    offlineBarBadge: "Offline mode",
+    offlineSyncingBadge: "Syncing queue",
+    offlineQueuedCountLabel: "Queued uploads",
+    statesScreenTitle: "Shared States & Offline Resilience",
+    statesScreenSubtitle: "Skeleton loading, empty, offline snapshots, errors, and deduplicated upload queue",
+    statesTabLoading: "Loading",
+    statesTabEmpty: "Empty",
+    statesTabOfflineFirst: "First Offline",
+    statesTabOfflineCached: "Dated Cache",
+    statesTabError: "Error",
+    statesEmptySampleTitle: "No Service Requests Yet",
+    statesEmptySampleBody: "Clean empty state strictly separated from errors. Start by creating your first shipment request.",
+    statesEmptySampleAction: "Create new request",
+    statesErrorSampleTitle: "Couldn't Load Requests",
+    statesErrorSampleBody: "A temporary server error occurred — kept distinct from empty state with an explicit retry button.",
+    statesCachedSampleInvoiceTitle: "Cached Invoice (INV-2026-0041)",
+    statesCachedSampleInvoiceNote: "Last synced balance (non-live snapshot)",
+    statesQueueSectionTitle: "Resumable Document Upload Queue (MOB-013)",
+    statesNetworkOnline: "Online",
+    statesNetworkOffline: "Airplane Mode (Offline)",
+    statesToggleAirplaneBtn: "Toggle Airplane Mode",
+    statesEnqueueDocBtn: "Queue Document Upload",
+    statesTryDeferFinancialBtn: "Block Offline Financial Decision",
+    statesResumeUploadBtn: "Resume Queue Now",
+    statesCancelUploadBtn: "Cancel",
+    statesLogoutPurgeBtn: "Sign-Out Cleanup (Wipe Cache & Queue)",
+    statesQueueEmptyNote: "No pending document uploads in queue.",
+    statesFinancialBlockedNotice: "Blocked: Financial decisions and sensitive approvals cannot be deferred offline.",
+    statesLogoutPurgedNotice: "Cancelled pending uploads, removed temporary files, and purged scoped account cache.",
     dsTitle: "NileLink Design System",
     dsSubtitle: "Unified Arabic RTL & English LTR components across Light & Dark on 390×844",
     dsGeometryNote: "Margin 16 · Gap 16 · Cards 16–20 · Buttons 52/12 · Touch ≥ 44",

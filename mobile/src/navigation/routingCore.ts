@@ -27,6 +27,7 @@ export type AppRouteId =
   | "diagnostics"
   | "design_system"
   | "contract"
+  | "shared_states"
 
 export type AudienceRequirement = "public" | "any_authenticated" | "customer" | "staff"
 
@@ -194,7 +195,8 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "settings" ||
     route === "diagnostics" ||
     route === "design_system" ||
-    route === "contract"
+    route === "contract" ||
+    route === "shared_states"
   ) {
     return true
   }

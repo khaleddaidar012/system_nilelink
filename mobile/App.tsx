@@ -8,6 +8,7 @@ import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { OnboardingScreen } from "./src/screens/OnboardingScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
+import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
 import { SignInScreen } from "./src/screens/SignInScreen"
 import { SplashScreen } from "./src/screens/SplashScreen"
 import { VerifyOtpScreen } from "./src/screens/VerifyOtpScreen"
@@ -24,6 +25,10 @@ import {
   clearSessionMetadata,
   saveSessionMetadata,
 } from "./src/auth/sessionStorage"
+import {
+  mobileOfflineCache,
+  mobileUploadQueue,
+} from "./src/offline/offlineStorage"
 import {
   loadOnboardingCompleted,
   loadPendingDeepLink,
@@ -69,6 +74,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "diagnostics",
   "design_system",
   "contract",
+  "shared_states",
 ])
 
 function readRequestedWebRoute(): AppRouteId | null {
@@ -355,10 +361,15 @@ export default function App() {
   const handleSimulateSession = useCallback(
     (mode: "guest" | "customer" | "staff") => {
       if (mode === "guest") {
+        const previousUserId = apiClient.scopeGuard.getScope()?.userId
         if (Platform.OS !== "web") {
           void apiClient.logout().catch(() => undefined)
         } else {
           apiClient.scopeGuard.clearScope()
+        }
+        if (previousUserId) {
+          void mobileOfflineCache.purgeAccount(previousUserId)
+          void mobileUploadQueue.purgeAccountOnLogout(previousUserId)
         }
         void clearSessionMetadata()
       }
@@ -577,7 +588,9 @@ export default function App() {
           ? t.navDiagnostics
           : activeRoute === "design_system"
             ? t.navDesignSystem
-            : t.navContract
+            : activeRoute === "shared_states"
+              ? t.navSharedStates
+              : t.navContract
 
     return (
       <View style={styles.utilityShell}>
@@ -615,6 +628,14 @@ export default function App() {
             />
           ) : activeRoute === "design_system" ? (
             <DesignSystemScreen
+              locale={prefs.locale}
+              themeMode={prefs.themeMode}
+              resolvedTheme={resolvedTheme}
+              onChangeLocale={handleChangeLocale}
+              onChangeThemeMode={handleChangeThemeMode}
+            />
+          ) : activeRoute === "shared_states" ? (
+            <SharedStatesScreen
               locale={prefs.locale}
               themeMode={prefs.themeMode}
               resolvedTheme={resolvedTheme}

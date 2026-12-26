@@ -2,6 +2,7 @@ import React from "react"
 import {
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -13,6 +14,8 @@ import { getPalette, LAYOUT, SPACING, type ResolvedTheme } from "../../theme/tok
 export interface ScreenContainerProps {
   resolvedTheme: ResolvedTheme
   scrollable?: boolean
+  refreshing?: boolean
+  onRefresh?: () => void
   header?: React.ReactNode
   footer?: React.ReactNode
   children: React.ReactNode
@@ -22,6 +25,8 @@ export interface ScreenContainerProps {
 export function ScreenContainer({
   resolvedTheme,
   scrollable = true,
+  refreshing = false,
+  onRefresh,
   header,
   footer,
   children,
@@ -40,6 +45,17 @@ export function ScreenContainer({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.scrollContent, contentStyle]}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={palette.accent}
+                colors={[palette.accent]}
+                progressBackgroundColor={palette.card}
+              />
+            ) : undefined
+          }
         >
           {children}
         </ScrollView>

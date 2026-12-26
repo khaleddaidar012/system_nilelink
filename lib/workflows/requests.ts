@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import {requestContainerCount} from "../requests/container-count"
 import {executionServices,executionCompleted} from "../requests/execution"
 import {agreementMatches} from "../requests/agreements"
@@ -84,6 +85,22 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
   if (action === "request-create") {
     const customer = requireCustomer(actor)
     if (["inactive", "unverified", "under_review"].includes(customer.data.accountStatus) || !actor.user.emailVerified) reject(403, "Account verification is required before requesting services")
+    const rawIdemKey = (http.headers.get("idempotency-key") || "").trim()
+    const idemKey = rawIdemKey.length >= 8 && rawIdemKey.length <= 160 ? rawIdemKey : null
+    const deterministicId = idemKey
+      ? createHash("sha256").update(`${customer.id}:request-create:${idemKey}`).digest("hex").slice(0, 24)
+      : null
+    if (deterministicId) {
+      const existing = await store.read("customer_requests", deterministicId)
+      if (existing && existing.data.customerId === customer.id) {
+        return response({
+          success: true,
+          replayed: true,
+          message: "Service request submitted successfully",
+          request: await populatedRequest(store, existing, false),
+        }, 200)
+      }
+    }
     const input = await body(args)
     if (!input.services && input.serviceType) input.services = [{ serviceKey: input.serviceType, details: input.details || {} }]
     let containerCount:number|undefined
@@ -97,17 +114,44 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     const status = parsed.data.operationType === "none" ? "submitted" : "document_required"
     const numbering = await newRequestNumber(store.db, customer)
     const trackingNumber = numbering.trackingNumber
-    const record = timestamped({ customerId: customer.id, requestedBy: actor.user._id, ...numbering,
-      ...fields(parsed.data, ["operationType", "subject", "description", "priority"]), status, services: [], details: {...(containerCount!==undefined?{containerCount}:{})}, attachments: [], assignedStaffId: null, complianceType: null, complianceNumber: "",ucrStatus:parsed.data.services.some(service=>service.serviceKey==="customs_clearance")?"pending":"not_required",
-      timeline: [timeline(actor, "submitted", "Request Submitted by Client", "Initial order inquiry received."), ...(status === "document_required" ? [timeline(actor, status, "Document Required", "Please upload the required documents (UCR/ACID) to proceed.")] : [])] })
-    const services = parsed.data.services.map(service => timestamped({ requestId: record._id, serviceKey: service.serviceKey, details: {...(service.details||{}),...(containerCount!==undefined?{containerCount}:{})}, status: "pending", timeline: [timeline(actor, "pending", "Service Added", "Service selected during request creation.")] }))
+    const firstOrigin = parsed.data.services.map(s => typeof s.details?.origin === "string" ? s.details.origin.trim() : "").find(Boolean) || (typeof input.origin === "string" ? input.origin.trim() : "")
+    const firstDestination = parsed.data.services.map(s => typeof s.details?.destination === "string" ? s.details.destination.trim() : "").find(Boolean) || (typeof input.destination === "string" ? input.destination.trim() : "")
+    const record = timestamped({
+      ...(deterministicId ? { _id: deterministicId } : {}),
+      ...(idemKey ? { d1IdempotencyKey: `${customer.id}:${idemKey}` } : {}),
+      customerId: customer.id, requestedBy: actor.user._id, ...numbering,
+      ...fields(parsed.data, ["operationType", "subject", "description", "priority"]),
+      ...(firstOrigin ? { origin: firstOrigin } : {}),
+      ...(firstDestination ? { destination: firstDestination } : {}),
+      status, services: [], details: {...(containerCount!==undefined?{containerCount}:{}),...(firstOrigin?{origin:firstOrigin}:{}),...(firstDestination?{destination:firstDestination}:{})}, attachments: [], assignedStaffId: null, complianceType: null, complianceNumber: "",ucrStatus:parsed.data.services.some(service=>service.serviceKey==="customs_clearance")?"pending":"not_required",
+      timeline: [timeline(actor, "submitted", "Request Submitted by Client", "Initial order inquiry received."), ...(status === "document_required" ? [timeline(actor, status, "Document Required", "Please upload the required documents (UCR/ACID) to proceed.")] : [])]
+    })
+    const services = parsed.data.services.map((service, idx) => timestamped({
+      ...(deterministicId ? { _id: createHash("sha256").update(`${deterministicId}:svc:${idx}:${service.serviceKey}`).digest("hex").slice(0, 24) } : {}),
+      requestId: record._id, serviceKey: service.serviceKey, details: {...(service.details||{}),...(containerCount!==undefined?{containerCount}:{})}, status: "pending", timeline: [timeline(actor, "pending", "Service Added", "Service selected during request creation.")]
+    }))
     record.services = services.map(service => service._id)
-    await store.commit({ checks: [actor.snapshot, customer, ...configs], inserts: [
-      { table: "customer_requests", data: record }, ...services.map(data => ({ table: "request_services" as const, data })),
-      { table: "notifications", data: notifyRequest(record, `New Service Request: ${trackingNumber}`, `${actor.user.firstName} requested services.`, { targetAudience: "staff" }) },
-      { table: "notifications", data: notifyRequest(record, `تم استلام طلبك بنجاح — ${trackingNumber}`, "تم تقديم طلب الخدمة وهو الآن قيد المراجعة.", { recipientUserId: actor.user._id }) },
-    ] })
-    return response({ success: true, message: "Service request submitted successfully", request: record }, 201)
+    try {
+      await store.commit({ checks: [actor.snapshot, customer, ...configs], inserts: [
+        { table: "customer_requests", data: record }, ...services.map(data => ({ table: "request_services" as const, data })),
+        { table: "notifications", data: notifyRequest(record, `New Service Request: ${trackingNumber}`, `${actor.user.firstName} requested services.`, { targetAudience: "staff" }) },
+        { table: "notifications", data: notifyRequest(record, `تم استلام طلبك بنجاح — ${trackingNumber}`, "تم تقديم طلب الخدمة وهو الآن قيد المراجعة.", { recipientUserId: actor.user._id }) },
+      ] })
+    } catch (commitError) {
+      if (deterministicId) {
+        const raced = await store.read("customer_requests", deterministicId)
+        if (raced && raced.data.customerId === customer.id) {
+          return response({
+            success: true,
+            replayed: true,
+            message: "Service request submitted successfully",
+            request: await populatedRequest(store, raced, false),
+          }, 200)
+        }
+      }
+      throw commitError
+    }
+    return response({ success: true, message: "Service request submitted successfully", request: { ...record, services } }, 201)
   }
 
   if (action === "requests-list" || action === "admin-requests-list") {

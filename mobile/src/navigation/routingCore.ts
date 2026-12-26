@@ -31,6 +31,7 @@ export type AppRouteId =
   | "portal_notifications"
   | "portal_requests"
   | "portal_request_detail"
+  | "portal_new_request"
   | "customer_home"
   | "staff_home"
   | "settings"
@@ -247,7 +248,13 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
   ) {
     return true
   }
-  if (route === "customer_home" || route === "account_onboarding" || route === "portal_requests" || route === "portal_request_detail") {
+  if (
+    route === "customer_home" ||
+    route === "account_onboarding" ||
+    route === "portal_requests" ||
+    route === "portal_request_detail" ||
+    route === "portal_new_request"
+  ) {
     return isCustomerRole(role)
   }
   if (route === "portal_notifications") return isCustomerRole(role) || isStaffRole(role)

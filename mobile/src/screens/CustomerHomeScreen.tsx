@@ -70,6 +70,7 @@ export interface CustomerHomeScreenProps {
   onOpenNotifications?: () => void
   onOpenRequests?: () => void
   onOpenRequestDetail?: (requestId: string) => void
+  onOpenNewRequest?: () => void
   onOpenSettings: () => void
   onSignOut: () => void
 }
@@ -96,6 +97,7 @@ export function CustomerHomeScreen({
   onOpenNotifications,
   onOpenRequests,
   onOpenRequestDetail,
+  onOpenNewRequest,
   onOpenSettings,
   onSignOut,
 }: CustomerHomeScreenProps) {
@@ -239,6 +241,10 @@ export function CustomerHomeScreen({
     }
     if (target === "portal_request_detail" && onOpenRequestDetail) {
       onOpenRequestDetail(entityLabel ?? featuredRequest?.id ?? "req_prev_0041")
+      return
+    }
+    if (target === "portal_new_request" && onOpenNewRequest) {
+      onOpenNewRequest()
       return
     }
     if (target === "portal_account") {

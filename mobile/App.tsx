@@ -23,6 +23,7 @@ import {
 } from "./src/screens/NotificationsScreen"
 import { ServiceRequestsScreen } from "./src/screens/ServiceRequestsScreen"
 import { RequestDetailsScreen } from "./src/screens/RequestDetailsScreen"
+import { NewRequestScreen } from "./src/screens/NewRequestScreen"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -67,6 +68,12 @@ import {
   INITIAL_PRESERVED_REQUESTS_SNAPSHOT,
   type PreservedRequestsViewSnapshot,
 } from "./src/portal/serviceRequestsCore"
+import {
+  createEmptyNewRequestDraft,
+  type CreatedPortalRequestResult,
+  type NewRequestDraftState,
+  type NewRequestWizardStep,
+} from "./src/portal/newRequestCore"
 import {
   mobileOfflineCache,
   mobileUploadQueue,
@@ -128,6 +135,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_notifications",
   "portal_requests",
   "portal_request_detail",
+  "portal_new_request",
   "customer_home",
   "settings",
   "diagnostics",
@@ -158,6 +166,9 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "request_detail" || raw === "portal_request_detail" || raw === "request_details") {
       return "portal_request_detail"
+    }
+    if (raw === "new_request" || raw === "portal_new_request") {
+      return "portal_new_request"
     }
     if (
       raw === "verify_contact" ||
@@ -240,6 +251,10 @@ export default function App() {
   const [activeRequestDetailId, setActiveRequestDetailId] = useState<string>("req_prev_0041")
   const [requestDetailReturnRoute, setRequestDetailReturnRoute] = useState<"customer_home" | "portal_requests">("portal_requests")
   const [previewRequestDetailMode, setPreviewRequestDetailMode] = useState<"full" | "no_ucr">("full")
+  const [newRequestDraft, setNewRequestDraft] = useState<NewRequestDraftState>(() => createEmptyNewRequestDraft())
+  const [newRequestInitialStep, setNewRequestInitialStep] = useState<NewRequestWizardStep>(1)
+  const [newRequestSubmittedPreview, setNewRequestSubmittedPreview] = useState<CreatedPortalRequestResult | null>(null)
+  const [newRequestReturnRoute, setNewRequestReturnRoute] = useState<"customer_home" | "portal_requests">("portal_requests")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -474,6 +489,50 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-019 direct preview shortcuts for New Service Request (`?screen=new_request&step=1|2|submitted`)
+      if (rawScreenParam === "new_request" || rawScreenParam === "portal_new_request") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const stepParam = params?.get("step")
+        if (stepParam === "2") {
+          setNewRequestInitialStep(2)
+          setNewRequestSubmittedPreview(null)
+          setNewRequestDraft((prev) => ({
+            ...prev,
+            selectedServices: ["sea_freight", "customs_clearance"],
+            operationType: "import",
+          }))
+        } else if (stepParam === "submitted") {
+          setNewRequestInitialStep("submitted")
+          setNewRequestSubmittedPreview({
+            id: "req_prev_0041",
+            trackingNumber: "NL20260049-1",
+            status: "document_required",
+            serviceKeys: ["sea_freight", "customs_clearance"],
+            operationType: "import",
+            subject: "شحن بحري وتخليص جمركي — حاوية 40 قدم",
+            replayed: false,
+          })
+        } else {
+          setNewRequestInitialStep(1)
+          setNewRequestSubmittedPreview(null)
+        }
+        setNewRequestReturnRoute("portal_requests")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_new_request")
         return
       }
 
@@ -914,6 +973,7 @@ export default function App() {
         setActiveAuthRecord(null)
         setGuestNav(createCleanGuestNavigationContext())
         setPreservedRequestsState(INITIAL_PRESERVED_REQUESTS_SNAPSHOT)
+        setNewRequestDraft(createEmptyNewRequestDraft())
         setRegistrationPrefill(null)
         void clearSafeRegistrationDraft()
         void clearSessionMetadata()
@@ -1589,6 +1649,31 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_new_request") {
+      return (
+        <NewRequestScreen
+          apiClient={apiClient}
+          draft={newRequestDraft}
+          onChangeDraft={setNewRequestDraft}
+          initialStep={newRequestInitialStep}
+          initialSubmittedPreview={newRequestSubmittedPreview}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(newRequestReturnRoute)}
+          onTrackCreatedRequest={(reqId) => {
+            setActiveRequestDetailId(reqId)
+            setPreviewRequestDetailMode("full")
+            setRequestDetailReturnRoute("portal_requests")
+            navigateTo("portal_request_detail")
+          }}
+          onReturnToRequests={() => navigateTo("portal_requests")}
+        />
+      )
+    }
+
     if (activeRoute === "portal_request_detail") {
       return (
         <RequestDetailsScreen
@@ -1623,6 +1708,12 @@ export default function App() {
             setPreviewRequestDetailMode(req.id === "req_prev_0039" ? "no_ucr" : "full")
             setRequestDetailReturnRoute("portal_requests")
             navigateTo("portal_request_detail")
+          }}
+          onOpenNewRequest={() => {
+            setNewRequestInitialStep(1)
+            setNewRequestSubmittedPreview(null)
+            setNewRequestReturnRoute("portal_requests")
+            navigateTo("portal_new_request")
           }}
           onSelectBottomTab={(tab) => {
             if (tab === "portal_requests") return
@@ -1667,6 +1758,12 @@ export default function App() {
             setPreviewRequestDetailMode("full")
             setRequestDetailReturnRoute("customer_home")
             navigateTo("portal_request_detail")
+          }}
+          onOpenNewRequest={() => {
+            setNewRequestInitialStep(1)
+            setNewRequestSubmittedPreview(null)
+            setNewRequestReturnRoute("customer_home")
+            navigateTo("portal_new_request")
           }}
           onOpenSettings={() => navigateTo("settings")}
           onSignOut={() => handleSimulateSession("guest")}

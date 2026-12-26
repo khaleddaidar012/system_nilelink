@@ -281,17 +281,32 @@ export class NileLinkHttpClient {
     )
   }
 
-  async createPortalRequest(payload: {
-    services: Array<{ serviceKey: string; details?: Record<string, unknown> }>
-    operationType: "import" | "export" | "transit" | "none"
-    subject: string
-    description: string
-    priority?: "low" | "medium" | "high" | "urgent"
-  }) {
-    return this.execute<Record<string, unknown>>(
+  async createPortalRequest(
+    payload: {
+      services: Array<{ serviceKey: string; details?: Record<string, unknown> }>
+      operationType: "import" | "export" | "transit" | "none"
+      subject: string
+      description: string
+      priority?: "low" | "medium" | "high" | "urgent"
+    },
+    explicitIdempotencyKey?: string,
+  ) {
+    return this.execute<{
+      success?: boolean
+      replayed?: boolean
+      message?: string
+      request?: Record<string, unknown>
+    }>(
       "/api/portal/requests",
-      { method: "POST", body: JSON.stringify(payload) },
-      { operation: "portal.requests.create", idempotencyPayload: payload },
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+        ...(explicitIdempotencyKey ? { headers: { "Idempotency-Key": explicitIdempotencyKey } } : {}),
+      },
+      {
+        operation: "portal.requests.create",
+        ...(explicitIdempotencyKey ? {} : { idempotencyPayload: payload }),
+      },
     )
   }
 

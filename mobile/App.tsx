@@ -6,6 +6,7 @@ import { AppHeader } from "./src/components/ui"
 import { BiometricPromptSheet } from "./src/components/auth/BiometricPromptSheet"
 import { ApiContractScreen } from "./src/screens/ApiContractScreen"
 import { AccountOnboardingScreen } from "./src/screens/AccountOnboardingScreen"
+import { CustomerHomeScreen } from "./src/screens/CustomerHomeScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
@@ -106,6 +107,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "auth_forgot_password",
   "auth_register",
   "account_onboarding",
+  "customer_home",
   "settings",
   "diagnostics",
   "design_system",
@@ -190,6 +192,7 @@ export default function App() {
   const [initialRegisterStep, setInitialRegisterStep] = useState<RegistrationStep>(1)
   const [previewOnboardingStage, setPreviewOnboardingStage] =
     useState<AccountOnboardingStage | null>(null)
+  const [previewSimulateFinancialsError, setPreviewSimulateFinancialsError] = useState(false)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -363,6 +366,26 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-014 direct preview shortcut for Customer Home (including isolated financials fault mode)
+      if (rawScreenParam === "customer_home") {
+        const simParam =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              ).get("sim")
+            : null
+        setPreviewSimulateFinancialsError(simParam === "financials_error")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("customer_home")
         return
       }
 
@@ -1083,10 +1106,25 @@ export default function App() {
       )
     }
 
-    if (
-      activeRoute === "customer_home" ||
-      activeRoute === "staff_home"
-    ) {
+    if (activeRoute === "customer_home") {
+      return (
+        <CustomerHomeScreen
+          apiClient={apiClient}
+          session={session}
+          simulateFinancialsError={previewSimulateFinancialsError}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          deniedReason={deniedReason}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenSettings={() => navigateTo("settings")}
+          onSignOut={() => handleSimulateSession("guest")}
+        />
+      )
+    }
+
+    if (activeRoute === "staff_home") {
       return (
         <WorkspaceShellScreen
           route={activeRoute}

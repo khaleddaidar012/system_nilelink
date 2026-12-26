@@ -49,6 +49,11 @@ export type AppIconName =
   | "settings"
   | "wifi-off"
   | "x"
+  | "bell"
+  | "plus"
+  | "refresh-cw"
+  | "file-plus"
+  | "message-square"
 
 type IconNode = readonly ["path" | "circle" | "rect" | "line" | "polyline" | "polygon", Record<string, string | number>]
 
@@ -870,6 +875,94 @@ const ICON_NODES: Record<AppIconName, readonly IconNode[]> = {
       "path",
       {
         "d": "m6 6 12 12"
+      }
+    ]
+  ],
+  "bell": [
+    [
+      "path",
+      {
+        "d": "M10.268 21a2 2 0 0 0 3.464 0"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+      }
+    ]
+  ],
+  "plus": [
+    [
+      "path",
+      {
+        "d": "M5 12h14"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M12 5v14"
+      }
+    ]
+  ],
+  "refresh-cw": [
+    [
+      "path",
+      {
+        "d": "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M21 3v5h-5"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M8 16H3v5"
+      }
+    ]
+  ],
+  "file-plus": [
+    [
+      "path",
+      {
+        "d": "M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M14 2v5a1 1 0 0 0 1 1h5"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M14 19h6"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M17 16v6"
+      }
+    ]
+  ],
+  "message-square": [
+    [
+      "path",
+      {
+        "d": "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
       }
     ]
   ]

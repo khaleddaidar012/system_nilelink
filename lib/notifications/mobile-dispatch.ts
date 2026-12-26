@@ -14,7 +14,29 @@ import {
   type PersistentDispatchSummary,
   type QueuedMobileNotificationInput,
 } from "./mobile-device-store"
+import { DEFAULT_GROUPING_DEBOUNCE_MS } from "./sound-policy"
 import type { PushProviderConfig } from "./push-providers"
+
+export type DelayedFlushScheduler = (delayMs: number, task: () => Promise<void>) => void
+
+async function tryScheduleViaCloudflareWaitUntil(delayMs: number, task: () => Promise<void>): Promise<boolean> {
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare")
+    const context = await getCloudflareContext({ async: true })
+    if (!context?.ctx || typeof context.ctx.waitUntil !== "function") return false
+    // Do not destructure `context.ctx.waitUntil` — Cloudflare ExecutionContext binds `this`.
+    context.ctx.waitUntil(
+      new Promise<void>((resolve) => {
+        setTimeout(() => {
+          void task().catch(() => undefined).finally(resolve)
+        }, delayMs)
+      }),
+    )
+    return true
+  } catch {
+    return false
+  }
+}
 
 export interface NileLinkWorkflowNotificationRecord {
   _id: string
@@ -102,6 +124,7 @@ export async function dispatchWorkflowNotificationsToMobile(
     pushConfig?: PushProviderConfig
     dispatcher?: PersistentDeliveryDispatcher
     nowMs?: () => number
+    scheduleFlush?: DelayedFlushScheduler
   } = {},
 ): Promise<PersistentDispatchSummary> {
   const aggregate: PersistentDispatchSummary = {
@@ -147,6 +170,22 @@ export async function dispatchWorkflowNotificationsToMobile(
     aggregate.deduplicated += res.deduplicated
     aggregate.skippedDisabled += res.skippedDisabled
     aggregate.failed += res.failed
+  }
+
+  // Layer A (fast sub-minute delivery on Cloudflare Workers):
+  // When single notifications are buffered for trailing debounce (default 1,000 ms),
+  // schedule a non-blocking `ctx.waitUntil()` drain right after the quiet window so
+  // alerts arrive in ~1.1s instead of waiting up to 60s for the Cron safety net.
+  if (aggregate.buffered > 0) {
+    const delayMs = Math.max(250, (options.debounceWindowMs ?? DEFAULT_GROUPING_DEBOUNCE_MS) + 100)
+    const drainTask = async () => {
+      await coordinator.drainExpiredBuffered()
+    }
+    if (options.scheduleFlush) {
+      options.scheduleFlush(delayMs, drainTask)
+    } else {
+      await tryScheduleViaCloudflareWaitUntil(delayMs, drainTask)
+    }
   }
 
   return aggregate

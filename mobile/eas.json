@@ -1,0 +1,66 @@
+{
+  "cli": {
+    "version": ">= 14.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "NILELINK_APP_ENV": "staging",
+        "NILELINK_API_BASE_URL": "https://staging.nilelinklogistics.com"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "NILELINK_APP_ENV": "staging",
+        "NILELINK_API_BASE_URL": "https://staging.nilelinklogistics.com"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": false
+      }
+    },
+    "preview-ios-simulator": {
+      "distribution": "internal",
+      "env": {
+        "NILELINK_APP_ENV": "staging",
+        "NILELINK_API_BASE_URL": "https://staging.nilelinklogistics.com"
+      },
+      "ios": {
+        "simulator": true
+      }
+    },
+    "production": {
+      "autoIncrement": false,
+      "env": {
+        "NILELINK_APP_ENV": "production",
+        "NILELINK_API_BASE_URL": "https://nilelinklogistics.com"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "simulator": false
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "track": "internal"
+      },
+      "ios": {}
+    }
+  }
+}

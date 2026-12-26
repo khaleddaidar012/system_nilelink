@@ -261,3 +261,15 @@ test("Native Android/iOS files, AR/EN RTL/LTR strings, and Light/Dark NileLink d
   assert.equal(getPalette("light").accent, "#a4492a")
   assert.equal(getPalette("dark").accent, "#df7b4f")
 })
+
+test("EAS Build config (`eas.json`) defines preview APK/IPA and production AAB/IPA profiles safely", async () => {
+  const raw = await readFile(path.join(MOBILE_ROOT, "eas.json"), "utf8")
+  const eas = JSON.parse(raw)
+  assert.equal(eas.build.preview.distribution, "internal")
+  assert.equal(eas.build.preview.android.buildType, "apk")
+  assert.equal(eas.build.preview.ios.simulator, false)
+  assert.equal(eas.build["preview-ios-simulator"].ios.simulator, true)
+  assert.equal(eas.build.production.android.buildType, "app-bundle")
+  assert.equal(eas.build.production.env.NILELINK_APP_ENV, "production")
+  assert.doesNotMatch(raw, /PRIVATE KEY|service_account|AIza/i, "No credentials in eas.json")
+})

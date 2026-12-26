@@ -21,6 +21,8 @@ import {
   dispatchWorkflowNotificationsToMobile,
   resolveMobileDeepLink,
 } from "../../lib/notifications/mobile-dispatch.ts"
+import { verifyBearerSecret } from "../../lib/notifications/cron-auth.ts"
+import { createMobilePushFlushWorker, resolveFlushMode } from "../../workers/mobile-push-flush/index.ts"
 import { WorkflowStore, notification as buildWorkflowNote } from "../../lib/workflows/runtime.ts"
 import { createAccessToken, ACCESS_COOKIE_NAME } from "../../lib/auth/token-service.ts"
 import { GET as listDevicesRoute, POST as registerDeviceRoute, DELETE as deleteDeviceRoute } from "../../app/api/mobile/devices/route.ts"
@@ -640,4 +642,134 @@ test("D1 persistent cross-isolate grouping works in background/terminated states
   assert.equal(deliveryRow?.eventId, "wf_commit_single_1")
   assert.equal(deliveryRow?.deliveryState, "buffered")
   assert.equal(deliveryRow?.deepLink, "nilelink://quotes/qt_99")
+})
+
+test("MOB-041 Cron Companion Worker & constant-time Bearer auth + fast waitUntil flush", async () => {
+  // 1. Constant-time Bearer token matching (including length-mismatch safety)
+  assert.equal(await verifyBearerSecret("Bearer super-secret-flush-token", "super-secret-flush-token"), true)
+  assert.equal(await verifyBearerSecret("Bearer short", "super-secret-flush-token"), false)
+  assert.equal(await verifyBearerSecret("Bearer super-secret-flush-tokeN", "super-secret-flush-token"), false)
+  assert.equal(await verifyBearerSecret("", "super-secret-flush-token"), false)
+  assert.equal(await verifyBearerSecret("Bearer x", ""), false)
+
+  // 2. Fast waitUntil layer (`scheduleFlush`) drains buffered single notification at ~1.1s
+  let now = 1_750_000_000_000
+  const dispatched = []
+  let scheduledDelay = null
+  let scheduledTask = null
+
+  const singleNote = buildWorkflowNote({
+    _id: "wf_waituntil_single_1",
+    recipientUserId: USER_A,
+    title: "Fast Flush",
+    message: "Should deliver via scheduled waitUntil drain",
+    relatedInvoiceId: "inv_77",
+  })
+
+  const queued = await dispatchWorkflowNotificationsToMobile(db, [singleNote], {
+    nowMs: () => now,
+    dispatcher: async (envelope, decision) => {
+      dispatched.push({ envelope, decision })
+      return { delivered: true, provider: envelope.platform === "android" ? "fcm" : "apns", status: "sent", providerMessageId: `wu_${dispatched.length}` }
+    },
+    scheduleFlush: (delayMs, task) => {
+      scheduledDelay = delayMs
+      scheduledTask = task
+    },
+  })
+  assert.equal(queued.buffered, 2) // USER_A has Android + iOS devices registered above
+  assert.equal(scheduledDelay, 1100)
+  assert.equal(typeof scheduledTask, "function")
+
+  // Run the waitUntil drain right after the 1,000 ms quiet window
+  now += 1100
+  await scheduledTask()
+  const wuEvents = dispatched.filter((d) => d.envelope.eventId === "wf_waituntil_single_1")
+  assert.equal(wuEvents.length, 2)
+  assert.equal(wuEvents.every((d) => d.decision.playSound === true), true)
+
+  // 3. Cron Companion Worker — Direct D1 binding mode (preferred zero-hop)
+  const cronSent = []
+  const worker = createMobilePushFlushWorker({
+    nowMs: () => now,
+    dispatcher: async (envelope, decision) => {
+      cronSent.push({ envelope, decision })
+      return { delivered: true, provider: envelope.platform === "android" ? "fcm" : "apns", status: "sent", providerMessageId: `cron_${cronSent.length}` }
+    },
+  })
+
+  // Queue another single notification and let it expire so Cron drains it
+  const coord = new D1NotificationDeliveryCoordinator(db, { nowMs: () => now })
+  await coord.enqueueSingle({
+    eventId: "cron_drain_evt_1",
+    userId: USER_A,
+    title: "Cron Safety Net",
+    body: "Recovered by Cloudflare Cron Trigger",
+  })
+  now += 1200
+
+  assert.equal(resolveFlushMode({ DB: db }), "d1-binding")
+  const waitUntilPromises = []
+  await worker.scheduled(
+    { scheduledTime: now, cron: "* * * * *" },
+    { DB: db, MOBILE_PUSH_FLUSH_SECRET: "cron-test-secret-0123456789" },
+    { waitUntil: (p) => waitUntilPromises.push(p) },
+  )
+  assert.equal(waitUntilPromises.length, 1)
+  await Promise.all(waitUntilPromises)
+  const drainedCron = cronSent.filter((s) => s.envelope.eventId === "cron_drain_evt_1")
+  assert.equal(drainedCron.length, 2)
+  assert.equal(drainedCron.every((s) => s.decision.playSound === true), true)
+
+  // 4. Worker HTTP /health (no secrets exposed) & /flush (constant-time auth)
+  const healthRes = await worker.fetch(new Request("https://flush.internal/health"), {
+    DB: db,
+    MOBILE_PUSH_FLUSH_SECRET: "top-secret-never-leak",
+    FCM_PRIVATE_KEY: "-----BEGIN PRIVATE KEY-----secret",
+  })
+  assert.equal(healthRes.status, 200)
+  const healthText = await healthRes.text()
+  assert.doesNotMatch(healthText, /top-secret-never-leak|BEGIN PRIVATE KEY/)
+  assert.equal(JSON.parse(healthText).mode, "d1-binding")
+
+  const forbiddenRes = await worker.fetch(new Request("https://flush.internal/flush", { method: "POST" }), {
+    DB: db,
+    MOBILE_PUSH_FLUSH_SECRET: "cron-test-secret-0123456789",
+  })
+  assert.equal(forbiddenRes.status, 403)
+
+  const okRes = await worker.fetch(
+    new Request("https://flush.internal/flush", {
+      method: "POST",
+      headers: { Authorization: "Bearer cron-test-secret-0123456789" },
+    }),
+    { DB: db, MOBILE_PUSH_FLUSH_SECRET: "cron-test-secret-0123456789" },
+  )
+  assert.equal(okRes.status, 200)
+  assert.equal((await okRes.json()).ok, true)
+
+  // 5. Worker Service Binding mode (`APP_SERVICE`)
+  let serviceBindingAuth = null
+  const sbWorker = createMobilePushFlushWorker()
+  const sbRes = await sbWorker.fetch(
+    new Request("https://flush.internal/flush", {
+      method: "POST",
+      headers: { Authorization: "Bearer sb-secret-123" },
+    }),
+    {
+      MOBILE_PUSH_FLUSH_SECRET: "sb-secret-123",
+      APP_SERVICE: {
+        async fetch(_input, init) {
+          serviceBindingAuth = new Headers(init?.headers).get("authorization")
+          return Response.json({
+            success: true,
+            summary: { buffered: 0, dispatchedSilent: 0, dispatchedWithSound: 1, deduplicated: 0, skippedDisabled: 0, failed: 0 },
+          })
+        },
+      },
+    },
+  )
+  assert.equal(sbRes.status, 200)
+  assert.equal(serviceBindingAuth, "Bearer sb-secret-123")
+  assert.equal((await sbRes.json()).mode, "service-binding")
 })

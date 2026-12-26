@@ -1,14 +1,26 @@
+import { existsSync } from "node:fs"
+import path from "node:path"
 import type { ExpoConfig } from "expo/config"
 
 const APP_ENV = process.env.NILELINK_APP_ENV === "staging" ? "staging" : "production"
 const API_BASE_URL =
   process.env.NILELINK_API_BASE_URL ||
   (APP_ENV === "staging" ? "https://staging.nilelinklogistics.com" : "https://nilelinklogistics.com")
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim() || undefined
+const GOOGLE_SERVICES_FILE = (() => {
+  const fromEnv = process.env.GOOGLE_SERVICES_JSON?.trim()
+  if (fromEnv && existsSync(fromEnv)) return fromEnv
+  const localFile = path.join(__dirname, "google-services.json")
+  return existsSync(localFile) ? "./google-services.json" : undefined
+})()
 
 const config: ExpoConfig = {
   name: "NileLink Logistics",
   slug: "nilelink-logistics",
   version: "1.0.0",
+  runtimeVersion: {
+    policy: "appVersion",
+  },
   scheme: "nilelink",
   orientation: "portrait",
   userInterfaceStyle: "automatic",
@@ -19,6 +31,7 @@ const config: ExpoConfig = {
   },
   ios: {
     bundleIdentifier: APP_ENV === "staging" ? "com.nilelink.logistics.staging" : "com.nilelink.logistics",
+    buildNumber: process.env.NILELINK_IOS_BUILD_NUMBER || "1",
     supportsTablet: true,
     infoPlist: {
       CFBundleAllowMixedLocalizations: true,
@@ -33,6 +46,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: APP_ENV === "staging" ? "com.nilelink.logistics.staging" : "com.nilelink.logistics",
+    versionCode: Number(process.env.NILELINK_ANDROID_VERSION_CODE || "1"),
+    ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
     permissions: [
       "android.permission.POST_NOTIFICATIONS",
       "android.permission.VIBRATE",
@@ -56,6 +71,7 @@ const config: ExpoConfig = {
     appEnv: APP_ENV,
     apiBaseUrl: API_BASE_URL,
     allowedApiHosts: ["nilelinklogistics.com", "staging.nilelinklogistics.com"],
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
     notificationSound: {
       iosFilename: "Stamp-362622.wav",
       androidResourceName: "stamp_362622",

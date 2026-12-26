@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "nilelink-mobile-push-flush",
+  "main": "index.ts",
+  "compatibility_date": "2025-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true
+    }
+  },
+  // Attach EITHER the target D1 database binding (`d1_databases` -> `DB`, preferred zero-hop)
+  // OR a Cloudflare Service Binding (`services` -> `APP_SERVICE` pointing to `system-nilelink`)
+  // before deploying to staging/production. Never commit real secrets or production database IDs here
+  // if managed privately — inject secrets via `wrangler secret put` and target bindings per environment.
+  "vars": {
+    "APNS_BUNDLE_ID": "com.nilelink.logistics",
+    "APNS_USE_SANDBOX": "false"
+  }
+}

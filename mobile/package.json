@@ -8,6 +8,11 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "prebuild": "expo prebuild",
+    "verify:sound": "node ./scripts/verify-sound-asset.mjs",
+    "eas:android:preview": "npm run verify:sound && npx eas-cli build --platform android --profile preview",
+    "eas:ios:preview": "npm run verify:sound && npx eas-cli build --platform ios --profile preview",
+    "eas:android:prod": "npm run verify:sound && npx eas-cli build --platform android --profile production",
+    "eas:ios:prod": "npm run verify:sound && npx eas-cli build --platform ios --profile production",
     "typecheck": "tsc --noEmit",
     "test": "node --import ../tests/d1/register-typescript.mjs --test tests/*.test.mjs"
   },

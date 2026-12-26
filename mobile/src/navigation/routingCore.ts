@@ -1,0 +1,291 @@
+/**
+ * MOB-004 — Startup Lifecycle, Onboarding Persistence & Role-Based Routing Core.
+ *
+ * Pure TypeScript state & RBAC routing engine (works in React Native, Web, and Node tests):
+ * - Enforces zero protected content display while session is still booting/checking.
+ * - Separates public Guest area from Customer and Staff/Admin workspaces.
+ * - Preserves deferred deep-link destinations across sign-in and strictly blocks
+ *   unauthorized staff/admin/accounting links from opening for customer accounts.
+ * - Ensures onboarding slides never reappear after completion or skip.
+ */
+
+import type { MobileUserRole } from "../services/apiContract"
+
+export const SPLASH_DURATION_MS = 1500
+export const ONBOARDING_SLIDE_COUNT = 3
+
+export type AppRouteId =
+  | "splash"
+  | "onboarding"
+  | "guest_home"
+  | "auth_signin"
+  | "auth_register"
+  | "customer_home"
+  | "staff_home"
+  | "settings"
+  | "diagnostics"
+  | "design_system"
+  | "contract"
+
+export type AudienceRequirement = "public" | "any_authenticated" | "customer" | "staff"
+
+export interface ParsedDeepLinkDestination {
+  rawUrl: string
+  targetRoute: AppRouteId
+  entityType?: "request" | "quote" | "invoice" | "document" | "message" | "accounting" | "admin"
+  entityId?: string
+  requiredAudience: AudienceRequirement
+}
+
+export interface SessionBootstrapSnapshot {
+  status: "booting" | "authenticated" | "unauthenticated"
+  role: MobileUserRole | null
+  userName?: string | null
+  companyName?: string | null
+  accountStatus?: string | null
+}
+
+export interface ResolvedNavigationDecision {
+  route: AppRouteId
+  restoredDestination: ParsedDeepLinkDestination | null
+  retainedPendingDestination: ParsedDeepLinkDestination | null
+  deniedReason: "unauthorized_role_link" | null
+}
+
+export function isStaffRole(role: MobileUserRole | null | undefined): boolean {
+  return role === "staff" || role === "super_admin"
+}
+
+export function isCustomerRole(role: MobileUserRole | null | undefined): boolean {
+  return role === "customer" || role === "customer_admin"
+}
+
+export function getHomeRouteForRole(role: MobileUserRole | null | undefined): AppRouteId {
+  if (isStaffRole(role)) return "staff_home"
+  if (isCustomerRole(role)) return "customer_home"
+  return "guest_home"
+}
+
+/**
+ * Parses `nilelink://...` deep links into structured route targets with strict
+ * audience requirements so admin/accounting routes can never leak to customers.
+ */
+export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestination | null {
+  const trimmed = rawUrl.trim()
+  if (!trimmed) return null
+
+  const normalized = trimmed.replace(/^nilelink:\/\//i, "").replace(/^\/+/, "")
+  const [pathOnly] = normalized.split(/[?#]/)
+  const segments = pathOnly.split("/").filter(Boolean)
+  if (segments.length === 0) return null
+
+  const [head, second, third] = segments
+  const lowerHead = head.toLowerCase()
+
+  if (lowerHead === "admin" || lowerHead === "staff") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "staff_home",
+      entityType: "admin",
+      entityId: third ?? second,
+      requiredAudience: "staff",
+    }
+  }
+  if (lowerHead === "accounting") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "staff_home",
+      entityType: "accounting",
+      entityId: second,
+      requiredAudience: "staff",
+    }
+  }
+  if (lowerHead === "requests") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "customer_home",
+      entityType: "request",
+      entityId: second,
+      requiredAudience: "any_authenticated",
+    }
+  }
+  if (lowerHead === "quotes") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "customer_home",
+      entityType: "quote",
+      entityId: second,
+      requiredAudience: "customer",
+    }
+  }
+  if (lowerHead === "invoices") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "customer_home",
+      entityType: "invoice",
+      entityId: second,
+      requiredAudience: "customer",
+    }
+  }
+  if (lowerHead === "documents") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "customer_home",
+      entityType: "document",
+      entityId: second,
+      requiredAudience: "any_authenticated",
+    }
+  }
+  if (lowerHead === "messages") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "customer_home",
+      entityType: "message",
+      entityId: second,
+      requiredAudience: "any_authenticated",
+    }
+  }
+  if (lowerHead === "settings") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "settings",
+      requiredAudience: "public",
+    }
+  }
+  if (lowerHead === "diagnostics") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "diagnostics",
+      requiredAudience: "public",
+    }
+  }
+  if (lowerHead === "guest" || lowerHead === "services" || lowerHead === "track") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "guest_home",
+      requiredAudience: "public",
+    }
+  }
+
+  return null
+}
+
+export function isDestinationAllowedForRole(
+  destination: ParsedDeepLinkDestination,
+  role: MobileUserRole | null,
+): boolean {
+  if (destination.requiredAudience === "public") return true
+  if (!role) return false
+  if (destination.requiredAudience === "any_authenticated") return true
+  if (destination.requiredAudience === "staff") return isStaffRole(role)
+  if (destination.requiredAudience === "customer") return isCustomerRole(role)
+  return false
+}
+
+export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): boolean {
+  if (
+    route === "splash" ||
+    route === "onboarding" ||
+    route === "guest_home" ||
+    route === "auth_signin" ||
+    route === "auth_register" ||
+    route === "settings" ||
+    route === "diagnostics" ||
+    route === "design_system" ||
+    route === "contract"
+  ) {
+    return true
+  }
+  if (route === "customer_home") return isCustomerRole(role)
+  if (route === "staff_home") return isStaffRole(role)
+  return false
+}
+
+/**
+ * Resolves the exact post-startup route based on onboarding flag, server session,
+ * and any deferred deep link without ever exposing protected data during boot.
+ */
+export function resolvePostBootstrapRoute(params: {
+  onboardingCompleted: boolean
+  session: SessionBootstrapSnapshot
+  pendingDestination?: ParsedDeepLinkDestination | null
+}): ResolvedNavigationDecision {
+  const { onboardingCompleted, session, pendingDestination = null } = params
+
+  // Never show any protected screen while checking an existing or expired session.
+  if (session.status === "booting") {
+    return {
+      route: "splash",
+      restoredDestination: null,
+      retainedPendingDestination: pendingDestination,
+      deniedReason: null,
+    }
+  }
+
+  if (session.status === "authenticated" && session.role) {
+    const homeRoute = getHomeRouteForRole(session.role)
+    if (pendingDestination) {
+      if (isDestinationAllowedForRole(pendingDestination, session.role)) {
+        const resolvedRoute =
+          pendingDestination.requiredAudience === "any_authenticated" && isStaffRole(session.role)
+            ? "staff_home"
+            : pendingDestination.targetRoute
+        return {
+          route: resolvedRoute,
+          restoredDestination: pendingDestination,
+          retainedPendingDestination: null,
+          deniedReason: null,
+        }
+      }
+      // Strictly reject admin/staff links for customer accounts (and vice versa).
+      return {
+        route: homeRoute,
+        restoredDestination: null,
+        retainedPendingDestination: null,
+        deniedReason: "unauthorized_role_link",
+      }
+    }
+
+    return {
+      route: homeRoute,
+      restoredDestination: null,
+      retainedPendingDestination: null,
+      deniedReason: null,
+    }
+  }
+
+  // Unauthenticated / expired session path
+  if (pendingDestination && pendingDestination.requiredAudience !== "public") {
+    return {
+      route: onboardingCompleted ? "auth_signin" : "onboarding",
+      restoredDestination: null,
+      retainedPendingDestination: pendingDestination,
+      deniedReason: null,
+    }
+  }
+
+  if (!onboardingCompleted) {
+    return {
+      route: "onboarding",
+      restoredDestination: null,
+      retainedPendingDestination: null,
+      deniedReason: null,
+    }
+  }
+
+  if (pendingDestination && pendingDestination.requiredAudience === "public") {
+    return {
+      route: pendingDestination.targetRoute,
+      restoredDestination: pendingDestination,
+      retainedPendingDestination: null,
+      deniedReason: null,
+    }
+  }
+
+  return {
+    route: "guest_home",
+    restoredDestination: null,
+    retainedPendingDestination: null,
+    deniedReason: null,
+  }
+}

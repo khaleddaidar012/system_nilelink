@@ -68,6 +68,62 @@ export interface MobileTranslationStrings {
   contractFinancialBadge: string
   contractTenantBadge: string
   contractAccountingNote: string
+  splashTagline: string
+  splashCheckingSession: string
+  onboardingSkip: string
+  onboardingNext: string
+  onboardingBack: string
+  onboardingHaveAccount: string
+  onboardingRegisterCompany: string
+  onboardingStartGuest: string
+  onboardingSlide1Eyebrow: string
+  onboardingSlide1Title: string
+  onboardingSlide1Body: string
+  onboardingSlide1Point1: string
+  onboardingSlide1Point2: string
+  onboardingSlide2Eyebrow: string
+  onboardingSlide2Title: string
+  onboardingSlide2Body: string
+  onboardingSlide2Point1: string
+  onboardingSlide2Point2: string
+  onboardingSlide3Eyebrow: string
+  onboardingSlide3Title: string
+  onboardingSlide3Body: string
+  onboardingSlide3Point1: string
+  onboardingSlide3Point2: string
+  workspaceGuestBadge: string
+  workspaceGuestTitle: string
+  workspaceGuestSubtitle: string
+  workspaceCustomerBadge: string
+  workspaceCustomerTitle: string
+  workspaceCustomerSubtitle: string
+  workspaceStaffBadge: string
+  workspaceStaffTitle: string
+  workspaceStaffSubtitle: string
+  workspaceAuthSignInBadge: string
+  workspaceAuthSignInTitle: string
+  workspaceAuthSignInSubtitle: string
+  workspaceAuthRegisterBadge: string
+  workspaceAuthRegisterTitle: string
+  workspaceAuthRegisterSubtitle: string
+  workspaceUnauthorizedLinkTitle: string
+  workspaceUnauthorizedLinkBody: string
+  workspaceRestoredLinkTitle: string
+  workspaceRestoredLinkBody: string
+  workspacePendingLinkNotice: string
+  workspaceGoToSignIn: string
+  workspaceGoToRegister: string
+  workspaceExploreGuest: string
+  workspaceSignOut: string
+  workspaceOpenSettings: string
+  workspaceOpenDiagnostics: string
+  workspacePreviewControlsTitle: string
+  workspacePreviewControlsBody: string
+  workspaceReplaySplash: string
+  workspaceReplayOnboarding: string
+  workspaceSimulateCustomer: string
+  workspaceSimulateStaff: string
+  workspaceTestBlockedAdminLink: string
   dsTitle: string
   dsSubtitle: string
   dsGeometryNote: string
@@ -221,6 +277,62 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     contractFinancialBadge: "قرار مالي",
     contractTenantBadge: "معزول بالشركة",
     contractAccountingNote: "فرع codex/accounting-workspace",
+    splashTagline: "خدمات لوجستية متكاملة",
+    splashCheckingSession: "جارٍ تجهيز مساحتك…",
+    onboardingSkip: "تخطي",
+    onboardingNext: "التالي",
+    onboardingBack: "السابق",
+    onboardingHaveAccount: "لدي حساب",
+    onboardingRegisterCompany: "إنشاء حساب شركة",
+    onboardingStartGuest: "تصفح كزائر",
+    onboardingSlide1Eyebrow: "الشحن والتخليص الجمركي",
+    onboardingSlide1Title: "إدارة شحناتك من الميناء حتى التسليم",
+    onboardingSlide1Body: "اطلب خدمات الشحن البحري والجوي والتخليص الجمركي والنقل الداخلي من تطبيق واحد مرتبط بحساب شركتك.",
+    onboardingSlide1Point1: "استيراد وتصدير وترانزيت عبر الموانئ المصرية",
+    onboardingSlide1Point2: "معرّفات موحّدة بين الموقع وتطبيق الهاتف",
+    onboardingSlide2Eyebrow: "التتبع الفوري والوثائق",
+    onboardingSlide2Title: "خط زمني مباشر ومكتبة مستندات مؤمّنة",
+    onboardingSlide2Body: "تابع كل مرحلة في لحظتها، وارفع مستندات الشحنة ومستندات الشركة مع إشعارات فورية بصوت نايل لينك المعتمد.",
+    onboardingSlide2Point1: "تحديث فوري لكل مرحلة وتنبيهات ذكية بلا تكرار",
+    onboardingSlide2Point2: "عزل كامل لملفات وبيانات كل شركة على Cloudflare D1",
+    onboardingSlide3Eyebrow: "عروض الأسعار والفواتير",
+    onboardingSlide3Title: "قرارات مالية واضحة وتواصل مباشر مع الفريق",
+    onboardingSlide3Body: "راجع بنود عروض الأسعار والفواتير بوضوح وتواصل مباشرة مع فريق العمليات من داخل نفس الطلب.",
+    onboardingSlide3Point1: "فصل واضح للعملات وملفات PDF معتمدة",
+    onboardingSlide3Point2: "مساحة مخصصة للعميل ومساحة مستقلة لفريق نايل لينك",
+    workspaceGuestBadge: "مساحة الزائر (عام)",
+    workspaceGuestTitle: "مرحبًا بك في نايل لينك لوجيستكس",
+    workspaceGuestSubtitle: "تصفّح الخدمات أو اطلب عرض سعر سريع أو سجّل الدخول لمتابعة شحنات شركتك.",
+    workspaceCustomerBadge: "مساحة العميل",
+    workspaceCustomerTitle: "بوابة عملاء نايل لينك",
+    workspaceCustomerSubtitle: "تم توجيهك إلى مساحة العميل المصرح بها وفق جلسة شركتك.",
+    workspaceStaffBadge: "مساحة فريق نايل لينك",
+    workspaceStaffTitle: "لوحة تشغيل وإدارة نايل لينك",
+    workspaceStaffSubtitle: "تم توجيهك إلى مساحة الموظفين مع صلاحيات التشغيل والمراجعة والحسابات.",
+    workspaceAuthSignInBadge: "تسجيل الدخول (MOB-005)",
+    workspaceAuthSignInTitle: "تسجيل الدخول إلى حسابك",
+    workspaceAuthSignInSubtitle: "أنت الآن في مسار الدخول الآمن. سيتم بناء نموذج الدخول والتحقق الكامل في التاسك القادمة MOB-005.",
+    workspaceAuthRegisterBadge: "حساب شركة جديد (MOB-011)",
+    workspaceAuthRegisterTitle: "تسجيل شركة ومسؤول حساب",
+    workspaceAuthRegisterSubtitle: "تم توجيهك إلى مسار تسجيل الشركات الجديدة المقرر تنفيذه في MOB-011.",
+    workspaceUnauthorizedLinkTitle: "تم رفض رابط غير مصرح به",
+    workspaceUnauthorizedLinkBody: "لا يمكن فتح رابط إداري أو خاص بالحسابات باستخدام حساب عميل. تم توجيهك بأمان إلى مساحة العميل فقط.",
+    workspaceRestoredLinkTitle: "تم استعادة الوجهة المؤجلة",
+    workspaceRestoredLinkBody: "الوجهة المستعادة بعد التحقق من الدور والصلاحية:",
+    workspacePendingLinkNotice: "لديك رابط معلّق سيتم فتحه تلقائيًا بعد تسجيل الدخول والتحقق من صلاحيتك:",
+    workspaceGoToSignIn: "لدي حساب — تسجيل الدخول",
+    workspaceGoToRegister: "تسجيل شركة جديدة",
+    workspaceExploreGuest: "المتابعة كزائر",
+    workspaceSignOut: "تسجيل الخروج والعودة للزائر",
+    workspaceOpenSettings: "الإعدادات",
+    workspaceOpenDiagnostics: "التشخيص",
+    workspacePreviewControlsTitle: "أدوات معاينة التوجيه والأدوار (محليًا فقط)",
+    workspacePreviewControlsBody: "جرّب دورة الإقلاع (1.5 ثانية) وشرائح التعريف الثلاث وتبديل الدور واختبار حظر الرابط الإداري على العميل دون أي تأثير على الإنتاج:",
+    workspaceReplaySplash: "إعادة الإقلاع (1.5s)",
+    workspaceReplayOnboarding: "إعادة التعريف (1/3)",
+    workspaceSimulateCustomer: "محاكاة عميل",
+    workspaceSimulateStaff: "محاكاة فريق",
+    workspaceTestBlockedAdminLink: "اختبار حظر رابط إداري لعميل",
     dsTitle: "نظام تصميم نايل لينك",
     dsSubtitle: "مكونات موحّدة بالعربية والإنجليزية والمظهر الفاتح والداكن على مرجع 390×844",
     dsGeometryNote: "هوامش 16 · فواصل 16 · بطاقات 16–20 · أزرار 52/12 · لمس ≥ 44",
@@ -372,6 +484,62 @@ export const TRANSLATIONS: Record<AppLocale, MobileTranslationStrings> = {
     contractFinancialBadge: "Financial",
     contractTenantBadge: "Tenant-scoped",
     contractAccountingNote: "codex/accounting-workspace",
+    splashTagline: "Integrated Logistics Services",
+    splashCheckingSession: "Preparing your workspace…",
+    onboardingSkip: "Skip",
+    onboardingNext: "Next",
+    onboardingBack: "Back",
+    onboardingHaveAccount: "I have an account",
+    onboardingRegisterCompany: "Register company",
+    onboardingStartGuest: "Explore as guest",
+    onboardingSlide1Eyebrow: "Freight & Customs Clearance",
+    onboardingSlide1Title: "Manage Shipments From Port to Delivery",
+    onboardingSlide1Body: "Request sea freight, air freight, customs clearance, and inland transport from one app linked to your company account.",
+    onboardingSlide1Point1: "Import, export & transit across Egyptian ports",
+    onboardingSlide1Point2: "Unified record IDs across web and mobile",
+    onboardingSlide2Eyebrow: "Live Tracking & Documents",
+    onboardingSlide2Title: "Real-Time Timeline & Verified Document Vault",
+    onboardingSlide2Body: "Follow every milestone live, upload compliance documents, and receive smart non-repeating NileLink alerts.",
+    onboardingSlide2Point1: "Instant stage updates with smart single-sound bursts",
+    onboardingSlide2Point2: "Strict company tenant isolation on Cloudflare D1",
+    onboardingSlide3Eyebrow: "Quotes, Invoices & Support",
+    onboardingSlide3Title: "Clear Pricing Decisions & Direct Team Chat",
+    onboardingSlide3Body: "Review itemized quotes and invoices clearly and communicate directly with operations inside each request.",
+    onboardingSlide3Point1: "Separate currency totals and branded PDF statements",
+    onboardingSlide3Point2: "Dedicated Customer portal and Staff workspace separation",
+    workspaceGuestBadge: "Guest Space (Public)",
+    workspaceGuestTitle: "Welcome to NileLink Logistics",
+    workspaceGuestSubtitle: "Browse services, request a quick quote, or sign in to manage your company shipments.",
+    workspaceCustomerBadge: "Customer Workspace",
+    workspaceCustomerTitle: "NileLink Customer Portal",
+    workspaceCustomerSubtitle: "Routed to your authorized customer workspace based on your company session.",
+    workspaceStaffBadge: "NileLink Staff Workspace",
+    workspaceStaffTitle: "NileLink Operations & Team Hub",
+    workspaceStaffSubtitle: "Routed to the staff workspace with operations, document review, and accounting access.",
+    workspaceAuthSignInBadge: "Sign In (MOB-005)",
+    workspaceAuthSignInTitle: "Sign In to Your Account",
+    workspaceAuthSignInSubtitle: "You reached the protected sign-in route. Full sign-in, OTP verification, and token refresh come next in MOB-005.",
+    workspaceAuthRegisterBadge: "New Company Account (MOB-011)",
+    workspaceAuthRegisterTitle: "Register Company & Account Admin",
+    workspaceAuthRegisterSubtitle: "You reached the company onboarding registration route scheduled in MOB-011.",
+    workspaceUnauthorizedLinkTitle: "Unauthorized Role Link Blocked",
+    workspaceUnauthorizedLinkBody: "Admin and accounting links cannot open under a customer account. You were safely routed to the Customer workspace.",
+    workspaceRestoredLinkTitle: "Deferred Destination Restored",
+    workspaceRestoredLinkBody: "Restored destination after verifying role & permissions:",
+    workspacePendingLinkNotice: "A deferred destination will open automatically once you sign in with an authorized role:",
+    workspaceGoToSignIn: "I have an account — Sign in",
+    workspaceGoToRegister: "Register a new company",
+    workspaceExploreGuest: "Continue as guest",
+    workspaceSignOut: "Sign out to guest view",
+    workspaceOpenSettings: "Settings",
+    workspaceOpenDiagnostics: "Diagnostics",
+    workspacePreviewControlsTitle: "Local Role & Boot Preview Controls",
+    workspacePreviewControlsBody: "Replay the 1.5s Splash, reset 3-slide Onboarding, simulate Customer/Staff sessions, or test blocking an admin link as a customer (100% local, zero production calls):",
+    workspaceReplaySplash: "Replay Splash (1.5s)",
+    workspaceReplayOnboarding: "Replay Onboarding",
+    workspaceSimulateCustomer: "Simulate Customer",
+    workspaceSimulateStaff: "Simulate Staff",
+    workspaceTestBlockedAdminLink: "Test Blocked Admin Link (Customer)",
     dsTitle: "NileLink Design System",
     dsSubtitle: "Unified Arabic RTL & English LTR components across Light & Dark on 390×844",
     dsGeometryNote: "Margin 16 · Gap 16 · Cards 16–20 · Buttons 52/12 · Touch ≥ 44",

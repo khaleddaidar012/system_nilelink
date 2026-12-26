@@ -132,6 +132,28 @@ export async function getNativePushToken(): Promise<string | null> {
 }
 
 /**
+ * MOB-015: Subscribes to OS FCM/APNs push token rotation events so the backend
+ * device registry stays in sync whenever the OS issues a fresh device token.
+ */
+export function subscribeToNativePushTokenRotation(
+  onTokenRotated: (newPushToken: string) => void,
+): () => void {
+  const sub = Notifications.addPushTokenListener((event) => {
+    const raw = (event as { data?: unknown } | null)?.data
+    if (typeof raw === "string" && raw.trim().length > 0) {
+      onTokenRotated(raw.trim())
+    }
+  })
+  return () => {
+    try {
+      sub.remove()
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+}
+
+/**
  * Schedules a single local OS notification with exact MOB-041 channel/sound routing.
  * Never triggers manual audio playback on top of the OS notification.
  */

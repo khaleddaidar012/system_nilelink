@@ -27,6 +27,7 @@ export type AppRouteId =
   | "auth_forgot_password"
   | "auth_register"
   | "account_onboarding"
+  | "notif_permission"
   | "customer_home"
   | "staff_home"
   | "settings"
@@ -227,6 +228,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "auth_verify_otp" ||
     route === "auth_forgot_password" ||
     route === "auth_register" ||
+    route === "notif_permission" ||
     route === "settings" ||
     route === "diagnostics" ||
     route === "design_system" ||

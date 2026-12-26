@@ -7,3 +7,4 @@ export async function requestOsNotificationPermission() {
   return readOsNotificationPermission()
 }
 export const getNativePushToken = async () => null
+export const subscribeToNativePushTokenRotation = (_onTokenRotated: (token: string) => void) => () => {}

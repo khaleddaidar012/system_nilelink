@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar"
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 import { AppHeader } from "./src/components/ui"
 import { BiometricPromptSheet } from "./src/components/auth/BiometricPromptSheet"
+import { NotificationPermissionPrimer } from "./src/components/notifications/NotificationPermissionPrimer"
 import { ApiContractScreen } from "./src/screens/ApiContractScreen"
 import { AccountOnboardingScreen } from "./src/screens/AccountOnboardingScreen"
 import { CustomerHomeScreen } from "./src/screens/CustomerHomeScreen"
@@ -87,9 +88,13 @@ import {
   readOsNotificationPermission,
   registerForegroundNotificationHandler,
   requestOsNotificationPermission,
+  subscribeToNativePushTokenRotation,
   type PermissionState,
 } from "./src/notifications/expoNotificationsRuntime"
-import type { SoundChoice } from "./src/notifications/soundConfig"
+import { openDeviceNotificationSettings } from "./src/notifications/deviceSettings"
+import { createMobilePushRegistrationManager } from "./src/notifications/pushRegistrationStorage"
+import type { PushRegistrationSyncContext } from "./src/notifications/pushRegistrationCore"
+import { ANDROID_CHANNELS, type SoundChoice } from "./src/notifications/soundConfig"
 import { isRtlLocale, TRANSLATIONS, type AppLocale } from "./src/i18n/translations"
 import { getPalette, type ResolvedTheme, type ThemeMode } from "./src/theme/tokens"
 import { NileLinkMobileApiClient } from "./src/services/apiClient"
@@ -107,6 +112,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "auth_forgot_password",
   "auth_register",
   "account_onboarding",
+  "notif_permission",
   "customer_home",
   "settings",
   "diagnostics",
@@ -126,6 +132,9 @@ function readRequestedWebRoute(): AppRouteId | null {
     if (raw === "design-system") return "design_system"
     if (raw === "forgot-password" || raw === "forgot_password") return "auth_forgot_password"
     if (raw === "biometric_prompt" || raw === "face-id" || raw === "biometrics") return "auth_signin"
+    if (raw === "notif_permission" || raw === "notifications_permission" || raw === "push_permission") {
+      return "notif_permission"
+    }
     if (
       raw === "verify_contact" ||
       raw === "setup_checklist" ||
@@ -193,6 +202,11 @@ export default function App() {
   const [previewOnboardingStage, setPreviewOnboardingStage] =
     useState<AccountOnboardingStage | null>(null)
   const [previewSimulateFinancialsError, setPreviewSimulateFinancialsError] = useState(false)
+  const [notifPrimerVisible, setNotifPrimerVisible] = useState(false)
+  const [notifPrimerBusy, setNotifPrimerBusy] = useState(false)
+  const [notifPrimerStatus, setNotifPrimerStatus] = useState<string | null>(null)
+  const [notifPrimerError, setNotifPrimerError] = useState<string | null>(null)
+  const [previewNotifState, setPreviewNotifState] = useState<PermissionState | null>(null)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -212,6 +226,42 @@ export default function App() {
   const prefsRef = useRef(prefs)
   prefsRef.current = prefs
   const apiClient = useMemo(() => new NileLinkMobileApiClient(), [])
+  const pushRegistrationManager = useMemo(
+    () => createMobilePushRegistrationManager(apiClient),
+    [apiClient],
+  )
+
+  const buildPushSyncContext = useCallback(
+    (userId: string): PushRegistrationSyncContext => ({
+      userId,
+      platform: Platform.OS === "ios" ? "ios" : "android",
+      channelVersion: ANDROID_CHANNELS.schemaVersion,
+      soundEnabled: prefsRef.current.sound.soundEnabled,
+      soundChoice: prefsRef.current.sound.soundChoice,
+      locale: prefsRef.current.locale,
+    }),
+    [],
+  )
+
+  const maybePromptNotificationsAfterAuth = useCallback(
+    async (userId: string) => {
+      if (Platform.OS === "web") return
+      const check = await pushRegistrationManager.shouldPromptAfterAuth(userId)
+      setPermissionState(check.permission)
+      if (check.permission === "granted") {
+        await pushRegistrationManager
+          .ensureRegisteredOnce(buildPushSyncContext(userId))
+          .catch(() => setSyncWarning(true))
+        return
+      }
+      if (check.shouldShowPrimer) {
+        setNotifPrimerError(null)
+        setNotifPrimerStatus(null)
+        setNotifPrimerVisible(true)
+      }
+    },
+    [buildPushSyncContext, pushRegistrationManager],
+  )
 
   const resolvedTheme: ResolvedTheme =
     prefs.themeMode === "system"
@@ -274,12 +324,27 @@ export default function App() {
           const verified = extractSessionFromAuthMe(me)
           if (verified) {
             await saveSessionMetadata(verified)
+            if (active) setActiveAuthRecord(verified)
             resolvedSession = {
               status: "authenticated",
               role: verified.role,
               userName: `${verified.firstName} ${verified.lastName}`.trim(),
               companyName: verified.companyName,
               accountStatus: verified.accountStatus,
+            }
+            if (perm === "granted") {
+              void pushRegistrationManager
+                .ensureRegisteredOnce({
+                  userId: verified.userId,
+                  platform: Platform.OS === "ios" ? "ios" : "android",
+                  channelVersion: ANDROID_CHANNELS.schemaVersion,
+                  soundEnabled: nextPrefs.sound.soundEnabled,
+                  soundChoice: nextPrefs.sound.soundChoice,
+                  locale: nextPrefs.locale,
+                })
+                .catch(() => {
+                  if (active) setSyncWarning(true)
+                })
             }
           } else {
             await clearSessionMetadata()
@@ -369,6 +434,38 @@ export default function App() {
         return
       }
 
+      // MOB-015 direct preview shortcuts for Notifications Permission Primer (undetermined / denied / granted)
+      if (
+        rawScreenParam === "notif_permission" ||
+        rawScreenParam === "notifications_permission" ||
+        rawScreenParam === "push_permission"
+      ) {
+        const stateParam =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              ).get("state")
+            : null
+        const previewPerm: PermissionState =
+          stateParam === "denied"
+            ? "denied"
+            : stateParam === "granted"
+              ? "granted"
+              : "undetermined"
+        setPreviewNotifState(previewPerm)
+        setNotifPrimerError(null)
+        setNotifPrimerStatus(null)
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("notif_permission")
+        return
+      }
+
       // MOB-014 direct preview shortcut for Customer Home (including isolated financials fault mode)
       if (rawScreenParam === "customer_home") {
         const simParam =
@@ -451,15 +548,41 @@ export default function App() {
     }
   }, [apiClient, bootNonce])
 
-  // MOB-029 & MOB-015: Re-check actual OS notification permission when returning from Device Settings.
+  // MOB-029 & MOB-015: Re-check actual OS notification permission when returning from Device Settings,
+  // auto-register once when enabled, or revoke subscription when turned off at the OS level.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
-        void readOsNotificationPermission().then(setPermissionState)
+        void readOsNotificationPermission().then((nextPerm) => {
+          setPermissionState(nextPerm)
+          if (Platform.OS === "web" || !activeAuthRecord?.userId) return
+          if (nextPerm === "granted") {
+            void pushRegistrationManager
+              .ensureRegisteredOnce(buildPushSyncContext(activeAuthRecord.userId))
+              .then(() => {
+                setSyncWarning(false)
+                setNotifPrimerVisible(false)
+              })
+              .catch(() => setSyncWarning(true))
+          } else if (nextPerm === "denied") {
+            void pushRegistrationManager.revokeCurrentDevice(activeAuthRecord.userId)
+          }
+        })
       }
     })
     return () => subscription.remove()
-  }, [])
+  }, [activeAuthRecord?.userId, buildPushSyncContext, pushRegistrationManager])
+
+  // MOB-015: Listen for OS FCM/APNs push token rotation while authenticated.
+  useEffect(() => {
+    if (Platform.OS === "web" || !activeAuthRecord?.userId) return
+    return subscribeToNativePushTokenRotation((newToken) => {
+      void pushRegistrationManager
+        .handleTokenRotation(buildPushSyncContext(activeAuthRecord.userId), newToken)
+        .then(() => setSyncWarning(false))
+        .catch(() => setSyncWarning(true))
+    })
+  }, [activeAuthRecord?.userId, buildPushSyncContext, pushRegistrationManager])
 
   const navigateTo = useCallback(
     (nextRoute: AppRouteId) => {
@@ -545,9 +668,12 @@ export default function App() {
         setBiometricError(null)
         setBiometricInfo(null)
         setBiometricSheetMode("enroll")
+      } else {
+        // MOB-015: If biometric sheet is not shown, run push permission primer / silent device sync
+        await maybePromptNotificationsAfterAuth(record.userId)
       }
     },
-    [apiClient, biometricCapability, pendingDestination],
+    [apiClient, biometricCapability, maybePromptNotificationsAfterAuth, pendingDestination],
   )
 
   const handleRequireOtp = useCallback(
@@ -563,9 +689,15 @@ export default function App() {
   const handleSimulateSession = useCallback(
     (mode: "guest" | "customer" | "staff") => {
       if (mode === "guest") {
-        const previousUserId = apiClient.scopeGuard.getScope()?.userId
+        const previousUserId = apiClient.scopeGuard.getScope()?.userId ?? activeAuthRecord?.userId
         if (Platform.OS !== "web") {
-          void apiClient.logout().catch(() => undefined)
+          // MOB-015: Revoke device push subscription BEFORE clearing session credentials on logout.
+          void pushRegistrationManager
+            .revokeCurrentDevice(previousUserId)
+            .catch(() => undefined)
+            .finally(() => {
+              void apiClient.logout().catch(() => undefined)
+            })
         } else {
           apiClient.scopeGuard.clearScope()
         }
@@ -573,10 +705,11 @@ export default function App() {
           void mobileOfflineCache.purgeAccount(previousUserId)
           void mobileUploadQueue.purgeAccountOnLogout(previousUserId)
         }
-        // MOB-006, MOB-008 & MOB-009: Unlink biometrics and reset guest/registration prefill on sign out
+        // MOB-006, MOB-008, MOB-009 & MOB-015: Unlink biometrics, close primer, and reset guest prefill
         void mobileBiometricManager.revokeBinding()
         setBiometricBinding(null)
         setBiometricSheetMode(null)
+        setNotifPrimerVisible(false)
         setActiveAuthRecord(null)
         setGuestNav(createCleanGuestNavigationContext())
         setRegistrationPrefill(null)
@@ -639,10 +772,26 @@ export default function App() {
     syncWebQueryRoute(decision.route)
   }, [])
 
-  const persistAndSync = useCallback(async (next: UserAppPreferences) => {
-    setPrefs(next)
-    await saveUserPreferences(next)
-  }, [])
+  const persistAndSync = useCallback(
+    async (next: UserAppPreferences) => {
+      setPrefs(next)
+      await saveUserPreferences(next)
+      if (Platform.OS !== "web" && activeAuthRecord?.userId && permissionState === "granted") {
+        void pushRegistrationManager
+          .ensureRegisteredOnce({
+            userId: activeAuthRecord.userId,
+            platform: Platform.OS === "ios" ? "ios" : "android",
+            channelVersion: ANDROID_CHANNELS.schemaVersion,
+            soundEnabled: next.sound.soundEnabled,
+            soundChoice: next.sound.soundChoice,
+            locale: next.locale,
+          })
+          .then(() => setSyncWarning(false))
+          .catch(() => setSyncWarning(true))
+      }
+    },
+    [activeAuthRecord?.userId, permissionState, pushRegistrationManager],
+  )
 
   const handleChangeLocale = useCallback(
     (locale: AppLocale) => {
@@ -700,8 +849,83 @@ export default function App() {
   )
 
   const handleRequestPermission = useCallback(async () => {
+    if (Platform.OS !== "web" && activeAuthRecord?.userId) {
+      const result = await pushRegistrationManager.requestPermissionAndRegister(
+        buildPushSyncContext(activeAuthRecord.userId),
+      )
+      setPermissionState(result.permission)
+      if (result.registered) setSyncWarning(false)
+      return
+    }
     const nextState = await requestOsNotificationPermission()
     setPermissionState(nextState)
+  }, [activeAuthRecord?.userId, buildPushSyncContext, pushRegistrationManager])
+
+  const handleAllowNotificationsFromPrimer = useCallback(async () => {
+    setNotifPrimerError(null)
+    setNotifPrimerStatus(null)
+    if (Platform.OS === "web") {
+      // Never fake the native OS permission dialog in web preview!
+      setNotifPrimerStatus(
+        prefsRef.current.locale === "ar"
+          ? "في تطبيق الهاتف الفعلي سيفتح هنا حوار إذن نظام Android/iOS الرسمي ويتم تسجيل الجهاز مرة واحدة في D1."
+          : "On Android & iOS builds, the native OS permission dialog opens here and registers this device once in D1.",
+      )
+      return
+    }
+    const uid = activeAuthRecord?.userId
+    setNotifPrimerBusy(true)
+    try {
+      if (uid) {
+        const res = await pushRegistrationManager.requestPermissionAndRegister(
+          buildPushSyncContext(uid),
+        )
+        setPermissionState(res.permission)
+        if (res.permission === "granted") {
+          setSyncWarning(false)
+          setNotifPrimerStatus(
+            prefsRef.current.locale === "ar"
+              ? "تم تفعيل الإشعارات وتسجيل جهازك بنجاح."
+              : "Notifications enabled and device registered.",
+          )
+          setTimeout(() => {
+            setNotifPrimerVisible(false)
+            setNotifPrimerStatus(null)
+          }, 700)
+        }
+      } else {
+        const nextPerm = await requestOsNotificationPermission()
+        setPermissionState(nextPerm)
+        if (nextPerm === "granted") setNotifPrimerVisible(false)
+      }
+    } catch {
+      setNotifPrimerError(
+        prefsRef.current.locale === "ar"
+          ? "تعذر تسجيل الجهاز الآن، لكن يمكنك متابعة استخدام التطبيق بشكل طبيعي."
+          : "Could not register this device right now, but you can continue using the app normally.",
+      )
+    } finally {
+      setNotifPrimerBusy(false)
+    }
+  }, [activeAuthRecord?.userId, buildPushSyncContext, pushRegistrationManager])
+
+  const handleContinueWithoutNotifications = useCallback(async () => {
+    if (activeAuthRecord?.userId && Platform.OS !== "web") {
+      await pushRegistrationManager.deferPrimer(activeAuthRecord.userId)
+    }
+    setNotifPrimerVisible(false)
+    setNotifPrimerStatus(null)
+    setNotifPrimerError(null)
+    if (activeRoute === "notif_permission") {
+      setPreviewNotifState(null)
+      const next = session.status === "authenticated" ? getHomeRouteForRole(session.role) : "guest_home"
+      setActiveRoute(next)
+      syncWebQueryRoute(next)
+    }
+  }, [activeAuthRecord?.userId, activeRoute, pushRegistrationManager, session.role, session.status])
+
+  const handleOpenDeviceSettingsFromPrimer = useCallback(async () => {
+    await openDeviceNotificationSettings()
   }, [])
 
   // MOB-006: Handle biometric enrollment or biometric session unlock
@@ -746,9 +970,11 @@ export default function App() {
         }
         setBiometricBinding(enrolled.binding)
         setBiometricInfo(t.biometricEnabledNotice)
+        const nextUid = targetRecord.userId
         setTimeout(() => {
           setBiometricSheetMode(null)
           setBiometricInfo(null)
+          void maybePromptNotificationsAfterAuth(nextUid)
         }, 700)
         return
       }
@@ -831,6 +1057,9 @@ export default function App() {
       const uid = activeAuthRecord?.userId ?? "usr_preview_biometric"
       await mobileBiometricManager.skipForUser(uid)
       setBiometricSheetMode(null)
+      if (activeAuthRecord?.userId) {
+        void maybePromptNotificationsAfterAuth(activeAuthRecord.userId)
+      }
       return
     }
     // Unlock mode fallback -> stay on Sign In with password input ready
@@ -1106,6 +1335,27 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "notif_permission") {
+      return (
+        <NotificationPermissionPrimer
+          presentation="screen"
+          visible
+          permissionState={previewNotifState ?? permissionState}
+          busy={notifPrimerBusy}
+          statusMessage={notifPrimerStatus}
+          errorMessage={notifPrimerError}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onAllowNotifications={() => void handleAllowNotificationsFromPrimer()}
+          onOpenDeviceSettings={() => void handleOpenDeviceSettingsFromPrimer()}
+          onContinueLater={() => void handleContinueWithoutNotifications()}
+        />
+      )
+    }
+
     if (activeRoute === "customer_home") {
       return (
         <CustomerHomeScreen
@@ -1278,6 +1528,20 @@ export default function App() {
                 }
               : undefined
           }
+        />
+        <NotificationPermissionPrimer
+          presentation="sheet"
+          visible={notifPrimerVisible && activeRoute !== "notif_permission"}
+          permissionState={permissionState}
+          busy={notifPrimerBusy}
+          statusMessage={notifPrimerStatus}
+          errorMessage={notifPrimerError}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onAllowNotifications={() => void handleAllowNotificationsFromPrimer()}
+          onOpenDeviceSettings={() => void handleOpenDeviceSettingsFromPrimer()}
+          onContinueLater={() => void handleContinueWithoutNotifications()}
         />
       </SafeAreaView>
     </SafeAreaProvider>

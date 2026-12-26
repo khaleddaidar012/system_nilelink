@@ -307,6 +307,52 @@ export type PersistentDeliveryDispatcher = (
 ) => Promise<PushDispatchResult>
 
 /**
+ * MOB-015: Strictly redacted push delivery outcome log record.
+ * Records ONLY non-sensitive operational fields (NEVER title, body, pushToken,
+ * deepLink, or payloadJson).
+ */
+export interface RedactedPushDeliveryOutcomeLog {
+  deliveryId: string
+  userId: string
+  deviceId: string
+  platform: NotificationPlatform
+  provider: "fcm" | "apns"
+  status: PushDispatchResult["status"]
+  delivered: boolean
+  soundAction: NotificationSoundAction
+  isFinalInGroup: boolean
+  providerMessageId: string | null
+  errorCode: string | null
+  tokenRevoked: boolean
+  dispatchedAt: string
+}
+
+export function formatRedactedDeliveryOutcomeLog(params: {
+  deliveryId: string
+  device: Pick<MobilePushDeviceRecord, "userId" | "deviceId" | "platform">
+  decision: Pick<ResolvedSoundDecision, "soundAction" | "playSound">
+  isFinalInGroup: boolean
+  result: PushDispatchResult
+  nowIso: string
+}): RedactedPushDeliveryOutcomeLog {
+  return {
+    deliveryId: params.deliveryId,
+    userId: params.device.userId,
+    deviceId: params.device.deviceId,
+    platform: params.device.platform,
+    provider: params.result.provider,
+    status: params.result.status,
+    delivered: params.result.delivered,
+    soundAction: params.decision.soundAction,
+    isFinalInGroup: params.isFinalInGroup,
+    providerMessageId: params.result.providerMessageId ?? null,
+    errorCode: params.result.errorCode ?? null,
+    tokenRevoked: params.result.status === "invalid_token",
+    dispatchedAt: params.nowIso,
+  }
+}
+
+/**
  * D1-backed persistent coordinator for Cloudflare Workers so smart grouping
  * works reliably even when the mobile application is backgrounded or terminated
  * AND when consecutive events hit different serverless Worker isolates.
@@ -317,6 +363,7 @@ export class D1NotificationDeliveryCoordinator {
   private readonly devices: D1MobileDeviceStore
   private readonly dispatch: PersistentDeliveryDispatcher
   private readonly nowMs: () => number
+  private readonly onDeliveryLogged?: (entry: RedactedPushDeliveryOutcomeLog) => void
 
   constructor(
     db: D1Binding,
@@ -325,6 +372,7 @@ export class D1NotificationDeliveryCoordinator {
       pushConfig?: PushProviderConfig
       dispatcher?: PersistentDeliveryDispatcher
       nowMs?: () => number
+      onDeliveryLogged?: (entry: RedactedPushDeliveryOutcomeLog) => void
     } = {},
   ) {
     this.db = db
@@ -333,6 +381,7 @@ export class D1NotificationDeliveryCoordinator {
     const config = options.pushConfig ?? readPushProviderConfigFromEnv()
     this.dispatch = options.dispatcher ?? ((env, dec) => dispatchToPushProvider(env, dec, config))
     this.nowMs = options.nowMs ?? (() => Date.now())
+    this.onDeliveryLogged = options.onDeliveryLogged
   }
 
   private async tryInsertDeliveryRow(params: {
@@ -394,6 +443,17 @@ export class D1NotificationDeliveryCoordinator {
     const result = await this.dispatch(envelope, decision)
     if (result.status === "invalid_token") {
       await this.devices.revokeByPushToken(device.pushToken, nowIso)
+    }
+    const logEntry = formatRedactedDeliveryOutcomeLog({
+      deliveryId,
+      device,
+      decision,
+      isFinalInGroup: envelope.isFinalInGroup,
+      result,
+      nowIso,
+    })
+    if (this.onDeliveryLogged) {
+      this.onDeliveryLogged(logEntry)
     }
     const nextState = result.delivered ? "dispatched" : "failed"
     await this.db

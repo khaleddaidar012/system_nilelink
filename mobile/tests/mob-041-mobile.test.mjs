@@ -272,4 +272,11 @@ test("EAS Build config (`eas.json`) defines preview APK/IPA and production AAB/I
   assert.equal(eas.build.production.android.buildType, "app-bundle")
   assert.equal(eas.build.production.env.NILELINK_APP_ENV, "production")
   assert.doesNotMatch(raw, /PRIVATE KEY|service_account|AIza/i, "No credentials in eas.json")
+
+  const appConfigSource = await readFile(path.join(MOBILE_ROOT, "app.config.ts"), "utf8")
+  assert.match(appConfigSource, /owner:\s*"nilelink-logistics"/)
+  assert.match(appConfigSource, /slug:\s*"nilelink-logisticsapp"/)
+  assert.match(appConfigSource, /42564baa-baba-4d72-aa96-365c97bcc542/)
+  assert.match(appConfigSource, /com\.nilelink\.logistics/)
+  assert.match(appConfigSource, /com\.nilelink\.logistics\.staging/)
 })

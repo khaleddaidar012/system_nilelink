@@ -6,7 +6,7 @@ const APP_ENV = process.env.NILELINK_APP_ENV === "staging" ? "staging" : "produc
 const API_BASE_URL =
   process.env.NILELINK_API_BASE_URL ||
   (APP_ENV === "staging" ? "https://staging.nilelinklogistics.com" : "https://nilelinklogistics.com")
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID?.trim() || undefined
+const EAS_PROJECT_ID = "42564baa-baba-4d72-aa96-365c97bcc542"
 const GOOGLE_SERVICES_FILE = (() => {
   const fromEnv = process.env.GOOGLE_SERVICES_JSON?.trim()
   if (fromEnv && existsSync(fromEnv)) return fromEnv
@@ -16,7 +16,8 @@ const GOOGLE_SERVICES_FILE = (() => {
 
 const config: ExpoConfig = {
   name: "NileLink Logistics",
-  slug: "nilelink-logistics",
+  owner: "nilelink-logistics",
+  slug: "nilelink-logisticsapp",
   version: "1.0.0",
   runtimeVersion: {
     policy: "appVersion",
@@ -71,7 +72,9 @@ const config: ExpoConfig = {
     appEnv: APP_ENV,
     apiBaseUrl: API_BASE_URL,
     allowedApiHosts: ["nilelinklogistics.com", "staging.nilelinklogistics.com"],
-    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
+    eas: {
+      projectId: EAS_PROJECT_ID,
+    },
     notificationSound: {
       iosFilename: "Stamp-362622.wav",
       androidResourceName: "stamp_362622",

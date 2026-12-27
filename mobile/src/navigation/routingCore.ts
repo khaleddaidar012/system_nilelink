@@ -48,6 +48,7 @@ export type AppRouteId =
   | "portal_communication_channels"
   | "customer_home"
   | "staff_home"
+  | "staff_more"
   | "settings"
   | "diagnostics"
   | "design_system"
@@ -290,7 +291,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
   ) {
     return isCustomerRole(role) || isStaffRole(role)
   }
-  if (route === "staff_home") return isStaffRole(role)
+  if (route === "staff_home" || route === "staff_more") return isStaffRole(role)
   return false
 }
 

@@ -1075,6 +1075,15 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-030: Fetches staff operational analytics counters (`GET /api/admin/analytics/overview`). */
+  async getAdminAnalyticsOverview() {
+    return this.execute<Record<string, unknown>>(
+      "/api/admin/analytics/overview",
+      { method: "GET" },
+      { operation: "admin.analytics.overview" },
+    )
+  }
+
   async listAdminRequests() {
     return this.execute<Record<string, unknown>>(
       "/api/admin/requests",

@@ -7,6 +7,8 @@ import type { Actor, WorkflowInput, WorkflowStore } from "./runtime"
 import { firstLaunchBackupMonitor } from "../backup/d1-monitor"
 import { isApprovedFirstLaunchRequest } from "../db/staging-context.mjs"
 import { liveEmailConfigured } from "../email/readiness"
+import { canAccessAccounts } from "../auth/accounts-access"
+import { isReadOnlyDesigner, sanitizeStaffPermissions, staffCategoryOf } from "../auth/staff-categories"
 
 const day = 86400000
 function json(data: unknown) { const result = response(data); result.headers.set("Cache-Control", "no-store"); return result }
@@ -92,30 +94,107 @@ export async function accountAnalytics(store: WorkflowStore, actor: Actor) {
 export async function systemOverview(store: WorkflowStore, actor: Actor) {
   requireStaff(actor.user)
   const current = new Date().toISOString()
-  const backups = await firstLaunchBackupMonitor()
-  const result = await store.db.batch<any>([
+  const isSuperAdmin = actor.user.role === "super_admin"
+  const rawPerms = sanitizeStaffPermissions({ ...(actor.user.staffPermissions || {}) }) as Record<string, unknown>
+  const readOnly = isReadOnlyDesigner(actor.user)
+  const staffCategory = staffCategoryOf(actor.user) ?? (isSuperAdmin ? "admin" : "operations")
+
+  const canReviewDocuments = isSuperAdmin || Boolean(rawPerms.canReviewDocuments)
+  const canManageCustomers = isSuperAdmin || Boolean(rawPerms.canManageCustomers)
+  const canViewRequests = isSuperAdmin || rawPerms.canViewShipmentData !== false
+  const canAccessAccountsPerm =
+    isSuperAdmin || (staffCategory !== "operations" && canAccessAccounts(actor.user))
+  const canViewFinancials =
+    isSuperAdmin ||
+    canAccessAccountsPerm ||
+    (staffCategory !== "operations" &&
+      Boolean(
+        rawPerms.createInvoice ||
+          rawPerms.editInvoice ||
+          rawPerms.issueTaxInvoice ||
+          rawPerms.viewCustomerStatements,
+      ))
+  const canSendAlerts = isSuperAdmin || (!readOnly && Boolean(rawPerms.canSendAlerts))
+  const canManageBackups = isSuperAdmin || Boolean(rawPerms.canManageBackups)
+
+  const backups = canManageBackups
+    ? await firstLaunchBackupMonitor()
+    : { agentStatus: "unknown", monitoring: "restricted", missedScheduledBackup: false, isBackupOverdue: false, latestBackupStatus: "unknown" }
+
+  const queries = [
     store.db.prepare("SELECT role, status, count(*) AS count FROM users WHERE role IN ('staff','super_admin') GROUP BY role, status"),
     store.db.prepare("SELECT id, data FROM users WHERE role IN ('staff','super_admin') ORDER BY createdAt DESC, id DESC LIMIT 5"),
     store.db.prepare("SELECT id, data FROM system_audit_logs ORDER BY createdAt DESC, id DESC LIMIT 10"),
     store.db.prepare("SELECT state, count(*) AS count FROM _nilelink_delivery_jobs GROUP BY state"),
-  ])
+    store.db.prepare(`SELECT count(*) AS totalCustomers, coalesce(sum(accountStatus='active'),0) AS activeCustomers, coalesce(sum(accountStatus='warning'),0) AS warningCustomers, coalesce(sum(accountStatus='inactive'),0) AS inactiveCustomers FROM customers`),
+    store.db.prepare(`SELECT coalesce(sum(status='pending_review'),0) AS pendingReviewDocs, coalesce(sum(status='expiring_soon'),0) AS expiringSoonDocs, coalesce(sum(status='expired'),0) AS expiredDocs FROM documents WHERE isArchived = 0`),
+    store.db.prepare(`SELECT count(*) AS totalServiceRequests, coalesce(sum(status IN ('submitted','document_required','document_under_review','quote_pending','quote_provided','quote_accepted','processing')),0) AS pendingServiceRequests, coalesce(sum(status='quote_pending'),0) AS quotePendingRequests, coalesce(sum(status='processing'),0) AS processingRequests FROM customer_requests`),
+    store.db.prepare(`SELECT count(*) AS totalInvoices, coalesce(sum(status IN ('issued','sent','partially_paid','overdue')),0) AS openInvoicesCount, coalesce(sum(status='paid'),0) AS paidInvoicesCount FROM invoices WHERE coalesce(json_extract(data, '$.isArchived'), 0) = 0 AND coalesce(status, '') != 'cancelled'`),
+  ]
+  const result = await store.db.batch<any>(queries)
+
   let total = 0, active = 0, inactive = 0
   const roles: Record<string, number> = Object.create(null)
   for (const row of result[0].results) { total += row.count; if (row.status === "active") active += row.count; if (["inactive", "suspended"].includes(row.status)) inactive += row.count; roles[row.role] = (roles[row.role] || 0) + row.count }
-  const backupAttention = backups.monitoring !== "connected" || backups.missedScheduledBackup || backups.isBackupOverdue || backups.latestBackupStatus === "failed"
+  const backupAttention = canManageBackups && (backups.monitoring !== "connected" || backups.missedScheduledBackup || backups.isBackupOverdue || backups.latestBackupStatus === "failed")
   const emailReady = liveEmailConfigured()
+
+  const customerStats = result[4].results[0] || { totalCustomers: 0, activeCustomers: 0, warningCustomers: 0, inactiveCustomers: 0 }
+  const docStats = result[5].results[0] || { pendingReviewDocs: 0, expiringSoonDocs: 0, expiredDocs: 0 }
+  const requestStats = result[6].results[0] || { totalServiceRequests: 0, pendingServiceRequests: 0, quotePendingRequests: 0, processingRequests: 0 }
+  const invoiceStats = result[7].results[0] || { totalInvoices: 0, openInvoicesCount: 0, paidInvoicesCount: 0 }
+
+  // Strictly gate every work-queue metric by live D1 permissions (MOB-030 AC #1 & #2)!
+  const workQueues = {
+    documents: canReviewDocuments ? docStats : null,
+    requests: canViewRequests ? requestStats : null,
+    customers: canManageCustomers || canReviewDocuments || canViewFinancials ? customerStats : null,
+    financials: canViewFinancials ? invoiceStats : null,
+  }
+
   return json({ timestamp: current, systemStatus: backupAttention ? "warning" : "healthy", databaseProvider: "d1", previewOnly: !isApprovedFirstLaunchRequest(),
+    permissions: {
+      role: actor.user.role,
+      staffCategory,
+      readOnly,
+      canReviewDocuments,
+      canManageCustomers,
+      canViewRequests,
+      canViewFinancials,
+      canAccessAccounts: canAccessAccountsPerm,
+      canSendAlerts,
+      canManageBackups,
+      canManageStaff: isSuperAdmin,
+    },
+    workQueues,
     email: { provider: "resend", configured: emailReady, deferred: !emailReady, status: "unknown", smtpStatus: "unknown", imapStatus: "unknown", smtpReachable: false, imapReachable: false, monitoring: emailReady ? "provider-api" : "deferred", queues: { inbound: null, outbound: null, badMail: null, accessible: false }, lastCheck: current, lastSuccessfulCheck: null, lastOutage: null, diagnostics: [], ...(!emailReady ? { error: "D1_EMAIL_PROVIDER_DEFERRED" } : {}) },
     backups,
-    employees: { total, active, inactive, roleDistribution: roles, recentlyAdded: result[1].results.map((row: any) => { const user = JSON.parse(row.data); return { id: row.id, name: `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email, ...fields(user, ["email", "jobTitle", "role", "status", "createdAt"]) } }) },
-    recentActivity: result[2].results.map((row: any) => {
-      const log = JSON.parse(row.data)
-      const title = log.activityVersion === 1 ? activityTitles[log.action] || ["تحديث بيانات", "Updated data"] : null
-      return { id: row.id, ...fields(log, ["event", "operation", "result", "createdAt"]), actorName: log.actor?.name || "System", actorRole: log.actor?.role || "system", titleEn: title?.[1] || log.event || "System event", titleAr: title?.[0] || log.event || "حدث نظام", summaryEn: title ? log.target?.label || "Recorded activity" : "Historical system activity", summaryAr: title ? log.target?.label || "حركة مسجلة" : "نشاط مسجل في سجل النظام", ...(title ? { actionUrl: "/admin/activity" } : {}) }
-    }),
+    employees: {
+      total,
+      active,
+      inactive,
+      roleDistribution: roles,
+      recentlyAdded: isSuperAdmin
+        ? result[1].results.map((row: any) => { const user = JSON.parse(row.data); return { id: row.id, name: `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email, ...fields(user, ["email", "jobTitle", "role", "status", "createdAt"]) } })
+        : [],
+    },
+    recentActivity: result[2].results
+      .map((row: any) => {
+        const log = JSON.parse(row.data)
+        return { id: row.id, log }
+      })
+      .filter(({ log }: { log: any }) => {
+        if (canViewFinancials) return true
+        const hay = `${log.event || ""} ${log.action || ""} ${log.operation || ""}`.toLowerCase()
+        return !/(invoice|payment|account|ledger|treasury|fx|statement|cashbox|journal|month_close)/i.test(hay)
+      })
+      .map(({ id, log }: { id: string; log: any }) => {
+        const title = log.activityVersion === 1 ? activityTitles[log.action] || ["تحديث بيانات", "Updated data"] : null
+        return { id, ...fields(log, ["event", "operation", "result", "createdAt"]), actorName: log.actor?.name || "System", actorRole: log.actor?.role || "system", titleEn: title?.[1] || log.event || "System event", titleAr: title?.[0] || log.event || "حدث نظام", summaryEn: title ? log.target?.label || "Recorded activity" : "Historical system activity", summaryAr: title ? log.target?.label || "حركة مسجلة" : "نشاط مسجل في سجل النظام", ...(title ? { actionUrl: "/admin/activity" } : {}) }
+      }),
     deliveryJobs: Object.fromEntries(result[3].results.map((row: any) => [row.state, row.count])),
     alerts: [
       ...(!emailReady ? [{ id: "d1-mail-deferred", level: "info", source: "email", titleEn: "Email setup deferred", titleAr: "إعداد البريد مؤجل", messageEn: "An email provider has not been selected. Email sending is disabled.", messageAr: "لم يُحدد مزود البريد بعد. الإرسال بالبريد غير مفعّل." }] : []),
-      ...(backups.monitoring !== "connected" || backups.missedScheduledBackup || backups.isBackupOverdue || backups.latestBackupStatus === "failed" ? [{ id: "d1-backup-attention", level: "warning", source: "backup", titleEn: "Backup monitoring needs review", titleAr: "النسخ الاحتياطي يحتاج مراجعة", messageEn: "Backup records are unavailable, overdue, or report a recent failure. Open backup details.", messageAr: "تعذر قراءة سجلات النسخ أو تأخر التنفيذ أو سُجل فشل حديث. راجع تفاصيل النسخ." }] : []),
+      ...(backupAttention ? [{ id: "d1-backup-attention", level: "warning", source: "backup", titleEn: "Backup monitoring needs review", titleAr: "النسخ الاحتياطي يحتاج مراجعة", messageEn: "Backup records are unavailable, overdue, or report a recent failure. Open backup details.", messageAr: "تعذر قراءة سجلات النسخ أو تأخر التنفيذ أو سُجل فشل حديث. راجع تفاصيل النسخ." }] : []),
     ] })
 }

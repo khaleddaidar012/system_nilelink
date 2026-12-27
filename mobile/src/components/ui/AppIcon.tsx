@@ -54,6 +54,9 @@ export type AppIconName =
   | "refresh-cw"
   | "file-plus"
   | "message-square"
+  | "menu"
+  | "wallet"
+  | "log-out"
 
 type IconNode = readonly ["path" | "circle" | "rect" | "line" | "polyline" | "polygon", Record<string, string | number>]
 
@@ -963,6 +966,72 @@ const ICON_NODES: Record<AppIconName, readonly IconNode[]> = {
       "path",
       {
         "d": "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
+      }
+    ]
+  ],
+  "menu": [
+    [
+      "line",
+      {
+        "x1": "4",
+        "x2": "20",
+        "y1": "12",
+        "y2": "12"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "4",
+        "x2": "20",
+        "y1": "6",
+        "y2": "6"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "4",
+        "x2": "20",
+        "y1": "18",
+        "y2": "18"
+      }
+    ]
+  ],
+  "wallet": [
+    [
+      "path",
+      {
+        "d": "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"
+      }
+    ]
+  ],
+  "log-out": [
+    [
+      "path",
+      {
+        "d": "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
+      }
+    ],
+    [
+      "polyline",
+      {
+        "points": "16 17 21 12 16 7"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "21",
+        "x2": "9",
+        "y1": "12",
+        "y2": "12"
       }
     ]
   ]

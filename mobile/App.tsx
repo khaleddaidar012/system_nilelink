@@ -71,6 +71,12 @@ import {
   CommunicationChannelsScreen,
   type ChannelsPreviewSim,
 } from "./src/screens/CommunicationChannelsScreen"
+import { TeamOverviewScreen } from "./src/screens/TeamOverviewScreen"
+import { TeamMoreScreen } from "./src/screens/TeamMoreScreen"
+import type {
+  StaffOverviewSnapshot,
+  TeamPreviewRolePreset,
+} from "./src/staff/teamOverviewCore"
 import type { PortalProfileBundle } from "./src/portal/profileCore"
 import {
   resolveEffectiveTheme,
@@ -222,6 +228,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_security",
   "portal_communication_channels",
   "customer_home",
+  "staff_home",
+  "staff_more",
   "settings",
   "diagnostics",
   "design_system",
@@ -304,6 +312,17 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "portal_communication_channels"
     ) {
       return "portal_communication_channels"
+    }
+    if (
+      raw === "team_overview" ||
+      raw === "team" ||
+      raw === "staff_overview" ||
+      raw === "staff_home"
+    ) {
+      return "staff_home"
+    }
+    if (raw === "team_more" || raw === "staff_more") {
+      return "staff_more"
     }
     if (
       raw === "verify_contact" ||
@@ -442,6 +461,9 @@ export default function App() {
   const [channelsReturnRoute, setChannelsReturnRoute] = useState<
     "portal_account" | "portal_security"
   >("portal_account")
+  const [cachedStaffOverview, setCachedStaffOverview] = useState<StaffOverviewSnapshot | null>(null)
+  const [previewTeamRolePreset, setPreviewTeamRolePreset] =
+    useState<TeamPreviewRolePreset>("super_admin")
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
@@ -688,6 +710,68 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-030 direct preview shortcuts for Team Overview & Team More
+      // (`?screen=team_overview&role=super_admin|docs_staff|accounts_staff|designer|customer`,
+      //  `?screen=team_more&role=super_admin|docs_staff|accounts_staff|designer|customer`)
+      if (
+        rawScreenParam === "team_overview" ||
+        rawScreenParam === "team" ||
+        rawScreenParam === "staff_overview" ||
+        rawScreenParam === "staff_home" ||
+        rawScreenParam === "team_more" ||
+        rawScreenParam === "staff_more"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        // Verify AC #1: Customer cannot open Team Overview / Team More link!
+        if (roleParam === "customer") {
+          setSession({
+            status: "authenticated",
+            role: "customer_admin",
+            userName: "معاذ الزناتي",
+            companyName: "شركة الزناتي للاستيراد والتصدير",
+            accountStatus: "active",
+          })
+          setDeniedReason("unauthorized_role_link")
+          setActiveRoute("customer_home")
+          return
+        }
+        const preset: TeamPreviewRolePreset =
+          roleParam === "docs_staff" ||
+          roleParam === "accounts_staff" ||
+          roleParam === "designer"
+            ? roleParam
+            : "super_admin"
+        setPreviewTeamRolePreset(preset)
+        setCachedStaffOverview(null)
+        setDeniedReason(null)
+        setSession({
+          status: "authenticated",
+          role: preset === "super_admin" ? "super_admin" : "staff",
+          userName:
+            preset === "docs_staff"
+              ? "نورهان سمير"
+              : preset === "accounts_staff"
+                ? "كريم عادل"
+                : preset === "designer"
+                  ? "يوسف حسام"
+                  : "محمد الزناتي",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        setActiveRoute(
+          rawScreenParam === "team_more" || rawScreenParam === "staff_more"
+            ? "staff_more"
+            : "staff_home",
+        )
         return
       }
 
@@ -1658,6 +1742,7 @@ export default function App() {
         void mobileBiometricManager.revokeBinding()
         setBiometricBinding(null)
         setBiometricSheetMode(null)
+        setCachedStaffOverview(null)
         setNotifPrimerVisible(false)
         setActiveAuthRecord(null)
         setGuestNav(createCleanGuestNavigationContext())
@@ -3142,23 +3227,96 @@ export default function App() {
 
     if (activeRoute === "staff_home") {
       return (
-        <WorkspaceShellScreen
-          route={activeRoute}
+        <TeamOverviewScreen
+          apiClient={apiClient}
           session={session}
+          previewRolePreset={previewTeamRolePreset}
+          onChangePreviewRolePreset={(preset) => {
+            setPreviewTeamRolePreset(preset)
+            setSession((prev) => ({
+              ...prev,
+              role: preset === "super_admin" ? "super_admin" : "staff",
+            }))
+          }}
+          onOverviewLoaded={setCachedStaffOverview}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
-          deniedReason={deniedReason}
-          restoredDestination={restoredDestination}
-          pendingDestination={pendingDestination}
-          registrationPrefill={null}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
-          onNavigate={navigateTo}
-          onReplaySplash={handleReplaySplash}
-          onReplayOnboarding={() => void handleReplayOnboarding()}
-          onSimulateSession={handleSimulateSession}
-          onTestBlockedAdminLink={handleTestBlockedAdminLink}
+          onOpenMore={() => navigateTo("staff_more")}
+          onOpenMessages={() => {
+            setPreviewMessagesSim("normal")
+            navigateTo("portal_messages")
+          }}
+          onOpenNotifications={() => {
+            setPreviewNotifSim("normal")
+            setActiveNotificationDeepLink(null)
+            navigateTo("portal_notifications")
+          }}
+          onOpenSettings={() => {
+            setSettingsReturnRoute("staff_home")
+            navigateTo("settings")
+          }}
+          onSessionExpired={() => {
+            setCachedStaffOverview(null)
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => {
+            setCachedStaffOverview(null)
+            setDeniedReason("unauthorized_role_link")
+            navigateTo(getHomeRouteForRole(session.role))
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "staff_more") {
+      return (
+        <TeamMoreScreen
+          apiClient={apiClient}
+          session={session}
+          initialOverview={cachedStaffOverview}
+          previewRolePreset={previewTeamRolePreset}
+          onChangePreviewRolePreset={(preset) => {
+            setPreviewTeamRolePreset(preset)
+            setSession((prev) => ({
+              ...prev,
+              role: preset === "super_admin" ? "super_admin" : "staff",
+            }))
+          }}
+          onOverviewUpdated={setCachedStaffOverview}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenOverview={() => navigateTo("staff_home")}
+          onOpenMessages={() => {
+            setPreviewMessagesSim("normal")
+            navigateTo("portal_messages")
+          }}
+          onOpenNotifications={() => {
+            setPreviewNotifSim("normal")
+            setActiveNotificationDeepLink(null)
+            navigateTo("portal_notifications")
+          }}
+          onOpenSettings={() => {
+            setSettingsReturnRoute("staff_more")
+            navigateTo("settings")
+          }}
+          onSignOut={() => handleSimulateSession("guest")}
+          onSessionExpired={() => {
+            setCachedStaffOverview(null)
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => {
+            setCachedStaffOverview(null)
+            setDeniedReason("unauthorized_role_link")
+            navigateTo(getHomeRouteForRole(session.role))
+          }}
         />
       )
     }

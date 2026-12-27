@@ -41,7 +41,25 @@ import {
   DocumentsVaultScreen,
   type DocumentsPreviewSim,
 } from "./src/screens/DocumentsVaultScreen"
-import type { DocumentScopeKind } from "./src/portal/documentsCore"
+import { CameraPermissionPrimerScreen } from "./src/screens/CameraPermissionPrimerScreen"
+import {
+  ScanDocumentScreen,
+  type ScanDocumentPreviewSim,
+} from "./src/screens/ScanDocumentScreen"
+import type {
+  DocumentScopeKind,
+  DocumentUploadContext,
+} from "./src/portal/documentsCore"
+import {
+  resolveCameraPrimerFlow,
+  type CameraPermissionState,
+  type ScannedDocumentCandidate,
+} from "./src/scanner/documentScannerCore"
+import {
+  checkCameraPermission,
+  loadCameraPrimerState,
+  revokeTemporaryLocalUri,
+} from "./src/scanner/cameraRuntime"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
@@ -159,6 +177,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_invoices",
   "portal_invoice_detail",
   "portal_documents",
+  "portal_camera_permission",
+  "portal_scan_document",
   "customer_home",
   "settings",
   "diagnostics",
@@ -207,6 +227,12 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "documents" || raw === "portal_documents" || raw === "docs") {
       return "portal_documents"
+    }
+    if (raw === "camera_permission" || raw === "perm_camera" || raw === "portal_camera_permission") {
+      return "portal_camera_permission"
+    }
+    if (raw === "scan_document" || raw === "scan" || raw === "portal_scan_document") {
+      return "portal_scan_document"
     }
     if (
       raw === "verify_contact" ||
@@ -314,6 +340,12 @@ export default function App() {
   const [documentsScopeTab, setDocumentsScopeTab] = useState<DocumentScopeKind>("account")
   const [focusedDocumentId, setFocusedDocumentId] = useState<string | null>(null)
   const [previewDocumentsSim, setPreviewDocumentsSim] = useState<DocumentsPreviewSim>("normal")
+  const [activeUploadContext, setActiveUploadContext] = useState<DocumentUploadContext | null>(null)
+  const [cameraPermState, setCameraPermState] = useState<CameraPermissionState>("undetermined")
+  const [cameraPromptedBefore, setCameraPromptedBefore] = useState(false)
+  const [previewScanSim, setPreviewScanSim] = useState<ScanDocumentPreviewSim>("viewfinder")
+  const [scannedCandidateHandoff, setScannedCandidateHandoff] =
+    useState<ScannedDocumentCandidate | null>(null)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -548,6 +580,66 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-024 direct preview shortcuts for Camera Primer & Document Scanner
+      if (rawScreenParam === "camera_permission" || rawScreenParam === "perm_camera" || rawScreenParam === "portal_camera_permission") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const stateParam = params?.get("state")
+        const mappedPerm: CameraPermissionState =
+          stateParam === "denied" || stateParam === "permanently_denied"
+            ? "permanently_denied"
+            : stateParam === "unavailable"
+              ? "unavailable"
+              : "undetermined"
+        setCameraPermState(mappedPerm)
+        setCameraPromptedBefore(mappedPerm === "permanently_denied")
+        setActiveUploadContext({
+          scope: "account",
+          entityId: null,
+          category: "tax_card",
+        })
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_camera_permission")
+        return
+      }
+      if (rawScreenParam === "scan_document" || rawScreenParam === "scan" || rawScreenParam === "portal_scan_document") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const simParam = params?.get("sim")
+        setPreviewScanSim(
+          simParam === "low_light" || simParam === "crop" ? simParam : "viewfinder",
+        )
+        setActiveUploadContext({
+          scope: "request",
+          entityId: "req_prev_0041",
+          category: "bill_of_lading",
+          requestTrackingNumber: "NL20260041-1",
+        })
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_scan_document")
         return
       }
 
@@ -2072,6 +2164,13 @@ export default function App() {
           accountScopeUserId={activeAuthRecord?.userId ?? null}
           initialScopeTab={documentsScopeTab}
           focusedDocumentId={focusedDocumentId}
+          readyCandidateBanner={
+            scannedCandidateHandoff
+              ? prefs.locale === "ar"
+                ? `تم تجهيز المستند "${scannedCandidateHandoff.fileName}" محليًا للمراجعة (${Math.max(1, Math.round(scannedCandidateHandoff.sizeBytes / 1024))} KB) — لم يبدأ الرفع بعد (بانتظار شاشة المراجعة MOB-025).`
+                : `Prepared "${scannedCandidateHandoff.fileName}" locally (${Math.max(1, Math.round(scannedCandidateHandoff.sizeBytes / 1024))} KB) — upload NOT started yet (hands off to MOB-025 review).`
+              : null
+          }
           previewSim={previewDocumentsSim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
@@ -2083,6 +2182,28 @@ export default function App() {
             setPreviewRequestDetailMode("full")
             setRequestDetailReturnRoute("portal_requests")
             navigateTo("portal_request_detail")
+          }}
+          onRequestUploadDocument={(ctx) => {
+            setActiveUploadContext(ctx)
+            setScannedCandidateHandoff(null)
+            void (async () => {
+              const [perm, persisted] = await Promise.all([
+                checkCameraPermission(),
+                loadCameraPrimerState(),
+              ])
+              setCameraPermState(perm)
+              setCameraPromptedBefore(persisted.hasPromptedBefore)
+              const flow = resolveCameraPrimerFlow({
+                permission: perm,
+                hasPromptedBefore: persisted.hasPromptedBefore,
+              })
+              if (!flow.showPrimer) {
+                setPreviewScanSim("viewfinder")
+                navigateTo("portal_scan_document")
+              } else {
+                navigateTo("portal_camera_permission")
+              }
+            })()
           }}
           onSessionExpired={() => {
             setSession({ status: "unauthenticated", role: null })
@@ -2138,6 +2259,55 @@ export default function App() {
             setPreviewRequestDetailMode("full")
             setRequestDetailReturnRoute("portal_requests")
             navigateTo("portal_request_detail")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_camera_permission") {
+      return (
+        <CameraPermissionPrimerScreen
+          uploadContext={activeUploadContext}
+          initialPermissionState={cameraPermState}
+          hasPromptedBefore={cameraPromptedBefore}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo("portal_documents")}
+          onCameraGrantedOpenScanner={() => {
+            setPreviewScanSim("viewfinder")
+            navigateTo("portal_scan_document")
+          }}
+          onAlternativeFileSelected={(candidate) => {
+            setScannedCandidateHandoff(candidate)
+            navigateTo("portal_documents")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_scan_document") {
+      return (
+        <ScanDocumentScreen
+          uploadContext={activeUploadContext}
+          previewSim={previewScanSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onCancel={() => {
+            if (scannedCandidateHandoff?.tempUri) {
+              revokeTemporaryLocalUri(scannedCandidateHandoff.tempUri)
+            }
+            setScannedCandidateHandoff(null)
+            navigateTo("portal_documents")
+          }}
+          onReadyForReview={(candidate) => {
+            setScannedCandidateHandoff(candidate)
+            navigateTo("portal_documents")
           }}
         />
       )

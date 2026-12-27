@@ -41,6 +41,10 @@ const config: ExpoConfig = {
       UIBackgroundModes: ["remote-notification"],
       NSFaceIDUsageDescription:
         "Use Face ID to quickly and securely resume your verified NileLink Logistics session.",
+      NSCameraUsageDescription:
+        "Use the camera to scan customs, commercial, and shipping documents clearly before uploading.",
+      NSPhotoLibraryUsageDescription:
+        "Choose existing document photos from your device when scanning is not needed.",
       NileLinkApprovedNotificationSound: "Stamp-362622.wav",
     },
     // MOB-041: Explicitly no critical-alerts entitlement; respect iOS silent switch & Focus/DND.
@@ -57,6 +61,7 @@ const config: ExpoConfig = {
       "android.permission.VIBRATE",
       "android.permission.USE_BIOMETRIC",
       "android.permission.USE_FINGERPRINT",
+      "android.permission.CAMERA",
     ],
     // MOB-041: Never request ACCESS_NOTIFICATION_POLICY (DND bypass).
     blockedPermissions: [

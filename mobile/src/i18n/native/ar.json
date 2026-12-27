@@ -1,4 +1,6 @@
 {
   "CFBundleDisplayName": "نايل لينك للوجستيات",
-  "NSUserNotificationsUsageDescription": "لتنبيهك فور تحديث مراحل الشحنات وعروض الأسعار والفواتير والوثائق."
+  "NSUserNotificationsUsageDescription": "لتنبيهك فور تحديث مراحل الشحنات وعروض الأسعار والفواتير والوثائق.",
+  "NSCameraUsageDescription": "لتصوير ومسح المستندات الجمركية والتجارية بوضوح وقص الحواف قبل الرفع.",
+  "NSPhotoLibraryUsageDescription": "لاختيار صور أو ملفات المستندات الموجودة على جهازك كبديل عن الكاميرا."
 }

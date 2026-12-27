@@ -72,6 +72,7 @@ export interface DocumentsVaultScreenProps {
   accountScopeUserId?: string | null
   initialScopeTab?: DocumentScopeKind
   focusedDocumentId?: string | null
+  readyCandidateBanner?: string | null
   previewSim?: DocumentsPreviewSim
   locale: AppLocale
   themeMode: ThemeMode
@@ -118,6 +119,7 @@ export function DocumentsVaultScreen({
   accountScopeUserId = null,
   initialScopeTab = "account",
   focusedDocumentId = null,
+  readyCandidateBanner = null,
   previewSim = "normal",
   locale,
   resolvedTheme,
@@ -673,6 +675,15 @@ export function DocumentsVaultScreen({
           <StateBanner
             tone="warning"
             message={formatCachedSnapshotTimestamp(cachedAtIso, locale)}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+          />
+        ) : null}
+
+        {readyCandidateBanner ? (
+          <StateBanner
+            tone="positive"
+            message={readyCandidateBanner}
             locale={locale}
             resolvedTheme={resolvedTheme}
           />

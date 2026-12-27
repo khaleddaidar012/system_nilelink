@@ -560,40 +560,73 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
         createdAt:String(parent.data.createdAt||""),
         updatedAt:String(parent.data.updatedAt||""),
         completedAt:parent.data.completedAt?String(parent.data.completedAt):null,
-        timeline:Array.isArray(parent.data.timeline)?parent.data.timeline:[],
+        timeline:Array.isArray(parent.data.timeline)
+          ? parent.data.timeline.map((ev:Record<string,unknown>)=>{
+              if(staffAction)return ev
+              const clean={...ev}
+              delete clean.internalNote
+              return clean
+            })
+          : [],
       }
-      return response({canManage:staffAction&&canOperateRequest(actor,parent.data),canReconcile:staffAction&&actor.user.role==="super_admin",requestRevision:parent.revision,processing:parent.data.status==="processing",completed:parent.data.status==="completed",needsReconciliation:parent.data.status!=="completed"&&ordered.length>0&&ordered.every(s=>s.executionCompleted),request:requestSummary,shipment:shipmentSummary,serviceTracking:services.map((service,index)=>{const stages=serviceStages(service.data as any);return {...fields(ordered[index],["executionOrder","executionLocked","waitingForService"]),serviceId:service.id,serviceKey:service.data.serviceKey,status:String(service.data.status||"pending"),revision:service.revision,stages,currentStageIndex:stages.findIndex(stage=>stage.status!=="completed"),isCompleted:ordered[index].executionCompleted}})})
+      return response({canManage:staffAction&&canOperateRequest(actor,parent.data),canReconcile:staffAction&&actor.user.role==="super_admin",requestRevision:parent.revision,processing:parent.data.status==="processing",completed:parent.data.status==="completed",needsReconciliation:parent.data.status!=="completed"&&ordered.length>0&&ordered.every(s=>s.executionCompleted),request:requestSummary,shipment:shipmentSummary,serviceTracking:services.map((service,index)=>{const rawStages=serviceStages(service.data as any);const stages=staffAction?rawStages:rawStages.map(st=>{const clean={...st};delete clean.internalNote;if(clean.customerNote!==undefined)clean.staffNote=clean.customerNote;return clean});return {...fields(ordered[index],["executionOrder","executionLocked","waitingForService"]),serviceId:service.id,serviceKey:service.data.serviceKey,status:String(service.data.status||"pending"),revision:service.revision,stages,currentStageIndex:stages.findIndex(stage=>stage.status!=="completed"),isCompleted:ordered[index].executionCompleted}})})
     }
     if(!staffAction||!canOperateRequest(actor,parent.data))reject(403,"Only an authorized employee may update service stages")
     const originHeader=http.headers.get("origin")
     const hasBearer=/^Bearer\s+\S+/i.test(http.headers.get("authorization")||"")
     if(originHeader?originHeader!==url.origin:!hasBearer)reject(403,"Invalid origin")
     if(!["processing","completed"].includes(parent.data.status))reject(409,"Begin processing before updating service stages")
-    const parsed=z.object({serviceId:z.string(),stageKey:z.string(),status:z.enum(["not_started","in_progress","completed"]),revision:z.number().int().nonnegative(),staffNote:z.string().trim().max(1000).default("")}).strict().safeParse(await body(args))
+    const parsed=z.object({
+      serviceId:z.string(),
+      stageKey:z.string(),
+      status:z.enum(["not_started","in_progress","completed"]),
+      revision:z.number().int().nonnegative(),
+      staffNote:z.string().trim().max(1000).optional(),
+      customerNote:z.string().trim().max(1000).optional(),
+      internalNote:z.string().trim().max(1000).optional(),
+    }).strict().safeParse(await body(args))
     if(!parsed.success)reject(400,"Invalid stage update")
     const input=parsed.data,service=services.find(row=>row.id===input.serviceId),position=services.findIndex(row=>row.id===input.serviceId)
     if(!service)reject(404,"Service not found")
-    if(service.revision!==input.revision)reject(409,"Service changed. Reload first")
+    // MOB-032: Deduplicate identical milestone save attempts on app resume / reconnect using Idempotency-Key BEFORE revision check!
+    const rawIdemKey=(http.headers.get("idempotency-key")||"").trim()
+    const idemKey=rawIdemKey.length>=8&&rawIdemKey.length<=160?rawIdemKey:null
+    if(idemKey){
+      const existingEvent=(Array.isArray(service.data.timeline)?service.data.timeline:[]).find(
+        (ev:Record<string,unknown>)=>ev&&ev.idempotencyKey===idemKey&&ev.serviceId===service.id&&ev.stageKey===input.stageKey,
+      )
+      if(existingEvent){
+        return response({success:true,changed:false,replayed:true,eventId:existingEvent.eventId??null,revision:service.revision})
+      }
+    }
+    if(service.revision!==input.revision){
+      return response({error:"Service changed. Reload first",code:"REVISION_CONFLICT",currentRevision:service.revision},409)
+    }
     if(ordered[position].executionLocked)reject(409,"Complete the preceding service before starting this one")
     const stages=serviceStages(service.data as any),index=stages.findIndex(stage=>stage.stageKey===input.stageKey)
     if(index<0)reject(400,"Invalid service stage")
+    const hasExplicitSplit=input.customerNote!==undefined||input.internalNote!==undefined
+    const customerFacingNote=hasExplicitSplit?(input.customerNote??""):(input.staffNote??"")
+    const internalTeamNote=hasExplicitSplit?(input.internalNote??""):""
     const previous=stages[index],reopening=previous.status==="completed"&&input.status!=="completed"
-    if(reopening&&(actor.user.role!=="super_admin"||!input.staffNote))reject(403,"An administrator and correction note are required to reopen a completed stage")
+    if(reopening&&(actor.user.role!=="super_admin"||(!customerFacingNote&&!internalTeamNote)))reject(403,"An administrator and correction note are required to reopen a completed stage")
     if(reopening&&(stages.slice(index+1).some(stage=>stage.status!=="not_started")||services.slice(position+1).some(row=>serviceStages(row.data as any).some(stage=>stage.status!=="not_started"))))reject(409,"Later stages have execution history. Review the correction without erasing their work")
     if(input.status!=="not_started"&&stages.slice(0,index).some(stage=>stage.status!=="completed"))reject(409,"Complete earlier stages first")
     if(service.data.serviceKey==="customs_clearance"&&index===0&&input.status==="completed"&&!parent.data.complianceNumber)reject(409,"Provide UCR before completing this stage")
-    if(previous.status===input.status&&(previous.staffNote||"")===input.staffNote)return response({success:true,changed:false})
-    const next=stages.map((stage,i)=>i===index?{...stage,status:input.status,completedAt:input.status==="completed"?(stage.completedAt||now()):null,staffNote:input.staffNote,staffNoteAt:now(),staffName:`${actor.user.firstName} ${actor.user.lastName}`,updatedBy:actor.user._id}:stage)
+    if(previous.status===input.status&&(previous.customerNote??previous.staffNote??"")===customerFacingNote&&(previous.internalNote??"")===internalTeamNote)return response({success:true,changed:false,replayed:false,revision:service.revision})
+    const next=stages.map((stage,i)=>i===index?{...stage,status:input.status,completedAt:input.status==="completed"?(stage.completedAt||now()):null,staffNote:customerFacingNote,customerNote:customerFacingNote,internalNote:internalTeamNote,staffNoteAt:now(),staffName:`${actor.user.firstName} ${actor.user.lastName}`,updatedBy:actor.user._id}:stage)
     const done=next.every(stage=>stage.status==="completed"),nextStatus=done?"completed":input.status==="not_started"&&next.every(stage=>stage.status==="not_started")?"pending":"active"
     const finished=ordered.length>0&&services.every(row=>row.id===service.id?done:executionCompleted(row.data as any))
     const status=finished?"completed":"processing",eventId=crypto.randomUUID(),title=`${serviceLabels[service.data.serviceKey]?.[0]||service.data.serviceKey} — ${previous.labelAr}: ${input.status}`
-    const event={...timeline(actor,status,title,input.staffNote),eventId,eventType:"service_stage_changed",serviceId:service.id,serviceKey:service.data.serviceKey,stageKey:input.stageKey,stageLabelAr:previous.labelAr,stageLabelEn:previous.labelEn,previousStageStatus:previous.status,stageStatus:input.status,actorName:`${actor.user.firstName} ${actor.user.lastName}`}
+    const event={...timeline(actor,status,title,customerFacingNote),eventId,eventType:"service_stage_changed",serviceId:service.id,serviceKey:service.data.serviceKey,stageKey:input.stageKey,stageLabelAr:previous.labelAr,stageLabelEn:previous.labelEn,previousStageStatus:previous.status,stageStatus:input.status,customerNote:customerFacingNote,...(internalTeamNote?{internalNote:internalTeamNote}:{}),...(idemKey?{idempotencyKey:idemKey}:{}),actorName:`${actor.user.firstName} ${actor.user.lastName}`}
     const events=[event]
     if(done&&service.data.status!=="completed")events.push({...timeline(actor,status,"Service completed",""),eventId:crypto.randomUUID(),eventType:"service_completed",serviceId:service.id,serviceKey:service.data.serviceKey} as any)
     const auto=finished&&parent.data.status!=="completed"?autoReadiness(parent.data,actor):null
     if(finished&&parent.data.status!=="completed")events.push({...timeline(actor,"completed","تم الانتهاء من الطلب / Request completed",""),eventId:crypto.randomUUID(),eventType:"request_completed"} as any)
-    await store.commit({checks:[actor.snapshot,...all.filter(row=>row.id!==service.id)],updates:[{before:service,patch:{status:nextStatus,trackingStages:next,timeline:[...(service.data.timeline||[]),event]}},{before:parent,patch:{status,...(auto?.patch??{}),...(finished?{completedAt:parent.data.completedAt||now()}:reopening?{completedAt:null}:{}),timeline:[...(parent.data.timeline||[]),...events]}}],inserts:[...(auto?[{table:"notifications" as const,data:auto.notice}]:[]),{table:"notifications",data:notifyRequest(parent,finished?"تم الانتهاء من الطلب / Request completed":title,`${parent.data.trackingNumber}${input.staffNote?` — ${input.staffNote}`:""}`,{actionUrl:`/portal/requests/${parent.id}`})}]})
-    return response({success:true,changed:true})
+    const customerDeepLink=`nilelink://requests/${parent.id}?serviceId=${service.id}&stageKey=${input.stageKey}`
+    const customerActionUrl=`/portal/requests/${parent.id}?serviceId=${service.id}&stageKey=${input.stageKey}`
+    await store.commit({checks:[actor.snapshot,...all.filter(row=>row.id!==service.id)],updates:[{before:service,patch:{status:nextStatus,trackingStages:next,timeline:[...(service.data.timeline||[]),event]}},{before:parent,patch:{status,...(auto?.patch??{}),...(finished?{completedAt:parent.data.completedAt||now()}:reopening?{completedAt:null}:{}),timeline:[...(parent.data.timeline||[]),...events]}}],inserts:[...(auto?[{table:"notifications" as const,data:auto.notice}]:[]),{table:"notifications",data:notifyRequest(parent,finished?"تم الانتهاء من الطلب / Request completed":title,`${parent.data.trackingNumber}${customerFacingNote?` — ${customerFacingNote}`:""}`,{eventType:input.status==="completed"?"milestone_completed":"service_stage_changed",eventKey:`milestone:${eventId}`,serviceId:service.id,serviceKey:service.data.serviceKey,stageKey:input.stageKey,deepLink:customerDeepLink,actionUrl:customerActionUrl})}]})
+    return response({success:true,changed:true,replayed:false,eventId,revision:service.revision+1})
   }
   if(action==="admin-request-ucr"||action==="request-ucr"){
     const services=await requestServices(store,parent)

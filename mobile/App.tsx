@@ -78,6 +78,7 @@ import {
   TeamManageRequestScreen,
   type DirectStageAttemptParam,
 } from "./src/screens/TeamManageRequestScreen"
+import type { MilestonePreviewSim } from "./src/components/staff/UpdateMilestoneSheet"
 import {
   createIsolatedWebPreviewStaffOverview,
   resolveStaffCapabilities,
@@ -343,7 +344,9 @@ function readRequestedWebRoute(): AppRouteId | null {
     if (
       raw === "team_manage_request" ||
       raw === "staff_manage_request" ||
-      raw === "team_request_detail"
+      raw === "team_request_detail" ||
+      raw === "update_milestone" ||
+      raw === "team_update_milestone"
     ) {
       return "staff_manage_request"
     }
@@ -494,6 +497,8 @@ export default function App() {
   const [teamRequestsRefreshNonce, setTeamRequestsRefreshNonce] = useState<number>(0)
   const [directStageAttemptParam, setDirectStageAttemptParam] =
     useState<DirectStageAttemptParam | null>(null)
+  const [previewOpenMilestoneSheet, setPreviewOpenMilestoneSheet] = useState<boolean>(false)
+  const [previewMilestoneSim, setPreviewMilestoneSim] = useState<MilestonePreviewSim>("normal")
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
@@ -750,7 +755,9 @@ export default function App() {
         rawScreenParam === "staff_requests" ||
         rawScreenParam === "team_manage_request" ||
         rawScreenParam === "staff_manage_request" ||
-        rawScreenParam === "team_request_detail"
+        rawScreenParam === "team_request_detail" ||
+        rawScreenParam === "update_milestone" ||
+        rawScreenParam === "team_update_milestone"
       ) {
         const params =
           Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
@@ -818,6 +825,15 @@ export default function App() {
                 nextStatus: "completed",
               }
             : null,
+        )
+        const openSheet =
+          rawScreenParam === "update_milestone" ||
+          rawScreenParam === "team_update_milestone" ||
+          params?.get("sheet") === "milestone"
+        setPreviewOpenMilestoneSheet(openSheet)
+        const mSim = params?.get("sim")
+        setPreviewMilestoneSim(
+          mSim === "conflict" || mSim === "error" ? mSim : "normal",
         )
         setActiveRoute("staff_manage_request")
         return
@@ -3450,8 +3466,11 @@ export default function App() {
           apiClient={apiClient}
           requestId={activeTeamManageRequestId}
           session={session}
+          currentStaffUserId={activeAuthRecord?.userId ?? "staff_me"}
           capabilities={effectiveCapabilities}
           initialDirectStageAttempt={directStageAttemptParam}
+          initialOpenMilestoneSheet={previewOpenMilestoneSheet}
+          previewMilestoneSim={previewMilestoneSim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
@@ -3459,6 +3478,7 @@ export default function App() {
           onChangeThemeMode={handleChangeThemeMode}
           onBack={() => {
             setDirectStageAttemptParam(null)
+            setPreviewOpenMilestoneSheet(false)
             setTeamRequestsRefreshNonce((n) => n + 1)
             navigateTo("staff_requests")
           }}

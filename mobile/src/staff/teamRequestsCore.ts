@@ -58,6 +58,8 @@ export interface TeamServiceStageItem {
   status: TeamStageStatus
   completedAt: string | null
   staffNote: string | null
+  customerNote?: string | null
+  internalNote?: string | null
   staffName: string | null
 }
 
@@ -283,6 +285,10 @@ function parseStage(raw: Record<string, unknown>): TeamServiceStageItem {
     status: st === "completed" || st === "in_progress" ? st : "not_started",
     completedAt: typeof raw.completedAt === "string" ? raw.completedAt : null,
     staffNote: typeof raw.staffNote === "string" && raw.staffNote.trim() ? raw.staffNote : null,
+    customerNote:
+      typeof raw.customerNote === "string" && raw.customerNote.trim() ? raw.customerNote : null,
+    internalNote:
+      typeof raw.internalNote === "string" && raw.internalNote.trim() ? raw.internalNote : null,
     staffName: typeof raw.staffName === "string" && raw.staffName.trim() ? raw.staffName : null,
   }
 }

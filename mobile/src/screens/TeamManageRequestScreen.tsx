@@ -30,6 +30,11 @@ import {
   LoadingSkeletonState,
 } from "../components/states/SharedStates"
 import { BottomSheet, StateBanner, StatusBadge } from "../components/ui"
+import {
+  UpdateMilestoneSheet,
+  type MilestonePreviewSim,
+} from "../components/staff/UpdateMilestoneSheet"
+import type { MilestoneUpdateDraft } from "../staff/milestoneUpdateCore"
 import { AppIcon } from "../components/ui/AppIcon"
 import { AppText } from "../components/ui/AppText"
 import {
@@ -70,8 +75,11 @@ export interface TeamManageRequestScreenProps {
   apiClient: NileLinkMobileApiClient
   requestId: string
   session: SessionBootstrapSnapshot
+  currentStaffUserId?: string | null
   capabilities: StaffCapabilities
   initialDirectStageAttempt?: DirectStageAttemptParam | null
+  initialOpenMilestoneSheet?: boolean
+  previewMilestoneSim?: MilestonePreviewSim
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -95,8 +103,11 @@ export function TeamManageRequestScreen({
   apiClient,
   requestId,
   session,
+  currentStaffUserId = "staff_me",
   capabilities,
   initialDirectStageAttempt = null,
+  initialOpenMilestoneSheet = false,
+  previewMilestoneSim = "normal",
   locale,
   themeMode,
   resolvedTheme,
@@ -132,6 +143,10 @@ export function TeamManageRequestScreen({
   )
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [busyStageKey, setBusyStageKey] = useState<string | null>(null)
+  const [milestoneTarget, setMilestoneTarget] = useState<{
+    serviceId: string
+    stageKey: string
+  } | null>(null)
   const [guardBanner, setGuardBanner] = useState<{
     tone: "danger" | "warning" | "positive"
     title: string
@@ -234,6 +249,148 @@ export function TeamManageRequestScreen({
   const allowedActions = useMemo(
     () => (bundle ? resolveAllowedRequestActions(bundle, capabilities) : null),
     [bundle, capabilities],
+  )
+
+  // Open UpdateMilestoneSheet directly when requested by MOB-032 preview shortcut
+  useEffect(() => {
+    if (!initialOpenMilestoneSheet || !bundle || !allowedActions?.nextExecutableStage) return
+    setMilestoneTarget({
+      serviceId: allowedActions.nextExecutableStage.serviceId,
+      stageKey: allowedActions.nextExecutableStage.stageKey,
+    })
+  }, [allowedActions?.nextExecutableStage, bundle, initialOpenMilestoneSheet])
+
+  const activeMilestoneService = useMemo(
+    () =>
+      bundle && milestoneTarget
+        ? bundle.orderedTrackingServices.find((s) => s.id === milestoneTarget.serviceId) ?? null
+        : null,
+    [bundle, milestoneTarget],
+  )
+  const activeMilestoneStage = useMemo(
+    () =>
+      activeMilestoneService && milestoneTarget
+        ? activeMilestoneService.stages.find((st) => st.stageKey === milestoneTarget.stageKey) ??
+          null
+        : null,
+    [activeMilestoneService, milestoneTarget],
+  )
+
+  const openMilestoneSheetForStage = useCallback(
+    (service: TeamRequestServiceRow, stage: TeamServiceStageItem) => {
+      if (!bundle) return
+      const targetStatus: TeamStageStatus =
+        stage.status === "completed" ? "in_progress" : "completed"
+      const verdict = validateDirectStageExecutionGuard({
+        bundle,
+        capabilities,
+        serviceId: service.id,
+        stageKey: stage.stageKey,
+        nextStatus: targetStatus,
+      })
+      if (!verdict.allowed) {
+        setGuardBanner({
+          tone: verdict.code === "forbidden" ? "danger" : "warning",
+          title: ar ? "الإجراء غير متاح حاليًا" : "Stage Action Blocked",
+          message: ar ? verdict.reasonAr : verdict.reasonEn,
+        })
+        return
+      }
+      setGuardBanner(null)
+      setMilestoneTarget({ serviceId: service.id, stageKey: stage.stageKey })
+    },
+    [ar, bundle, capabilities],
+  )
+
+  const handleSubmitMilestoneDraft = useCallback(
+    async (draft: MilestoneUpdateDraft) => {
+      if (!bundle) throw new Error("Missing request bundle")
+      setBusyStageKey(`${draft.serviceId}:${draft.stageKey}`)
+      try {
+        if (Platform.OS === "web") {
+          await new Promise((r) => setTimeout(r, 150))
+          const updatedAt = new Date().toISOString()
+          let nextRev = draft.expectedRevision + 1
+          setBundle((prev) => {
+            if (!prev) return prev
+            const updatedServices = prev.orderedTrackingServices.map((s) => {
+              if (s.id !== draft.serviceId) return s
+              nextRev = s.revision + 1
+              const nextStages = s.stages.map((st) =>
+                st.stageKey === draft.stageKey
+                  ? {
+                      ...st,
+                      status: draft.nextStatus,
+                      completedAt: draft.nextStatus === "completed" ? updatedAt : null,
+                      staffNote: draft.customerNote.trim() || null,
+                      customerNote: draft.customerNote.trim() || null,
+                      internalNote: draft.internalNote.trim() || null,
+                      staffName: session.userName ?? "Staff",
+                    }
+                  : st,
+              )
+              const allDone = nextStages.every((st) => st.status === "completed")
+              return {
+                ...s,
+                revision: nextRev,
+                status: allDone ? ("completed" as const) : ("active" as const),
+                isCompleted: allDone,
+                stages: nextStages,
+                currentStageIndex: nextStages.findIndex((st) => st.status !== "completed"),
+              }
+            })
+            const reEvaluated = updatedServices.map((s, idx) => {
+              const blocker = updatedServices.slice(0, idx).find((prevSvc) => !prevSvc.isCompleted)
+              return {
+                ...s,
+                executionLocked: Boolean(blocker),
+                waitingForService: blocker?.serviceKey ?? null,
+              }
+            })
+            const allServicesDone = reEvaluated.every((s) => s.isCompleted)
+            const nextGeneralStatus = allServicesDone ? "completed" : prev.request.status
+            onRequestStatusUpdated?.({
+              id: prev.request.id,
+              status: nextGeneralStatus,
+              updatedAt,
+            })
+            return {
+              ...prev,
+              completed: allServicesDone,
+              request: {
+                ...prev.request,
+                status: nextGeneralStatus,
+                updatedAt,
+              },
+              orderedTrackingServices: reEvaluated,
+            }
+          })
+          return {
+            success: true,
+            changed: true,
+            replayed: false,
+            eventId: draft.idempotencyKey,
+            revision: nextRev,
+          }
+        }
+
+        return await apiClient.updateAdminRequestTrackingStage(
+          bundle.request.id,
+          {
+            serviceId: draft.serviceId,
+            stageKey: draft.stageKey,
+            status: draft.nextStatus,
+            revision: draft.expectedRevision,
+            customerNote: draft.customerNote,
+            internalNote: draft.internalNote,
+          },
+          draft.idempotencyKey,
+        )
+      } finally {
+        setBusyStageKey(null)
+      }
+    },
+    [apiClient, bundle, onRequestStatusUpdated, session.userName],
   )
 
   const handleAttemptStageUpdate = useCallback(
@@ -700,7 +857,7 @@ export function TeamManageRequestScreen({
                         (st) => st.stageKey === allowedActions.nextExecutableStage?.stageKey,
                       )
                       if (targetSvc && targetSt) {
-                        void handleAttemptStageUpdate(targetSvc, targetSt, "completed")
+                        openMilestoneSheetForStage(targetSvc, targetSt)
                       }
                     }}
                     style={[
@@ -711,8 +868,8 @@ export function TeamManageRequestScreen({
                     <AppIcon name="check-circle" size={16} color="#ffffff" />
                     <AppText variant="bodyStrong" locale={locale} resolvedTheme="dark" style={{ color: "#ffffff" }}>
                       {ar
-                        ? `إتمام: ${allowedActions.nextExecutableStage.labelAr}`
-                        : `Complete: ${allowedActions.nextExecutableStage.labelEn}`}
+                        ? `تحديث: ${allowedActions.nextExecutableStage.labelAr}`
+                        : `Update: ${allowedActions.nextExecutableStage.labelEn}`}
                     </AppText>
                   </Pressable>
                 ) : null}
@@ -925,7 +1082,7 @@ export function TeamManageRequestScreen({
                               >
                                 {ar ? st.labelAr : st.labelEn}
                               </AppText>
-                              {st.staffNote ? (
+                              {st.customerNote || st.staffNote ? (
                                 <AppText
                                   variant="caption"
                                   tone="secondary"
@@ -933,18 +1090,42 @@ export function TeamManageRequestScreen({
                                   resolvedTheme={resolvedTheme}
                                   align={textAlign}
                                 >
-                                  {st.staffNote}
+                                  {st.customerNote ?? st.staffNote}
                                 </AppText>
+                              ) : null}
+                              {st.internalNote ? (
+                                <View style={[styles.internalNoteRow, { flexDirection: rowDirection }]}>
+                                  <AppIcon name="lock" size={11} color={palette.textTertiary} />
+                                  <AppText
+                                    variant="caption"
+                                    tone="tertiary"
+                                    locale={locale}
+                                    resolvedTheme={resolvedTheme}
+                                    align={textAlign}
+                                    style={{ flex: 1, fontStyle: "italic" }}
+                                  >
+                                    {ar ? `داخلي: ${st.internalNote}` : `Internal: ${st.internalNote}`}
+                                  </AppText>
+                                </View>
                               ) : null}
                             </View>
 
                             {isDone ? (
-                              <AppIcon name="check-circle" size={18} color={palette.positive} />
+                              capabilities.role === "super_admin" && !svc.executionLocked ? (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  onPress={() => openMilestoneSheetForStage(svc, st)}
+                                >
+                                  <AppIcon name="check-circle" size={18} color={palette.positive} />
+                                </Pressable>
+                              ) : (
+                                <AppIcon name="check-circle" size={18} color={palette.positive} />
+                              )
                             ) : stageGuard.allowed ? (
                               <Pressable
                                 accessibilityRole="button"
                                 disabled={isBusy}
-                                onPress={() => void handleAttemptStageUpdate(svc, st, "completed")}
+                                onPress={() => openMilestoneSheetForStage(svc, st)}
                                 style={[
                                   styles.stageActionBtn,
                                   { backgroundColor: palette.accent },
@@ -961,8 +1142,8 @@ export function TeamManageRequestScreen({
                                       ? "جارٍ..."
                                       : "Saving..."
                                     : ar
-                                      ? "إتمام"
-                                      : "Complete"}
+                                      ? "تحديث"
+                                      : "Update"}
                                 </AppText>
                               </Pressable>
                             ) : (
@@ -1070,6 +1251,54 @@ export function TeamManageRequestScreen({
           ) : null}
         </ScrollView>
       )}
+
+      <UpdateMilestoneSheet
+        visible={milestoneTarget !== null}
+        bundle={bundle}
+        service={activeMilestoneService}
+        stage={activeMilestoneStage}
+        capabilities={capabilities}
+        currentStaffUserId={currentStaffUserId}
+        previewSim={previewMilestoneSim}
+        locale={locale}
+        resolvedTheme={resolvedTheme}
+        onClose={() => setMilestoneTarget(null)}
+        onSubmitToServer={handleSubmitMilestoneDraft}
+        onReloadLatest={async () => {
+          if (Platform.OS === "web") {
+            setBundle((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    orderedTrackingServices: prev.orderedTrackingServices.map((s) =>
+                      milestoneTarget && s.id === milestoneTarget.serviceId
+                        ? { ...s, revision: s.revision + 1 }
+                        : s,
+                    ),
+                  }
+                : prev,
+            )
+            return
+          }
+          await loadDetailAndTracking({ isRefresh: true })
+        }}
+        onMilestoneSavedOnce={(info) => {
+          setGuardBanner({
+            tone: "positive",
+            title: ar ? "تم حفظ المرحلة وإبلاغ العميل" : "Milestone Saved & Client Notified",
+            message: ar
+              ? `تم تثبيت التحديث ومزامنة التتبع${info.internalNote ? " (مع حفظ الملاحظة الداخلية للفريق فقط)" : ""}.`
+              : `Milestone synced and one notification sent to client${info.internalNote ? " (internal note kept staff-only)" : ""}.`,
+          })
+          if (bundle) {
+            onRequestStatusUpdated?.({
+              id: bundle.request.id,
+              status: bundle.request.status,
+              updatedAt: new Date().toISOString(),
+            })
+          }
+        }}
+      />
 
       <BottomSheet
         visible={actionSheet !== null}
@@ -1245,6 +1474,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  internalNoteRow: {
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
   },
   timelineRow: {
     alignItems: "center",

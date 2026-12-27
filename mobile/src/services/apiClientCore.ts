@@ -1131,7 +1131,11 @@ export class NileLinkHttpClient {
     )
   }
 
-  /** MOB-031 / MOB-033: Updates a service execution stage (`PUT /api/admin/requests/{id}/tracking`) — server enforces lock & sequence guards. */
+  /**
+   * MOB-032: Updates a service execution stage (`PUT /api/admin/requests/{id}/tracking`)
+   * with separate customer-facing & internal team notes plus `Idempotency-Key` deduplication.
+   * Server enforces service lock order, revision 409 conflict, and staff permissions.
+   */
   async updateAdminRequestTrackingStage(
     requestId: string,
     payload: {
@@ -1139,17 +1143,36 @@ export class NileLinkHttpClient {
       stageKey: string
       status: "not_started" | "in_progress" | "completed"
       revision: number
+      customerNote?: string
+      internalNote?: string
       staffNote?: string
     },
+    idempotencyKey?: string,
   ) {
-    return this.execute<Record<string, unknown>>(
+    const bodyPayload: Record<string, unknown> = {
+      serviceId: payload.serviceId,
+      stageKey: payload.stageKey,
+      status: payload.status,
+      revision: payload.revision,
+    }
+    if (payload.customerNote !== undefined || payload.internalNote !== undefined) {
+      bodyPayload.customerNote = payload.customerNote ?? ""
+      bodyPayload.internalNote = payload.internalNote ?? ""
+    } else {
+      bodyPayload.staffNote = payload.staffNote ?? ""
+    }
+    return this.execute<{
+      success?: boolean
+      changed?: boolean
+      replayed?: boolean
+      eventId?: string | null
+      revision?: number
+    }>(
       `/api/admin/requests/${encodeURIComponent(requestId)}/tracking`,
       {
         method: "PUT",
-        body: JSON.stringify({
-          ...payload,
-          staffNote: payload.staffNote ?? "",
-        }),
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+        body: JSON.stringify(bodyPayload),
       },
       { operation: "admin.requests.tracking.update", isFinancialDecision: true },
     )

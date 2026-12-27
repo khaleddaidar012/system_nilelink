@@ -72,6 +72,10 @@ import {
   type ChannelsPreviewSim,
 } from "./src/screens/CommunicationChannelsScreen"
 import type { PortalProfileBundle } from "./src/portal/profileCore"
+import {
+  resolveEffectiveTheme,
+  shouldRecheckNotificationPermissionOnResume,
+} from "./src/portal/settingsCore"
 import { mobileChatDraftStore } from "./src/portal/chatStorage"
 import type {
   DocumentScopeKind,
@@ -438,6 +442,8 @@ export default function App() {
   const [channelsReturnRoute, setChannelsReturnRoute] = useState<
     "portal_account" | "portal_security"
   >("portal_account")
+  const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
+  const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -494,12 +500,7 @@ export default function App() {
     [buildPushSyncContext, pushRegistrationManager],
   )
 
-  const resolvedTheme: ResolvedTheme =
-    prefs.themeMode === "system"
-      ? systemScheme === "dark"
-        ? "dark"
-        : "light"
-      : prefs.themeMode
+  const resolvedTheme: ResolvedTheme = resolveEffectiveTheme(prefs.themeMode, systemScheme)
 
   const palette = getPalette(resolvedTheme)
   const t = TRANSLATIONS[prefs.locale]
@@ -549,6 +550,7 @@ export default function App() {
 
       // Resolve session via GET /api/auth/me on native builds; keep browser preview strictly isolated.
       let resolvedSession: SessionBootstrapSnapshot = { status: "unauthenticated", role: null }
+      let activePrefsScope = "guest"
       if (Platform.OS !== "web") {
         try {
           const me = await apiClient.getAuthMe()
@@ -556,6 +558,8 @@ export default function App() {
           if (verified) {
             await saveSessionMetadata(verified)
             if (active) setActiveAuthRecord(verified)
+            activePrefsScope = verified.userId
+            nextPrefs = await loadUserPreferences(verified.userId)
             resolvedSession = {
               status: "authenticated",
               role: verified.role,
@@ -584,6 +588,18 @@ export default function App() {
           // Expired / missing / offline session falls back safely to unauthenticated without leaking data.
           resolvedSession = { status: "unauthenticated", role: null }
         }
+      }
+      if (channelReport?.inheritedMutedPreference && nextPrefs.sound.soundEnabled) {
+        nextPrefs = {
+          ...nextPrefs,
+          sound: {
+            ...nextPrefs.sound,
+            soundEnabled: false,
+            soundChoice: "silent",
+            updatedAt: new Date().toISOString(),
+          },
+        }
+        await saveUserPreferences(nextPrefs, activePrefsScope)
       }
 
       const elapsed = Date.now() - startedAt
@@ -672,6 +688,30 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-029 direct preview shortcut for Settings (`?screen=settings&perm=granted|denied|undetermined`)
+      if (rawScreenParam === "settings") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const permParam = params?.get("perm")
+        if (permParam === "granted" || permParam === "denied" || permParam === "undetermined") {
+          setPermissionState(permParam)
+        }
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "شركة الزناتي للاستيراد والتصدير",
+          accountStatus: "active",
+        })
+        setSettingsReturnRoute("portal_account")
+        setActiveRoute("settings")
         return
       }
 
@@ -1349,28 +1389,33 @@ export default function App() {
 
   // MOB-029 & MOB-015: Re-check actual OS notification permission when returning from Device Settings,
   // auto-register once when enabled, or revoke subscription when turned off at the OS level.
+  const refreshOsNotificationPermission = useCallback(async () => {
+    const nextPerm = await readOsNotificationPermission()
+    setPermissionState(nextPerm)
+    if (Platform.OS === "web" || !activeAuthRecord?.userId) return
+    if (nextPerm === "granted") {
+      void pushRegistrationManager
+        .ensureRegisteredOnce(buildPushSyncContext(activeAuthRecord.userId))
+        .then(() => {
+          setSyncWarning(false)
+          setNotifPrimerVisible(false)
+        })
+        .catch(() => setSyncWarning(true))
+    } else if (nextPerm === "denied") {
+      void pushRegistrationManager.revokeCurrentDevice(activeAuthRecord.userId)
+    }
+  }, [activeAuthRecord?.userId, buildPushSyncContext, pushRegistrationManager])
+
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        void readOsNotificationPermission().then((nextPerm) => {
-          setPermissionState(nextPerm)
-          if (Platform.OS === "web" || !activeAuthRecord?.userId) return
-          if (nextPerm === "granted") {
-            void pushRegistrationManager
-              .ensureRegisteredOnce(buildPushSyncContext(activeAuthRecord.userId))
-              .then(() => {
-                setSyncWarning(false)
-                setNotifPrimerVisible(false)
-              })
-              .catch(() => setSyncWarning(true))
-          } else if (nextPerm === "denied") {
-            void pushRegistrationManager.revokeCurrentDevice(activeAuthRecord.userId)
-          }
-        })
+      const prev = appStateRef.current
+      appStateRef.current = nextState
+      if (shouldRecheckNotificationPermissionOnResume(prev, nextState)) {
+        void refreshOsNotificationPermission()
       }
     })
     return () => subscription.remove()
-  }, [activeAuthRecord?.userId, buildPushSyncContext, pushRegistrationManager])
+  }, [refreshOsNotificationPermission])
 
   // MOB-015: Listen for OS FCM/APNs push token rotation while authenticated.
   useEffect(() => {
@@ -1532,6 +1577,9 @@ export default function App() {
         companyName: record.companyName,
         accountStatus: record.accountStatus,
       }
+      // MOB-029: Restore user-scoped local display preferences (locale & theme) on sign-in
+      const scopedPrefs = await loadUserPreferences(record.userId)
+      setPrefs(scopedPrefs)
       setSession(nextSession)
       setOtpChallenge(null)
       setPendingOtpSession(null)
@@ -1618,6 +1666,7 @@ export default function App() {
         setRegistrationPrefill(null)
         void clearSafeRegistrationDraft()
         void clearSessionMetadata()
+        void loadUserPreferences("guest").then((guestPrefs) => setPrefs(guestPrefs))
       }
       const nextSession: SessionBootstrapSnapshot =
         mode === "customer"
@@ -1687,7 +1736,8 @@ export default function App() {
   const persistAndSync = useCallback(
     async (next: UserAppPreferences) => {
       setPrefs(next)
-      await saveUserPreferences(next)
+      const scopeUserId = activeAuthRecord?.userId ?? "guest"
+      await saveUserPreferences(next, scopeUserId)
       if (Platform.OS !== "web" && activeAuthRecord?.userId && permissionState === "granted") {
         void pushRegistrationManager
           .ensureRegisteredOnce({
@@ -2125,7 +2175,10 @@ export default function App() {
           }}
           onGoToSignIn={() => navigateTo("auth_signin")}
           onGoToRegister={() => navigateTo("auth_register")}
-          onOpenSettings={() => navigateTo("settings")}
+          onOpenSettings={() => {
+            setSettingsReturnRoute("portal_account")
+            navigateTo("settings")
+          }}
         />
       )
     }
@@ -2906,7 +2959,10 @@ export default function App() {
             setPreviewMessagesSim("normal")
             navigateTo("portal_messages")
           }}
-          onOpenSettings={() => navigateTo("settings")}
+          onOpenSettings={() => {
+            setSettingsReturnRoute("portal_account")
+            navigateTo("settings")
+          }}
           onProfileNameUpdated={(fullName) => {
             setSession((prev) => ({ ...prev, userName: fullName }))
           }}
@@ -3075,7 +3131,10 @@ export default function App() {
             setPreviewDocumentsSim("normal")
             navigateTo("portal_documents")
           }}
-          onOpenSettings={() => navigateTo("settings")}
+          onOpenSettings={() => {
+            setSettingsReturnRoute("portal_account")
+            navigateTo("settings")
+          }}
           onSignOut={() => handleSimulateSession("guest")}
         />
       )
@@ -3121,7 +3180,16 @@ export default function App() {
           title={headerTitle}
           locale={prefs.locale}
           resolvedTheme={resolvedTheme}
-          onBackPress={() => navigateTo(onboardingCompleted ? fallbackWorkspaceRoute : "onboarding")}
+          onBackPress={() => {
+            const target =
+              activeRoute === "settings" && settingsReturnRoute
+                ? settingsReturnRoute
+                : onboardingCompleted
+                  ? fallbackWorkspaceRoute
+                  : "onboarding"
+            if (activeRoute === "settings") setSettingsReturnRoute(null)
+            navigateTo(target)
+          }}
         />
         <View style={styles.screenContainer}>
           {activeRoute === "settings" ? (
@@ -3135,6 +3203,13 @@ export default function App() {
               soundEnabled={prefs.sound.soundEnabled}
               soundChoice={prefs.sound.soundChoice}
               syncWarning={syncWarning}
+              preferenceScopeLabel={
+                session.status === "authenticated"
+                  ? session.userName || activeAuthRecord?.email || "Authenticated Account"
+                  : prefs.locale === "ar"
+                    ? "زائر (الجهاز الحالي)"
+                    : "Guest (this device)"
+              }
               biometricBinding={biometricBinding}
               canEnableBiometrics={biometricCapability.available && session.status === "authenticated"}
               onEnableBiometrics={() => {
@@ -3143,6 +3218,13 @@ export default function App() {
                 setBiometricSheetMode("enroll")
               }}
               onDisableBiometrics={() => void handleDisableBiometrics()}
+              onOpenSecurity={
+                session.status === "authenticated" &&
+                (session.role === "customer" || session.role === "customer_admin")
+                  ? () => navigateTo("portal_security")
+                  : undefined
+              }
+              onRefreshPermissionStatus={() => void refreshOsNotificationPermission()}
               onChangeLocale={handleChangeLocale}
               onChangeThemeMode={handleChangeThemeMode}
               onRequestPermission={handleRequestPermission}

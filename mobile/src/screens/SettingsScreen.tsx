@@ -1,15 +1,16 @@
 /**
- * MOB-029 & MOB-041 — NileLink Logistics Settings Screen (Android & iOS).
+ * MOB-029 & MOB-041 — NileLink Logistics Settings Screen
+ * (Matched to Official Figma `Settings` `4:66884`, `4:66970`, `4:67056`, `4:67142`).
  *
- * Includes:
- * - Language switcher (Arabic RTL / English LTR) with immediate layout alignment & Latin numerals.
- * - Theme switcher (System / Light / Dark) using official NileLink semantic palette.
- * - Device OS notification permission status with Enable / Open Device Settings controls.
- * - Notification Sound Enable/Disable toggle.
- * - Sound choice selector: NileLink Default Stamp (`Stamp-362622.wav`) vs System Default Sound.
- * - User-initiated Sound Preview button (plays `Stamp-362622.wav`, never fires automatically).
- * - Shortcut to Device OS Notification Settings.
- * - Smart batch grouping summary & CC0 1.0 sound attribution record.
+ * Guarantees:
+ * - Language switcher (`العربية RTL` / `English LTR`) applies RTL immediately with Latin numerals
+ *   and strictly separates display language from commercial/business data (invoices, amounts, currencies).
+ * - Theme switcher defaults to `System` (auto), with explicit `Light` and `Dark` overrides;
+ *   OS theme changes affect the app ONLY while in `System` mode.
+ * - Reflects actual OS notification permission state (`granted` / `denied` / `undetermined`),
+ *   re-checks on return from Device Settings, and provides a direct OS Settings link +
+ *   all MOB-041 approved `Stamp-362622.wav` sound & preview controls.
+ * - Preserves biometric unlock toggles and per-user local preference scope clarity.
  */
 
 import React, { useState, useCallback, useEffect } from "react"
@@ -19,12 +20,14 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   View,
 } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { StatusBadge, StateBanner } from "../components/ui"
+import { AppIcon } from "../components/ui/AppIcon"
+import { AppText } from "../components/ui/AppText"
 import {
   getPalette,
+  LAYOUT,
   RADIUS,
   SPACING,
   type ResolvedTheme,
@@ -35,18 +38,18 @@ import {
   TRANSLATIONS,
   type AppLocale,
 } from "../i18n/translations"
+import { formatCurrencyAmount } from "../theme/formatting"
 import type { BiometricBindingRecord } from "../auth/biometricUnlockCore"
 import type { SoundChoice } from "../notifications/soundConfig"
 import type { PermissionState } from "../notifications/expoNotificationsRuntime"
 import { playApprovedStampPreview, stopSoundPreview } from "../notifications/soundPreview"
 import { openDeviceNotificationSettings } from "../notifications/deviceSettings"
-
 import { DeviceLink } from "./DeviceLink"
 import type { NileLinkMobileApiClient } from "../services/apiClient"
 
 export interface SettingsScreenProps {
   api: NileLinkMobileApiClient
-  setSyncWarning: (value:boolean)=>void
+  setSyncWarning: (value: boolean) => void
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -54,10 +57,13 @@ export interface SettingsScreenProps {
   soundEnabled: boolean
   soundChoice: SoundChoice
   syncWarning?: boolean
+  preferenceScopeLabel?: string
   biometricBinding?: BiometricBindingRecord | null
   canEnableBiometrics?: boolean
   onEnableBiometrics?: () => void
   onDisableBiometrics?: () => void
+  onOpenSecurity?: () => void
+  onRefreshPermissionStatus?: () => Promise<void> | void
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onRequestPermission: () => Promise<void>
@@ -66,7 +72,8 @@ export interface SettingsScreenProps {
 }
 
 export function SettingsScreen({
-  api, setSyncWarning,
+  api,
+  setSyncWarning,
   locale,
   themeMode,
   resolvedTheme,
@@ -74,10 +81,13 @@ export function SettingsScreen({
   soundEnabled,
   soundChoice,
   syncWarning = false,
+  preferenceScopeLabel,
   biometricBinding = null,
   canEnableBiometrics = false,
   onEnableBiometrics,
   onDisableBiometrics,
+  onOpenSecurity,
+  onRefreshPermissionStatus,
   onChangeLocale,
   onChangeThemeMode,
   onRequestPermission,
@@ -85,9 +95,12 @@ export function SettingsScreen({
   onSelectSoundChoice,
 }: SettingsScreenProps) {
   const palette = getPalette(resolvedTheme)
+  const heroBg = resolvedTheme === "dark" ? "#1e1c1a" : "#161616"
+  const heroText = "#f2eee6"
+  const heroMuted = "#b8b0a4"
   const t = TRANSLATIONS[locale]
+  const ar = locale === "ar"
   const rtl = isRtlLocale(locale)
-  const textAlign = rtl ? "right" : "left"
   const rowDirection = rtl ? "row-reverse" : "row"
 
   const [isPlayingPreview, setIsPlayingPreview] = useState(false)
@@ -104,6 +117,22 @@ export function SettingsScreen({
     setSavedBannerVisible(true)
     setTimeout(() => setSavedBannerVisible(false), 1800)
   }, [])
+
+  const handleSelectLocale = useCallback(
+    (next: AppLocale) => {
+      onChangeLocale(next)
+      flashSaved()
+    },
+    [flashSaved, onChangeLocale],
+  )
+
+  const handleSelectTheme = useCallback(
+    (next: ThemeMode) => {
+      onChangeThemeMode(next)
+      flashSaved()
+    },
+    [flashSaved, onChangeThemeMode],
+  )
 
   const handleToggleSound = useCallback(
     (next: boolean) => {
@@ -139,12 +168,12 @@ export function SettingsScreen({
     }
   }, [isPlayingPreview, t.previewSoundError])
 
-  const permissionBadgeColor =
+  const permissionTone =
     permissionState === "granted"
-      ? palette.positive
+      ? "positive"
       : permissionState === "denied"
-        ? palette.danger
-        : palette.warning
+        ? "danger"
+        : "warning"
 
   const permissionLabel =
     permissionState === "granted"
@@ -153,54 +182,254 @@ export function SettingsScreen({
         ? t.permissionDenied
         : t.permissionUndetermined
 
-  const effectiveChoice: SoundChoice = soundEnabled ? (soundChoice === "silent" ? "nilelink_stamp" : soundChoice) : "silent"
+  const effectiveChoice: SoundChoice = soundEnabled
+    ? soundChoice === "silent"
+      ? "nilelink_stamp"
+      : soundChoice
+    : "silent"
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.canvas }]}>
+    <View style={[styles.root, { backgroundColor: palette.canvas }]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <DeviceLink {...{api,locale,palette,permissionState,soundEnabled,soundChoice,setSyncWarning}} />
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: palette.textPrimary, textAlign }]}>
-            {t.settingsTitle}
-          </Text>
-          <Text style={[styles.subtitle, { color: palette.textSecondary, textAlign }]}>
-            {t.settingsSubtitle}
-          </Text>
+        <DeviceLink
+          {...{ api, locale, palette, permissionState, soundEnabled, soundChoice, setSyncWarning }}
+        />
+
+        {/* Dark Obsidian Summary Card (Active Locale, Theme Mode & Local Scope) */}
+        <View style={[styles.heroCard, { backgroundColor: heroBg }]}>
+          <View style={[styles.rowBetween, { flexDirection: rowDirection }]}>
+            <View style={styles.flexOne}>
+              <AppText variant="h2" locale={locale} resolvedTheme="dark" style={{ color: heroText }}>
+                {t.settingsTitle}
+              </AppText>
+              <AppText variant="caption" locale={locale} resolvedTheme="dark" style={{ color: heroMuted }}>
+                {t.settingsSubtitle}
+              </AppText>
+            </View>
+            <View style={styles.heroIconWrap}>
+              <AppIcon name="settings" size={22} color="#df7b4f" />
+            </View>
+          </View>
+
+          <View style={[styles.heroPills, { flexDirection: rowDirection }]}>
+            <StatusBadge
+              label={ar ? "العربية (RTL · 0-9)" : "English (LTR · 0-9)"}
+              tone="info"
+              locale={locale}
+              resolvedTheme="dark"
+            />
+            <StatusBadge
+              label={
+                themeMode === "system"
+                  ? ar
+                    ? `تلقائي (${resolvedTheme === "dark" ? "داكن" : "فاتح"})`
+                    : `System (${resolvedTheme})`
+                  : themeMode === "dark"
+                    ? ar
+                      ? "داكن (ثابت)"
+                      : "Dark (locked)"
+                    : ar
+                      ? "فاتح (ثابت)"
+                      : "Light (locked)"
+              }
+              tone="neutral"
+              locale={locale}
+              resolvedTheme="dark"
+            />
+          </View>
+
+          <AppText variant="caption" locale={locale} resolvedTheme="dark" style={{ color: heroMuted }}>
+            {preferenceScopeLabel
+              ? ar
+                ? `نطاق الحفظ المحلي: ${preferenceScopeLabel} (لا يغيّر إعدادات الموقع أو البيانات التجارية)`
+                : `Local device scope: ${preferenceScopeLabel} (display only — never alters business data or web prefs)`
+              : ar
+                ? "تُحفظ تفضيلات اللغة والمظهر محليًا ضمن نطاق حسابك على هذا الجهاز فقط."
+                : "Display preferences are saved locally per account on this device only."}
+          </AppText>
         </View>
 
-        {savedBannerVisible && (
-          <View
-            accessibilityRole="alert"
-            style={[styles.banner, { backgroundColor: palette.accentSoft, borderColor: palette.accent }]}
-          >
-            <Text style={[styles.bannerText, { color: palette.accent, textAlign }]}>
-              {t.savedIndicator}
-            </Text>
-          </View>
-        )}
+        {savedBannerVisible ? (
+          <StateBanner
+            tone="positive"
+            message={t.savedIndicator}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+          />
+        ) : null}
 
-        {syncWarning && (
-          <View
-            accessibilityRole="alert"
-            style={[styles.banner, { backgroundColor: palette.surface, borderColor: palette.warning }]}
-          >
-            <Text style={[styles.bannerText, { color: palette.warning, textAlign }]}>
-              {t.syncErrorBanner}
-            </Text>
-          </View>
-        )}
+        {syncWarning ? (
+          <StateBanner
+            tone="warning"
+            message={t.syncErrorBanner}
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+          />
+        ) : null}
 
-        {/* Section 1: Notifications & Sound (MOB-041) */}
+        {/* Section 1: Display Language & Theme Mode (MOB-029 Primary Controls) */}
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary, textAlign }]}>
-            {t.sectionNotifications}
-          </Text>
+          <View style={[styles.rowBetween, { flexDirection: rowDirection }]}>
+            <View style={[styles.inlineRow, { flexDirection: rowDirection }]}>
+              <AppIcon name="globe" size={18} color={palette.accent} />
+              <AppText variant="title" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                {t.sectionAppearance}
+              </AppText>
+            </View>
+          </View>
 
-          {/* OS Permission Row */}
+          {/* Language Segmented Control */}
+          <View style={styles.block}>
+            <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+              {t.languageLabel}
+            </AppText>
+            <View
+              style={[
+                styles.segmentRow,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              {(["ar", "en"] as const).map((code) => {
+                const active = locale === code
+                return (
+                  <Pressable
+                    key={code}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => handleSelectLocale(code)}
+                    style={[
+                      styles.segmentItem,
+                      active && { backgroundColor: palette.accent },
+                    ]}
+                  >
+                    <AppText
+                      variant="bodyStrong"
+                      locale={code}
+                      resolvedTheme={resolvedTheme}
+                      align="center"
+                      style={{ color: active ? palette.accentOnFill : palette.textPrimary }}
+                    >
+                      {code === "ar" ? t.languageArabic : t.languageEnglish}
+                    </AppText>
+                  </Pressable>
+                )
+              })}
+            </View>
+
+            {/* Latin numerals + commercial data separation sample */}
+            <View
+              style={[
+                styles.sampleStrip,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} style={styles.flexOne}>
+                {ar
+                  ? "الأرقام والعملات التجارية تبقى لاتينية ودقيقة في كل اللغات:"
+                  : "Business amounts & currencies stay Latin & unchanged across locales:"}
+              </AppText>
+              <AppText variant="mono" tone="accent" locale="en" resolvedTheme={resolvedTheme} latinDigits>
+                {formatCurrencyAmount(48500, "EGP", locale)}
+              </AppText>
+            </View>
+          </View>
+
+          {/* Theme Segmented Control (System default, Light, Dark) */}
+          <View style={styles.block}>
+            <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+              {t.themeLabel}
+            </AppText>
+            <View
+              style={[
+                styles.segmentRow,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.surface,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              {(
+                [
+                  { mode: "system" as const, icon: "smartphone" as const, label: t.themeSystem },
+                  { mode: "light" as const, icon: "sun" as const, label: t.themeLight },
+                  { mode: "dark" as const, icon: "moon" as const, label: t.themeDark },
+                ] as const
+              ).map((item) => {
+                const active = themeMode === item.mode
+                return (
+                  <Pressable
+                    key={item.mode}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => handleSelectTheme(item.mode)}
+                    style={[
+                      styles.segmentItem,
+                      styles.themeSegmentBtn,
+                      active && { backgroundColor: palette.accent },
+                    ]}
+                  >
+                    <AppIcon
+                      name={item.icon}
+                      size={14}
+                      color={active ? palette.accentOnFill : palette.textSecondary}
+                    />
+                    <AppText
+                      variant="caption"
+                      locale={locale}
+                      resolvedTheme={resolvedTheme}
+                      style={{
+                        color: active ? palette.accentOnFill : palette.textPrimary,
+                        fontWeight: "600",
+                      }}
+                    >
+                      {item.label}
+                    </AppText>
+                  </Pressable>
+                )
+              })}
+            </View>
+            <AppText variant="caption" tone="tertiary" locale={locale} resolvedTheme={resolvedTheme}>
+              {themeMode === "system"
+                ? ar
+                  ? "الوضع التلقائي مفعّل: سيتبع التطبيق سمة نظام الجهاز فور تغيّرها."
+                  : "Auto mode active: follows device OS light/dark changes automatically."
+                : ar
+                  ? "مظهر ثابت مفعّل: لن يؤثر تغيير سمة النظام على اختيارك الحالي."
+                  : "Manual theme locked: OS system theme changes will not override your choice."}
+            </AppText>
+          </View>
+        </View>
+
+        {/* Section 2: Notifications & Approved Sound (MOB-029 + MOB-041) */}
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <View style={[styles.rowBetween, { flexDirection: rowDirection }]}>
+            <View style={[styles.inlineRow, { flexDirection: rowDirection }]}>
+              <AppIcon name="bell" size={18} color={palette.accent} />
+              <AppText variant="title" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                {t.sectionNotifications}
+              </AppText>
+            </View>
+            <StatusBadge
+              label={permissionLabel}
+              tone={permissionTone}
+              locale={locale}
+              resolvedTheme={resolvedTheme}
+            />
+          </View>
+
+          {/* OS Permission Row + Refresh */}
           <View
             style={[
               styles.row,
@@ -213,14 +442,24 @@ export function SettingsScreen({
             ]}
           >
             <View style={styles.flexOne}>
-              <Text style={[styles.rowLabel, { color: palette.textPrimary, textAlign }]}>
+              <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
                 {t.permissionStatusLabel}
-              </Text>
-              <Text style={[styles.statusText, { color: permissionBadgeColor, textAlign }]}>
-                {permissionLabel}
-              </Text>
+              </AppText>
+              <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {permissionState === "denied"
+                  ? ar
+                    ? "تم رفض الإذن من نظام الجهاز — افتح إعدادات الجهاز لتفعيله وسيُعاد الفحص فور العودة."
+                    : "Denied at OS level — open Device Settings to enable; status re-checks automatically on return."
+                  : permissionState === "granted"
+                    ? ar
+                      ? "الإذن مفعّل فعليًا على مستوى نظام التشغيل."
+                      : "OS notification permission is actively granted."
+                    : ar
+                      ? "لم يُطلب إذن الإشعارات بعد."
+                      : "Notification permission has not been granted yet."}
+              </AppText>
             </View>
-            {permissionState !== "granted" && (
+            {permissionState !== "granted" ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
@@ -232,22 +471,30 @@ export function SettingsScreen({
                 }}
                 style={[styles.pillButton, { backgroundColor: palette.accent }]}
               >
-                <Text style={[styles.pillButtonText, { color: palette.accentOnFill }]}>
+                <AppText variant="caption" locale={locale} resolvedTheme="dark" style={{ color: palette.accentOnFill, fontWeight: "700" }}>
                   {permissionState === "denied" ? t.deviceSettingsButton : t.enableNotificationsAction}
-                </Text>
+                </AppText>
               </Pressable>
-            )}
+            ) : onRefreshPermissionStatus ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void onRefreshPermissionStatus()}
+                style={[styles.iconRefreshBtn, { borderColor: palette.borderStrong, backgroundColor: palette.surface }]}
+              >
+                <AppIcon name="refresh-cw" size={16} color={palette.textSecondary} />
+              </Pressable>
+            ) : null}
           </View>
 
           {/* Sound Enable / Disable Switch */}
-          <View style={[styles.row, { flexDirection: rowDirection, paddingTop: SPACING.md }]}>
+          <View style={[styles.row, { flexDirection: rowDirection, paddingTop: SPACING.xs }]}>
             <View style={styles.flexOne}>
-              <Text style={[styles.rowLabel, { color: palette.textPrimary, textAlign }]}>
+              <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
                 {t.soundEnabledTitle}
-              </Text>
-              <Text style={[styles.rowDescription, { color: palette.textSecondary, textAlign }]}>
+              </AppText>
+              <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
                 {t.soundEnabledSubtitle}
-              </Text>
+              </AppText>
             </View>
             <Switch
               accessibilityLabel={t.soundEnabledTitle}
@@ -260,87 +507,69 @@ export function SettingsScreen({
 
           {/* Sound Tone Selector: NileLink Default Stamp vs System Default */}
           <View style={styles.block}>
-            <Text style={[styles.subLabel, { color: palette.textSecondary, textAlign }]}>
+            <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
               {t.soundChoiceLabel}
-            </Text>
+            </AppText>
 
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ selected: effectiveChoice === "nilelink_stamp", disabled: !soundEnabled }}
-              disabled={!soundEnabled}
-              onPress={() => handleSelectChoice("nilelink_stamp")}
-              style={[
-                styles.optionCard,
+            {(
+              [
                 {
-                  flexDirection: rowDirection,
-                  borderColor: effectiveChoice === "nilelink_stamp" ? palette.accent : palette.border,
-                  backgroundColor:
-                    effectiveChoice === "nilelink_stamp" ? palette.accentSoft : palette.surface,
-                  opacity: soundEnabled ? 1 : 0.55,
+                  key: "nilelink_stamp" as const,
+                  title: t.soundNileLinkTitle,
+                  desc: t.soundNileLinkDesc,
                 },
-              ]}
-            >
-              <View
-                style={[
-                  styles.radioOuter,
-                  { borderColor: effectiveChoice === "nilelink_stamp" ? palette.accent : palette.textTertiary },
-                ]}
-              >
-                {effectiveChoice === "nilelink_stamp" && (
-                  <View style={[styles.radioInner, { backgroundColor: palette.accent }]} />
-                )}
-              </View>
-              <View style={styles.flexOne}>
-                <Text style={[styles.optionTitle, { color: palette.textPrimary, textAlign }]}>
-                  {t.soundNileLinkTitle}
-                </Text>
-                <Text style={[styles.optionDesc, { color: palette.textSecondary, textAlign }]}>
-                  {t.soundNileLinkDesc}
-                </Text>
-              </View>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ selected: effectiveChoice === "system_default", disabled: !soundEnabled }}
-              disabled={!soundEnabled}
-              onPress={() => handleSelectChoice("system_default")}
-              style={[
-                styles.optionCard,
                 {
-                  flexDirection: rowDirection,
-                  borderColor: effectiveChoice === "system_default" ? palette.accent : palette.border,
-                  backgroundColor:
-                    effectiveChoice === "system_default" ? palette.accentSoft : palette.surface,
-                  opacity: soundEnabled ? 1 : 0.55,
+                  key: "system_default" as const,
+                  title: t.soundSystemTitle,
+                  desc: t.soundSystemDesc,
                 },
-              ]}
-            >
-              <View
-                style={[
-                  styles.radioOuter,
-                  { borderColor: effectiveChoice === "system_default" ? palette.accent : palette.textTertiary },
-                ]}
-              >
-                {effectiveChoice === "system_default" && (
-                  <View style={[styles.radioInner, { backgroundColor: palette.accent }]} />
-                )}
-              </View>
-              <View style={styles.flexOne}>
-                <Text style={[styles.optionTitle, { color: palette.textPrimary, textAlign }]}>
-                  {t.soundSystemTitle}
-                </Text>
-                <Text style={[styles.optionDesc, { color: palette.textSecondary, textAlign }]}>
-                  {t.soundSystemDesc}
-                </Text>
-              </View>
-            </Pressable>
+              ] as const
+            ).map((opt) => {
+              const selected = effectiveChoice === opt.key
+              return (
+                <Pressable
+                  key={opt.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected, disabled: !soundEnabled }}
+                  disabled={!soundEnabled}
+                  onPress={() => handleSelectChoice(opt.key)}
+                  style={[
+                    styles.optionCard,
+                    {
+                      flexDirection: rowDirection,
+                      borderColor: selected ? palette.accent : palette.border,
+                      backgroundColor: selected ? palette.accentSoft : palette.surface,
+                      opacity: soundEnabled ? 1 : 0.55,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.radioOuter,
+                      { borderColor: selected ? palette.accent : palette.textTertiary },
+                    ]}
+                  >
+                    {selected ? (
+                      <View style={[styles.radioInner, { backgroundColor: palette.accent }]} />
+                    ) : null}
+                  </View>
+                  <View style={styles.flexOne}>
+                    <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                      {opt.title}
+                    </AppText>
+                    <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                      {opt.desc}
+                    </AppText>
+                  </View>
+                </Pressable>
+              )
+            })}
 
-            {Platform.OS === "android" && (
-              <Text style={[styles.helperText, { color: palette.textTertiary, textAlign }]}>
+            {Platform.OS === "android" ? (
+              <AppText variant="caption" tone="tertiary" locale={locale} resolvedTheme={resolvedTheme}>
                 {t.soundSystemUnavailableNote}
-              </Text>
-            )}
+              </AppText>
+            ) : null}
           </View>
 
           {/* User-Initiated Sound Preview Button + Device Settings Shortcut */}
@@ -349,14 +578,11 @@ export function SettingsScreen({
               accessibilityRole="button"
               accessibilityLabel={t.previewSoundButton}
               onPress={() => void handlePreviewPress()}
-              style={[
-                styles.primaryActionButton,
-                { backgroundColor: palette.accent, flex: 1 },
-              ]}
+              style={[styles.primaryActionButton, { backgroundColor: palette.accent, flex: 1 }]}
             >
-              <Text style={[styles.primaryActionText, { color: palette.accentOnFill }]}>
+              <AppText variant="caption" locale={locale} resolvedTheme="dark" style={{ color: palette.accentOnFill, fontWeight: "700" }}>
                 {isPlayingPreview ? t.previewSoundPlaying : t.previewSoundButton}
-              </Text>
+              </AppText>
             </Pressable>
 
             <Pressable
@@ -368,72 +594,68 @@ export function SettingsScreen({
                 { borderColor: palette.borderStrong, backgroundColor: palette.surface, flex: 1 },
               ]}
             >
-              <Text style={[styles.secondaryActionText, { color: palette.textPrimary }]}>
+              <AppText variant="caption" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={{ fontWeight: "600" }}>
                 {t.deviceSettingsButton}
-              </Text>
+              </AppText>
             </Pressable>
           </View>
 
-          {!soundEnabled && (
-            <Text style={[styles.helperText, { color: palette.textSecondary, textAlign }]}>
+          {!soundEnabled ? (
+            <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
               {t.previewSoundMutedHint}
-            </Text>
-          )}
+            </AppText>
+          ) : null}
 
-          {previewError && (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.helperText, { color: palette.danger, textAlign }]}
-            >
+          {previewError ? (
+            <AppText variant="caption" tone="danger" locale={locale} resolvedTheme={resolvedTheme}>
               {previewError}
-            </Text>
-          )}
-
-          <Text style={[styles.helperText, { color: palette.textTertiary, textAlign }]}>
-            {t.deviceSettingsHint}
-          </Text>
+            </AppText>
+          ) : null}
 
           {/* Smart Grouping Info Card */}
           <View style={[styles.infoBox, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <Text style={[styles.infoTitle, { color: palette.textPrimary, textAlign }]}>
+            <AppText variant="caption" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={{ fontWeight: "700" }}>
               {t.smartGroupingTitle}
-            </Text>
-            <Text style={[styles.infoBody, { color: palette.textSecondary, textAlign }]}>
+            </AppText>
+            <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
               {t.smartGroupingBody}
-            </Text>
-            <Text style={[styles.licenseText, { color: palette.textTertiary, textAlign }]}>
+            </AppText>
+            <AppText variant="caption" tone="tertiary" locale={locale} resolvedTheme={resolvedTheme}>
               {t.licenseLabel}: {t.licenseValue}
-            </Text>
+            </AppText>
           </View>
         </View>
 
-        {/* Section 2: Biometric App Unlock (MOB-006) */}
+        {/* Section 3: Biometric Unlock & Security Shortcut (MOB-006 + MOB-028 + MOB-029) */}
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary, textAlign }]}>
-            {t.biometricSettingsTitle}
-          </Text>
+          <View style={[styles.inlineRow, { flexDirection: rowDirection }]}>
+            <AppIcon name="scan-face" size={18} color={palette.accent} />
+            <AppText variant="title" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+              {t.biometricSettingsTitle}
+            </AppText>
+          </View>
+
           <View style={[styles.row, { flexDirection: rowDirection }]}>
             <View style={styles.flexOne}>
-              <Text style={[styles.rowLabel, { color: palette.textPrimary, textAlign }]}>
-                {biometricBinding
-                  ? `${biometricBinding.maskedEmail}`
-                  : t.biometricSettingsTitle}
-              </Text>
-              <Text style={[styles.rowDescription, { color: palette.textSecondary, textAlign }]}>
-                {biometricBinding
-                  ? t.biometricSettingsEnabledDesc
-                  : t.biometricSettingsDisabledDesc}
-              </Text>
+              <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                {biometricBinding ? biometricBinding.maskedEmail : t.biometricSettingsTitle}
+              </AppText>
+              <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {biometricBinding ? t.biometricSettingsEnabledDesc : t.biometricSettingsDisabledDesc}
+              </AppText>
             </View>
             {biometricBinding && onDisableBiometrics ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={onDisableBiometrics}
-                style={[styles.secondaryActionButton, { borderColor: palette.danger, backgroundColor: palette.surface }]}
+                style={[
+                  styles.secondaryActionButton,
+                  { borderColor: palette.danger, backgroundColor: palette.surface },
+                ]}
               >
-                <Text style={[styles.secondaryActionText, { color: palette.danger }]}>
+                <AppText variant="caption" tone="danger" locale={locale} resolvedTheme={resolvedTheme} style={{ fontWeight: "600" }}>
                   {t.biometricSettingsDisableBtn}
-                </Text>
+                </AppText>
               </Pressable>
             ) : canEnableBiometrics && onEnableBiometrics ? (
               <Pressable
@@ -441,174 +663,137 @@ export function SettingsScreen({
                 onPress={onEnableBiometrics}
                 style={[styles.pillButton, { backgroundColor: palette.accent }]}
               >
-                <Text style={[styles.pillButtonText, { color: palette.accentOnFill }]}>
+                <AppText variant="caption" locale={locale} resolvedTheme="dark" style={{ color: palette.accentOnFill, fontWeight: "700" }}>
                   {t.biometricSettingsEnableBtn}
-                </Text>
+                </AppText>
               </Pressable>
             ) : null}
           </View>
-        </View>
 
-        {/* Section 3: Appearance & Language (MOB-029) */}
-        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary, textAlign }]}>
-            {t.sectionAppearance}
-          </Text>
-
-          {/* Language Segmented Control */}
-          <View style={styles.block}>
-            <Text style={[styles.subLabel, { color: palette.textSecondary, textAlign }]}>
-              {t.languageLabel}
-            </Text>
-            <View style={[styles.segmentRow, { flexDirection: rowDirection, backgroundColor: palette.surface, borderColor: palette.border }]}>
-              {(["ar", "en"] as const).map((code) => {
-                const active = locale === code
-                return (
-                  <Pressable
-                    key={code}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => onChangeLocale(code)}
-                    style={[
-                      styles.segmentItem,
-                      active && { backgroundColor: palette.accent },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentText,
-                        { color: active ? palette.accentOnFill : palette.textPrimary },
-                      ]}
-                    >
-                      {code === "ar" ? t.languageArabic : t.languageEnglish}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-          </View>
-
-          {/* Theme Segmented Control */}
-          <View style={styles.block}>
-            <Text style={[styles.subLabel, { color: palette.textSecondary, textAlign }]}>
-              {t.themeLabel}
-            </Text>
-            <View style={[styles.segmentRow, { flexDirection: rowDirection, backgroundColor: palette.surface, borderColor: palette.border }]}>
-              {(["system", "light", "dark"] as const).map((mode) => {
-                const active = themeMode === mode
-                const label =
-                  mode === "system" ? t.themeSystem : mode === "light" ? t.themeLight : t.themeDark
-                return (
-                  <Pressable
-                    key={mode}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => onChangeThemeMode(mode)}
-                    style={[
-                      styles.segmentItem,
-                      active && { backgroundColor: palette.accent },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentText,
-                        { color: active ? palette.accentOnFill : palette.textPrimary },
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
-          </View>
+          {onOpenSecurity ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onOpenSecurity}
+              style={[
+                styles.linkRow,
+                { flexDirection: rowDirection, borderColor: palette.border, backgroundColor: palette.surface },
+              ]}
+            >
+              <AppIcon name="shield-check" size={16} color={palette.accent} />
+              <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={styles.flexOne}>
+                {ar ? "كلمة المرور وقنوات التواصل" : "Password & communication channels"}
+              </AppText>
+              <AppIcon
+                name={rtl ? "chevron-left" : "chevron-right"}
+                size={16}
+                color={palette.textTertiary}
+              />
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  root: {
     flex: 1,
   },
   scrollContent: {
-    padding: SPACING.lg,
-    gap: SPACING.lg,
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingTop: 12,
+    paddingBottom: 28,
+    gap: 14,
   },
-  header: {
-    gap: SPACING.xs,
+  heroCard: {
+    borderRadius: 24,
+    padding: 18,
+    gap: 12,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
+  heroIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: "rgba(223, 123, 79, 0.16)",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  subtitle: {
-    fontSize: 14,
-  },
-  banner: {
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-  },
-  bannerText: {
-    fontSize: 13,
-    fontWeight: "600",
+  heroPills: {
+    flexWrap: "wrap",
+    gap: 8,
   },
   card: {
     borderWidth: 1,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
-    gap: SPACING.md,
+    borderRadius: 18,
+    padding: 16,
+    gap: 12,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
+  rowBetween: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  inlineRow: {
+    alignItems: "center",
+    gap: 8,
   },
   row: {
     alignItems: "center",
     justifyContent: "space-between",
-    gap: SPACING.md,
+    gap: 12,
   },
   flexOne: {
     flex: 1,
     gap: 2,
   },
-  rowLabel: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  rowDescription: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  statusText: {
-    fontSize: 13,
-    fontWeight: "700",
-  },
   pillButton: {
     borderRadius: RADIUS.pill,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  pillButtonText: {
-    fontSize: 12,
-    fontWeight: "700",
+  iconRefreshBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   block: {
-    gap: SPACING.sm,
+    gap: 8,
   },
-  subLabel: {
-    fontSize: 13,
-    fontWeight: "600",
+  segmentRow: {
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  themeSegmentBtn: {
+    flexDirection: "row",
+    gap: 5,
+  },
+  sampleStrip: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: "center",
+    gap: 8,
   },
   optionCard: {
     alignItems: "center",
-    gap: SPACING.md,
+    gap: 12,
     borderWidth: 1,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
+    borderRadius: 14,
+    padding: 12,
   },
   radioOuter: {
     width: 20,
@@ -623,78 +808,37 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
   },
-  optionTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  optionDesc: {
-    fontSize: 12,
-    lineHeight: 17,
-  },
   actionGroup: {
-    gap: SPACING.sm,
-    marginTop: SPACING.xs,
+    gap: 8,
+    marginTop: 2,
   },
   primaryActionButton: {
-    borderRadius: RADIUS.md,
-    paddingVertical: 12,
-    paddingHorizontal: SPACING.md,
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
-  },
-  primaryActionText: {
-    fontSize: 13,
-    fontWeight: "700",
   },
   secondaryActionButton: {
     borderWidth: 1,
-    borderRadius: RADIUS.md,
-    paddingVertical: 12,
-    paddingHorizontal: SPACING.md,
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
-  },
-  secondaryActionText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  helperText: {
-    fontSize: 12,
-    lineHeight: 17,
   },
   infoBox: {
     borderWidth: 1,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    gap: SPACING.xs,
-  },
-  infoTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  infoBody: {
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  licenseText: {
-    fontSize: 11,
-    marginTop: SPACING.xs,
-  },
-  segmentRow: {
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
-    padding: 4,
+    borderRadius: 12,
+    padding: 12,
     gap: 4,
   },
-  segmentItem: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: RADIUS.sm,
+  linkRow: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
     alignItems: "center",
-    justifyContent: "center",
-  },
-  segmentText: {
-    fontSize: 13,
-    fontWeight: "700",
+    gap: 10,
   },
 })

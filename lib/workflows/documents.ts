@@ -49,17 +49,51 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
     for (const file of files) {
       if (!(file instanceof File) || !file.name.trim() || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024) reject(400, "Invalid file type or size (maximum 10MB)")
     }
-    const current = await store.list("documents", "customerId = ? AND isArchived = 0", [customer.id])
-    if (!form.get("entityId") && current.filter(row=>isAccountDocument(row.data)).length + files.length > (customer.data.maxAllowedDocuments || 20)) reject(400, "Document quota exceeded")
-    const entityId = form.get("entityId")
-    const parent = entityId ? await store.read("customer_requests", String(entityId)) : null
+    const rawEntityId = form.get("entityId")
+    const entityId = typeof rawEntityId === "string" && rawEntityId.trim() ? rawEntityId.trim() : null
+    const parent = entityId ? await store.read("customer_requests", entityId) : null
     if (entityId && (!parent || parent.data.customerId !== customer.id)) reject(403, "Invalid document entity")
+
+    // MOB-025: Atomic Idempotency-Key deduplication so resumable queue retries after a network drop NEVER duplicate documents.
+    const rawIdemKey = (http.headers.get("idempotency-key") || "").trim()
+    const idemKey = rawIdemKey.length >= 8 && rawIdemKey.length <= 160 ? rawIdemKey : null
+    const scopedIdemKey = idemKey ? `${customer.id}:document-upload:${idemKey}` : null
+    if (scopedIdemKey) {
+      const existingRows = await store.list(
+        "documents",
+        "customerId = ? AND isArchived = 0 AND json_extract(data, '$.d1IdempotencyKey') = ?",
+        [customer.id, scopedIdemKey],
+        "id ASC",
+      )
+      if (existingRows.length > 0) {
+        return response(
+          {
+            success: true,
+            replayed: true,
+            message: `${existingRows.length} document(s) already uploaded and submitted for review.`,
+            documents: existingRows.map(row => customerDocumentView(row.data)),
+          },
+          200,
+        )
+      }
+    }
+
+    const current = await store.list("documents", "customerId = ? AND isArchived = 0", [customer.id])
+    if (!entityId && current.filter(row=>isAccountDocument(row.data)).length + files.length > (customer.data.maxAllowedDocuments || 20)) reject(400, "Document quota exceeded")
     const documents: Data[] = []
     const pending: string[] = []
     try {
       for (let index = 0; index < files.length; index++) {
         const file = files[index] as File
-        const doc = timestamped({ customerId: customer.id, uploadedBy: actor.user._id })
+        const deterministicDocId = scopedIdemKey
+          ? createHash("sha256").update(`${scopedIdemKey}:doc:${index}`).digest("hex").slice(0, 24)
+          : undefined
+        const doc = timestamped({
+          ...(deterministicDocId ? { _id: deterministicDocId } : {}),
+          ...(scopedIdemKey ? { d1IdempotencyKey: scopedIdemKey } : {}),
+          customerId: customer.id,
+          uploadedBy: actor.user._id,
+        })
         const filename = file.name.replace(/[/\\?%*:|"<>\u0000-\u001f]/g, "_").replace(/\s+/g, "_").slice(0, 100) || "document"
         const key = `clients/${customer.id}/documents/${doc._id}_${filename}`
         await store.db.prepare("INSERT INTO _nilelink_storage_pending (storageKey, ownerId, createdAt) VALUES (?, ?, ?)").bind(key, actor.user._id, now()).run()
@@ -83,6 +117,26 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
         { table: "notifications", data: notification({ recipientCustomerId: customer.id, recipientUserId: actor.user._id, title: `تم رفع ${documents.length} مستند(ات) بنجاح`, message: "تم رفع مستنداتك وهي الآن قيد المراجعة.", type: "document_uploaded", actionUrl: "/portal/documents" }) },
       ], extra: pending.map(key => store.db.prepare("DELETE FROM _nilelink_storage_pending WHERE storageKey = ? AND ownerId = ?").bind(key, actor.user._id)) })
     } catch (error) {
+      // If a concurrent retry with the same Idempotency-Key already committed, replay cleanly without error.
+      if (scopedIdemKey) {
+        const replayedRows = await store.list(
+          "documents",
+          "customerId = ? AND isArchived = 0 AND json_extract(data, '$.d1IdempotencyKey') = ?",
+          [customer.id, scopedIdemKey],
+          "id ASC",
+        ).catch(() => [])
+        if (replayedRows.length > 0) {
+          return response(
+            {
+              success: true,
+              replayed: true,
+              message: `${replayedRows.length} document(s) already uploaded and submitted for review.`,
+              documents: replayedRows.map(row => customerDocumentView(row.data)),
+            },
+            200,
+          )
+        }
+      }
       // A timeout after commit is uncertain. Check the durable metadata before
       // deleting any newly uploaded object; retain the journal if D1 is down.
       let committed = false
@@ -96,7 +150,7 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
       } catch { /* Preserve journal and objects for reconciliation; never guess. */ }
       if (!committed) throw error
     }
-    return response({ success: true, message: `${documents.length} document(s) uploaded successfully and submitted for review.`, documents: documents.map(documentView) }, 201)
+    return response({ success: true, replayed: false, message: `${documents.length} document(s) uploaded successfully and submitted for review.`, documents: documents.map(customerDocumentView) }, 201)
   }
 
   if (action === "documents-list" || action === "admin-documents-review" || action === "admin-documents-expiring" || action === "admin-request-documents") {

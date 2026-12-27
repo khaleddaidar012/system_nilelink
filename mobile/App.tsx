@@ -46,11 +46,16 @@ import {
   ScanDocumentScreen,
   type ScanDocumentPreviewSim,
 } from "./src/screens/ScanDocumentScreen"
+import {
+  ReviewUploadDocumentScreen,
+  type ReviewUploadPreviewSim,
+} from "./src/screens/ReviewUploadDocumentScreen"
 import type {
   DocumentScopeKind,
   DocumentUploadContext,
 } from "./src/portal/documentsCore"
 import {
+  DEFAULT_DOCUMENT_QUAD,
   resolveCameraPrimerFlow,
   type CameraPermissionState,
   type ScannedDocumentCandidate,
@@ -81,7 +86,10 @@ import {
 } from "./src/auth/sessionStorage"
 import { clearSafeRegistrationDraft } from "./src/auth/registrationDraftStorage"
 import type { RegistrationStep } from "./src/auth/registrationCore"
-import type { AccountOnboardingStage } from "./src/auth/accountOnboardingCore"
+import type {
+  AccountOnboardingStage,
+  OnboardingDocumentRecord,
+} from "./src/auth/accountOnboardingCore"
 import {
   detectBiometricCapability,
   promptNativeBiometricAuth,
@@ -179,6 +187,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_documents",
   "portal_camera_permission",
   "portal_scan_document",
+  "portal_document_review_upload",
   "customer_home",
   "settings",
   "diagnostics",
@@ -233,6 +242,13 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "scan_document" || raw === "scan" || raw === "portal_scan_document") {
       return "portal_scan_document"
+    }
+    if (
+      raw === "review_upload" ||
+      raw === "upload_review" ||
+      raw === "portal_document_review_upload"
+    ) {
+      return "portal_document_review_upload"
     }
     if (
       raw === "verify_contact" ||
@@ -341,11 +357,20 @@ export default function App() {
   const [focusedDocumentId, setFocusedDocumentId] = useState<string | null>(null)
   const [previewDocumentsSim, setPreviewDocumentsSim] = useState<DocumentsPreviewSim>("normal")
   const [activeUploadContext, setActiveUploadContext] = useState<DocumentUploadContext | null>(null)
+  const [uploadReturnOrigin, setUploadReturnOrigin] = useState<
+    "portal_documents" | "account_onboarding" | "portal_request_detail"
+  >("portal_documents")
   const [cameraPermState, setCameraPermState] = useState<CameraPermissionState>("undetermined")
   const [cameraPromptedBefore, setCameraPromptedBefore] = useState(false)
   const [previewScanSim, setPreviewScanSim] = useState<ScanDocumentPreviewSim>("viewfinder")
+  const [previewReviewUploadSim, setPreviewReviewUploadSim] =
+    useState<ReviewUploadPreviewSim>("normal")
   const [scannedCandidateHandoff, setScannedCandidateHandoff] =
     useState<ScannedDocumentCandidate | null>(null)
+  const [documentsUploadBanner, setDocumentsUploadBanner] = useState<string | null>(null)
+  const [onboardingUploadedDocs, setOnboardingUploadedDocs] = useState<OnboardingDocumentRecord[]>(
+    [],
+  )
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -580,6 +605,75 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-025 direct preview shortcuts for Review & Upload (`?screen=review_upload&sim=normal|request_doc|offline_queue|oversized|setup_checklist`)
+      if (
+        rawScreenParam === "review_upload" ||
+        rawScreenParam === "upload_review" ||
+        rawScreenParam === "portal_document_review_upload"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const simParam = params?.get("sim")
+        const sim: ReviewUploadPreviewSim =
+          simParam === "request_doc" ||
+          simParam === "offline_queue" ||
+          simParam === "oversized" ||
+          simParam === "setup_checklist"
+            ? simParam
+            : "normal"
+        setPreviewReviewUploadSim(sim)
+        const isReq = sim === "request_doc"
+        const isSetup = sim === "setup_checklist"
+        setUploadReturnOrigin(isSetup ? "account_onboarding" : "portal_documents")
+        if (isSetup) setPreviewOnboardingStage("setup_checklist")
+        setActiveUploadContext(
+          isReq
+            ? {
+                scope: "request",
+                entityId: "req_prev_0041",
+                category: "bill_of_lading",
+                requestTrackingNumber: "NL20260041-1",
+              }
+            : {
+                scope: "account",
+                entityId: null,
+                category: isSetup ? "commercial_register" : "tax_card",
+              },
+        )
+        setScannedCandidateHandoff({
+          captureId: `cap_prev_${sim}`,
+          tempUri: `file:///tmp/nilelink_${sim}.pdf`,
+          fileName:
+            sim === "oversized"
+              ? "uncompressed_archive_scan.pdf"
+              : isReq
+                ? "bill_of_lading_NL20260041.pdf"
+                : isSetup
+                  ? "commercial_register_2026.pdf"
+                  : "tax_card_zanaty_2026.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: sim === "oversized" ? 12_980_000 : 1_420_000,
+          rotation: 0,
+          enhancement: "high_contrast",
+          quad: DEFAULT_DOCUMENT_QUAD,
+          source: sim === "oversized" ? "file_picker" : "camera_scan",
+          uploadStarted: false,
+        })
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: isSetup ? "unverified" : "active",
+        })
+        setActiveRoute("portal_document_review_upload")
         return
       }
 
@@ -1916,11 +2010,36 @@ export default function App() {
           initialPreviewStage={previewOnboardingStage}
           companyNameFallback={session.companyName}
           emailFallback={activeAuthRecord?.email ?? null}
+          recentUploadedDocs={onboardingUploadedDocs}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
+          onLaunchDocumentUpload={(ctx) => {
+            setUploadReturnOrigin("account_onboarding")
+            setActiveUploadContext(ctx)
+            setScannedCandidateHandoff(null)
+            setPreviewReviewUploadSim("setup_checklist")
+            void (async () => {
+              const [perm, persisted] = await Promise.all([
+                checkCameraPermission(),
+                loadCameraPrimerState(),
+              ])
+              setCameraPermState(perm)
+              setCameraPromptedBefore(persisted.hasPromptedBefore)
+              const flow = resolveCameraPrimerFlow({
+                permission: perm,
+                hasPromptedBefore: persisted.hasPromptedBefore,
+              })
+              if (!flow.showPrimer) {
+                setPreviewScanSim("viewfinder")
+                navigateTo("portal_scan_document")
+              } else {
+                navigateTo("portal_camera_permission")
+              }
+            })()
+          }}
           onApprovedEnterPortal={() => {
             setSession((prev) => ({ ...prev, accountStatus: "active" }))
             setActiveRoute("customer_home")
@@ -2164,13 +2283,7 @@ export default function App() {
           accountScopeUserId={activeAuthRecord?.userId ?? null}
           initialScopeTab={documentsScopeTab}
           focusedDocumentId={focusedDocumentId}
-          readyCandidateBanner={
-            scannedCandidateHandoff
-              ? prefs.locale === "ar"
-                ? `تم تجهيز المستند "${scannedCandidateHandoff.fileName}" محليًا للمراجعة (${Math.max(1, Math.round(scannedCandidateHandoff.sizeBytes / 1024))} KB) — لم يبدأ الرفع بعد (بانتظار شاشة المراجعة MOB-025).`
-                : `Prepared "${scannedCandidateHandoff.fileName}" locally (${Math.max(1, Math.round(scannedCandidateHandoff.sizeBytes / 1024))} KB) — upload NOT started yet (hands off to MOB-025 review).`
-              : null
-          }
+          readyCandidateBanner={documentsUploadBanner}
           previewSim={previewDocumentsSim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
@@ -2184,6 +2297,9 @@ export default function App() {
             navigateTo("portal_request_detail")
           }}
           onRequestUploadDocument={(ctx) => {
+            setDocumentsUploadBanner(null)
+            setUploadReturnOrigin("portal_documents")
+            setPreviewReviewUploadSim(ctx.scope === "request" ? "request_doc" : "normal")
             setActiveUploadContext(ctx)
             setScannedCandidateHandoff(null)
             void (async () => {
@@ -2275,14 +2391,14 @@ export default function App() {
           resolvedTheme={resolvedTheme}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
-          onBack={() => navigateTo("portal_documents")}
+          onBack={() => navigateTo(uploadReturnOrigin)}
           onCameraGrantedOpenScanner={() => {
             setPreviewScanSim("viewfinder")
             navigateTo("portal_scan_document")
           }}
           onAlternativeFileSelected={(candidate) => {
             setScannedCandidateHandoff(candidate)
-            navigateTo("portal_documents")
+            navigateTo("portal_document_review_upload")
           }}
         />
       )
@@ -2303,11 +2419,92 @@ export default function App() {
               revokeTemporaryLocalUri(scannedCandidateHandoff.tempUri)
             }
             setScannedCandidateHandoff(null)
-            navigateTo("portal_documents")
+            navigateTo(uploadReturnOrigin)
           }}
           onReadyForReview={(candidate) => {
             setScannedCandidateHandoff(candidate)
+            navigateTo("portal_document_review_upload")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_document_review_upload") {
+      const activeCandidate: ScannedDocumentCandidate = scannedCandidateHandoff ?? {
+        captureId: "cap_fallback_review",
+        tempUri: "file:///tmp/nilelink_review_fallback.pdf",
+        fileName: "company_document.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 840_000,
+        rotation: 0,
+        enhancement: "high_contrast",
+        quad: DEFAULT_DOCUMENT_QUAD,
+        source: "camera_scan",
+        uploadStarted: false,
+      }
+      return (
+        <ReviewUploadDocumentScreen
+          apiClient={apiClient}
+          accountScopeUserId={activeAuthRecord?.userId ?? null}
+          candidate={activeCandidate}
+          uploadContext={activeUploadContext}
+          returnOrigin={uploadReturnOrigin}
+          previewSim={previewReviewUploadSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToScanner={() => {
+            setPreviewScanSim("viewfinder")
+            navigateTo("portal_scan_document")
+          }}
+          onCancelAndDiscard={() => {
+            if (scannedCandidateHandoff?.tempUri) {
+              revokeTemporaryLocalUri(scannedCandidateHandoff.tempUri)
+            }
+            setScannedCandidateHandoff(null)
+            navigateTo(uploadReturnOrigin)
+          }}
+          onUploadConfirmed={({ documents, scope, returnOrigin: origin }) => {
+            setScannedCandidateHandoff(null)
+            const first = documents[0]
+            if (origin === "account_onboarding") {
+              if (first) {
+                setOnboardingUploadedDocs((prev) => [
+                  ...prev.filter((d) => d.category !== first.category),
+                  {
+                    id: first.id,
+                    category: first.category,
+                    title: first.title,
+                    fileName: first.fileName,
+                    status: "pending_review",
+                  },
+                ])
+              }
+              navigateTo("account_onboarding")
+              return
+            }
+            setDocumentsScopeTab(scope)
+            if (first) {
+              setDocumentsUploadBanner(
+                prefs.locale === "ar"
+                  ? `تم إقرار رفع «${first.title}» على الخادم — الحالة الحالية: قيد المراجعة.`
+                  : `Server confirmed upload of "${first.title}" — status: Pending review.`,
+              )
+            }
             navigateTo("portal_documents")
+          }}
+          onOpenLinkedRequest={(reqId) => {
+            setScannedCandidateHandoff(null)
+            setActiveRequestDetailId(reqId)
+            setPreviewRequestDetailMode("full")
+            setRequestDetailReturnRoute("portal_requests")
+            navigateTo("portal_request_detail")
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
           }}
         />
       )

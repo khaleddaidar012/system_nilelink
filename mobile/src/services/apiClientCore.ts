@@ -507,6 +507,164 @@ export class NileLinkHttpClient {
   }
 
   /**
+   * MOB-025: Uploads 1..20 customer documents as `multipart/form-data` to
+   * `POST /api/portal/documents/upload` with fields `files`, `categories`, `titles`,
+   * and optional `entityId` (STRICTLY for request-scoped documents ONLY).
+   *
+   * - Attaches fixed `Idempotency-Key` so resumable retries NEVER create duplicates.
+   * - Supports `AbortSignal` for immediate user cancellation.
+   * - NEVER resolves as successful unless server returns 200/201 with `success: true`
+   *   and at least one acknowledged document record!
+   */
+  async uploadPortalDocuments(
+    payload: {
+      files: Array<{
+        uri: string
+        name: string
+        mimeType: string
+        sizeBytes: number
+        title: string
+        category: string
+        blob?: Blob | Uint8Array
+      }>
+      entityId?: string | null
+      idempotencyKey: string
+      signal?: AbortSignal
+    },
+    isRetryAfterRefresh = false,
+  ): Promise<{
+    success: true
+    replayed: boolean
+    message: string
+    documents: Record<string, unknown>[]
+  }> {
+    if (!payload.files.length || payload.files.length > 20) {
+      throw new NileLinkApiError({
+        code: "validation",
+        serverMessage: "Upload between 1 and 20 files",
+        httpStatus: 400,
+        retryable: false,
+        allowAutoRetry: false,
+        operation: "portal.documents.upload",
+      })
+    }
+
+    const form = new FormData()
+    for (const file of payload.files) {
+      if (file.blob !== undefined) {
+        const part =
+          typeof File !== "undefined"
+            ? new File(
+                [file.blob instanceof Uint8Array ? (file.blob as BlobPart) : file.blob],
+                file.name,
+                { type: file.mimeType },
+              )
+            : file.blob instanceof Blob
+              ? file.blob
+              : new Blob([file.blob as BlobPart], { type: file.mimeType })
+        form.append("files", part, file.name)
+      } else if (file.uri.startsWith("blob:") && typeof fetch === "function") {
+        const blobRes = await fetch(file.uri)
+        const rawBlob = await blobRes.blob()
+        const part =
+          typeof File !== "undefined"
+            ? new File([rawBlob], file.name, { type: file.mimeType })
+            : rawBlob
+        form.append("files", part, file.name)
+      } else {
+        // React Native multipart FormData file descriptor
+        form.append(
+          "files",
+          {
+            uri: file.uri,
+            name: file.name,
+            type: file.mimeType,
+          } as unknown as Blob,
+        )
+      }
+      form.append("categories", file.category)
+      form.append("titles", file.title)
+    }
+
+    // Strictly append `entityId` ONLY for request-scoped documents!
+    if (typeof payload.entityId === "string" && payload.entityId.trim().length > 0) {
+      form.append("entityId", payload.entityId.trim())
+    }
+
+    const token = await this.getAuthToken()
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      "idempotency-key": payload.idempotencyKey,
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }
+
+    const effectiveSignal = payload.signal ?? this.scopeGuard.getSignal()
+
+    let response: Response
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}/api/portal/documents/upload`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+        ...(effectiveSignal ? { signal: effectiveSignal } : {}),
+        headers,
+      })
+    } catch (error) {
+      throw classifyTransportError(error, {
+        operation: "portal.documents.upload",
+        isIdempotent: true,
+      })
+    }
+
+    if (response.status === 401 && !isRetryAfterRefresh) {
+      const refreshed = await this.scopeGuard.runSingleFlightRefresh(() => this.refreshSession())
+      if (refreshed) {
+        return this.uploadPortalDocuments(payload, true)
+      }
+    }
+
+    let body: unknown = null
+    try {
+      body = await response.json()
+    } catch {
+      body = null
+    }
+
+    if (!response.ok) {
+      throw classifyHttpError(response.status, body, response.headers.get("retry-after"), {
+        operation: "portal.documents.upload",
+        isIdempotent: true,
+      })
+    }
+
+    const record = body && typeof body === "object" ? (body as Record<string, unknown>) : null
+    const docs = Array.isArray(record?.documents)
+      ? (record!.documents as Record<string, unknown>[])
+      : []
+
+    if (!record || record.success !== true || docs.length === 0) {
+      throw new NileLinkApiError({
+        code: "server_error",
+        serverMessage: "Server did not acknowledge uploaded document metadata.",
+        httpStatus: response.status,
+        retryable: true,
+        allowAutoRetry: false,
+        operation: "portal.documents.upload",
+      })
+    }
+
+    return {
+      success: true,
+      replayed: record.replayed === true,
+      message:
+        typeof record.message === "string"
+          ? record.message
+          : `${docs.length} document(s) uploaded successfully.`,
+      documents: docs,
+    }
+  }
+
+  /**
    * MOB-023: Authenticated document download from `/api/portal/documents/{id}/download`.
    * Stops immediately on expired session (401 after refresh failure) and NEVER returns
    * another account's document or cached file.

@@ -381,6 +381,8 @@ export interface QueuedUploadItem {
   idempotencyKey: string
   userId: string
   category: string
+  title?: string
+  mimeType?: string
   requestId?: string | null
   fileName: string
   tempFileUri: string
@@ -450,6 +452,8 @@ export class ResumableUploadQueue {
     operationKind: QueuedUploadOperationKind
     userId: string
     category: string
+    title?: string
+    mimeType?: string
     requestId?: string | null
     fileName: string
     tempFileUri: string
@@ -489,6 +493,8 @@ export class ResumableUploadQueue {
       idempotencyKey,
       userId: params.userId,
       category: params.category,
+      ...(params.title ? { title: params.title } : {}),
+      ...(params.mimeType ? { mimeType: params.mimeType } : {}),
       requestId: params.requestId ?? null,
       fileName: params.fileName,
       tempFileUri: params.tempFileUri,

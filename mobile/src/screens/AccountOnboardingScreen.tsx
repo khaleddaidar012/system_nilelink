@@ -50,6 +50,7 @@ import { NILELINK_PUBLIC_CONTACT } from "../guest/servicesCatalogCore"
 import { isRtlLocale, type AppLocale } from "../i18n/translations"
 import { NileLinkApiError, type NileLinkMobileApiClient } from "../services/apiClient"
 import { formatDateDMY } from "../theme/formatting"
+import type { DocumentUploadContext } from "../portal/documentsCore"
 import {
   getPalette,
   LAYOUT,
@@ -63,11 +64,13 @@ export interface AccountOnboardingScreenProps {
   initialPreviewStage?: AccountOnboardingStage | null
   companyNameFallback?: string | null
   emailFallback?: string | null
+  recentUploadedDocs?: OnboardingDocumentRecord[]
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
+  onLaunchDocumentUpload?: (context: DocumentUploadContext) => void
   onApprovedEnterPortal: () => void
   onSignOut: () => void
 }
@@ -100,11 +103,13 @@ export function AccountOnboardingScreen({
   initialPreviewStage = null,
   companyNameFallback = null,
   emailFallback = null,
+  recentUploadedDocs = [],
   locale,
   themeMode,
   resolvedTheme,
   onChangeLocale,
   onChangeThemeMode,
+  onLaunchDocumentUpload,
   onApprovedEnterPortal,
   onSignOut,
 }: AccountOnboardingScreenProps) {
@@ -247,6 +252,36 @@ export function AccountOnboardingScreen({
       void loadServerState()
     }
   }, [loadServerState])
+
+  // MOB-025: Reflect newly server-confirmed checklist uploads returned from Review & Upload screen
+  useEffect(() => {
+    if (recentUploadedDocs.length === 0) return
+    setSnapshot((prev) => {
+      if (!prev) return prev
+      const merged = [
+        ...prev.documents.filter(
+          (existing) => !recentUploadedDocs.some((u) => u.category === existing.category),
+        ),
+        ...recentUploadedDocs,
+      ]
+      const mandatoryDone = buildOnboardingDocumentChecklist(merged)
+        .filter((r) => r.spec.mandatory)
+        .every((r) => r.status === "pending_review" || r.status === "approved")
+      return {
+        ...prev,
+        accountStatus:
+          prev.accountStatus === "active"
+            ? "active"
+            : mandatoryDone
+              ? "under_review"
+              : prev.accountStatus,
+        documents: merged,
+      }
+    })
+    if (Platform.OS !== "web") {
+      void loadServerState({ isRefresh: true })
+    }
+  }, [loadServerState, recentUploadedDocs])
 
   const stage: AccountOnboardingStage = useMemo(() => {
     if (!snapshot) return "verify_contact"
@@ -1118,8 +1153,17 @@ export function AccountOnboardingScreen({
                       accessibilityRole="button"
                       onPress={() => {
                         if (row.actionNeeded !== "none") {
-                          setUploadRow(row)
-                          setUploadFileName("")
+                          if (onLaunchDocumentUpload) {
+                            onLaunchDocumentUpload({
+                              scope: "account",
+                              entityId: null,
+                              category: row.spec.category,
+                              titleHint: locale === "ar" ? row.spec.arTitle : row.spec.enTitle,
+                            })
+                          } else {
+                            setUploadRow(row)
+                            setUploadFileName("")
+                          }
                         }
                       }}
                       style={[

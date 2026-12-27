@@ -69,6 +69,7 @@ export interface TeamOverviewScreenProps {
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onOpenMore: () => void
+  onOpenRequests?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -150,6 +151,7 @@ export function TeamOverviewScreen({
   onChangeLocale,
   onChangeThemeMode,
   onOpenMore,
+  onOpenRequests,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -342,6 +344,10 @@ export function TeamOverviewScreen({
     }
 
     if (dest === "staff_requests") {
+      if (onOpenRequests) {
+        onOpenRequests()
+        return
+      }
       setUpcomingModal({
         destination: dest,
         titleAr: "طلبات العملاء والتشغيل",

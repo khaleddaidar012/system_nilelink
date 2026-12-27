@@ -57,6 +57,7 @@ export type AppIconName =
   | "menu"
   | "wallet"
   | "log-out"
+  | "lock"
 
 type IconNode = readonly ["path" | "circle" | "rect" | "line" | "polyline" | "polygon", Record<string, string | number>]
 
@@ -1032,6 +1033,25 @@ const ICON_NODES: Record<AppIconName, readonly IconNode[]> = {
         "x2": "9",
         "y1": "12",
         "y2": "12"
+      }
+    ]
+  ],
+  "lock": [
+    [
+      "rect",
+      {
+        "width": "18",
+        "height": "11",
+        "x": "3",
+        "y": "11",
+        "rx": "2",
+        "ry": "2"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M7 11V7a5 5 0 0 1 10 0v4"
       }
     ]
   ]

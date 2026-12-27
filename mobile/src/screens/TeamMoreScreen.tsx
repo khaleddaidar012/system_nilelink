@@ -66,6 +66,7 @@ export interface TeamMoreScreenProps {
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onOpenOverview: () => void
+  onOpenRequests?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -174,6 +175,7 @@ export function TeamMoreScreen({
   onChangeLocale,
   onChangeThemeMode,
   onOpenOverview,
+  onOpenRequests,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -325,6 +327,10 @@ export function TeamMoreScreen({
 
   const handlePressItem = (item: TeamMenuDestination) => {
     if (!canStaffAccessDestination(item.key, capabilities)) return
+    if (item.key === "staff_requests" && onOpenRequests) {
+      onOpenRequests()
+      return
+    }
     if (item.key === "staff_messages") {
       onOpenMessages()
       return

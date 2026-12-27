@@ -73,10 +73,21 @@ import {
 } from "./src/screens/CommunicationChannelsScreen"
 import { TeamOverviewScreen } from "./src/screens/TeamOverviewScreen"
 import { TeamMoreScreen } from "./src/screens/TeamMoreScreen"
-import type {
-  StaffOverviewSnapshot,
-  TeamPreviewRolePreset,
+import { TeamRequestsScreen } from "./src/screens/TeamRequestsScreen"
+import {
+  TeamManageRequestScreen,
+  type DirectStageAttemptParam,
+} from "./src/screens/TeamManageRequestScreen"
+import {
+  createIsolatedWebPreviewStaffOverview,
+  resolveStaffCapabilities,
+  type StaffOverviewSnapshot,
+  type TeamPreviewRolePreset,
 } from "./src/staff/teamOverviewCore"
+import {
+  INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT,
+  type PreservedTeamRequestsSnapshot,
+} from "./src/staff/teamRequestsCore"
 import type { PortalProfileBundle } from "./src/portal/profileCore"
 import {
   resolveEffectiveTheme,
@@ -229,6 +240,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_communication_channels",
   "customer_home",
   "staff_home",
+  "staff_requests",
+  "staff_manage_request",
   "staff_more",
   "settings",
   "diagnostics",
@@ -323,6 +336,16 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "team_more" || raw === "staff_more") {
       return "staff_more"
+    }
+    if (raw === "team_requests" || raw === "staff_requests") {
+      return "staff_requests"
+    }
+    if (
+      raw === "team_manage_request" ||
+      raw === "staff_manage_request" ||
+      raw === "team_request_detail"
+    ) {
+      return "staff_manage_request"
     }
     if (
       raw === "verify_contact" ||
@@ -464,6 +487,13 @@ export default function App() {
   const [cachedStaffOverview, setCachedStaffOverview] = useState<StaffOverviewSnapshot | null>(null)
   const [previewTeamRolePreset, setPreviewTeamRolePreset] =
     useState<TeamPreviewRolePreset>("super_admin")
+  const [preservedTeamRequests, setPreservedTeamRequests] =
+    useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
+  const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
+    useState<string>("req_team_0049")
+  const [teamRequestsRefreshNonce, setTeamRequestsRefreshNonce] = useState<number>(0)
+  const [directStageAttemptParam, setDirectStageAttemptParam] =
+    useState<DirectStageAttemptParam | null>(null)
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
@@ -710,6 +740,86 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-031 direct preview shortcuts for Team Requests & Team Manage Request
+      // (`?screen=team_requests&status=...&q=...`, `?screen=team_manage_request&id=req_team_0049&direct_locked=1`)
+      if (
+        rawScreenParam === "team_requests" ||
+        rawScreenParam === "staff_requests" ||
+        rawScreenParam === "team_manage_request" ||
+        rawScreenParam === "staff_manage_request" ||
+        rawScreenParam === "team_request_detail"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        if (roleParam === "customer") {
+          setSession({
+            status: "authenticated",
+            role: "customer_admin",
+            userName: "معاذ الزناتي",
+            companyName: "شركة الزناتي للاستيراد والتصدير",
+            accountStatus: "active",
+          })
+          setDeniedReason("unauthorized_role_link")
+          setActiveRoute("customer_home")
+          return
+        }
+        const preset: TeamPreviewRolePreset =
+          roleParam === "docs_staff" ||
+          roleParam === "accounts_staff" ||
+          roleParam === "designer"
+            ? roleParam
+            : "super_admin"
+        setPreviewTeamRolePreset(preset)
+        setCachedStaffOverview(null)
+        setDeniedReason(null)
+        setSession({
+          status: "authenticated",
+          role: preset === "super_admin" ? "super_admin" : "staff",
+          userName:
+            preset === "designer"
+              ? "يوسف حسام"
+              : preset === "docs_staff"
+                ? "نورهان سمير"
+                : "محمد الزناتي",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        if (rawScreenParam === "team_requests" || rawScreenParam === "staff_requests") {
+          const statusFilter = params?.get("status") || "all"
+          const qFilter = params?.get("q") || ""
+          setPreservedTeamRequests({
+            filters: {
+              q: qFilter,
+              status: statusFilter,
+              customerId: "all",
+              assignedFilter: "all",
+            },
+            lastUpdatedRequestPatch: null,
+          })
+          setDirectStageAttemptParam(null)
+          setActiveRoute("staff_requests")
+          return
+        }
+        const targetReqId = params?.get("id") || "req_team_0049"
+        setActiveTeamManageRequestId(targetReqId)
+        setDirectStageAttemptParam(
+          params?.get("direct_locked") === "1"
+            ? {
+                serviceId: "svc_49_customs",
+                stageKey: "ucr",
+                nextStatus: "completed",
+              }
+            : null,
+        )
+        setActiveRoute("staff_manage_request")
         return
       }
 
@@ -1743,6 +1853,8 @@ export default function App() {
         setBiometricBinding(null)
         setBiometricSheetMode(null)
         setCachedStaffOverview(null)
+        setPreservedTeamRequests(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
+        setDirectStageAttemptParam(null)
         setNotifPrimerVisible(false)
         setActiveAuthRecord(null)
         setGuestNav(createCleanGuestNavigationContext())
@@ -3244,6 +3356,10 @@ export default function App() {
           resolvedTheme={resolvedTheme}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
+          onOpenRequests={() => {
+            setDirectStageAttemptParam(null)
+            navigateTo("staff_requests")
+          }}
           onOpenMore={() => navigateTo("staff_more")}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
@@ -3257,6 +3373,100 @@ export default function App() {
           onOpenSettings={() => {
             setSettingsReturnRoute("staff_home")
             navigateTo("settings")
+          }}
+          onSessionExpired={() => {
+            setCachedStaffOverview(null)
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => {
+            setCachedStaffOverview(null)
+            setDeniedReason("unauthorized_role_link")
+            navigateTo(getHomeRouteForRole(session.role))
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "staff_requests") {
+      const effectiveCapabilities =
+        cachedStaffOverview?.capabilities ??
+        (Platform.OS === "web"
+          ? createIsolatedWebPreviewStaffOverview(previewTeamRolePreset, prefs.locale).capabilities
+          : resolveStaffCapabilities({ role: session.role }))
+      return (
+        <TeamRequestsScreen
+          apiClient={apiClient}
+          session={session}
+          currentStaffUserId={activeAuthRecord?.userId ?? "staff_me"}
+          capabilities={effectiveCapabilities}
+          preservedState={preservedTeamRequests}
+          onPersistState={setPreservedTeamRequests}
+          refreshNonce={teamRequestsRefreshNonce}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenRequestManage={(item) => {
+            setActiveTeamManageRequestId(item.id)
+            setDirectStageAttemptParam(null)
+            navigateTo("staff_manage_request")
+          }}
+          onSelectBottomTab={(tab) => {
+            if (tab === "staff_requests") return
+            if (tab === "staff_home") {
+              navigateTo("staff_home")
+              return
+            }
+            if (tab === "staff_more") {
+              navigateTo("staff_more")
+              return
+            }
+            navigateTo("staff_home")
+          }}
+          onSessionExpired={() => {
+            setCachedStaffOverview(null)
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => {
+            setCachedStaffOverview(null)
+            setDeniedReason("unauthorized_role_link")
+            navigateTo(getHomeRouteForRole(session.role))
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "staff_manage_request") {
+      const effectiveCapabilities =
+        cachedStaffOverview?.capabilities ??
+        (Platform.OS === "web"
+          ? createIsolatedWebPreviewStaffOverview(previewTeamRolePreset, prefs.locale).capabilities
+          : resolveStaffCapabilities({ role: session.role }))
+      return (
+        <TeamManageRequestScreen
+          apiClient={apiClient}
+          requestId={activeTeamManageRequestId}
+          session={session}
+          capabilities={effectiveCapabilities}
+          initialDirectStageAttempt={directStageAttemptParam}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => {
+            setDirectStageAttemptParam(null)
+            setTeamRequestsRefreshNonce((n) => n + 1)
+            navigateTo("staff_requests")
+          }}
+          onRequestStatusUpdated={(patch) => {
+            setPreservedTeamRequests((prev) => ({
+              ...prev,
+              lastUpdatedRequestPatch: patch,
+            }))
           }}
           onSessionExpired={() => {
             setCachedStaffOverview(null)
@@ -3293,6 +3503,10 @@ export default function App() {
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
           onOpenOverview={() => navigateTo("staff_home")}
+          onOpenRequests={() => {
+            setDirectStageAttemptParam(null)
+            navigateTo("staff_requests")
+          }}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
             navigateTo("portal_messages")

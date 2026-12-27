@@ -52,9 +52,11 @@ export async function populatedRequest(store: WorkflowStore, request: Snapshot, 
   }
   const customer = await store.read("customers", request.data.customerId)
   const requester = request.data.requestedBy ? await store.read("users", request.data.requestedBy) : null
+  const assigned = request.data.assignedStaffId ? await store.read("users", request.data.assignedStaffId) : null
   return { ...request.data, services,
     customerId: customer ? fields(customer.data, ["_id", "customerCode", "companyName", "contactEmail", "contactPhone"]) : null,
-    requestedBy: requester ? fields(requester.data, ["_id", "firstName", "lastName", "name", "email"]) : null }
+    requestedBy: requester ? fields(requester.data, ["_id", "firstName", "lastName", "name", "email"]) : null,
+    assignedStaff: assigned ? fields(assigned.data, ["_id", "firstName", "lastName", "email"]) : null }
 }
 export async function latestQuote(store: WorkflowStore, requestId: string) {
   return (await store.list("quotes", "requestId = ?", [requestId], "json_extract(data, '$.createdAt') DESC, id DESC"))[0] ?? null
@@ -164,15 +166,66 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     const queryParam = url.searchParams.get("q")?.trim().toLowerCase() || ""
 
     if (action === "admin-requests-list") {
-      let rows = await store.list(
+      const customerIdParam = url.searchParams.get("customerId")?.trim() || ""
+      const assigneeParam = url.searchParams.get("assignedStaffId")?.trim() || ""
+      const allAdminRows = await store.list(
         "customer_requests",
-        statusParam && statusParam !== "all" ? "status = ?" : "1=1",
-        statusParam && statusParam !== "all" ? [statusParam] : [],
+        "1=1",
+        [],
         "json_extract(data, '$.createdAt') DESC, id DESC",
       )
-      const total = rows.length
-      rows = rows.slice((page - 1) * limit, page * limit)
-      return response({ requests: await Promise.all(rows.map(row => populatedRequest(store, row, true))), total, page, limit })
+      let filteredAdminRows = allAdminRows
+      if (statusParam && statusParam !== "all") {
+        if (statusParam === "active") {
+          filteredAdminRows = filteredAdminRows.filter(
+            row => !["completed", "cancelled"].includes(String(row.data.status || "")),
+          )
+        } else {
+          const wanted = new Set(statusParam.split(",").map(s => s.trim()).filter(Boolean))
+          filteredAdminRows = filteredAdminRows.filter(row => wanted.has(String(row.data.status || "")))
+        }
+      }
+      if (customerIdParam && customerIdParam !== "all") {
+        filteredAdminRows = filteredAdminRows.filter(row => String(row.data.customerId || "") === customerIdParam)
+      }
+      if (assigneeParam && assigneeParam !== "all") {
+        if (assigneeParam === "me") {
+          filteredAdminRows = filteredAdminRows.filter(row => String(row.data.assignedStaffId || "") === String(actor.user._id))
+        } else if (assigneeParam === "unassigned") {
+          filteredAdminRows = filteredAdminRows.filter(row => !row.data.assignedStaffId)
+        } else {
+          filteredAdminRows = filteredAdminRows.filter(row => String(row.data.assignedStaffId || "") === assigneeParam)
+        }
+      }
+
+      let populatedAdmin = await Promise.all(filteredAdminRows.map(row => populatedRequest(store, row, true)))
+      if (queryParam) {
+        populatedAdmin = populatedAdmin.filter(item => {
+          const cust = item.customerId && typeof item.customerId === "object" ? item.customerId as Record<string, unknown> : null
+          const staff = item.assignedStaff && typeof item.assignedStaff === "object" ? item.assignedStaff as Record<string, unknown> : null
+          const haystack = [
+            item.trackingNumber,
+            item.subject,
+            item.description,
+            item.origin,
+            item.destination,
+            item.complianceNumber,
+            item.ucrValue,
+            cust?.companyName,
+            cust?.customerCode,
+            cust?.contactEmail,
+            staff?.firstName,
+            staff?.lastName,
+          ]
+            .filter((v): v is string => typeof v === "string")
+            .join(" ")
+            .toLowerCase()
+          return haystack.includes(queryParam)
+        })
+      }
+      const total = populatedAdmin.length
+      const slicedAdmin = populatedAdmin.slice((page - 1) * limit, page * limit)
+      return response({ requests: slicedAdmin, total, totalUnfiltered: allAdminRows.length, page, limit })
     }
 
     const allRows = await store.list(
@@ -509,10 +562,12 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
         completedAt:parent.data.completedAt?String(parent.data.completedAt):null,
         timeline:Array.isArray(parent.data.timeline)?parent.data.timeline:[],
       }
-      return response({canManage:staffAction&&canOperateRequest(actor,parent.data),canReconcile:staffAction&&actor.user.role==="super_admin",requestRevision:parent.revision,processing:parent.data.status==="processing",completed:parent.data.status==="completed",needsReconciliation:parent.data.status!=="completed"&&ordered.length>0&&ordered.every(s=>s.executionCompleted),request:requestSummary,shipment:shipmentSummary,serviceTracking:services.map((service,index)=>{const stages=serviceStages(service.data as any);return {...fields(ordered[index],["executionOrder","executionLocked","waitingForService"]),serviceId:service.id,serviceKey:service.data.serviceKey,revision:service.revision,stages,currentStageIndex:stages.findIndex(stage=>stage.status!=="completed"),isCompleted:ordered[index].executionCompleted}})})
+      return response({canManage:staffAction&&canOperateRequest(actor,parent.data),canReconcile:staffAction&&actor.user.role==="super_admin",requestRevision:parent.revision,processing:parent.data.status==="processing",completed:parent.data.status==="completed",needsReconciliation:parent.data.status!=="completed"&&ordered.length>0&&ordered.every(s=>s.executionCompleted),request:requestSummary,shipment:shipmentSummary,serviceTracking:services.map((service,index)=>{const stages=serviceStages(service.data as any);return {...fields(ordered[index],["executionOrder","executionLocked","waitingForService"]),serviceId:service.id,serviceKey:service.data.serviceKey,status:String(service.data.status||"pending"),revision:service.revision,stages,currentStageIndex:stages.findIndex(stage=>stage.status!=="completed"),isCompleted:ordered[index].executionCompleted}})})
     }
     if(!staffAction||!canOperateRequest(actor,parent.data))reject(403,"Only an authorized employee may update service stages")
-    if(http.headers.get("origin")!==url.origin)reject(403,"Invalid origin")
+    const originHeader=http.headers.get("origin")
+    const hasBearer=/^Bearer\s+\S+/i.test(http.headers.get("authorization")||"")
+    if(originHeader?originHeader!==url.origin:!hasBearer)reject(403,"Invalid origin")
     if(!["processing","completed"].includes(parent.data.status))reject(409,"Begin processing before updating service stages")
     const parsed=z.object({serviceId:z.string(),stageKey:z.string(),status:z.enum(["not_started","in_progress","completed"]),revision:z.number().int().nonnegative(),staffNote:z.string().trim().max(1000).default("")}).strict().safeParse(await body(args))
     if(!parsed.success)reject(400,"Invalid stage update")

@@ -1084,11 +1084,74 @@ export class NileLinkHttpClient {
     )
   }
 
-  async listAdminRequests() {
+  /** MOB-031: Fetches staff requests queue with live search, status, customer, and assignee filters. */
+  async listAdminRequests(
+    params?: {
+      status?: string
+      q?: string
+      customerId?: string
+      assignedStaffId?: string
+      page?: number
+      limit?: number
+    },
+    signal?: AbortSignal,
+  ) {
+    const query = new URLSearchParams()
+    if (params?.status && params.status !== "all") query.set("status", params.status)
+    if (params?.q?.trim()) query.set("q", params.q.trim())
+    if (params?.customerId && params.customerId !== "all") query.set("customerId", params.customerId)
+    if (params?.assignedStaffId && params.assignedStaffId !== "all") {
+      query.set("assignedStaffId", params.assignedStaffId)
+    }
+    if (params?.page) query.set("page", String(params.page))
+    if (params?.limit) query.set("limit", String(params.limit))
+    const suffix = query.toString() ? `?${query.toString()}` : ""
     return this.execute<Record<string, unknown>>(
-      "/api/admin/requests",
-      { method: "GET" },
+      `/api/admin/requests${suffix}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
       { operation: "admin.requests.list" },
+    )
+  }
+
+  /** MOB-031: Fetches full staff request detail (`GET /api/admin/requests/{id}`). */
+  async getAdminRequestDetail(requestId: string) {
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/requests/${encodeURIComponent(requestId)}`,
+      { method: "GET" },
+      { operation: "admin.requests.detail" },
+    )
+  }
+
+  /** MOB-031: Fetches ordered services, locks & stage tracking (`GET /api/admin/requests/{id}/tracking`). */
+  async getAdminRequestTracking(requestId: string) {
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/requests/${encodeURIComponent(requestId)}/tracking`,
+      { method: "GET" },
+      { operation: "admin.requests.tracking" },
+    )
+  }
+
+  /** MOB-031 / MOB-033: Updates a service execution stage (`PUT /api/admin/requests/{id}/tracking`) — server enforces lock & sequence guards. */
+  async updateAdminRequestTrackingStage(
+    requestId: string,
+    payload: {
+      serviceId: string
+      stageKey: string
+      status: "not_started" | "in_progress" | "completed"
+      revision: number
+      staffNote?: string
+    },
+  ) {
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/requests/${encodeURIComponent(requestId)}/tracking`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          ...payload,
+          staffNote: payload.staffNote ?? "",
+        }),
+      },
+      { operation: "admin.requests.tracking.update", isFinancialDecision: true },
     )
   }
 

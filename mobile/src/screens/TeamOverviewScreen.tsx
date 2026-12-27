@@ -70,6 +70,7 @@ export interface TeamOverviewScreenProps {
   onChangeThemeMode: (mode: ThemeMode) => void
   onOpenMore: () => void
   onOpenRequests?: () => void
+  onOpenDocuments?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -152,6 +153,7 @@ export function TeamOverviewScreen({
   onChangeThemeMode,
   onOpenMore,
   onOpenRequests,
+  onOpenDocuments,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -363,6 +365,10 @@ export function TeamOverviewScreen({
       return
     }
     if (dest === "staff_documents") {
+      if (onOpenDocuments) {
+        onOpenDocuments()
+        return
+      }
       setUpcomingModal({
         destination: dest,
         titleAr: "طابور مراجعة الوثائق",

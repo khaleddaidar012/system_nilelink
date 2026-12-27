@@ -67,6 +67,7 @@ export interface TeamMoreScreenProps {
   onChangeThemeMode: (mode: ThemeMode) => void
   onOpenOverview: () => void
   onOpenRequests?: () => void
+  onOpenDocuments?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -176,6 +177,7 @@ export function TeamMoreScreen({
   onChangeThemeMode,
   onOpenOverview,
   onOpenRequests,
+  onOpenDocuments,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -329,6 +331,10 @@ export function TeamMoreScreen({
     if (!canStaffAccessDestination(item.key, capabilities)) return
     if (item.key === "staff_requests" && onOpenRequests) {
       onOpenRequests()
+      return
+    }
+    if (item.key === "staff_documents" && onOpenDocuments) {
+      onOpenDocuments()
       return
     }
     if (item.key === "staff_messages") {

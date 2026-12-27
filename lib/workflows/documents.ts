@@ -1,4 +1,5 @@
 import {canOperateRequest} from "../requests/access"
+import {isReadOnlyDesigner} from "../auth/staff-categories"
 import {accountHealth,expiryInstant,isAccountDocument} from "../compliance/account-health"
 import {d1MandatoryKeys} from "../compliance/d1"
 import { z } from "zod"
@@ -195,9 +196,20 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
         const customer = await store.read("customers", doc.customerId)
         const uploader = doc.uploadedBy ? await store.read("users", doc.uploadedBy) : null
         const daysLeft = doc.expiryDate ? Math.ceil((Date.parse(doc.expiryDate) - Date.now()) / 86400000) : null
-        documents.push({ ...documentView(doc), companyName: customer?.data.companyName || "Unknown Company", commercialRegisterNumber: customer?.data.commercialRegisterNumber || "—",
+        let requestTrackingNumber: string | null = null
+        let requestSubject: string | null = null
+        if (doc.entityType === "CustomerRequest" && typeof doc.entityId === "string" && doc.entityId) {
+          const reqRow = await store.read("customer_requests", doc.entityId)
+          if (reqRow) {
+            requestTrackingNumber = typeof reqRow.data.trackingNumber === "string" ? reqRow.data.trackingNumber : null
+            requestSubject = typeof reqRow.data.subject === "string" ? reqRow.data.subject : null
+          }
+        }
+        documents.push({ ...documentView(doc), revision: row.revision, customerId: customer?.id || doc.customerId || "", customerAccountStatus: customer?.data.accountStatus || null, companyName: customer?.data.companyName || "Unknown Company", commercialRegisterNumber: customer?.data.commercialRegisterNumber || "—",
           uploadedByName: uploader ? `${uploader.data.firstName} ${uploader.data.lastName}` : "Customer", uploadedByEmail: uploader?.data.email || "",
-          ...(action === "admin-documents-expiring" ? { customerId: customer?.id || "", contactEmail: customer?.data.contactEmail || "", contactPhone: customer?.data.contactPhone || "", daysLeft,
+          ...(requestTrackingNumber ? { requestTrackingNumber } : {}),
+          ...(requestSubject ? { requestSubject } : {}),
+          ...(action === "admin-documents-expiring" ? { contactEmail: customer?.data.contactEmail || "", contactPhone: customer?.data.contactPhone || "", daysLeft,
             tier: daysLeft! <= 0 ? "expired" : daysLeft! <= 5 ? "5d" : daysLeft! <= 10 ? "10d" : daysLeft! <= 20 ? "20d" : "30d", lastNotificationSentAt: doc.lastNotificationSentAt } : {}) })
       } else if (action === "documents-list") {
         let requestTrackingNumber: string | null = null
@@ -272,20 +284,35 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
     }
     return response({ success: true, queued: true, message: "Expiry warning queued; delivery is not yet confirmed", notificationId: note._id }, 202)
   }
+  if (action === "admin-document-delete" || action === "admin-document-verify") {
+    if (isReadOnlyDesigner(actor.user)) reject(403, "Read-only designer accounts cannot approve, reject, or delete documents")
+  }
   const activeDocuments = await store.list("documents", "customerId = ? AND isArchived = 0", [customer.id])
   let patch: Record<string, any>
   if (action === "admin-document-delete") patch = { isArchived: true, archivedAt: now(), archivedBy: actor.user._id }
   else if (action === "admin-document-verify") {
-    const parsed = z.object({ status: z.enum(["approved", "rejected", "pending_review"]), title: z.string().optional(), category: z.string().optional(), startDate: z.string().nullable().optional(), expiryDate: z.string().nullable().optional(), rejectionReason: z.string().nullable().optional(), reviewNotes: z.string().nullable().optional() }).safeParse(await body(args))
+    const parsed = z.object({ status: z.enum(["approved", "rejected", "pending_review"]), title: z.string().optional(), category: z.string().optional(), startDate: z.string().nullable().optional(), expiryDate: z.string().nullable().optional(), rejectionReason: z.string().nullable().optional(), reviewNotes: z.string().nullable().optional(), revision: z.number().int().nonnegative().optional() }).safeParse(await body(args))
     if (!parsed.success) return reject(400, "Invalid document review")
     const input = parsed.data
+    // MOB-033 AC #2: Prevent silent overwrite when a colleague already processed this document!
+    if (input.revision !== undefined && document.revision !== input.revision) {
+      return response(
+        {
+          error: "Document was already reviewed by a colleague. Reload first.",
+          code: "DOCUMENT_REVIEW_CONFLICT",
+          currentRevision: document.revision,
+          currentStatus: document.data.status,
+        },
+        409,
+      )
+    }
     if (input.status === "approved" && (!input.title?.trim() || !input.expiryDate&&document.data.entityType!=="CustomerRequest")) reject(400, "Title and expiry date are required to approve a document")
     if(input.status==="approved"&&input.expiryDate&&(!Number.isFinite(expiryInstant({expiryDate:input.expiryDate}))||new Date(input.expiryDate).getUTCFullYear()>new Date().getUTCFullYear()+100)&&document.data.entityType!=="CustomerRequest")reject(400,"Enter a realistic expiry date")
     if (input.status === "rejected" && !input.rejectionReason?.trim()) reject(400, "Rejection reason is required")
     patch = { status: input.status, ...(input.title?.trim() ? { title: input.title.trim() } : {}), ...(input.category ? { category: input.category } : {}),
       startDate: input.status === "approved" && input.startDate ? validDate(input.startDate) : null, expiryDate: input.status === "approved" && document.data.entityType!=="CustomerRequest" ? new Date(expiryInstant({expiryDate:input.expiryDate})!).toISOString() : null,
       rejectionReason: input.status === "rejected" ? input.rejectionReason!.trim() : null, reviewNotes: input.reviewNotes?.trim() || null, reviewedBy: actor.user._id, reviewedAt: now() }
-    if (patch.startDate && patch.startDate > patch.expiryDate) reject(400, "Expiry must not precede start date")
+    if (patch.startDate && patch.expiryDate && Date.parse(patch.startDate) > Date.parse(patch.expiryDate)) reject(400, "Expiry must not precede start date")
   } else return reject(503, "Document workflow has not been converted")
   const final = { ...document.data, ...patch }
   const health = document.data.entityType === "CustomerRequest"
@@ -304,7 +331,7 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
   if (!patch.isArchived) {
     const rejected = patch.status === "rejected", approved = patch.status === "approved"
     // Pending review is neither rejection nor approval; never emit a phantom rejection.
-    if (approved || rejected) inserts.push({ table: "notifications", data: notification({ recipientCustomerId: customer.id, title: approved ? "Document Approved" : "Document Verification Notice", message: approved ? `Your document "${final.title}" was approved.` : `Your document "${final.title}" was rejected. Reason: ${patch.rejectionReason}`, type: approved ? "document_approved" : "document_rejected", severity: approved ? "normal" : "urgent", relatedDocumentId: document.id, actionUrl: "/portal/documents" }) })
+    if (approved || rejected) inserts.push({ table: "notifications", data: notification({ recipientCustomerId: customer.id, title: approved ? "Document Approved" : "Document Verification Notice", message: approved ? `Your document "${final.title}" was approved.` : `Your document "${final.title}" was rejected. Reason: ${patch.rejectionReason}`, type: approved ? "document_approved" : "document_rejected", severity: approved ? "normal" : "urgent", relatedDocumentId: document.id, deepLink: `nilelink://documents/${document.id}`, actionUrl: `/portal/documents?doc=${document.id}` }) })
     if (document.data.entityType === "CustomerRequest" && document.data.entityId) {
       const parent = await store.read("customer_requests", document.data.entityId)
       if (!parent || parent.data.customerId !== customer.id) reject(409, "Document/request relationship requires migration review")
@@ -318,5 +345,5 @@ export async function handleDocuments(store: WorkflowStore, actor: Actor, args: 
     }
   }
   await store.commit({ checks, updates, inserts })
-  return response({ success: true, message: patch.isArchived ? "Document archived; metadata, file and history retained." : `Document status updated to ${patch.status}`, document: documentView(final), customerHealth: health })
+  return response({ success: true, message: patch.isArchived ? "Document archived; metadata, file and history retained." : `Document status updated to ${patch.status}`, document: { ...documentView(final), revision: document.revision + 1 }, customerHealth: health })
 }

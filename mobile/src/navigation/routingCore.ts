@@ -50,6 +50,8 @@ export type AppRouteId =
   | "staff_home"
   | "staff_requests"
   | "staff_manage_request"
+  | "staff_documents"
+  | "staff_review_document"
   | "staff_more"
   | "settings"
   | "diagnostics"
@@ -297,6 +299,8 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "staff_home" ||
     route === "staff_requests" ||
     route === "staff_manage_request" ||
+    route === "staff_documents" ||
+    route === "staff_review_document" ||
     route === "staff_more"
   ) {
     return isStaffRole(role)

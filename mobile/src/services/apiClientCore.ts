@@ -1178,6 +1178,56 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-033: Builds the full authorized inline preview URL for staff/customer document inspection. */
+  getAuthorizedDocumentPreviewUrl(documentId: string): string {
+    return `${this.baseUrl}/api/portal/documents/${encodeURIComponent(documentId.trim())}/download?view=inline`
+  }
+
+  /** MOB-033: Fetches pending staff document review queue (`GET /api/admin/documents/review`). */
+  async listAdminReviewDocuments(params?: { category?: string; search?: string }) {
+    const query = new URLSearchParams()
+    if (params?.category && params.category !== "all") query.set("category", params.category)
+    if (params?.search?.trim()) query.set("search", params.search.trim())
+    const suffix = query.toString() ? `?${query.toString()}` : ""
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/documents/review${suffix}`,
+      { method: "GET" },
+      { operation: "admin.documents.review.list" },
+    )
+  }
+
+  /**
+   * MOB-033: Approves or rejects a document (`POST /api/admin/documents/{id}/verify`)
+   * with `revision` conflict protection and separated `rejectionReason` vs internal `reviewNotes`.
+   */
+  async verifyAdminDocument(
+    documentId: string,
+    payload: {
+      status: "approved" | "rejected" | "pending_review"
+      title?: string
+      category?: string
+      startDate?: string | null
+      expiryDate?: string | null
+      rejectionReason?: string | null
+      reviewNotes?: string | null
+      revision?: number
+    },
+  ) {
+    return this.execute<{
+      success?: boolean
+      message?: string
+      document?: Record<string, unknown>
+      customerHealth?: { status?: string; reason?: string } | null
+    }>(
+      `/api/admin/documents/${encodeURIComponent(documentId)}/verify`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "admin.documents.verify", isFinancialDecision: true },
+    )
+  }
+
   async registerDevice(payload: {
     deviceId: string
     platform: "android" | "ios"

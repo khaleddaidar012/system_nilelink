@@ -86,6 +86,7 @@ export interface TeamManageRequestScreenProps {
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onBack: () => void
+  onOpenReviewDocuments?: () => void
   onRequestStatusUpdated?: (patch: ReturnedRequestStatusPatch) => void
   onSessionExpired?: () => void
   onUnauthorizedAccess?: () => void
@@ -114,6 +115,7 @@ export function TeamManageRequestScreen({
   onChangeLocale,
   onChangeThemeMode,
   onBack,
+  onOpenReviewDocuments,
   onRequestStatusUpdated,
   onSessionExpired,
   onUnauthorizedAccess,
@@ -823,17 +825,21 @@ export function TeamManageRequestScreen({
                 {allowedActions.canReviewDocuments ? (
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() =>
+                    onPress={() => {
+                      if (onOpenReviewDocuments) {
+                        onOpenReviewDocuments()
+                        return
+                      }
                       setActionSheet({
                         kind: "documents",
                         titleAr: `مستندات الطلب ${bundle.request.trackingNumber}`,
                         titleEn: `Request Documents — ${bundle.request.trackingNumber}`,
                         bodyAr:
-                          `مراجعة واعتماد مستندات شركة «${bundle.request.customer.companyName}» ومرفقات هذا الطلب في MOB-034.`,
+                          `مراجعة واعتماد مستندات شركة «${bundle.request.customer.companyName}» ومرفقات هذا الطلب في MOB-033.`,
                         bodyEn:
-                          `Review and approve documents for ${bundle.request.customer.companyName} and this request in MOB-034.`,
+                          `Review and approve documents for ${bundle.request.customer.companyName} and this request in MOB-033.`,
                       })
-                    }
+                    }}
                     style={[
                       styles.actionBtn,
                       { backgroundColor: palette.card, borderColor: palette.borderStrong },

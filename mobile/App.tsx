@@ -78,7 +78,16 @@ import {
   TeamManageRequestScreen,
   type DirectStageAttemptParam,
 } from "./src/screens/TeamManageRequestScreen"
+import { TeamDocumentReviewQueueScreen } from "./src/screens/TeamDocumentReviewQueueScreen"
+import {
+  TeamReviewDocumentScreen,
+  type ReviewDocumentPreviewSim,
+} from "./src/screens/TeamReviewDocumentScreen"
 import type { MilestonePreviewSim } from "./src/components/staff/UpdateMilestoneSheet"
+import {
+  createIsolatedWebPreviewReviewQueue,
+  type ReviewQueueDocumentItem,
+} from "./src/staff/documentReviewCore"
 import {
   createIsolatedWebPreviewStaffOverview,
   resolveStaffCapabilities,
@@ -243,6 +252,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_home",
   "staff_requests",
   "staff_manage_request",
+  "staff_documents",
+  "staff_review_document",
   "staff_more",
   "settings",
   "diagnostics",
@@ -334,6 +345,21 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "staff_home"
     ) {
       return "staff_home"
+    }
+    if (
+      raw === "team_documents" ||
+      raw === "document_review" ||
+      raw === "doc_review_queue" ||
+      raw === "staff_documents"
+    ) {
+      return "staff_documents"
+    }
+    if (
+      raw === "team_review_document" ||
+      raw === "review_document" ||
+      raw === "staff_review_document"
+    ) {
+      return "staff_review_document"
     }
     if (raw === "team_more" || raw === "staff_more") {
       return "staff_more"
@@ -499,6 +525,16 @@ export default function App() {
     useState<DirectStageAttemptParam | null>(null)
   const [previewOpenMilestoneSheet, setPreviewOpenMilestoneSheet] = useState<boolean>(false)
   const [previewMilestoneSim, setPreviewMilestoneSim] = useState<MilestonePreviewSim>("normal")
+  const [activeReviewDocument, setActiveReviewDocument] =
+    useState<ReviewQueueDocumentItem | null>(null)
+  const [processedReviewDocIds, setProcessedReviewDocIds] = useState<string[]>([])
+  const [reviewQueueBanner, setReviewQueueBanner] = useState<{
+    tone: "positive" | "warning"
+    message: string
+  } | null>(null)
+  const [reviewQueueRefreshNonce, setReviewQueueRefreshNonce] = useState<number>(0)
+  const [previewReviewDocSim, setPreviewReviewDocSim] =
+    useState<ReviewDocumentPreviewSim>("normal")
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
@@ -745,6 +781,79 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-033 direct preview shortcuts for Document Review Queue & Review Document
+      // (`?screen=team_documents&role=docs_staff|super_admin|accounts_staff|designer|customer`,
+      //  `?screen=review_document&id=doc_rev_001|doc_rev_002&sim=normal|conflict`)
+      if (
+        rawScreenParam === "team_documents" ||
+        rawScreenParam === "document_review" ||
+        rawScreenParam === "doc_review_queue" ||
+        rawScreenParam === "staff_documents" ||
+        rawScreenParam === "team_review_document" ||
+        rawScreenParam === "review_document" ||
+        rawScreenParam === "staff_review_document"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        if (roleParam === "customer") {
+          setSession({
+            status: "authenticated",
+            role: "customer_admin",
+            userName: "معاذ الزناتي",
+            companyName: "شركة الزناتي للاستيراد والتصدير",
+            accountStatus: "active",
+          })
+          setDeniedReason("unauthorized_role_link")
+          setActiveRoute("customer_home")
+          return
+        }
+        const preset: TeamPreviewRolePreset =
+          roleParam === "super_admin" ||
+          roleParam === "accounts_staff" ||
+          roleParam === "designer"
+            ? roleParam
+            : "docs_staff"
+        setPreviewTeamRolePreset(preset)
+        setCachedStaffOverview(null)
+        setDeniedReason(null)
+        setProcessedReviewDocIds([])
+        setReviewQueueBanner(null)
+        setSession({
+          status: "authenticated",
+          role: preset === "super_admin" ? "super_admin" : "staff",
+          userName:
+            preset === "super_admin"
+              ? "محمد الزناتي"
+              : preset === "designer"
+                ? "يوسف حسام"
+                : preset === "accounts_staff"
+                  ? "كريم عادل"
+                  : "نورهان سمير",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        if (
+          rawScreenParam === "team_review_document" ||
+          rawScreenParam === "review_document" ||
+          rawScreenParam === "staff_review_document"
+        ) {
+          const docId = params?.get("id") || "doc_rev_001"
+          const previewList = createIsolatedWebPreviewReviewQueue(prefs.locale)
+          const found = previewList.find((d) => d.id === docId) ?? previewList[0]
+          setActiveReviewDocument(found)
+          setPreviewReviewDocSim(params?.get("sim") === "conflict" ? "conflict" : "normal")
+          setActiveRoute("staff_review_document")
+          return
+        }
+        setActiveRoute("staff_documents")
         return
       }
 
@@ -1871,6 +1980,9 @@ export default function App() {
         setCachedStaffOverview(null)
         setPreservedTeamRequests(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
         setDirectStageAttemptParam(null)
+        setActiveReviewDocument(null)
+        setProcessedReviewDocIds([])
+        setReviewQueueBanner(null)
         setNotifPrimerVisible(false)
         setActiveAuthRecord(null)
         setGuestNav(createCleanGuestNavigationContext())
@@ -3376,6 +3488,10 @@ export default function App() {
             setDirectStageAttemptParam(null)
             navigateTo("staff_requests")
           }}
+          onOpenDocuments={() => {
+            setReviewQueueBanner(null)
+            navigateTo("staff_documents")
+          }}
           onOpenMore={() => navigateTo("staff_more")}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
@@ -3435,6 +3551,11 @@ export default function App() {
               navigateTo("staff_home")
               return
             }
+            if (tab === "staff_documents") {
+              setReviewQueueBanner(null)
+              navigateTo("staff_documents")
+              return
+            }
             if (tab === "staff_more") {
               navigateTo("staff_more")
               return
@@ -3482,6 +3603,10 @@ export default function App() {
             setTeamRequestsRefreshNonce((n) => n + 1)
             navigateTo("staff_requests")
           }}
+          onOpenReviewDocuments={() => {
+            setReviewQueueBanner(null)
+            navigateTo("staff_documents")
+          }}
           onRequestStatusUpdated={(patch) => {
             setPreservedTeamRequests((prev) => ({
               ...prev,
@@ -3497,6 +3622,110 @@ export default function App() {
             setCachedStaffOverview(null)
             setDeniedReason("unauthorized_role_link")
             navigateTo(getHomeRouteForRole(session.role))
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "staff_documents") {
+      const effectiveCapabilities =
+        cachedStaffOverview?.capabilities ??
+        (Platform.OS === "web"
+          ? createIsolatedWebPreviewStaffOverview(previewTeamRolePreset, prefs.locale).capabilities
+          : resolveStaffCapabilities({ role: session.role }))
+      return (
+        <TeamDocumentReviewQueueScreen
+          apiClient={apiClient}
+          session={session}
+          capabilities={effectiveCapabilities}
+          processedDocumentIds={processedReviewDocIds}
+          lastDecisionBanner={reviewQueueBanner}
+          refreshNonce={reviewQueueRefreshNonce}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenReviewDocument={(doc) => {
+            setActiveReviewDocument(doc)
+            setPreviewReviewDocSim("normal")
+            navigateTo("staff_review_document")
+          }}
+          onSelectBottomTab={(tab) => {
+            if (tab === "staff_documents") return
+            if (tab === "staff_home") {
+              navigateTo("staff_home")
+              return
+            }
+            if (tab === "staff_requests") {
+              navigateTo("staff_requests")
+              return
+            }
+            if (tab === "staff_more") {
+              navigateTo("staff_more")
+              return
+            }
+            navigateTo("staff_home")
+          }}
+          onSessionExpired={() => {
+            setCachedStaffOverview(null)
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => {
+            setDeniedReason("unauthorized_role_link")
+            navigateTo(getHomeRouteForRole(session.role))
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "staff_review_document") {
+      const effectiveCapabilities =
+        cachedStaffOverview?.capabilities ??
+        (Platform.OS === "web"
+          ? createIsolatedWebPreviewStaffOverview(previewTeamRolePreset, prefs.locale).capabilities
+          : resolveStaffCapabilities({ role: session.role }))
+      return (
+        <TeamReviewDocumentScreen
+          apiClient={apiClient}
+          document={activeReviewDocument}
+          capabilities={effectiveCapabilities}
+          previewSim={previewReviewDocSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo("staff_documents")}
+          onDecisionCommitted={(info) => {
+            setProcessedReviewDocIds((prev) =>
+              prev.includes(info.documentId) ? prev : [...prev, info.documentId],
+            )
+            setReviewQueueBanner({
+              tone: info.decision === "approved" ? "positive" : "warning",
+              message:
+                prefs.locale === "ar"
+                  ? info.decision === "approved"
+                    ? `تم اعتماد «${info.title}» وتحديث حالة الوثيقة على المنصتين.`
+                    : `تم رفض «${info.title}» وإبلاغ العميل بسبب الرفض لإعادة الرفع.`
+                  : info.decision === "approved"
+                    ? `Approved "${info.title}" and updated status across platforms.`
+                    : `Rejected "${info.title}" and notified client with re-upload path.`,
+            })
+            setReviewQueueRefreshNonce((n) => n + 1)
+            navigateTo("staff_documents")
+          }}
+          onReloadQueueAfterConflict={() => {
+            setReviewQueueBanner({
+              tone: "warning",
+              message:
+                prefs.locale === "ar"
+                  ? "تم إعادة تحميل الطابور بأحدث قرارات الزملاء."
+                  : "Reloaded queue with latest colleague review decisions.",
+            })
+            setReviewQueueRefreshNonce((n) => n + 1)
+            navigateTo("staff_documents")
           }}
         />
       )
@@ -3526,6 +3755,10 @@ export default function App() {
           onOpenRequests={() => {
             setDirectStageAttemptParam(null)
             navigateTo("staff_requests")
+          }}
+          onOpenDocuments={() => {
+            setReviewQueueBanner(null)
+            navigateTo("staff_documents")
           }}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")

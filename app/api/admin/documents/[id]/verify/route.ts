@@ -17,6 +17,7 @@ const verifySchema = z.object({
   expiryDate: z.string().nullable().optional(),
   rejectionReason: z.string().nullable().optional(),
   reviewNotes: z.string().nullable().optional(),
+  revision: z.number().int().nonnegative().optional(),
 }).refine(
   (data) => {
     if (data.status === "approved") {

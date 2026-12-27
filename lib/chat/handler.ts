@@ -116,7 +116,11 @@ export async function chatRequest(db:D1Binding,request:Request):Promise<Response
     if(user.status!=="active")reject(403,"Account is not active")
     const url=new URL(request.url)
     if(!["GET","POST"].includes(request.method))return json({error:"Method not allowed"},405)
-    if(request.method==="POST"&&request.headers.get("origin")!==url.origin)reject(403,"Same-origin request required")
+    if(request.method==="POST") {
+      const origin=request.headers.get("origin")
+      const isBearerAuth=/^Bearer\s+\S+/i.test(request.headers.get("authorization")||"")
+      if(origin?origin!==url.origin:!isBearerAuth)reject(403,"Same-origin request required")
+    }
     if(!checkRateLimit(`chat:${user._id}:${request.method}`,{windowMs:60000,maxAttempts:request.method==="POST"?90:240}).allowed)reject(429,"Please slow down")
     if(request.method==="GET") {
       const action=url.searchParams.get("action")||"conversations"

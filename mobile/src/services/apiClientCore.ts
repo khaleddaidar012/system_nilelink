@@ -768,11 +768,133 @@ export class NileLinkHttpClient {
     )
   }
 
-  async listChatThreads() {
+  async listChatThreads(): Promise<Record<string, unknown>> {
     return this.execute<Record<string, unknown>>(
-      "/api/chat",
+      "/api/chat?action=conversations",
       { method: "GET" },
       { operation: "portal.chat.list" },
+    )
+  }
+
+  /** MOB-026: Lists active customer-allowed conversations with unread counts and last message. */
+  async listChatConversations() {
+    return this.execute<{
+      conversations: Record<string, unknown>[]
+      user?: Record<string, unknown>
+    }>(
+      "/api/chat?action=conversations",
+      { method: "GET" },
+      { operation: "portal.chat.conversations" },
+    )
+  }
+
+  /** MOB-026: Fetches total unread count & pending delivery receipts across conversations. */
+  async getChatUnreadSummary() {
+    return this.execute<{
+      unread: number
+      deliveryReceipts?: Array<{ conversationId: string; sequence: number }>
+    }>(
+      "/api/chat?action=unread",
+      { method: "GET" },
+      { operation: "portal.chat.unread" },
+    )
+  }
+
+  /**
+   * MOB-026: Fetches messages for a conversation (`before` for older pages, `after` for new sync).
+   * Server re-verifies active membership on EVERY call (returns 404 if revoked).
+   */
+  async listChatMessages(params: {
+    conversationId: string
+    before?: number
+    after?: number
+    updatedAfter?: string
+  }) {
+    const query = new URLSearchParams()
+    query.set("action", "messages")
+    query.set("conversationId", params.conversationId)
+    if (typeof params.before === "number" && params.before > 0) {
+      query.set("before", String(params.before))
+    }
+    if (typeof params.after === "number" && params.after > 0) {
+      query.set("after", String(params.after))
+    }
+    if (params.updatedAfter?.trim()) {
+      query.set("updatedAfter", params.updatedAfter.trim())
+    }
+    return this.execute<{
+      messages: Record<string, unknown>[]
+      serverTime?: string
+      lastSequence?: number
+      hasMore?: boolean
+      readBy?: Array<{ userId: string; sequence: number; deliveredSequence?: number }>
+    }>(
+      `/api/chat?${query.toString()}`,
+      { method: "GET" },
+      { operation: "portal.chat.messages" },
+    )
+  }
+
+  /**
+   * MOB-026: Sends a text message (1..4000 chars) with a fixed UUID `clientMessageId`.
+   * Retrying with the exact same `clientMessageId` replays cleanly without duplicating.
+   */
+  async sendChatMessage(payload: {
+    conversationId: string
+    text: string
+    clientMessageId: string
+    replyTo?: string
+  }) {
+    return this.execute<{
+      message: Record<string, unknown>
+      replayed?: boolean
+    }>(
+      "/api/chat",
+      {
+        method: "POST",
+        headers: { origin: this.baseUrl },
+        body: JSON.stringify({
+          action: "send",
+          conversationId: payload.conversationId,
+          text: payload.text,
+          clientMessageId: payload.clientMessageId,
+          ...(payload.replyTo ? { replyTo: payload.replyTo } : {}),
+        }),
+      },
+      { operation: "portal.chat.send" },
+    )
+  }
+
+  /** MOB-026: Monotonically advances the user's read marker for a conversation. */
+  async markChatRead(payload: { conversationId: string; sequence: number }) {
+    return this.execute<{ success: boolean }>(
+      "/api/chat",
+      {
+        method: "POST",
+        headers: { origin: this.baseUrl },
+        body: JSON.stringify({
+          action: "read",
+          conversationId: payload.conversationId,
+          sequence: payload.sequence,
+        }),
+      },
+      { operation: "portal.chat.read" },
+    )
+  }
+
+  /** MOB-026: Reports delivered sequence receipts for conversations. */
+  async markChatDelivered(receipts: Array<{ conversationId: string; sequence: number }>) {
+    return this.execute<{ success: boolean }>(
+      "/api/chat",
+      {
+        method: "POST",
+        headers: { origin: this.baseUrl },
+        body: JSON.stringify({
+          action: "delivered",
+          receipts,
+        }),
+      },
+      { operation: "portal.chat.delivered" },
     )
   }
 

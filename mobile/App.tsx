@@ -50,6 +50,15 @@ import {
   ReviewUploadDocumentScreen,
   type ReviewUploadPreviewSim,
 } from "./src/screens/ReviewUploadDocumentScreen"
+import {
+  MessagesListScreen,
+  type MessagesListPreviewSim,
+} from "./src/screens/MessagesListScreen"
+import {
+  ChatThreadScreen,
+  type ChatThreadPreviewSim,
+} from "./src/screens/ChatThreadScreen"
+import { mobileChatDraftStore } from "./src/portal/chatStorage"
 import type {
   DocumentScopeKind,
   DocumentUploadContext,
@@ -188,6 +197,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_camera_permission",
   "portal_scan_document",
   "portal_document_review_upload",
+  "portal_messages",
+  "portal_chat",
   "customer_home",
   "settings",
   "diagnostics",
@@ -249,6 +260,12 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "portal_document_review_upload"
     ) {
       return "portal_document_review_upload"
+    }
+    if (raw === "messages" || raw === "portal_messages") {
+      return "portal_messages"
+    }
+    if (raw === "chat" || raw === "portal_chat") {
+      return "portal_chat"
     }
     if (
       raw === "verify_contact" ||
@@ -371,6 +388,13 @@ export default function App() {
   const [onboardingUploadedDocs, setOnboardingUploadedDocs] = useState<OnboardingDocumentRecord[]>(
     [],
   )
+  const [previewMessagesSim, setPreviewMessagesSim] = useState<MessagesListPreviewSim>("normal")
+  const [activeChatConversationId, setActiveChatConversationId] = useState<string>("conv_prev_ops_1")
+  const [activeChatTitle, setActiveChatTitle] = useState<string | undefined>(undefined)
+  const [chatReturnRoute, setChatReturnRoute] = useState<"portal_messages" | "customer_home">(
+    "portal_messages",
+  )
+  const [previewChatSim, setPreviewChatSim] = useState<ChatThreadPreviewSim>("normal")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -605,6 +629,51 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-026 direct preview shortcuts for Messages Inbox & Live Chat (`?screen=messages&sim=normal|empty`, `?screen=chat&sim=normal|send_fail|revoked`)
+      if (rawScreenParam === "messages" || rawScreenParam === "portal_messages") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        setPreviewMessagesSim(sim === "empty" ? "empty" : "normal")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_messages")
+        return
+      }
+      if (rawScreenParam === "chat" || rawScreenParam === "portal_chat") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        setPreviewChatSim(
+          sim === "send_fail" || sim === "revoked" ? sim : "normal",
+        )
+        setActiveChatConversationId(params?.get("id") || "conv_prev_ops_1")
+        setActiveChatTitle(undefined)
+        setChatReturnRoute("portal_messages")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "Zanaty Company",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_chat")
         return
       }
 
@@ -1088,6 +1157,12 @@ export default function App() {
         (resolvedSession.role === "customer" || resolvedSession.role === "customer_admin")
           ? decision.restoredDestination.entityId
           : null
+      const coldDirectMessageThreadId =
+        decision.restoredDestination?.entityType === "message" &&
+        decision.restoredDestination.entityId &&
+        resolvedSession.status === "authenticated"
+          ? decision.restoredDestination.entityId
+          : null
 
       setActiveRoute(
         coldDirectRequestId
@@ -1098,12 +1173,14 @@ export default function App() {
               ? "portal_invoice_detail"
               : coldDirectDocumentId
                 ? "portal_documents"
-                : decision.restoredDestination?.rawUrl &&
-                    decision.restoredDestination.targetRoute === "customer_home" &&
-                    decision.restoredDestination.entityType &&
-                    resolvedSession.status === "authenticated"
-                  ? "portal_notifications"
-                  : decision.route,
+                : coldDirectMessageThreadId
+                  ? "portal_chat"
+                  : decision.restoredDestination?.rawUrl &&
+                      decision.restoredDestination.targetRoute === "customer_home" &&
+                      decision.restoredDestination.entityType &&
+                      resolvedSession.status === "authenticated"
+                    ? "portal_notifications"
+                    : decision.route,
       )
       if (coldDirectRequestId) {
         setActiveRequestDetailId(coldDirectRequestId)
@@ -1116,6 +1193,10 @@ export default function App() {
         setInvoiceDetailReturnRoute("customer_home")
       } else if (coldDirectDocumentId) {
         setFocusedDocumentId(coldDirectDocumentId)
+      } else if (coldDirectMessageThreadId) {
+        setActiveChatConversationId(coldDirectMessageThreadId)
+        setActiveChatTitle(undefined)
+        setChatReturnRoute("portal_messages")
       }
       setRestoredDestination(decision.restoredDestination)
       setPendingDestination(decision.retainedPendingDestination)
@@ -1233,6 +1314,19 @@ export default function App() {
           setActiveRoute("portal_documents")
           return
         }
+        if (parsed.entityType === "message") {
+          setActiveChatConversationId(parsed.entityId)
+          setActiveChatTitle(undefined)
+          setPreviewChatSim("normal")
+          setChatReturnRoute("portal_messages")
+          setActiveRoute("portal_chat")
+          return
+        }
+      }
+      if (parsed.entityType === "message" && !parsed.entityId) {
+        setPreviewMessagesSim("normal")
+        setActiveRoute("portal_messages")
+        return
       }
       setActiveNotificationDeepLink(parsed.rawUrl)
       setActiveRoute("portal_notifications")
@@ -1383,6 +1477,7 @@ export default function App() {
         if (previousUserId) {
           void mobileOfflineCache.purgeAccount(previousUserId)
           void mobileUploadQueue.purgeAccountOnLogout(previousUserId)
+          void mobileChatDraftStore.purgeAccount(previousUserId)
         }
         // MOB-006, MOB-008, MOB-009 & MOB-015: Unlink biometrics, close primer, and reset guest prefill
         void mobileBiometricManager.revokeBinding()
@@ -2600,6 +2695,57 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_messages") {
+      return (
+        <MessagesListScreen
+          apiClient={apiClient}
+          accountScopeUserId={activeAuthRecord?.userId ?? null}
+          viewerRole={session.role}
+          previewSim={previewMessagesSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(getHomeRouteForRole(session.role))}
+          onOpenConversation={(conv) => {
+            setActiveChatConversationId(conv.id)
+            setActiveChatTitle(conv.title)
+            setPreviewChatSim("normal")
+            setChatReturnRoute("portal_messages")
+            navigateTo("portal_chat")
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_chat") {
+      return (
+        <ChatThreadScreen
+          apiClient={apiClient}
+          conversationId={activeChatConversationId}
+          conversationTitle={activeChatTitle}
+          accountScopeUserId={activeAuthRecord?.userId ?? null}
+          currentUserName={session.userName}
+          previewSim={previewChatSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(chatReturnRoute)}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "customer_home") {
       return (
         <CustomerHomeScreen
@@ -2616,6 +2762,10 @@ export default function App() {
             setPreviewNotifSim("normal")
             setActiveNotificationDeepLink(null)
             navigateTo("portal_notifications")
+          }}
+          onOpenMessages={() => {
+            setPreviewMessagesSim("normal")
+            navigateTo("portal_messages")
           }}
           onOpenRequests={() => {
             setPreviewRequestsFiltersOpen(false)

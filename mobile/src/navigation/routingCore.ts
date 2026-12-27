@@ -40,6 +40,8 @@ export type AppRouteId =
   | "portal_camera_permission"
   | "portal_scan_document"
   | "portal_document_review_upload"
+  | "portal_messages"
+  | "portal_chat"
   | "customer_home"
   | "staff_home"
   | "settings"
@@ -167,7 +169,7 @@ export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestinat
   if (lowerHead === "messages") {
     return {
       rawUrl: trimmed,
-      targetRoute: "customer_home",
+      targetRoute: second ? "portal_chat" : "portal_messages",
       entityType: "message",
       entityId: second,
       requiredAudience: "any_authenticated",
@@ -273,7 +275,13 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
   ) {
     return isCustomerRole(role)
   }
-  if (route === "portal_notifications") return isCustomerRole(role) || isStaffRole(role)
+  if (
+    route === "portal_notifications" ||
+    route === "portal_messages" ||
+    route === "portal_chat"
+  ) {
+    return isCustomerRole(role) || isStaffRole(role)
+  }
   if (route === "staff_home") return isStaffRole(role)
   return false
 }

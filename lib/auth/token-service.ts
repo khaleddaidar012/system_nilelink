@@ -131,9 +131,13 @@ export async function getSessionFromRequest(request: Request): Promise<AuthSessi
       })
     )
 
-    const accessToken = cookiesMap[ACCESS_COOKIE_NAME]
+    const authHeader = request.headers.get("authorization") || ""
+    const bearerMatch = /^Bearer\s+([^\s]+)$/i.exec(authHeader.trim())
+    const accessToken = cookiesMap[ACCESS_COOKIE_NAME] || bearerMatch?.[1]
     if (!accessToken) return null
-    return await verifyAuthToken(accessToken)
+    const verified = await verifyAuthToken(accessToken)
+    if (!verified || (verified as Record<string, unknown>).tokenType === "refresh") return null
+    return verified
   } catch {
     return null
   }

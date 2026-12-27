@@ -902,6 +902,136 @@ export class NileLinkHttpClient {
     return `${this.baseUrl}/api/portal/events`
   }
 
+  /** MOB-027: Fetches customer user profile, company legal & contact details, and operations stats. */
+  async getPortalProfile() {
+    return this.execute<Record<string, unknown>>(
+      "/api/portal/profile",
+      { method: "GET" },
+      { operation: "portal.profile.get" },
+    )
+  }
+
+  /**
+   * MOB-027: Updates ONLY modified allowed profile/company fields (`PUT /api/portal/profile`).
+   * Never sends unmodified fields or company phone as fallback for empty user phone.
+   */
+  async updatePortalProfile(patch: Record<string, unknown>) {
+    return this.execute<{
+      success: boolean
+      message?: string
+      user?: Record<string, unknown>
+      customer?: Record<string, unknown> | null
+    }>(
+      "/api/portal/profile",
+      {
+        method: "PUT",
+        body: JSON.stringify(patch),
+      },
+      { operation: "portal.profile.update" },
+    )
+  }
+
+  /**
+   * MOB-027: Uploads user profile avatar (`POST /api/portal/profile/avatar`) as multipart `file`.
+   * Strictly JPG, PNG, or WEBP up to 2 MB; failure NEVER mutates profile form fields.
+   */
+  async uploadPortalAvatar(
+    file: {
+      uri: string
+      name: string
+      mimeType: string
+      sizeBytes: number
+      blob?: Blob | Uint8Array
+    },
+    isRetryAfterRefresh = false,
+  ): Promise<{ avatarUrl: string }> {
+    const form = new FormData()
+    if (file.blob !== undefined) {
+      const part =
+        typeof File !== "undefined"
+          ? new File(
+              [file.blob instanceof Uint8Array ? (file.blob as BlobPart) : file.blob],
+              file.name,
+              { type: file.mimeType },
+            )
+          : file.blob instanceof Blob
+            ? file.blob
+            : new Blob([file.blob as BlobPart], { type: file.mimeType })
+      form.append("file", part, file.name)
+    } else if (file.uri.startsWith("blob:") && typeof fetch === "function") {
+      const blobRes = await fetch(file.uri)
+      const rawBlob = await blobRes.blob()
+      const part =
+        typeof File !== "undefined"
+          ? new File([rawBlob], file.name, { type: file.mimeType })
+          : rawBlob
+      form.append("file", part, file.name)
+    } else {
+      form.append(
+        "file",
+        { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob,
+      )
+    }
+
+    const token = await this.getAuthToken()
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      origin: this.baseUrl,
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }
+
+    const signal = this.scopeGuard.getSignal()
+    let response: Response
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}/api/portal/profile/avatar`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+        ...(signal ? { signal } : {}),
+        headers,
+      })
+    } catch (error) {
+      throw classifyTransportError(error, {
+        operation: "portal.profile.avatar",
+        isIdempotent: false,
+      })
+    }
+
+    if (response.status === 401 && !isRetryAfterRefresh) {
+      const refreshed = await this.scopeGuard.runSingleFlightRefresh(() => this.refreshSession())
+      if (refreshed) {
+        return this.uploadPortalAvatar(file, true)
+      }
+    }
+
+    let body: unknown = null
+    try {
+      body = await response.json()
+    } catch {
+      body = null
+    }
+
+    if (!response.ok) {
+      throw classifyHttpError(response.status, body, response.headers.get("retry-after"), {
+        operation: "portal.profile.avatar",
+        isIdempotent: false,
+      })
+    }
+
+    const rec = body && typeof body === "object" ? (body as Record<string, unknown>) : null
+    if (!rec || typeof rec.avatarUrl !== "string" || !rec.avatarUrl.trim()) {
+      throw new NileLinkApiError({
+        code: "server_error",
+        serverMessage: "Server did not return avatarUrl",
+        httpStatus: response.status,
+        retryable: true,
+        allowAutoRetry: false,
+        operation: "portal.profile.avatar",
+      })
+    }
+    return { avatarUrl: rec.avatarUrl.trim() }
+  }
+
   async getAdminOverview() {
     return this.execute<Record<string, unknown>>(
       "/api/admin/overview",

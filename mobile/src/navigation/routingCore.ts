@@ -42,6 +42,8 @@ export type AppRouteId =
   | "portal_document_review_upload"
   | "portal_messages"
   | "portal_chat"
+  | "portal_account"
+  | "portal_company_info"
   | "customer_home"
   | "staff_home"
   | "settings"
@@ -271,7 +273,9 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "portal_documents" ||
     route === "portal_camera_permission" ||
     route === "portal_scan_document" ||
-    route === "portal_document_review_upload"
+    route === "portal_document_review_upload" ||
+    route === "portal_account" ||
+    route === "portal_company_info"
   ) {
     return isCustomerRole(role)
   }

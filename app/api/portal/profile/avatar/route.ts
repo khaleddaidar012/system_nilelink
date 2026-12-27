@@ -36,7 +36,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const origin = request.headers.get("origin")
-    if (!origin || origin !== new URL(request.url).origin) return NextResponse.json({ error: "Invalid origin" }, { status: 403 })
+    const isBearerAuth = /^Bearer\s+\S+/i.test(request.headers.get("authorization") || "")
+    if (origin ? origin !== new URL(request.url).origin : !isBearerAuth) {
+      return NextResponse.json({ error: "Invalid origin" }, { status: 403 })
+    }
     const user = await owner(request)
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     if (Number(request.headers.get("content-length") || 0) > 2 * 1024 * 1024 + 65536) return NextResponse.json({ error: "Maximum avatar size is 2MB" }, { status: 413 })

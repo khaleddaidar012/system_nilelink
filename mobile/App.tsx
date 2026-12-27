@@ -58,6 +58,15 @@ import {
   ChatThreadScreen,
   type ChatThreadPreviewSim,
 } from "./src/screens/ChatThreadScreen"
+import {
+  AccountScreen,
+  type AccountPreviewSim,
+} from "./src/screens/AccountScreen"
+import {
+  CompanyInfoScreen,
+  type CompanyInfoPreviewSim,
+} from "./src/screens/CompanyInfoScreen"
+import type { PortalProfileBundle } from "./src/portal/profileCore"
 import { mobileChatDraftStore } from "./src/portal/chatStorage"
 import type {
   DocumentScopeKind,
@@ -199,6 +208,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_document_review_upload",
   "portal_messages",
   "portal_chat",
+  "portal_account",
+  "portal_company_info",
   "customer_home",
   "settings",
   "diagnostics",
@@ -266,6 +277,12 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "chat" || raw === "portal_chat") {
       return "portal_chat"
+    }
+    if (raw === "account" || raw === "profile" || raw === "portal_account") {
+      return "portal_account"
+    }
+    if (raw === "company_info" || raw === "company" || raw === "portal_company_info") {
+      return "portal_company_info"
     }
     if (
       raw === "verify_contact" ||
@@ -395,6 +412,11 @@ export default function App() {
     "portal_messages",
   )
   const [previewChatSim, setPreviewChatSim] = useState<ChatThreadPreviewSim>("normal")
+  const [previewAccountSim, setPreviewAccountSim] = useState<AccountPreviewSim>("normal")
+  const [previewCompanyInfoSim, setPreviewCompanyInfoSim] =
+    useState<CompanyInfoPreviewSim>("admin")
+  const [cachedProfileForCompany, setCachedProfileForCompany] =
+    useState<PortalProfileBundle | null>(null)
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -629,6 +651,53 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-027 direct preview shortcuts for Account & Company Info (`?screen=account&sim=normal|avatar_error|empty_phone|sub_account`, `?screen=company_info&sim=admin|sub_account`)
+      if (rawScreenParam === "account" || rawScreenParam === "profile" || rawScreenParam === "portal_account") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        const mapped: AccountPreviewSim =
+          sim === "avatar_error" || sim === "empty_phone" || sim === "sub_account"
+            ? sim
+            : "normal"
+        setPreviewAccountSim(mapped)
+        setCachedProfileForCompany(null)
+        setSession({
+          status: "authenticated",
+          role: mapped === "sub_account" ? "customer" : "customer_admin",
+          userName: mapped === "sub_account" ? "سارة المهدي" : "معاذ الزناتي",
+          companyName: "شركة الزناتي للاستيراد والتصدير",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_account")
+        return
+      }
+      if (rawScreenParam === "company_info" || rawScreenParam === "company" || rawScreenParam === "portal_company_info") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        const mapped: CompanyInfoPreviewSim = sim === "sub_account" ? "sub_account" : "admin"
+        setPreviewCompanyInfoSim(mapped)
+        setCachedProfileForCompany(null)
+        setSession({
+          status: "authenticated",
+          role: mapped === "sub_account" ? "customer" : "customer_admin",
+          userName: mapped === "sub_account" ? "سارة المهدي" : "معاذ الزناتي",
+          companyName: "شركة الزناتي للاستيراد والتصدير",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_company_info")
         return
       }
 
@@ -2256,7 +2325,8 @@ export default function App() {
               return
             }
             if (tab === "portal_account") {
-              navigateTo("settings")
+              setPreviewAccountSim("normal")
+              navigateTo("portal_account")
               return
             }
             navigateTo("customer_home")
@@ -2362,7 +2432,8 @@ export default function App() {
               return
             }
             if (tab === "portal_account") {
-              navigateTo("settings")
+              setPreviewAccountSim("normal")
+              navigateTo("portal_account")
               return
             }
             navigateTo("customer_home")
@@ -2440,7 +2511,8 @@ export default function App() {
               return
             }
             if (tab === "portal_account") {
-              navigateTo("settings")
+              setPreviewAccountSim("normal")
+              navigateTo("portal_account")
               return
             }
             navigateTo("customer_home")
@@ -2686,7 +2758,8 @@ export default function App() {
               return
             }
             if (tab === "portal_account") {
-              navigateTo("settings")
+              setPreviewAccountSim("normal")
+              navigateTo("portal_account")
               return
             }
             navigateTo("customer_home")
@@ -2746,6 +2819,92 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_account") {
+      return (
+        <AccountScreen
+          apiClient={apiClient}
+          previewSim={previewAccountSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenCompanyInfo={(profileData) => {
+            setCachedProfileForCompany(profileData)
+            setPreviewCompanyInfoSim(
+              profileData?.user.isSubAccount || session.role === "customer"
+                ? "sub_account"
+                : "admin",
+            )
+            navigateTo("portal_company_info")
+          }}
+          onOpenMessages={() => {
+            setPreviewMessagesSim("normal")
+            navigateTo("portal_messages")
+          }}
+          onOpenSettings={() => navigateTo("settings")}
+          onProfileNameUpdated={(fullName) => {
+            setSession((prev) => ({ ...prev, userName: fullName }))
+          }}
+          onSignOut={() => handleSimulateSession("guest")}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onSelectBottomTab={(tab) => {
+            if (tab === "portal_account") return
+            if (tab === "customer_home") {
+              navigateTo("customer_home")
+              return
+            }
+            if (tab === "portal_requests") {
+              navigateTo("portal_requests")
+              return
+            }
+            if (tab === "portal_quotes") {
+              navigateTo("portal_quotes")
+              return
+            }
+            if (tab === "portal_invoices") {
+              setPreviewInvoicesListSim("normal")
+              navigateTo("portal_invoices")
+              return
+            }
+            if (tab === "portal_documents") {
+              setFocusedDocumentId(null)
+              setPreviewDocumentsSim("normal")
+              navigateTo("portal_documents")
+              return
+            }
+            navigateTo("customer_home")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_company_info") {
+      return (
+        <CompanyInfoScreen
+          apiClient={apiClient}
+          initialProfile={cachedProfileForCompany}
+          previewSim={previewCompanyInfoSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo("portal_account")}
+          onCompanyNameUpdated={(companyName) => {
+            setSession((prev) => ({ ...prev, companyName }))
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "customer_home") {
       return (
         <CustomerHomeScreen
@@ -2766,6 +2925,10 @@ export default function App() {
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
             navigateTo("portal_messages")
+          }}
+          onOpenAccount={() => {
+            setPreviewAccountSim("normal")
+            navigateTo("portal_account")
           }}
           onOpenRequests={() => {
             setPreviewRequestsFiltersOpen(false)

@@ -360,11 +360,50 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
         const customer = await customerFor(user)
         if (!customer && (user.role === "customer" || user.role === "customer_admin")) return fail(409, "Customer relationship requires migration review")
         if (action === "profile-put") {
+          const forbiddenKeys = [
+            "commercialRegisterNumber",
+            "taxCardNumber",
+            "accountStatus",
+            "statusReason",
+            "emailVerified",
+            "whatsappVerified",
+            "email",
+            "maxAllowedDocuments",
+            "customerCode",
+          ]
+          const forbiddenHit = forbiddenKeys.find((key) => Object.hasOwn(input, key))
+          if (forbiddenHit) return fail(403, "Editing legal or protected account fields is not permitted", forbiddenHit)
+
+          const companyPatch = selectFields(input, ["companyName", "address", "city", "country", "industry"])
+          const isSubAccount = user.role === "customer" || Boolean(user.isSubAccount)
+          if (Object.keys(companyPatch).length > 0 && isSubAccount) {
+            return fail(403, "Only the company administrator can update company details")
+          }
+
           const patch = selectFields(input, ["username", "firstName", "lastName", "phone", "hasCompletedOnboarding"])
-          if (typeof patch.username === "string") patch.username = patch.username.toLowerCase().trim()
-          if (typeof patch.phone === "string" && patch.phone !== user.phone) Object.assign(patch, { whatsappVerified: false, whatsappVerificationCode: null, whatsappVerificationExpires: null })
-          await repository.updateProfile(loaded, patch, customer ?? undefined, selectFields(input, ["companyName", "address", "city", "country", "industry"]))
-          return json({ success: true, message: "Profile updated successfully" })
+          if (typeof patch.username === "string") {
+            patch.username = patch.username.toLowerCase().trim()
+            const existingUsername = await repository.findUser("username", patch.username)
+            if (existingUsername && existingUsername.user._id !== user._id) {
+              return fail(409, "Username is already taken by another user.", "username")
+            }
+          }
+          if (typeof patch.phone === "string" && patch.phone !== user.phone) {
+            Object.assign(patch, { whatsappVerified: false, whatsappVerificationCode: null, whatsappVerificationExpires: null })
+          }
+          await repository.updateProfile(loaded, patch, customer ?? undefined, companyPatch)
+          Object.assign(user, patch)
+          if (customer) Object.assign(customer.value, companyPatch)
+          return withCookies(
+            json({
+              success: true,
+              message: "Profile updated successfully",
+              user: { ...userView(user), username: user.username || "", phone: user.phone || "" },
+              customer: customer ? customerView(customer.value) : null,
+            }),
+            user,
+            customer?.value,
+          )
         }
         if (action === "me") {
           const stats = customer ? await repository.documentStats(customer.value._id) : null

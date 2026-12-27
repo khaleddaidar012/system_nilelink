@@ -161,6 +161,33 @@ export async function PUT(req: NextRequest) {
     }
 
     const body = await req.json()
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
+    }
+
+    // MOB-027: Explicitly reject unauthorized edits to legal/compliance fields (403)
+    // while continuing to strip unknown claims like `role`/`customerId` via Zod per existing contract tests.
+    const FORBIDDEN_LEGAL_KEYS = [
+      "commercialRegisterNumber",
+      "taxCardNumber",
+      "accountStatus",
+      "statusReason",
+      "emailVerified",
+      "whatsappVerified",
+      "email",
+      "maxAllowedDocuments",
+      "customerCode",
+    ]
+    const attemptedForbidden = FORBIDDEN_LEGAL_KEYS.find((key) =>
+      Object.prototype.hasOwnProperty.call(body, key),
+    )
+    if (attemptedForbidden) {
+      return NextResponse.json(
+        { error: "Editing legal or protected account fields is not permitted", field: attemptedForbidden },
+        { status: 403 }
+      )
+    }
+
     const parsed = updateProfileSchema.safeParse(body)
 
     if (!parsed.success) {

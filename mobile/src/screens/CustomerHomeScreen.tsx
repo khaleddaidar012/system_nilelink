@@ -75,6 +75,7 @@ export interface CustomerHomeScreenProps {
   onOpenInvoices?: () => void
   onOpenDocuments?: () => void
   onOpenMessages?: () => void
+  onOpenAccount?: () => void
   onOpenSettings: () => void
   onSignOut: () => void
 }
@@ -106,6 +107,7 @@ export function CustomerHomeScreen({
   onOpenInvoices,
   onOpenDocuments,
   onOpenMessages,
+  onOpenAccount,
   onOpenSettings,
   onSignOut,
 }: CustomerHomeScreenProps) {
@@ -272,7 +274,11 @@ export function CustomerHomeScreen({
       return
     }
     if (target === "portal_account") {
-      setAccountSheetOpen(true)
+      if (onOpenAccount) {
+        onOpenAccount()
+      } else {
+        setAccountSheetOpen(true)
+      }
       return
     }
     const metaMap: Record<

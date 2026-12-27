@@ -72,6 +72,8 @@ export interface AccountScreenProps {
   onChangeThemeMode: (mode: ThemeMode) => void
   onSelectBottomTab: (tab: CustomerTabKey) => void
   onOpenCompanyInfo: (profile: PortalProfileBundle | null) => void
+  onOpenSecurity?: () => void
+  onOpenCommunicationChannels?: () => void
   onOpenMessages: () => void
   onOpenSettings: () => void
   onProfileNameUpdated?: (fullName: string) => void
@@ -95,6 +97,8 @@ export function AccountScreen({
   onChangeThemeMode,
   onSelectBottomTab,
   onOpenCompanyInfo,
+  onOpenSecurity,
+  onOpenCommunicationChannels,
   onOpenMessages,
   onOpenSettings,
   onProfileNameUpdated,
@@ -751,6 +755,62 @@ export function AccountScreen({
                     </AppText>
                     <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} numberOfLines={1}>
                       {profile.customer.companyName}
+                    </AppText>
+                  </View>
+                  <AppIcon
+                    name={rtl ? "chevron-left" : "chevron-right"}
+                    size={18}
+                    color={palette.textTertiary}
+                  />
+                </Pressable>
+              ) : null}
+
+              {onOpenSecurity ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onOpenSecurity}
+                  style={[
+                    styles.menuRow,
+                    { flexDirection: rowDirection, borderColor: palette.border },
+                  ]}
+                >
+                  <View style={[styles.menuIconTile, { backgroundColor: palette.positiveSoft }]}>
+                    <AppIcon name="shield-check" size={18} color={palette.positive} />
+                  </View>
+                  <View style={styles.flexOne}>
+                    <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                      {ar ? "الأمان وكلمة المرور" : "Security & password"}
+                    </AppText>
+                    <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                      {ar ? "تغيير كلمة المرور وحماية الجلسة" : "Change password & biometric unlock"}
+                    </AppText>
+                  </View>
+                  <AppIcon
+                    name={rtl ? "chevron-left" : "chevron-right"}
+                    size={18}
+                    color={palette.textTertiary}
+                  />
+                </Pressable>
+              ) : null}
+
+              {onOpenCommunicationChannels ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onOpenCommunicationChannels}
+                  style={[
+                    styles.menuRow,
+                    { flexDirection: rowDirection, borderColor: palette.border },
+                  ]}
+                >
+                  <View style={[styles.menuIconTile, { backgroundColor: palette.warningSoft }]}>
+                    <AppIcon name="whatsapp" size={18} color={palette.warning} />
+                  </View>
+                  <View style={styles.flexOne}>
+                    <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                      {ar ? "قنوات التواصل والتوثيق" : "Communication channels"}
+                    </AppText>
+                    <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                      {ar ? "البريد الإلكتروني ورقم الواتساب بشكل مستقل" : "Verify email & WhatsApp independently"}
                     </AppText>
                   </View>
                   <AppIcon

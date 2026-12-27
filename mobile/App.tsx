@@ -66,6 +66,11 @@ import {
   CompanyInfoScreen,
   type CompanyInfoPreviewSim,
 } from "./src/screens/CompanyInfoScreen"
+import { SecurityScreen } from "./src/screens/SecurityScreen"
+import {
+  CommunicationChannelsScreen,
+  type ChannelsPreviewSim,
+} from "./src/screens/CommunicationChannelsScreen"
 import type { PortalProfileBundle } from "./src/portal/profileCore"
 import { mobileChatDraftStore } from "./src/portal/chatStorage"
 import type {
@@ -210,6 +215,8 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_chat",
   "portal_account",
   "portal_company_info",
+  "portal_security",
+  "portal_communication_channels",
   "customer_home",
   "settings",
   "diagnostics",
@@ -283,6 +290,16 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "company_info" || raw === "company" || raw === "portal_company_info") {
       return "portal_company_info"
+    }
+    if (raw === "security" || raw === "change_password" || raw === "portal_security") {
+      return "portal_security"
+    }
+    if (
+      raw === "channels" ||
+      raw === "communication_channels" ||
+      raw === "portal_communication_channels"
+    ) {
+      return "portal_communication_channels"
     }
     if (
       raw === "verify_contact" ||
@@ -417,6 +434,10 @@ export default function App() {
     useState<CompanyInfoPreviewSim>("admin")
   const [cachedProfileForCompany, setCachedProfileForCompany] =
     useState<PortalProfileBundle | null>(null)
+  const [previewChannelsSim, setPreviewChannelsSim] = useState<ChannelsPreviewSim>("normal")
+  const [channelsReturnRoute, setChannelsReturnRoute] = useState<
+    "portal_account" | "portal_security"
+  >("portal_account")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
     enrolled: false,
@@ -651,6 +672,43 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-028 direct preview shortcuts for Security & Communication Channels (`?screen=security`, `?screen=channels&sim=normal|duplicate_phone`)
+      if (rawScreenParam === "security" || rawScreenParam === "change_password" || rawScreenParam === "portal_security") {
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "شركة الزناتي للاستيراد والتصدير",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_security")
+        return
+      }
+      if (
+        rawScreenParam === "channels" ||
+        rawScreenParam === "communication_channels" ||
+        rawScreenParam === "portal_communication_channels"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        setPreviewChannelsSim(sim === "duplicate_phone" ? "duplicate_phone" : "normal")
+        setChannelsReturnRoute("portal_security")
+        setSession({
+          status: "authenticated",
+          role: "customer_admin",
+          userName: "معاذ الزناتي",
+          companyName: "شركة الزناتي للاستيراد والتصدير",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_communication_channels")
         return
       }
 
@@ -2838,6 +2896,12 @@ export default function App() {
             )
             navigateTo("portal_company_info")
           }}
+          onOpenSecurity={() => navigateTo("portal_security")}
+          onOpenCommunicationChannels={() => {
+            setPreviewChannelsSim("normal")
+            setChannelsReturnRoute("portal_account")
+            navigateTo("portal_communication_channels")
+          }}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
             navigateTo("portal_messages")
@@ -2897,6 +2961,59 @@ export default function App() {
           onCompanyNameUpdated={(companyName) => {
             setSession((prev) => ({ ...prev, companyName }))
           }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_security") {
+      return (
+        <SecurityScreen
+          apiClient={apiClient}
+          biometricEnabled={Boolean(biometricBinding)}
+          canEnableBiometrics={biometricCapability.available && session.status === "authenticated"}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo("portal_account")}
+          onOpenCommunicationChannels={() => {
+            setPreviewChannelsSim("normal")
+            setChannelsReturnRoute("portal_security")
+            navigateTo("portal_communication_channels")
+          }}
+          onToggleBiometrics={() => {
+            if (biometricBinding) {
+              void handleDisableBiometrics()
+            } else {
+              setBiometricError(null)
+              setBiometricInfo(null)
+              setBiometricSheetMode("enroll")
+            }
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "portal_communication_channels") {
+      return (
+        <CommunicationChannelsScreen
+          apiClient={apiClient}
+          previewSim={previewChannelsSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(channelsReturnRoute)}
           onSessionExpired={() => {
             setSession({ status: "unauthenticated", role: null })
             navigateTo("auth_signin")

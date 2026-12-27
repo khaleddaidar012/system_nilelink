@@ -340,20 +340,34 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
         const code = generateNumericOtp(6)
         const expires = new Date(Date.now() + 600000).toISOString()
         const email = String(input.newValue).trim().toLowerCase()
+        let canonicalPhone = ""
         if (input.channel === "email") {
           const { z } = await import("zod")
-          if (!z.email().safeParse(email).success) return fail(400, "Please enter a valid email address.")
+          if (!z.email().safeParse(email).success) return fail(400, "Please enter a valid email address.", "email")
           const existing = await repository.findUser("email", email)
-          if (existing && existing.user._id !== user._id) return fail(409, "This email address is already registered by another corporate account.")
-        } else if (String(input.newValue).length < 8) return fail(400, "Please provide a valid phone / WhatsApp number with country code.")
+          if (existing && existing.user._id !== user._id) return fail(409, "This email address is already registered by another corporate account.", "email")
+        } else {
+          const normalizedDigits = normalizeWhatsAppNumber(String(input.newValue || ""))
+          if (!normalizedDigits) return fail(400, "Please provide a valid phone / WhatsApp number with country code.", "phone")
+          canonicalPhone = `+${normalizedDigits}`
+          if (await repository.phoneExistsForOther(canonicalPhone, user._id, user.customerId)) {
+            return fail(409, "This phone / WhatsApp number is already registered by another account.", "phone")
+          }
+        }
         const patch = input.channel === "email"
-          ? { email, emailVerified: false, emailVerificationOtp: code, emailVerificationOtpExpires: expires, emailVerificationToken: undefined, emailVerificationExpires: undefined, passwordResetToken: undefined, passwordResetExpires: undefined }
-          : { phone: input.newValue, whatsappVerified: false, whatsappVerificationCode: code, whatsappVerificationExpires: expires }
-        await repository.updateProfile(loaded, patch, customer ?? undefined, input.channel === "email" ? { contactEmail: email } : { contactPhone: input.newValue })
+          ? { email, emailVerified: false, emailVerificationOtp: code, emailVerificationOtpExpires: expires, emailVerificationToken: undefined, emailVerificationExpires: undefined, passwordResetToken: undefined, passwordResetExpires: undefined, passwordResetOtp: undefined, passwordResetOtpExpires: undefined, passwordResetChannel: undefined }
+          : { phone: canonicalPhone, whatsappVerified: false, whatsappVerificationCode: code, whatsappVerificationExpires: expires, passwordResetOtp: undefined, passwordResetOtpExpires: undefined, passwordResetChannel: undefined }
+        const canUpdateCompanyContact = Boolean(customer && user.role === "customer_admin" && !user.isSubAccount)
+        await repository.updateProfile(
+          loaded,
+          patch,
+          canUpdateCompanyContact ? customer ?? undefined : undefined,
+          canUpdateCompanyContact ? (input.channel === "email" ? { contactEmail: email } : { contactPhone: canonicalPhone }) : {},
+        )
         Object.assign(user, patch)
-        const result = await sendOtp({ to: input.channel === "email" ? email : input.newValue, channel: input.channel, code, purpose: "account_verification", recipientName: `${user.firstName} ${user.lastName}` })
+        const result = await sendOtp({ to: input.channel === "email" ? email : canonicalPhone, channel: input.channel, code, purpose: "account_verification", recipientName: `${user.firstName} ${user.lastName}` })
         if (!result.success) return fail(502, "Contact updated; verification delivery failed. Request a new code.")
-        return withCookies(json({ success: true, channel: input.channel, newValue: input.channel === "email" ? email : user.phone, message: "Contact updated successfully. Fresh verification code sent.", previewCode: result.previewCode, expiresInSeconds: 600 }), user, customer?.value)
+        return withCookies(json({ success: true, channel: input.channel, newValue: input.channel === "email" ? email : canonicalPhone, emailVerified: !!user.emailVerified, whatsappVerified: !!user.whatsappVerified, message: "Contact updated successfully. Fresh verification code sent.", previewCode: result.previewCode, expiresInSeconds: 600 }), user, customer?.value)
       }
 
       if (action === "me" || action === "profile-get" || action === "profile-put") {
@@ -389,7 +403,16 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
             }
           }
           if (typeof patch.phone === "string" && patch.phone !== user.phone) {
-            Object.assign(patch, { whatsappVerified: false, whatsappVerificationCode: null, whatsappVerificationExpires: null })
+            const normalizedDigits = normalizeWhatsAppNumber(patch.phone)
+            if (!normalizedDigits) return fail(400, "Please provide a valid phone / WhatsApp number with country code.", "phone")
+            const canonicalPhone = `+${normalizedDigits}`
+            if (await repository.phoneExistsForOther(canonicalPhone, user._id, user.customerId)) {
+              return fail(409, "This phone / WhatsApp number is already registered by another account.", "phone")
+            }
+            patch.phone = canonicalPhone
+            if (canonicalPhone !== user.phone) {
+              Object.assign(patch, { whatsappVerified: false, whatsappVerificationCode: null, whatsappVerificationExpires: null, passwordResetOtp: undefined, passwordResetOtpExpires: undefined, passwordResetChannel: undefined })
+            }
           }
           await repository.updateProfile(loaded, patch, customer ?? undefined, companyPatch)
           Object.assign(user, patch)

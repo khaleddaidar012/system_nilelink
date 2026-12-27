@@ -139,6 +139,37 @@ export class D1AccountsRepository {
     return Boolean(userHit || customerHit)
   }
 
+  /**
+   * MOB-028: Enforces one unique normalized phone/WhatsApp number per account on updates,
+   * excluding the caller's own user & company record so updating to another account's number fails with 409.
+   */
+  async phoneExistsForOther(
+    rawPhone: string,
+    excludeUserId: string,
+    excludeCustomerId?: string | null,
+  ): Promise<boolean> {
+    const digits = normalizeWhatsAppNumber(rawPhone)
+    if (!digits) return false
+    const lookup = whatsappNumberLookup(digits)
+    const customerPhoneSql = storedPhoneDigitsSql("json_extract(data, '$.contactPhone')")
+    const [userHit, customerHit] = await Promise.all([
+      this.db
+        .prepare(`SELECT id FROM users WHERE id <> ? AND ${storedWhatsAppDigitsSql} IN (?, ?, ?) LIMIT 1`)
+        .bind(excludeUserId, ...lookup)
+        .first<{ id: string }>(),
+      excludeCustomerId
+        ? this.db
+            .prepare(`SELECT id FROM customers WHERE id <> ? AND ${customerPhoneSql} IN (?, ?, ?) LIMIT 1`)
+            .bind(excludeCustomerId, ...lookup)
+            .first<{ id: string }>()
+        : this.db
+            .prepare(`SELECT id FROM customers WHERE ${customerPhoneSql} IN (?, ?, ?) LIMIT 1`)
+            .bind(...lookup)
+            .first<{ id: string }>(),
+    ])
+    return Boolean(userHit || customerHit)
+  }
+
   async register(customer: AccountCustomer, user: StoredUser): Promise<void> {
     Object.assign(customer, taxCustomerReference(customer.taxCardNumber))
     const canonicalDigits = normalizeWhatsAppNumber(user.phone || customer.contactPhone || "")

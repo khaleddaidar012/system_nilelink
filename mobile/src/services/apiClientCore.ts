@@ -911,6 +911,41 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-028: Changes password after verifying `currentPassword` on server (`POST /api/auth/change-password`). */
+  async changePassword(payload: { currentPassword: string; newPassword: string }) {
+    return this.execute<{ success: boolean; message?: string }>(
+      "/api/auth/change-password",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "auth.changePassword", isFinancialDecision: true },
+    )
+  }
+
+  /**
+   * MOB-028: Updates email or WhatsApp contact channel (`POST /api/auth/update-contact`).
+   * Enforces single-number uniqueness (409) and invalidates ONLY the modified channel's verification.
+   */
+  async updateContactChannel(payload: { channel: "email" | "whatsapp"; newValue: string }) {
+    return this.execute<{
+      success: boolean
+      channel: "email" | "whatsapp"
+      newValue: string
+      emailVerified?: boolean
+      whatsappVerified?: boolean
+      message?: string
+      expiresInSeconds?: number
+    }>(
+      "/api/auth/update-contact",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "auth.updateContact" },
+    )
+  }
+
   /**
    * MOB-027: Updates ONLY modified allowed profile/company fields (`PUT /api/portal/profile`).
    * Never sends unmodified fields or company phone as fallback for empty user phone.

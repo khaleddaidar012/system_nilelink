@@ -1228,6 +1228,41 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-034: Fetches staff customers directory (`GET /api/admin/customers`) with optional status & search. */
+  async listAdminCustomers(
+    params?: { search?: string; status?: string },
+    signal?: AbortSignal,
+  ) {
+    const query = new URLSearchParams()
+    if (params?.search?.trim()) query.set("search", params.search.trim())
+    if (params?.status && params.status !== "all") query.set("status", params.status)
+    const suffix = query.toString() ? `?${query.toString()}` : ""
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/customers${suffix}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
+      { operation: "admin.customers.list" },
+    )
+  }
+
+  /** MOB-034: Lightweight bounded search (`GET /api/admin/customers/search?q=...`, max 30 results). */
+  async searchAdminCustomers(q: string, signal?: AbortSignal) {
+    const suffix = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/customers/search${suffix}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
+      { operation: "admin.customers.search" },
+    )
+  }
+
+  /** MOB-034: Fetches single customer company context with separated primary admin & sub-accounts (`GET /api/admin/customers/{id}`). */
+  async getAdminCustomerDetail(customerId: string, signal?: AbortSignal) {
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/customers/${encodeURIComponent(customerId)}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
+      { operation: "admin.customers.detail" },
+    )
+  }
+
   async registerDevice(payload: {
     deviceId: string
     platform: "android" | "ios"

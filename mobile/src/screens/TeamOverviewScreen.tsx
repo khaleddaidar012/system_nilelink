@@ -71,6 +71,7 @@ export interface TeamOverviewScreenProps {
   onOpenMore: () => void
   onOpenRequests?: () => void
   onOpenDocuments?: () => void
+  onOpenCustomers?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -154,6 +155,7 @@ export function TeamOverviewScreen({
   onOpenMore,
   onOpenRequests,
   onOpenDocuments,
+  onOpenCustomers,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -384,6 +386,10 @@ export function TeamOverviewScreen({
       return
     }
     if (dest === "staff_customers") {
+      if (onOpenCustomers) {
+        onOpenCustomers()
+        return
+      }
       setUpcomingModal({
         destination: dest,
         titleAr: "دليل العملاء والشركات",

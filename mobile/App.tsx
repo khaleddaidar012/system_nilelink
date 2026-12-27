@@ -83,6 +83,10 @@ import {
   TeamReviewDocumentScreen,
   type ReviewDocumentPreviewSim,
 } from "./src/screens/TeamReviewDocumentScreen"
+import {
+  TeamClientsScreen,
+  type TeamClientsPreviewSim,
+} from "./src/screens/TeamClientsScreen"
 import type { MilestonePreviewSim } from "./src/components/staff/UpdateMilestoneSheet"
 import {
   createIsolatedWebPreviewReviewQueue,
@@ -254,6 +258,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_manage_request",
   "staff_documents",
   "staff_review_document",
+  "staff_customers",
   "staff_more",
   "settings",
   "diagnostics",
@@ -360,6 +365,14 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "staff_review_document"
     ) {
       return "staff_review_document"
+    }
+    if (
+      raw === "team_clients" ||
+      raw === "team_customers" ||
+      raw === "staff_customers" ||
+      raw === "clients"
+    ) {
+      return "staff_customers"
     }
     if (raw === "team_more" || raw === "staff_more") {
       return "staff_more"
@@ -535,6 +548,8 @@ export default function App() {
   const [reviewQueueRefreshNonce, setReviewQueueRefreshNonce] = useState<number>(0)
   const [previewReviewDocSim, setPreviewReviewDocSim] =
     useState<ReviewDocumentPreviewSim>("normal")
+  const [previewClientsSim, setPreviewClientsSim] = useState<TeamClientsPreviewSim>("normal")
+  const [previewClientsInitialQuery, setPreviewClientsInitialQuery] = useState<string>("")
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
@@ -781,6 +796,62 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-034 direct preview shortcuts for Team Clients Directory
+      // (`?screen=team_clients&q=...&sim=normal|search_error&role=super_admin|docs_staff|customer`)
+      if (
+        rawScreenParam === "team_clients" ||
+        rawScreenParam === "team_customers" ||
+        rawScreenParam === "staff_customers" ||
+        rawScreenParam === "clients"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        if (roleParam === "customer") {
+          setSession({
+            status: "authenticated",
+            role: "customer_admin",
+            userName: "معاذ الزناتي",
+            companyName: "شركة الزناتي للاستيراد والتصدير",
+            accountStatus: "active",
+          })
+          setDeniedReason("unauthorized_role_link")
+          setActiveRoute("customer_home")
+          return
+        }
+        const preset: TeamPreviewRolePreset =
+          roleParam === "docs_staff" ||
+          roleParam === "accounts_staff" ||
+          roleParam === "designer"
+            ? roleParam
+            : "super_admin"
+        setPreviewTeamRolePreset(preset)
+        setCachedStaffOverview(null)
+        setDeniedReason(null)
+        setPreviewClientsSim(params?.get("sim") === "search_error" ? "search_error" : "normal")
+        setPreviewClientsInitialQuery(params?.get("q") || "")
+        setSession({
+          status: "authenticated",
+          role: preset === "super_admin" ? "super_admin" : "staff",
+          userName:
+            preset === "docs_staff"
+              ? "نورهان سمير"
+              : preset === "accounts_staff"
+                ? "كريم عادل"
+                : preset === "designer"
+                  ? "يوسف حسام"
+                  : "محمد الزناتي",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        setActiveRoute("staff_customers")
         return
       }
 
@@ -3492,6 +3563,11 @@ export default function App() {
             setReviewQueueBanner(null)
             navigateTo("staff_documents")
           }}
+          onOpenCustomers={() => {
+            setPreviewClientsSim("normal")
+            setPreviewClientsInitialQuery("")
+            navigateTo("staff_customers")
+          }}
           onOpenMore={() => navigateTo("staff_more")}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
@@ -3554,6 +3630,11 @@ export default function App() {
             if (tab === "staff_documents") {
               setReviewQueueBanner(null)
               navigateTo("staff_documents")
+              return
+            }
+            if (tab === "staff_customers") {
+              setPreviewClientsSim("normal")
+              navigateTo("staff_customers")
               return
             }
             if (tab === "staff_more") {
@@ -3661,6 +3742,11 @@ export default function App() {
               navigateTo("staff_requests")
               return
             }
+            if (tab === "staff_customers") {
+              setPreviewClientsSim("normal")
+              navigateTo("staff_customers")
+              return
+            }
             if (tab === "staff_more") {
               navigateTo("staff_more")
               return
@@ -3731,6 +3817,71 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "staff_customers") {
+      const effectiveCapabilities =
+        cachedStaffOverview?.capabilities ??
+        (Platform.OS === "web"
+          ? createIsolatedWebPreviewStaffOverview(previewTeamRolePreset, prefs.locale).capabilities
+          : resolveStaffCapabilities({ role: session.role }))
+      return (
+        <TeamClientsScreen
+          apiClient={apiClient}
+          session={session}
+          capabilities={effectiveCapabilities}
+          initialQuery={previewClientsInitialQuery}
+          previewSim={previewClientsSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onOpenCompanyRequests={(company) => {
+            setPreservedTeamRequests({
+              filters: {
+                q: "",
+                status: "all",
+                customerId: company.id,
+                assignedFilter: "all",
+              },
+              lastUpdatedRequestPatch: null,
+            })
+            setTeamRequestsRefreshNonce((n) => n + 1)
+            navigateTo("staff_requests")
+          }}
+          onSelectBottomTab={(tab) => {
+            if (tab === "staff_customers") return
+            if (tab === "staff_home") {
+              navigateTo("staff_home")
+              return
+            }
+            if (tab === "staff_requests") {
+              navigateTo("staff_requests")
+              return
+            }
+            if (tab === "staff_documents") {
+              setReviewQueueBanner(null)
+              navigateTo("staff_documents")
+              return
+            }
+            if (tab === "staff_more") {
+              navigateTo("staff_more")
+              return
+            }
+            navigateTo("staff_home")
+          }}
+          onSessionExpired={() => {
+            setCachedStaffOverview(null)
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => {
+            setDeniedReason("unauthorized_role_link")
+            navigateTo(getHomeRouteForRole(session.role))
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "staff_more") {
       return (
         <TeamMoreScreen
@@ -3759,6 +3910,11 @@ export default function App() {
           onOpenDocuments={() => {
             setReviewQueueBanner(null)
             navigateTo("staff_documents")
+          }}
+          onOpenCustomers={() => {
+            setPreviewClientsSim("normal")
+            setPreviewClientsInitialQuery("")
+            navigateTo("staff_customers")
           }}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")

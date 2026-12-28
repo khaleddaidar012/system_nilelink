@@ -15,6 +15,7 @@
 
 import React, { useState, useCallback, useEffect } from "react"
 import {
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -63,6 +64,7 @@ export interface SettingsScreenProps {
   onEnableBiometrics?: () => void
   onDisableBiometrics?: () => void
   onOpenSecurity?: () => void
+  onOpenDeleteAccount?: () => void
   onRefreshPermissionStatus?: () => Promise<void> | void
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
@@ -87,6 +89,7 @@ export function SettingsScreen({
   onEnableBiometrics,
   onDisableBiometrics,
   onOpenSecurity,
+  onOpenDeleteAccount,
   onRefreshPermissionStatus,
   onChangeLocale,
   onChangeThemeMode,
@@ -687,6 +690,52 @@ export function SettingsScreen({
                 name={rtl ? "chevron-left" : "chevron-right"}
                 size={16}
                 color={palette.textTertiary}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+
+        {/* MOB-040: Privacy Policy & Shared Account Deletion */}
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+            {ar ? "الخصوصية وحذف الحساب" : "Privacy & Account Deletion"}
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void Linking.openURL(api.getPublicPrivacyPolicyUrl(locale))}
+            style={[
+              styles.linkRow,
+              { flexDirection: rowDirection, borderColor: palette.border, backgroundColor: palette.surface },
+            ]}
+          >
+            <AppIcon name="legal-documents" size={16} color={palette.accent} />
+            <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={styles.flexOne}>
+              {ar ? "سياسة الخصوصية وحماية البيانات" : "Privacy Policy & Data Protection"}
+            </AppText>
+            <AppIcon
+              name={rtl ? "chevron-left" : "chevron-right"}
+              size={16}
+              color={palette.textTertiary}
+            />
+          </Pressable>
+
+          {onOpenDeleteAccount ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onOpenDeleteAccount}
+              style={[
+                styles.linkRow,
+                { flexDirection: rowDirection, borderColor: palette.danger, backgroundColor: palette.dangerSoft },
+              ]}
+            >
+              <AppIcon name="log-out" size={16} color={palette.danger} />
+              <AppText variant="bodyStrong" tone="danger" locale={locale} resolvedTheme={resolvedTheme} style={styles.flexOne}>
+                {ar ? "حذف الحساب نهائيًا (الهاتف والموقع)" : "Delete Account (Mobile & Website)"}
+              </AppText>
+              <AppIcon
+                name={rtl ? "chevron-left" : "chevron-right"}
+                size={16}
+                color={palette.danger}
               />
             </Pressable>
           ) : null}

@@ -1714,6 +1714,47 @@ export class NileLinkHttpClient {
     return `${this.baseUrl}/api/admin/accounting/entries/${encodeURIComponent(entryId)}/attachment${download ? "?download=1" : ""}`
   }
 
+  /** MOB-040: Authenticated account deletion preflight (`GET /api/auth/account-deletion`). */
+  async getAccountDeletionPreflight(): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      "/api/auth/account-deletion",
+      { method: "GET" },
+      { operation: "auth.accountDeletion.preflight" },
+    )
+  }
+
+  /** MOB-040: Authenticated idempotent shared account deletion (`POST /api/auth/account-deletion`). */
+  async submitAccountDeletion(
+    payload: {
+      currentPassword: string
+      sourceChannel: "ios" | "android" | "web"
+      transferAdminToUserId?: string
+      nominatedSuccessorEmail?: string
+      soleAdminClosureConfirmed?: boolean
+    },
+    idempotencyKey: string,
+  ): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      "/api/auth/account-deletion",
+      {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+        body: JSON.stringify(payload),
+      },
+      { operation: "auth.accountDeletion.submit" },
+    )
+  }
+
+  /** MOB-040: Public unauthenticated Privacy Policy URL (`/{locale}/privacy`). */
+  getPublicPrivacyPolicyUrl(locale: "ar" | "en"): string {
+    return `${this.baseUrl}/${locale}/privacy`
+  }
+
+  /** MOB-040: Public unauthenticated Web Account Deletion URL (`/{locale}/delete-account`). */
+  getPublicDeleteAccountUrl(locale: "ar" | "en"): string {
+    return `${this.baseUrl}/${locale}/delete-account`
+  }
+
   /** Read-only public probe used by MOB-001 diagnostics without user credentials. */
   async checkEnvironmentHealth(signal?: AbortSignal): Promise<{ success: boolean; categories?: unknown[] }> {
     return this.execute<{ success: boolean; categories?: unknown[] }>(

@@ -72,6 +72,11 @@ import {
   CommunicationChannelsScreen,
   type ChannelsPreviewSim,
 } from "./src/screens/CommunicationChannelsScreen"
+import { DeleteAccountScreen } from "./src/screens/DeleteAccountScreen"
+import {
+  wipeAllLocalAccountData,
+  type DeleteAccountPreviewSim,
+} from "./src/portal/accountDeletionCore"
 import { TeamOverviewScreen } from "./src/screens/TeamOverviewScreen"
 import { TeamMoreScreen } from "./src/screens/TeamMoreScreen"
 import { TeamRequestsScreen } from "./src/screens/TeamRequestsScreen"
@@ -267,6 +272,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_company_info",
   "portal_security",
   "portal_communication_channels",
+  "portal_delete_account",
   "customer_home",
   "staff_home",
   "staff_requests",
@@ -361,6 +367,9 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "portal_communication_channels"
     ) {
       return "portal_communication_channels"
+    }
+    if (raw === "delete_account" || raw === "delete-account" || raw === "portal_delete_account") {
+      return "portal_delete_account"
     }
     if (
       raw === "team_overview" ||
@@ -593,6 +602,8 @@ export default function App() {
   const [previewAccountingMultiPage, setPreviewAccountingMultiPage] = useState<boolean>(false)
   const [previewAccountingRolePreset, setPreviewAccountingRolePreset] =
     useState<AccountingRolePreset>("super_admin")
+  const [previewDeleteAccountSim, setPreviewDeleteAccountSim] =
+    useState<DeleteAccountPreviewSim>("sub_account")
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
@@ -931,6 +942,25 @@ export default function App() {
           accountStatus: "active",
         })
         setActiveRoute("staff_create_quote")
+        return
+      }
+
+      // MOB-040 direct preview shortcut for Shared Account Deletion (`?screen=delete_account&sim=sub_account|company_admin_transfer|sole_admin|completed`)
+      if (rawScreenParam === "delete_account" || rawScreenParam === "delete-account" || rawScreenParam === "portal_delete_account") {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        const mapped: DeleteAccountPreviewSim =
+          sim === "company_admin_transfer" || sim === "sole_admin" || sim === "completed"
+            ? sim
+            : "sub_account"
+        setPreviewDeleteAccountSim(mapped)
+        setSession(previewCustomerSession("active"))
+        setActiveRoute("portal_delete_account")
         return
       }
 
@@ -4220,6 +4250,54 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_delete_account") {
+      const currentScopeId = activeAuthRecord?.userId ?? "preview_user"
+      return (
+        <DeleteAccountScreen
+          apiClient={apiClient}
+          userScopeId={currentScopeId}
+          previewSim={previewDeleteAccountSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() =>
+            navigateTo(session.status === "authenticated" ? "settings" : "guest_home")
+          }
+          onAccountDeletedAndWiped={async () => {
+            await wipeAllLocalAccountData({
+              clearSession: async () => {
+                await clearSessionMetadata()
+                setActiveAuthRecord(null)
+                setSession({ status: "unauthenticated", role: null })
+              },
+              clearOfflineCache: async () => {
+                await mobileOfflineCache.purgeAccount(currentScopeId)
+              },
+              clearUploadQueue: async () => {
+                await mobileUploadQueue.purgeAccountOnLogout(currentScopeId)
+              },
+              clearBiometrics: async () => {
+                await mobileBiometricManager.revokeBinding()
+                setBiometricBinding(null)
+              },
+              clearChatDrafts: async () => {
+                await mobileChatDraftStore.purgeAccount(currentScopeId)
+              },
+              clearPushSubscriptionLocal: async () => {
+                await pushRegistrationManager.revokeCurrentDevice(currentScopeId).catch(() => {})
+              },
+            })
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "store_assets") {
       return (
         <StoreAssetsShowcaseScreen
@@ -4292,6 +4370,11 @@ export default function App() {
                 session.status === "authenticated" &&
                 (session.role === "customer" || session.role === "customer_admin")
                   ? () => navigateTo("portal_security")
+                  : undefined
+              }
+              onOpenDeleteAccount={
+                session.status === "authenticated"
+                  ? () => navigateTo("portal_delete_account")
                   : undefined
               }
               onRefreshPermissionStatus={() => void refreshOsNotificationPermission()}

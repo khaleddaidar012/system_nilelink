@@ -46,6 +46,7 @@ export type AppRouteId =
   | "portal_company_info"
   | "portal_security"
   | "portal_communication_channels"
+  | "portal_delete_account"
   | "customer_home"
   | "staff_home"
   | "staff_requests"
@@ -296,7 +297,8 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
   if (
     route === "portal_notifications" ||
     route === "portal_messages" ||
-    route === "portal_chat"
+    route === "portal_chat" ||
+    route === "portal_delete_account"
   ) {
     return isCustomerRole(role) || isStaffRole(role)
   }

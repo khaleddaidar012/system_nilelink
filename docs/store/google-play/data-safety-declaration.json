@@ -1,0 +1,118 @@
+{
+  "$schema": "https://nilelinklogistics.com/schemas/google-play-data-safety-v1.json",
+  "appName": "NileLink Logistics",
+  "packageName": "com.nilelink.logistics",
+  "reviewDate": "2026-12-28",
+  "appVersion": "1.0.0",
+  "versionCode": 1,
+  "containsAds": false,
+  "usesAdvertisingId": false,
+  "privacyPolicyUrls": {
+    "en": "https://nilelinklogistics.com/en/privacy",
+    "ar": "https://nilelinklogistics.com/ar/privacy"
+  },
+  "accountDeletionUrls": {
+    "en": "https://nilelinklogistics.com/en/delete-account",
+    "ar": "https://nilelinklogistics.com/ar/delete-account",
+    "inAppPath": "Account -> Settings -> Delete Account"
+  },
+  "securityPractices": {
+    "encryptedInTransit": true,
+    "tlsMinimum": "TLS 1.2+",
+    "cleartextTrafficDisabled": true,
+    "userCanRequestAccountDeletion": true,
+    "userCanRequestDataDeletion": true,
+    "independentSecurityReview": false
+  },
+  "dataCollected": [
+    {
+      "category": "Personal info",
+      "dataType": "Name",
+      "collected": true,
+      "shared": false,
+      "ephemeral": false,
+      "required": true,
+      "purposes": ["App functionality", "Account management"],
+      "retention": "Erased immediately upon confirmed account deletion (MOB-040)."
+    },
+    {
+      "category": "Personal info",
+      "dataType": "Email address",
+      "collected": true,
+      "shared": false,
+      "ephemeral": false,
+      "required": true,
+      "purposes": ["App functionality", "Account management", "Fraud prevention, security, and compliance"],
+      "retention": "Replaced with non-reversible erased identifier on deletion; SHA-256 tombstone retained solely to prevent backup resurrection."
+    },
+    {
+      "category": "Personal info",
+      "dataType": "Phone number",
+      "collected": true,
+      "shared": false,
+      "ephemeral": false,
+      "required": false,
+      "purposes": ["App functionality", "Account management"],
+      "retention": "Erased immediately upon confirmed account deletion."
+    },
+    {
+      "category": "Personal info",
+      "dataType": "User IDs",
+      "collected": true,
+      "shared": false,
+      "ephemeral": false,
+      "required": true,
+      "purposes": ["App functionality", "Account management"],
+      "retention": "Scrubbed upon account deletion; statutory commercial invoices retain anonymized legal records for 5 years per Egyptian commercial law."
+    },
+    {
+      "category": "Files and docs",
+      "dataType": "Files and docs",
+      "collected": true,
+      "shared": false,
+      "ephemeral": false,
+      "required": false,
+      "purposes": ["App functionality", "Fraud prevention, security, and compliance"],
+      "retention": "Customs/shipping PDFs and scans uploaded explicitly by the user via Camera or System File Picker; local temporary scans wiped immediately."
+    },
+    {
+      "category": "Messages",
+      "dataType": "Other in-app messages",
+      "collected": true,
+      "shared": false,
+      "ephemeral": false,
+      "required": false,
+      "purposes": ["App functionality"],
+      "retention": "Shipment coordination messages between verified customer accounts and NileLink operations staff; user removed from chat members immediately upon deletion."
+    },
+    {
+      "category": "Device or other IDs",
+      "dataType": "Device or other IDs",
+      "collected": true,
+      "shared": false,
+      "ephemeral": false,
+      "required": false,
+      "purposes": ["App functionality"],
+      "retention": "FCM push registration token used solely for shipment, quote, and invoice notifications with zero sensitive payload; revoked immediately on logout or deletion."
+    },
+    {
+      "category": "App info and performance",
+      "dataType": "Crash logs",
+      "collected": true,
+      "shared": false,
+      "ephemeral": true,
+      "required": false,
+      "purposes": ["Analytics", "App functionality"],
+      "retention": "Non-PII technical error codes only; never linked to advertising IDs."
+    }
+  ],
+  "dataNotCollected": [
+    "Precise or approximate location",
+    "Contacts",
+    "SMS or MMS",
+    "Call logs",
+    "Health and fitness",
+    "Web browsing history",
+    "Advertising ID (AAID)"
+  ]
+}

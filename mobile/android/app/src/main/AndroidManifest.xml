@@ -1,25 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="com.nilelink.logistics">
 
-    <!-- Standard notification permission (Android 13+ / API 33+) -->
+    <!-- Minimal required permissions only (MOB-038 GP07 + GP08) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!--
-      MOB-041 COMPLIANCE:
-      Do NOT request ACCESS_NOTIFICATION_POLICY or attempt to bypass Silent Mode / Do Not Disturb.
+      MOB-038 (GP07) & MOB-041 COMPLIANCE:
+      Never request ACCESS_NOTIFICATION_POLICY (blocked in app.config.ts & prebuild plugin).
+      Explicitly strip broad gallery, SMS, contacts, storage, and AD_ID permissions via tools:node="remove".
     -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
     <application
         android:name=".MainApplication"
         android:allowBackup="false"
+        android:extractNativeLibs="false"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
 
         <!-- Default FCM notification channel bound to res/raw/stamp_362622.wav -->
         <meta-data

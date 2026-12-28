@@ -100,9 +100,25 @@ const config: ExpoConfig = {
       "android.permission.USE_FINGERPRINT",
       "android.permission.CAMERA",
     ],
-    // MOB-041: Never request ACCESS_NOTIFICATION_POLICY (DND bypass).
+    // MOB-038 (GP07) + MOB-041: Explicitly block broad gallery/SMS/contacts/location/AD_ID & DND bypass.
     blockedPermissions: [
       "android.permission.ACCESS_NOTIFICATION_POLICY",
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.READ_MEDIA_VIDEO",
+      "android.permission.READ_MEDIA_AUDIO",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "android.permission.MANAGE_EXTERNAL_STORAGE",
+      "android.permission.READ_SMS",
+      "android.permission.RECEIVE_SMS",
+      "android.permission.SEND_SMS",
+      "android.permission.READ_CONTACTS",
+      "android.permission.WRITE_CONTACTS",
+      "android.permission.READ_CALL_LOG",
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.ACCESS_COARSE_LOCATION",
+      "android.permission.ACCESS_BACKGROUND_LOCATION",
+      "com.google.android.gms.permission.AD_ID",
     ],
   },
   plugins: [
@@ -115,6 +131,7 @@ const config: ExpoConfig = {
       },
     ],
     "./plugins/withNileLinkNotificationSound.js",
+    "./plugins/withGooglePlayReadiness.js",
   ],
   extra: {
     appEnv: APP_ENV,
@@ -122,6 +139,20 @@ const config: ExpoConfig = {
     allowedApiHosts: ["nilelinklogistics.com", "staging.nilelinklogistics.com"],
     eas: {
       projectId: EAS_PROJECT_ID,
+    },
+    googlePlay: {
+      compileSdkVersion: 36,
+      targetSdkVersion: 36,
+      minSdkVersion: 24,
+      buildToolsVersion: "36.0.0",
+      ndkVersion: "27.1.12297006",
+      pageSize16KbAligned: true,
+      playAppSigningEnabled: true,
+      containsAds: false,
+      privacyPolicyUrlEn: "https://nilelinklogistics.com/en/privacy",
+      privacyPolicyUrlAr: "https://nilelinklogistics.com/ar/privacy",
+      accountDeletionUrlEn: "https://nilelinklogistics.com/en/delete-account",
+      accountDeletionUrlAr: "https://nilelinklogistics.com/ar/delete-account",
     },
     notificationSound: {
       iosFilename: "Stamp-362622.wav",

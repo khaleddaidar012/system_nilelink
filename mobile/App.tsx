@@ -11,6 +11,7 @@ import { CustomerHomeScreen } from "./src/screens/CustomerHomeScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { StoreAssetsShowcaseScreen } from "./src/screens/StoreAssetsShowcaseScreen"
 import { ReleaseAcceptanceScreen } from "./src/screens/ReleaseAcceptanceScreen"
+import { GooglePlayReadinessScreen } from "./src/screens/GooglePlayReadinessScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
 import { GuestHomeScreen } from "./src/screens/GuestHomeScreen"
@@ -289,6 +290,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "design_system",
   "store_assets",
   "release_acceptance",
+  "google_play_readiness",
   "contract",
   "shared_states",
 ])
@@ -304,6 +306,7 @@ function readRequestedWebRoute(): AppRouteId | null {
     if (raw === "design-system") return "design_system"
     if (raw === "store_assets" || raw === "store-assets" || raw === "store_delivery") return "store_assets"
     if (raw === "release_acceptance" || raw === "release-acceptance" || raw === "acceptance") return "release_acceptance"
+    if (raw === "google_play_readiness" || raw === "google-play" || raw === "play_readiness") return "google_play_readiness"
     if (raw === "forgot-password" || raw === "forgot_password") return "auth_forgot_password"
     if (raw === "biometric_prompt" || raw === "face-id" || raw === "biometrics") return "auth_signin"
     if (raw === "notif_permission" || raw === "notifications_permission" || raw === "push_permission") {
@@ -473,9 +476,32 @@ function syncWebQueryRoute(route: AppRouteId): void {
   }
 }
 
+function getInitialAppPreferences(): UserAppPreferences {
+  if (Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis) {
+    try {
+      const qp = new URLSearchParams(
+        ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+      )
+      const localeParam = qp.get("locale")
+      const themeParam = qp.get("theme")
+      return {
+        ...DEFAULT_USER_APP_PREFERENCES,
+        locale: localeParam === "en" || localeParam === "ar" ? localeParam : DEFAULT_USER_APP_PREFERENCES.locale,
+        themeMode:
+          themeParam === "light" || themeParam === "dark" || themeParam === "system"
+            ? themeParam
+            : DEFAULT_USER_APP_PREFERENCES.themeMode,
+      }
+    } catch {
+      return DEFAULT_USER_APP_PREFERENCES
+    }
+  }
+  return DEFAULT_USER_APP_PREFERENCES
+}
+
 export default function App() {
   const systemScheme = useColorScheme()
-  const [prefs, setPrefs] = useState<UserAppPreferences>(DEFAULT_USER_APP_PREFERENCES)
+  const [prefs, setPrefs] = useState<UserAppPreferences>(getInitialAppPreferences)
   const [permissionState, setPermissionState] = useState<PermissionState>("undetermined")
   const [syncWarning, setSyncWarning] = useState(false)
 
@@ -767,10 +793,15 @@ export default function App() {
         await saveUserPreferences(nextPrefs, activePrefsScope)
       }
 
-      const elapsed = Date.now() - startedAt
-      const remainingSplashMs = Math.max(0, SPLASH_DURATION_MS - elapsed)
-      if (remainingSplashMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, remainingSplashMs))
+      const earlyRequestedWebRoute = Platform.OS === "web" && bootNonce === 0 ? readRequestedWebRoute() : null
+      const shouldWaitSplash =
+        Platform.OS !== "web" || earlyRequestedWebRoute === null || earlyRequestedWebRoute === "splash"
+      if (shouldWaitSplash) {
+        const elapsed = Date.now() - startedAt
+        const remainingSplashMs = Math.max(0, SPLASH_DURATION_MS - elapsed)
+        if (remainingSplashMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, remainingSplashMs))
+        }
       }
 
       if (!active) return
@@ -4317,6 +4348,19 @@ export default function App() {
     if (activeRoute === "release_acceptance") {
       return (
         <ReleaseAcceptanceScreen
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(fallbackWorkspaceRoute)}
+        />
+      )
+    }
+
+    if (activeRoute === "google_play_readiness") {
+      return (
+        <GooglePlayReadinessScreen
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

@@ -17,3 +17,5 @@ ios/build/
 google-services.json
 GoogleService-Info.plist
 .env*.local
+/android
+/ios

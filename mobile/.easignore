@@ -20,6 +20,7 @@ GoogleService-Info.plist
 
 /android
 /ios
+assets/store/screenshots/
 .env*
 *.pem
 *.keystore

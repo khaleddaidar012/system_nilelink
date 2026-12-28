@@ -59,6 +59,45 @@ function withAppStoreInfoPlist(config) {
   })
 }
 
+const DEFAULT_PRIVACY_MANIFEST_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSPrivacyTracking</key>
+    <false/>
+    <key>NSPrivacyTrackingDomains</key>
+    <array/>
+    <key>NSPrivacyAccessedAPITypes</key>
+    <array>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>CA92.1</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>C617.1</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>35F9.1</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>E174.1</string></array>
+        </dict>
+    </array>
+</dict>
+</plist>
+`
+
 function withAppStorePrivacyManifest(config) {
   const withCopy = withDangerousMod(config, [
     "ios",
@@ -69,15 +108,16 @@ function withAppStorePrivacyManifest(config) {
         "NileLinkLogistics",
         "PrivacyInfo.xcprivacy",
       )
-      if (!fs.existsSync(sourcePath)) {
-        throw new Error(`MOB-039: Missing PrivacyInfo.xcprivacy at ${sourcePath}`)
-      }
       const appName = mod.modRequest.projectName || "NileLinkLogistics"
       const targetDir = path.join(mod.modRequest.platformProjectRoot, appName)
       fs.mkdirSync(targetDir, { recursive: true })
       const targetPath = path.join(targetDir, "PrivacyInfo.xcprivacy")
-      if (path.resolve(sourcePath) !== path.resolve(targetPath)) {
-        fs.copyFileSync(sourcePath, targetPath)
+      if (fs.existsSync(sourcePath)) {
+        if (path.resolve(sourcePath) !== path.resolve(targetPath)) {
+          fs.copyFileSync(sourcePath, targetPath)
+        }
+      } else if (!fs.existsSync(targetPath)) {
+        fs.writeFileSync(targetPath, DEFAULT_PRIVACY_MANIFEST_XML, "utf8")
       }
       return mod
     },

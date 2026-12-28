@@ -200,7 +200,8 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
 
       let populatedAdmin = await Promise.all(filteredAdminRows.map(row => populatedRequest(store, row, true)))
       if (queryParam) {
-        populatedAdmin = populatedAdmin.filter(item => {
+        populatedAdmin = populatedAdmin.filter(rawItem => {
+          const item = rawItem as Record<string, unknown>
           const cust = item.customerId && typeof item.customerId === "object" ? item.customerId as Record<string, unknown> : null
           const staff = item.assignedStaff && typeof item.assignedStaff === "object" ? item.assignedStaff as Record<string, unknown> : null
           const haystack = [

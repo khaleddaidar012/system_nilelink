@@ -472,7 +472,7 @@ export async function handleAccountDeletionPreflight(db: D1Binding, request: Req
     success: true,
     account: {
       role: loaded.user.role,
-      companyName: customer?.companyName ?? null,
+      companyName: customer?.value.companyName ?? null,
       accountKind: adminState.accountKind,
       isSubAccount: adminState.isSubAccount,
       isSoleCompanyAdmin: adminState.isSoleCompanyAdmin,
@@ -665,7 +665,7 @@ export async function applyDeletionTombstones(db: D1Binding): Promise<{
 
     if (userRow) {
       const userData = JSON.parse(userRow.data) as StoredUser
-      if (userData.status !== "deleted" || userData.passwordHash !== "ERASED_ACCOUNT_TOMBSTONE") {
+      if ((userData.status as string) !== "deleted" || userData.passwordHash !== "ERASED_ACCOUNT_TOMBSTONE") {
         const scrubbed: StoredUser = {
           ...userData,
           email: `deleted+${userData._id}@erased.nilelink.invalid`,

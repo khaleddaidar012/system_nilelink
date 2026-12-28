@@ -396,8 +396,9 @@ export function createD1AccountsHandler(db: D1Binding, options: { sendOtp?: (inp
 
           const patch = selectFields(input, ["username", "firstName", "lastName", "phone", "hasCompletedOnboarding"])
           if (typeof patch.username === "string") {
-            patch.username = patch.username.toLowerCase().trim()
-            const existingUsername = await repository.findUser("username", patch.username)
+            const normalizedUsername = patch.username.toLowerCase().trim()
+            patch.username = normalizedUsername
+            const existingUsername = await repository.findUser("username", normalizedUsername)
             if (existingUsername && existingUsername.user._id !== user._id) {
               return fail(409, "Username is already taken by another user.", "username")
             }

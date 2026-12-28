@@ -54,6 +54,7 @@ export type AppRouteId =
   | "staff_review_document"
   | "staff_customers"
   | "staff_create_quote"
+  | "staff_accounting"
   | "staff_more"
   | "settings"
   | "diagnostics"
@@ -128,7 +129,7 @@ export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestinat
   if (lowerHead === "accounting") {
     return {
       rawUrl: trimmed,
-      targetRoute: "staff_home",
+      targetRoute: "staff_accounting",
       entityType: "accounting",
       entityId: second,
       requiredAudience: "staff",
@@ -305,6 +306,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "staff_review_document" ||
     route === "staff_customers" ||
     route === "staff_create_quote" ||
+    route === "staff_accounting" ||
     route === "staff_more"
   ) {
     return isStaffRole(role)

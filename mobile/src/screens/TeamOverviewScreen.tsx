@@ -72,6 +72,7 @@ export interface TeamOverviewScreenProps {
   onOpenRequests?: () => void
   onOpenDocuments?: () => void
   onOpenCustomers?: () => void
+  onOpenAccounting?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -156,6 +157,7 @@ export function TeamOverviewScreen({
   onOpenRequests,
   onOpenDocuments,
   onOpenCustomers,
+  onOpenAccounting,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -405,6 +407,10 @@ export function TeamOverviewScreen({
       return
     }
     if (dest === "staff_accounting") {
+      if (onOpenAccounting) {
+        onOpenAccounting()
+        return
+      }
       setUpcomingModal({
         destination: dest,
         titleAr: "الحسابات والخزينة (MOB-042)",

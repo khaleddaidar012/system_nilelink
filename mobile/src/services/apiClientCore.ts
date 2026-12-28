@@ -1513,6 +1513,207 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-042: Team Accounting — Overview KPIs & 4 categories for a single month & currency. */
+  async getAdminAccountingOverview(params: {
+    month?: string
+    currency?: "EGP" | "USD" | "EUR"
+  } = {}): Promise<Record<string, unknown>> {
+    const qs = new URLSearchParams()
+    if (params.month) qs.set("month", params.month)
+    if (params.currency) qs.set("currency", params.currency)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ""
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/accounting/overview${suffix}`,
+      { method: "GET" },
+      { operation: "admin.accounting.overview" },
+    )
+  }
+
+  /** MOB-042: Team Accounting — Directory of authorized accounts by category/query/archive. */
+  async listAdminAccountingAccounts(params: {
+    category?: "suppliers" | "carriers" | "brokers" | "customers"
+    month?: string
+    q?: string
+    includeArchived?: boolean
+  } = {}): Promise<Record<string, unknown>> {
+    const qs = new URLSearchParams()
+    if (params.category) qs.set("category", params.category)
+    if (params.month) qs.set("month", params.month)
+    if (params.q) qs.set("q", params.q)
+    if (params.includeArchived) qs.set("includeArchived", "true")
+    const suffix = qs.toString() ? `?${qs.toString()}` : ""
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/accounting/accounts${suffix}`,
+      { method: "GET" },
+      { operation: "admin.accounting.accounts.list" },
+    )
+  }
+
+  /** MOB-042: Team Accounting — Admin create account with default dealing currency. */
+  async createAdminAccountingAccount(payload: {
+    category: "suppliers" | "carriers" | "brokers" | "customers"
+    name: string
+    nameEn?: string
+    code?: string
+    defaultCurrency: "EGP" | "USD" | "EUR"
+    openingBalances?: { EGP?: number; USD?: number; EUR?: number }
+    notes?: string
+  }): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      "/api/admin/accounting/accounts",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "admin.accounting.accounts.create" },
+    )
+  }
+
+  /** MOB-042: Team Accounting — Account statement with separated multi-currency summaries. */
+  async getAdminAccountingStatement(
+    accountId: string,
+    params: {
+      month?: string
+      currency?: "EGP" | "USD" | "EUR"
+      type?: string
+      direction?: string
+      q?: string
+    } = {},
+  ): Promise<Record<string, unknown>> {
+    const qs = new URLSearchParams()
+    if (params.month) qs.set("month", params.month)
+    if (params.currency) qs.set("currency", params.currency)
+    if (params.type && params.type !== "all") qs.set("type", params.type)
+    if (params.direction && params.direction !== "all") qs.set("direction", params.direction)
+    if (params.q) qs.set("q", params.q)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ""
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/accounting/accounts/${encodeURIComponent(accountId)}${suffix}`,
+      { method: "GET" },
+      { operation: "admin.accounting.statement" },
+    )
+  }
+
+  /** MOB-042: Team Accounting — Post entry/payment/expense/advance/carrier invoice with Idempotency-Key. */
+  async createAdminAccountingEntry(
+    accountId: string,
+    payload: Record<string, unknown>,
+    idempotencyKey?: string,
+  ): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/accounting/accounts/${encodeURIComponent(accountId)}/entries`,
+      {
+        method: "POST",
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+        body: JSON.stringify(payload),
+      },
+      { operation: "admin.accounting.entry.create" },
+    )
+  }
+
+  /** MOB-042: Team Accounting — Official customs FX table + optional conversion preview. */
+  async getAdminAccountingExchangeRates(preview?: {
+    currency: "EGP" | "USD" | "EUR"
+    date: string
+    amount: number
+  }): Promise<Record<string, unknown>> {
+    const qs = new URLSearchParams()
+    if (preview) {
+      qs.set("previewCurrency", preview.currency)
+      qs.set("previewDate", preview.date)
+      qs.set("previewAmount", String(preview.amount))
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : ""
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/accounting/exchange-rates${suffix}`,
+      { method: "GET" },
+      { operation: "admin.accounting.rates.list" },
+    )
+  }
+
+  /** MOB-042: Team Accounting — Admin add official customs FX rate. */
+  async createAdminAccountingExchangeRate(payload: {
+    currency: "USD" | "EUR"
+    rateToEgp: number
+    effectiveDate: string
+    source: string
+    referenceNote?: string
+  }): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      "/api/admin/accounting/exchange-rates",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "admin.accounting.rates.create" },
+    )
+  }
+
+  /** MOB-042: Team Accounting — 3-step reconciled month close. */
+  async closeAdminAccountingMonth(
+    accountId: string,
+    payload: {
+      monthKey: string
+      currency: "EGP" | "USD" | "EUR"
+      recordedClosingBalance: number
+      recordedDirection: "due_to_us" | "due_by_us" | "zero"
+      zeroConfirmed?: boolean
+      notes?: string
+    },
+  ): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/accounting/accounts/${encodeURIComponent(accountId)}/close-month`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      { operation: "admin.accounting.month.close" },
+    )
+  }
+
+  /** MOB-042: Protected full-month English report JSON (pre-close or post-close). */
+  async getAdminAccountingReportJson(
+    accountId: string,
+    params: { month: string; currency: "EGP" | "USD" | "EUR"; scope?: "statement" | "month_close" },
+  ): Promise<Record<string, unknown>> {
+    const qs = new URLSearchParams({
+      month: params.month,
+      currency: params.currency,
+      format: "json",
+      scope: params.scope ?? "month_close",
+    })
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/accounting/accounts/${encodeURIComponent(accountId)}/report?${qs.toString()}`,
+      { method: "GET" },
+      { operation: "admin.accounting.report.json" },
+    )
+  }
+
+  /** MOB-042: Builds protected English A4 PDF export URL without exposing protected baseUrl. */
+  getAdminAccountingReportPdfUrl(
+    accountId: string,
+    params: {
+      month: string
+      currency: "EGP" | "USD" | "EUR"
+      scope?: "statement" | "month_close"
+      download?: boolean
+    },
+  ): string {
+    const qs = new URLSearchParams({
+      month: params.month,
+      currency: params.currency,
+      format: "pdf",
+      scope: params.scope ?? "month_close",
+    })
+    if (params.download) qs.set("download", "1")
+    return `${this.baseUrl}/api/admin/accounting/accounts/${encodeURIComponent(accountId)}/report?${qs.toString()}`
+  }
+
+  /** MOB-042: Builds protected Carrier Invoice PDF attachment URL. */
+  getAdminAccountingAttachmentUrl(entryId: string, download = false): string {
+    return `${this.baseUrl}/api/admin/accounting/entries/${encodeURIComponent(entryId)}/attachment${download ? "?download=1" : ""}`
+  }
+
   /** Read-only public probe used by MOB-001 diagnostics without user credentials. */
   async checkEnvironmentHealth(signal?: AbortSignal): Promise<{ success: boolean; categories?: unknown[] }> {
     return this.execute<{ success: boolean; categories?: unknown[] }>(

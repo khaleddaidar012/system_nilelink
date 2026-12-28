@@ -19,6 +19,7 @@ export type Table = "quotation_invitations" | "users" | "customers" | "customer_
   | "drive_objects" | "drive_maintenance_jobs"
   | "drive_share_tickets"
   | "drive_share_links" | "drive_upload_sessions" | "drive_quotas" | "drive_activity_logs" | "drive_favorites" | "drive_agent_state"
+  | "accounting_accounts" | "accounting_entries" | "accounting_exchange_rates" | "accounting_month_closes"
 export type Data = { _id: string; [key: string]: any }
 export interface Snapshot { table: Table; id: string; revision: number; data: Data }
 export interface Change { before: Snapshot; patch: Record<string, unknown> }

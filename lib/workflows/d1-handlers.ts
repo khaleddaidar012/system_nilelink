@@ -10,6 +10,7 @@ import { handleCategories, handleNotifications } from "./settings"
 import { handleFinance } from "./finance"
 import { handleInvoices } from "./invoices"
 import { handleFinancialViews, publicInvoice } from "./financial-views"
+import { handleTeamAccounting } from "./accounting"
 import { queueFinancialDelivery } from "./delivery"
 import { handleExpiry } from "./expiry"
 import { trackAnalytics, analyticsAccess, websiteAnalytics, accountAnalytics, systemOverview } from "./analytics"
@@ -32,6 +33,7 @@ export function createD1WorkflowHandler(db: D1Binding, options: { storage?: Work
       store.activity = { user: actor.user, action: args.action }
       if (args.action === "admin-analytics-overview") return await accountAnalytics(store, actor)
       if (args.action === "admin-system-overview") return await systemOverview(store, actor)
+      if (args.action.startsWith("accounting-")) return await handleTeamAccounting(store, actor, args)
       if (args.action.startsWith("accounts-readiness")) return await handleAccountsReadiness(store, actor, args)
       if (["invoice-send", "statement-send"].includes(args.action)) return await queueFinancialDelivery(store, actor, args)
       if (["portal-financials", "portal-invoice-detail", "portal-statement-view", "portal-statement-pdf", "admin-invoice-pdf", "portal-invoice-pdf", "statement-view", "statement-pdf"].includes(args.action)) return await handleFinancialViews(store, actor, args)

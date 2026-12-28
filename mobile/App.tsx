@@ -92,6 +92,14 @@ import {
   type CreateQuotePreviewSim,
 } from "./src/screens/TeamCreateQuoteScreen"
 import {
+  TeamAccountingScreen,
+  type AccountingSubView,
+} from "./src/screens/TeamAccountingScreen"
+import type {
+  AccountingCategory,
+  AccountingRolePreset,
+} from "./src/staff/teamAccountingCore"
+import {
   createIsolatedWebPreviewManageRequest,
   INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT,
   type PreservedTeamRequestsSnapshot,
@@ -266,6 +274,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_review_document",
   "staff_customers",
   "staff_create_quote",
+  "staff_accounting",
   "staff_more",
   "settings",
   "diagnostics",
@@ -387,6 +396,13 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "staff_create_quote"
     ) {
       return "staff_create_quote"
+    }
+    if (
+      raw === "team_accounting" ||
+      raw === "accounting" ||
+      raw === "staff_accounting"
+    ) {
+      return "staff_accounting"
     }
     if (raw === "team_more" || raw === "staff_more") {
       return "staff_more"
@@ -568,6 +584,12 @@ export default function App() {
     useState<TeamRequestDetailBundle | null>(null)
   const [previewCreateQuoteSim, setPreviewCreateQuoteSim] =
     useState<CreateQuotePreviewSim>("normal")
+  const [accountingReturnRoute, setAccountingReturnRoute] = useState<"staff_home" | "staff_more">("staff_home")
+  const [previewAccountingView, setPreviewAccountingView] = useState<AccountingSubView>("overview")
+  const [previewAccountingCategory, setPreviewAccountingCategory] = useState<AccountingCategory>("suppliers")
+  const [previewAccountingMultiPage, setPreviewAccountingMultiPage] = useState<boolean>(false)
+  const [previewAccountingRolePreset, setPreviewAccountingRolePreset] =
+    useState<AccountingRolePreset>("super_admin")
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
@@ -867,6 +889,80 @@ export default function App() {
           accountStatus: "active",
         })
         setActiveRoute("staff_create_quote")
+        return
+      }
+
+      // MOB-042 direct preview shortcuts for Team Accounting
+      // (`?screen=team_accounting&view=overview|directory|statement|add_entry|rates|close_month|preview_pdf&category=suppliers|carriers|brokers|customers&role=super_admin|accounts_staff|limited_accounts|designer|docs_staff|customer&multipage=1`)
+      if (
+        rawScreenParam === "team_accounting" ||
+        rawScreenParam === "accounting" ||
+        rawScreenParam === "staff_accounting"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        if (roleParam === "customer") {
+          setSession({
+            status: "authenticated",
+            role: "customer_admin",
+            userName: "معاذ الزناتي",
+            companyName: "شركة الزناتي للاستيراد والتصدير",
+            accountStatus: "active",
+          })
+          setDeniedReason("unauthorized_role_link")
+          setActiveRoute("customer_home")
+          return
+        }
+        const accRole: AccountingRolePreset =
+          roleParam === "accounts_staff" ||
+          roleParam === "limited_accounts" ||
+          roleParam === "designer" ||
+          roleParam === "docs_staff"
+            ? roleParam
+            : "super_admin"
+        const viewParam = params?.get("view")
+        const resolvedView: AccountingSubView =
+          viewParam === "directory" ||
+          viewParam === "statement" ||
+          viewParam === "add_entry" ||
+          viewParam === "rates" ||
+          viewParam === "close_month" ||
+          viewParam === "preview_pdf"
+            ? viewParam
+            : "overview"
+        const catParam = params?.get("category")
+        const resolvedCat: AccountingCategory =
+          catParam === "carriers" || catParam === "brokers" || catParam === "customers"
+            ? catParam
+            : "suppliers"
+        setPreviewAccountingRolePreset(accRole)
+        setPreviewAccountingView(resolvedView)
+        setPreviewAccountingCategory(resolvedCat)
+        setPreviewAccountingMultiPage(params?.get("multipage") === "1")
+        setAccountingReturnRoute("staff_more")
+        setDeniedReason(null)
+        setSession({
+          status: "authenticated",
+          role: accRole === "super_admin" ? "super_admin" : "staff",
+          userName:
+            accRole === "accounts_staff"
+              ? "كريم عادل"
+              : accRole === "limited_accounts"
+                ? "سلمى طارق"
+                : accRole === "designer"
+                  ? "يوسف حسام"
+                  : accRole === "docs_staff"
+                    ? "نورهان سمير"
+                    : "محمد الزناتي",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        setActiveRoute("staff_accounting")
         return
       }
 
@@ -3639,6 +3735,21 @@ export default function App() {
             setPreviewClientsInitialQuery("")
             navigateTo("staff_customers")
           }}
+          onOpenAccounting={() => {
+            setAccountingReturnRoute("staff_home")
+            setPreviewAccountingView("overview")
+            setPreviewAccountingMultiPage(false)
+            setPreviewAccountingRolePreset(
+              previewTeamRolePreset === "docs_staff"
+                ? "docs_staff"
+                : previewTeamRolePreset === "designer"
+                  ? "designer"
+                  : previewTeamRolePreset === "accounts_staff"
+                    ? "accounts_staff"
+                    : "super_admin",
+            )
+            navigateTo("staff_accounting")
+          }}
           onOpenMore={() => navigateTo("staff_more")}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
@@ -3991,6 +4102,41 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "staff_accounting") {
+      return (
+        <TeamAccountingScreen
+          apiClient={apiClient}
+          session={session}
+          initialView={previewAccountingView}
+          initialCategory={previewAccountingCategory}
+          initialMultiPagePreview={previewAccountingMultiPage}
+          previewRolePreset={previewAccountingRolePreset}
+          onChangePreviewRolePreset={(preset) => {
+            setPreviewAccountingRolePreset(preset)
+            setSession((prev) => ({
+              ...prev,
+              role: preset === "super_admin" ? "super_admin" : "staff",
+            }))
+          }}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBackToTeam={() => navigateTo(accountingReturnRoute)}
+          onSessionExpired={() => {
+            setCachedStaffOverview(null)
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => {
+            setDeniedReason("unauthorized_role_link")
+            navigateTo(getHomeRouteForRole(session.role))
+          }}
+        />
+      )
+    }
+
     if (activeRoute === "staff_more") {
       return (
         <TeamMoreScreen
@@ -4024,6 +4170,21 @@ export default function App() {
             setPreviewClientsSim("normal")
             setPreviewClientsInitialQuery("")
             navigateTo("staff_customers")
+          }}
+          onOpenAccounting={() => {
+            setAccountingReturnRoute("staff_more")
+            setPreviewAccountingView("overview")
+            setPreviewAccountingMultiPage(false)
+            setPreviewAccountingRolePreset(
+              previewTeamRolePreset === "docs_staff"
+                ? "docs_staff"
+                : previewTeamRolePreset === "designer"
+                  ? "designer"
+                  : previewTeamRolePreset === "accounts_staff"
+                    ? "accounts_staff"
+                    : "super_admin",
+            )
+            navigateTo("staff_accounting")
           }}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")

@@ -69,6 +69,7 @@ export interface TeamMoreScreenProps {
   onOpenRequests?: () => void
   onOpenDocuments?: () => void
   onOpenCustomers?: () => void
+  onOpenAccounting?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -180,6 +181,7 @@ export function TeamMoreScreen({
   onOpenRequests,
   onOpenDocuments,
   onOpenCustomers,
+  onOpenAccounting,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -341,6 +343,10 @@ export function TeamMoreScreen({
     }
     if (item.key === "staff_customers" && onOpenCustomers) {
       onOpenCustomers()
+      return
+    }
+    if (item.key === "staff_accounting" && onOpenAccounting) {
+      onOpenAccounting()
       return
     }
     if (item.key === "staff_messages") {

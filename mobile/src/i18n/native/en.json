@@ -2,5 +2,6 @@
   "CFBundleDisplayName": "NileLink Logistics",
   "NSUserNotificationsUsageDescription": "Receive timely alerts for shipment milestones, quotes, invoices, and document reviews.",
   "NSCameraUsageDescription": "Use the camera to scan customs, commercial, and shipping documents clearly before uploading.",
+  "NSFaceIDUsageDescription": "Use Face ID to quickly and securely resume your verified NileLink Logistics session.",
   "NSPhotoLibraryUsageDescription": "Choose existing document photos from your device when scanning is not needed."
 }

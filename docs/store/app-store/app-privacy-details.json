@@ -1,0 +1,108 @@
+{
+  "$schema": "https://nilelinklogistics.com/schemas/apple-app-privacy-v1.json",
+  "appName": "NileLink Logistics",
+  "bundleIdentifier": "com.nilelink.logistics",
+  "reviewDate": "2026-12-28",
+  "appVersion": "1.0.0",
+  "buildNumber": "1",
+  "privacyPolicyUrls": {
+    "en": "https://nilelinklogistics.com/en/privacy",
+    "ar": "https://nilelinklogistics.com/ar/privacy"
+  },
+  "accountDeletionUrls": {
+    "en": "https://nilelinklogistics.com/en/delete-account",
+    "ar": "https://nilelinklogistics.com/ar/delete-account",
+    "inAppPath": "Account -> Settings -> Delete Account"
+  },
+  "tracking": {
+    "nsPrivacyTracking": false,
+    "trackingDomains": [],
+    "idfaCollected": false,
+    "attPromptIncluded": false,
+    "attNonApplicabilityRationale": "NileLink Logistics does NOT engage in cross-app/cross-website tracking, serves zero ads, collects zero IDFA, and includes zero third-party ad/attribution SDKs. Per Apple Guideline 5.1.2, App Tracking Transparency (ATT) is intentionally omitted and will only be added before any future tracking feature is ever introduced."
+  },
+  "exportCompliance": {
+    "itsAppUsesNonExemptEncryption": false,
+    "rationale": "Uses strictly standard Apple OS HTTPS/TLS transport encryption for API communication."
+  },
+  "requiredReasonApis": [
+    {
+      "category": "NSPrivacyAccessedAPICategoryUserDefaults",
+      "reasons": ["CA92.1"],
+      "usage": "App locale, theme, onboarding flag, and notification sound preference stored locally for this app only."
+    },
+    {
+      "category": "NSPrivacyAccessedAPICategoryFileTimestamp",
+      "reasons": ["C617.1"],
+      "usage": "Displaying and managing scanned customs documents and cached PDF files inside the app container."
+    },
+    {
+      "category": "NSPrivacyAccessedAPICategorySystemBootTime",
+      "reasons": ["35F9.1"],
+      "usage": "Monotonic elapsed timing for 1000ms notification sound debounce and retry backoff."
+    },
+    {
+      "category": "NSPrivacyAccessedAPICategoryDiskSpace",
+      "reasons": ["E174.1"],
+      "usage": "Checking available local storage before saving offline upload queue items or PDF downloads."
+    }
+  ],
+  "dataCollected": [
+    {
+      "appleCategory": "Contact Info",
+      "dataType": "Name",
+      "privacyManifestType": "NSPrivacyCollectedDataTypeName",
+      "linkedToIdentity": true,
+      "usedForTracking": false,
+      "purposes": ["App Functionality"]
+    },
+    {
+      "appleCategory": "Contact Info",
+      "dataType": "Email Address",
+      "privacyManifestType": "NSPrivacyCollectedDataTypeEmailAddress",
+      "linkedToIdentity": true,
+      "usedForTracking": false,
+      "purposes": ["App Functionality"]
+    },
+    {
+      "appleCategory": "Contact Info",
+      "dataType": "Phone Number",
+      "privacyManifestType": "NSPrivacyCollectedDataTypePhoneNumber",
+      "linkedToIdentity": true,
+      "usedForTracking": false,
+      "purposes": ["App Functionality"]
+    },
+    {
+      "appleCategory": "Identifiers",
+      "dataType": "User ID",
+      "privacyManifestType": "NSPrivacyCollectedDataTypeUserID",
+      "linkedToIdentity": true,
+      "usedForTracking": false,
+      "purposes": ["App Functionality"]
+    },
+    {
+      "appleCategory": "User Content",
+      "dataType": "Other User Content",
+      "privacyManifestType": "NSPrivacyCollectedDataTypeOtherUserContent",
+      "linkedToIdentity": true,
+      "usedForTracking": false,
+      "purposes": ["App Functionality"]
+    },
+    {
+      "appleCategory": "Identifiers",
+      "dataType": "Device ID",
+      "privacyManifestType": "NSPrivacyCollectedDataTypeDeviceID",
+      "linkedToIdentity": true,
+      "usedForTracking": false,
+      "purposes": ["App Functionality"]
+    },
+    {
+      "appleCategory": "Diagnostics",
+      "dataType": "Crash Data",
+      "privacyManifestType": "NSPrivacyCollectedDataTypeCrashData",
+      "linkedToIdentity": false,
+      "usedForTracking": false,
+      "purposes": ["App Functionality"]
+    }
+  ]
+}

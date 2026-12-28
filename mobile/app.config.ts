@@ -58,6 +58,10 @@ const config: ExpoConfig = {
     infoPlist: {
       CFBundleAllowMixedLocalizations: true,
       CFBundleLocalizations: ["ar", "en"],
+      ITSAppUsesNonExemptEncryption: false,
+      NSAppTransportSecurity: {
+        NSAllowsArbitraryLoads: false,
+      },
       UIBackgroundModes: ["remote-notification"],
       NSFaceIDUsageDescription:
         "Use Face ID to quickly and securely resume your verified NileLink Logistics session.",
@@ -66,6 +70,72 @@ const config: ExpoConfig = {
       NSPhotoLibraryUsageDescription:
         "Choose existing document photos from your device when scanning is not needed.",
       NileLinkApprovedNotificationSound: "Stamp-362622.wav",
+    },
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+          NSPrivacyAccessedAPITypeReasons: ["CA92.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
+          NSPrivacyAccessedAPITypeReasons: ["C617.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategorySystemBootTime",
+          NSPrivacyAccessedAPITypeReasons: ["35F9.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace",
+          NSPrivacyAccessedAPITypeReasons: ["E174.1"],
+        },
+      ],
+      NSPrivacyCollectedDataTypes: [
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeName",
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeEmailAddress",
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypePhoneNumber",
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeUserID",
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeOtherUserContent",
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeDeviceID",
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeCrashData",
+          NSPrivacyCollectedDataTypeLinked: false,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+      ],
     },
     // MOB-041: Explicitly no critical-alerts entitlement; respect iOS silent switch & Focus/DND.
     entitlements: {
@@ -132,6 +202,7 @@ const config: ExpoConfig = {
     ],
     "./plugins/withNileLinkNotificationSound.js",
     "./plugins/withGooglePlayReadiness.js",
+    "./plugins/withAppStoreReadiness.js",
   ],
   extra: {
     appEnv: APP_ENV,
@@ -153,6 +224,22 @@ const config: ExpoConfig = {
       privacyPolicyUrlAr: "https://nilelinklogistics.com/ar/privacy",
       accountDeletionUrlEn: "https://nilelinklogistics.com/en/delete-account",
       accountDeletionUrlAr: "https://nilelinklogistics.com/ar/delete-account",
+    },
+    appStore: {
+      bundleIdentifier: "com.nilelink.logistics",
+      minimumXcodeMajor: 26,
+      targetIosSdkMajor: 26,
+      minimumDeploymentTarget: "15.1",
+      effectiveSdkDeadline: "2026-04-28",
+      usesNonExemptEncryption: false,
+      trackingEnabled: false,
+      attRequired: false,
+      inAppPurchaseRequired: false,
+      guideline313ePhysicalLogisticsOnly: true,
+      privacyPolicyUrlEn: "https://nilelinklogistics.com/en/privacy",
+      privacyPolicyUrlAr: "https://nilelinklogistics.com/ar/privacy",
+      supportUrlEn: "https://nilelinklogistics.com/en/contact",
+      accountDeletionUrlEn: "https://nilelinklogistics.com/en/delete-account",
     },
     notificationSound: {
       iosFilename: "Stamp-362622.wav",

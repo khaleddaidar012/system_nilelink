@@ -12,6 +12,7 @@ import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { StoreAssetsShowcaseScreen } from "./src/screens/StoreAssetsShowcaseScreen"
 import { ReleaseAcceptanceScreen } from "./src/screens/ReleaseAcceptanceScreen"
 import { GooglePlayReadinessScreen } from "./src/screens/GooglePlayReadinessScreen"
+import { AppStoreReadinessScreen } from "./src/screens/AppStoreReadinessScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
 import { GuestHomeScreen } from "./src/screens/GuestHomeScreen"
@@ -291,6 +292,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "store_assets",
   "release_acceptance",
   "google_play_readiness",
+  "app_store_readiness",
   "contract",
   "shared_states",
 ])
@@ -307,6 +309,7 @@ function readRequestedWebRoute(): AppRouteId | null {
     if (raw === "store_assets" || raw === "store-assets" || raw === "store_delivery") return "store_assets"
     if (raw === "release_acceptance" || raw === "release-acceptance" || raw === "acceptance") return "release_acceptance"
     if (raw === "google_play_readiness" || raw === "google-play" || raw === "play_readiness") return "google_play_readiness"
+    if (raw === "app_store_readiness" || raw === "app-store" || raw === "ios_readiness") return "app_store_readiness"
     if (raw === "forgot-password" || raw === "forgot_password") return "auth_forgot_password"
     if (raw === "biometric_prompt" || raw === "face-id" || raw === "biometrics") return "auth_signin"
     if (raw === "notif_permission" || raw === "notifications_permission" || raw === "push_permission") {
@@ -4361,6 +4364,19 @@ export default function App() {
     if (activeRoute === "google_play_readiness") {
       return (
         <GooglePlayReadinessScreen
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(fallbackWorkspaceRoute)}
+        />
+      )
+    }
+
+    if (activeRoute === "app_store_readiness") {
+      return (
+        <AppStoreReadinessScreen
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

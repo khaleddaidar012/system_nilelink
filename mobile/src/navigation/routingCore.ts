@@ -63,6 +63,7 @@ export type AppRouteId =
   | "store_assets"
   | "release_acceptance"
   | "google_play_readiness"
+  | "app_store_readiness"
   | "contract"
   | "shared_states"
 
@@ -272,6 +273,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "store_assets" ||
     route === "release_acceptance" ||
     route === "google_play_readiness" ||
+    route === "app_store_readiness" ||
     route === "contract" ||
     route === "shared_states"
   ) {

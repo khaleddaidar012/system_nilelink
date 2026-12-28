@@ -87,6 +87,16 @@ import {
   TeamClientsScreen,
   type TeamClientsPreviewSim,
 } from "./src/screens/TeamClientsScreen"
+import {
+  TeamCreateQuoteScreen,
+  type CreateQuotePreviewSim,
+} from "./src/screens/TeamCreateQuoteScreen"
+import {
+  createIsolatedWebPreviewManageRequest,
+  INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT,
+  type PreservedTeamRequestsSnapshot,
+  type TeamRequestDetailBundle,
+} from "./src/staff/teamRequestsCore"
 import type { MilestonePreviewSim } from "./src/components/staff/UpdateMilestoneSheet"
 import {
   createIsolatedWebPreviewReviewQueue,
@@ -98,10 +108,6 @@ import {
   type StaffOverviewSnapshot,
   type TeamPreviewRolePreset,
 } from "./src/staff/teamOverviewCore"
-import {
-  INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT,
-  type PreservedTeamRequestsSnapshot,
-} from "./src/staff/teamRequestsCore"
 import type { PortalProfileBundle } from "./src/portal/profileCore"
 import {
   resolveEffectiveTheme,
@@ -259,6 +265,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_documents",
   "staff_review_document",
   "staff_customers",
+  "staff_create_quote",
   "staff_more",
   "settings",
   "diagnostics",
@@ -373,6 +380,13 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "clients"
     ) {
       return "staff_customers"
+    }
+    if (
+      raw === "team_create_quote" ||
+      raw === "create_quote" ||
+      raw === "staff_create_quote"
+    ) {
+      return "staff_create_quote"
     }
     if (raw === "team_more" || raw === "staff_more") {
       return "staff_more"
@@ -550,6 +564,10 @@ export default function App() {
     useState<ReviewDocumentPreviewSim>("normal")
   const [previewClientsSim, setPreviewClientsSim] = useState<TeamClientsPreviewSim>("normal")
   const [previewClientsInitialQuery, setPreviewClientsInitialQuery] = useState<string>("")
+  const [activeQuoteRequestBundle, setActiveQuoteRequestBundle] =
+    useState<TeamRequestDetailBundle | null>(null)
+  const [previewCreateQuoteSim, setPreviewCreateQuoteSim] =
+    useState<CreateQuotePreviewSim>("normal")
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
@@ -796,6 +814,59 @@ export default function App() {
           accountStatus: mappedStage === "approved" ? "active" : mappedStage === "under_review" ? "under_review" : "unverified",
         })
         setActiveRoute("account_onboarding")
+        return
+      }
+
+      // MOB-035 direct preview shortcuts for Team Create Quote
+      // (`?screen=team_create_quote&sim=normal|disconnect_recovered|disconnect_retry&role=super_admin|designer|customer`)
+      if (
+        rawScreenParam === "team_create_quote" ||
+        rawScreenParam === "create_quote" ||
+        rawScreenParam === "staff_create_quote"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        if (roleParam === "customer") {
+          setSession({
+            status: "authenticated",
+            role: "customer_admin",
+            userName: "معاذ الزناتي",
+            companyName: "شركة الزناتي للاستيراد والتصدير",
+            accountStatus: "active",
+          })
+          setDeniedReason("unauthorized_role_link")
+          setActiveRoute("customer_home")
+          return
+        }
+        const preset: TeamPreviewRolePreset =
+          roleParam === "designer" ? "designer" : "super_admin"
+        setPreviewTeamRolePreset(preset)
+        setCachedStaffOverview(null)
+        setDeniedReason(null)
+        const simP = params?.get("sim")
+        setPreviewCreateQuoteSim(
+          simP === "disconnect_recovered" || simP === "disconnect_retry" ? simP : "normal",
+        )
+        const targetReqId = params?.get("id") || "req_team_0051"
+        setActiveTeamManageRequestId(targetReqId)
+        setActiveQuoteRequestBundle(
+          createIsolatedWebPreviewManageRequest(targetReqId, prefs.locale, {
+            readOnly: preset === "designer",
+          }),
+        )
+        setSession({
+          status: "authenticated",
+          role: preset === "super_admin" ? "super_admin" : "staff",
+          userName: preset === "designer" ? "يوسف حسام" : "محمد الزناتي",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        setActiveRoute("staff_create_quote")
         return
       }
 
@@ -3688,6 +3759,11 @@ export default function App() {
             setReviewQueueBanner(null)
             navigateTo("staff_documents")
           }}
+          onOpenCreateQuote={(reqBundle) => {
+            setActiveQuoteRequestBundle(reqBundle)
+            setPreviewCreateQuoteSim("normal")
+            navigateTo("staff_create_quote")
+          }}
           onRequestStatusUpdated={(patch) => {
             setPreservedTeamRequests((prev) => ({
               ...prev,
@@ -3877,6 +3953,39 @@ export default function App() {
           onUnauthorizedAccess={() => {
             setDeniedReason("unauthorized_role_link")
             navigateTo(getHomeRouteForRole(session.role))
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "staff_create_quote") {
+      const effectiveCapabilities =
+        cachedStaffOverview?.capabilities ??
+        (Platform.OS === "web"
+          ? createIsolatedWebPreviewStaffOverview(previewTeamRolePreset, prefs.locale).capabilities
+          : resolveStaffCapabilities({ role: session.role }))
+      return (
+        <TeamCreateQuoteScreen
+          apiClient={apiClient}
+          requestBundle={activeQuoteRequestBundle}
+          session={session}
+          currentStaffUserId={activeAuthRecord?.userId ?? "staff_me"}
+          capabilities={effectiveCapabilities}
+          previewSim={previewCreateQuoteSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo("staff_manage_request")}
+          onQuotePublishedOrSaved={(info) => {
+            if (info.requestPatch) {
+              setPreservedTeamRequests((prev) => ({
+                ...prev,
+                lastUpdatedRequestPatch: info.requestPatch ?? null,
+              }))
+              setTeamRequestsRefreshNonce((n) => n + 1)
+            }
           }}
         />
       )

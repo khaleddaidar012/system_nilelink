@@ -202,7 +202,10 @@ test("MOB-016: portal SSE client parses events, handles rotate, and triggers ref
     },
   })
 
-  await new Promise((r) => setTimeout(r, 420))
+  const deadline = Date.now() + 2500
+  while (Date.now() < deadline && (reconnectRefetches < 1 || !received.includes("rotate"))) {
+    await new Promise((r) => setTimeout(r, 25))
+  }
   stop()
 
   assert.ok(received.includes("notification"))

@@ -277,7 +277,7 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     const quoteId = url.searchParams.get("quoteId")
     const requestId = url.searchParams.get("requestId")
     const rows = staffAction ? await store.list("quotes", quoteId ? "id = ?" : requestId ? "requestId = ?" : "1=1", quoteId ? [quoteId] : requestId ? [requestId] : [], "json_extract(data, '$.createdAt') DESC, id DESC")
-      : await store.list("quotes", "customerId = ?", [actor.customer!.id], "json_extract(data, '$.createdAt') DESC, id DESC")
+      : await store.list("quotes", "customerId = ? AND coalesce(status, '') != 'draft'", [actor.customer!.id], "json_extract(data, '$.createdAt') DESC, id DESC")
     if (staffAction && quoteId) {
       const quote = rows[0]
       if (!quote) return response({ success: true, quote: null, items: [] })
@@ -312,6 +312,7 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     if (!parent) return reject(409, "Quote request is missing")
     own(actor, parent)
     if (action === "quote-get") {
+      if (quote.data.status === "draft") return reject(404, "Quote not found")
       const customerDetails = actor.customer ? fields(actor.customer.data, ["companyName", "taxCardNumber", "commercialRegisterNumber"]) : null
       const requestSummary = fields(parent.data, ["_id", "trackingNumber", "subject", "operationType", "origin", "destination", "status"])
       return response({
@@ -354,7 +355,7 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
 
   if (action === "admin-quote-save") {
     const input = await body(args)
-    const schema = z.object({ requestId: z.string().min(1), customerId: z.string().min(1), quoteId: z.string().optional(), reusableAgreement:z.boolean().default(false), validUntil: z.string().optional(), currency: z.string().trim().length(3).optional(), notes: z.string().optional(),
+    const schema = z.object({ requestId: z.string().min(1), customerId: z.string().min(1), quoteId: z.string().optional(), status: z.enum(["draft", "sent"]).default("sent"), reusableAgreement:z.boolean().default(false), validUntil: z.string().optional(), currency: z.string().trim().length(3).optional(), notes: z.string().optional(),
       items: z.array(z.object({ _id: z.string().optional(), id: z.string().optional(), requestServiceId: z.string().optional(), serviceKey: z.string().min(1), basePrice: z.coerce.number().finite().nonnegative().default(0), additionalCharges: z.coerce.number().finite().nonnegative().default(0), discount: z.coerce.number().finite().nonnegative().default(0), finalPrice: z.coerce.number().finite().nonnegative().refine(value=>/^(0|[1-9]\d{0,9})(\.\d{1,2})?$/.test(String(value)), "Use a price with at most two decimal places"), note: z.string().optional(), breakdown: z.array(z.object({ description: z.string(), basePrice: z.coerce.number().finite(), additionalCharges: z.coerce.number().finite().default(0), progressivePricing:progressivePricingSchema.optional() })).default([]) })).min(1).max(20) })
     const parsed = schema.safeParse(input)
     if (!parsed.success) return response({ error: "Invalid quotation", details: parsed.error.flatten() }, 400)
@@ -362,27 +363,41 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
     for(const item of data.items)if(item.breakdown.some(row=>row.progressivePricing)){try{Object.assign(item,priceQuoteRows(item.breakdown,item.discount))}catch{return reject(400,"Invalid progressive prices or total")}}
     const parent = await store.read("customer_requests", data.requestId)
     if (!parent) return reject(404, "Request not found")
+    if (!canOperateRequest(actor, parent.data)) reject(403, "Only an administrator or assigned employee can create quotations")
     if (parent.data.quoteRequired === false) reject(409, "This request uses direct processing without a quotation")
     if (parent.data.customerId !== data.customerId) reject(403, "Quote customer does not match its request")
     if (closed(parent)) reject(409, "Request no longer accepts quotations")
     const services = await requestServices(store, parent)
-    for (const item of data.items) if (item.requestServiceId && !services.some(service => service.id === item.requestServiceId && service.data.serviceKey === item.serviceKey)) reject(400, "Quote item belongs to another request or service")
+    for (const item of data.items) {
+      if (item.requestServiceId && !services.some(service => service.id === item.requestServiceId && service.data.serviceKey === item.serviceKey)) reject(400, "Quote item belongs to another request or service")
+      if (!item.requestServiceId && !services.some(service => service.data.serviceKey === item.serviceKey)) reject(400, "Quote service is not part of this request")
+    }
     const quote = data.quoteId ? await store.read("quotes", data.quoteId) : await latestQuote(store, parent.id)
     if (data.quoteId && !quote) reject(404, "Quote not found")
     if (quote && (quote.data.requestId !== parent.id || quote.data.customerId !== parent.data.customerId)) reject(403, "Quote relationship mismatch")
     if (quote && !["draft", "sent", "rejected", "expired"].includes(quote.data.status)) reject(409, "Accepted quotations cannot be rewritten")
-    data.currency = data.currency || quote?.data.currency || "EGP"
+
+    const rawIdemKey = (http.headers.get("idempotency-key") || "").trim()
+    const idemKey = rawIdemKey.length >= 8 && rawIdemKey.length <= 160 ? rawIdemKey : null
+    const targetStatus = data.status
+    if (idemKey && quote && quote.data.lastIdempotencyKey === idemKey && quote.data.status === targetStatus) {
+      return response({ success: true, replayed: true, quote: quote.data }, 200)
+    }
+
+    data.currency = (data.currency || quote?.data.currency || "EGP").toUpperCase()
     const validUntil = data.validUntil ? validDate(data.validUntil) : quote?.data.validUntil || new Date(Date.now() + 7 * 86400000).toISOString()
     if (Date.parse(validUntil) <= Date.now()) reject(400, "Quote validity must be in the future")
     const totalAmount = Number(decimal(data.items.reduce((sum, item) => sum + minor(String(item.finalPrice)), BigInt(0))))
     if (!Number.isFinite(totalAmount)) reject(400, "Invalid quotation total")
-    const record = quote ? { ...quote.data, totalAmount, currency: data.currency, validUntil, status: "sent", ...(data.notes !== undefined ? { notes: data.notes } : {}) }
-      : timestamped({ requestId: parent.id, customerId: parent.data.customerId, quoteNumber: await store.nextNumber("quote"), totalAmount, currency: data.currency, validUntil, notes: data.notes || "", status: "sent", createdBy: actor.user._id })
+    const record = quote ? { ...quote.data, totalAmount, currency: data.currency, validUntil, status: targetStatus, ...(data.notes !== undefined ? { notes: data.notes } : {}), ...(idemKey ? { lastIdempotencyKey: idemKey } : {}) }
+      : timestamped({ requestId: parent.id, customerId: parent.data.customerId, quoteNumber: await store.nextNumber("quote"), totalAmount, currency: data.currency, validUntil, notes: data.notes || "", status: targetStatus, createdBy: actor.user._id, ...(idemKey ? { lastIdempotencyKey: idemKey } : {}) })
     record.reusableAgreement=data.reusableAgreement
     record.complianceReference = parent.data.complianceNumber ? { type: parent.data.complianceType, number: parent.data.complianceNumber } : null
     const existing = quote ? await quoteItems(store, quote) : []
     const used = new Set<string>()
-    const updates: Change[] = [{ before: parent, patch: { status: "quote_provided", timeline: [...(parent.data.timeline || []), timeline(actor, "quote_provided", quote ? "Quote Updated" : "Quote Provided", `Quote ${record.quoteNumber} (${totalAmount} ${data.currency}) sent for review.`)] } }]
+    const updates: Change[] = targetStatus === "sent"
+      ? [{ before: parent, patch: { status: "quote_provided", timeline: [...(parent.data.timeline || []), timeline(actor, "quote_provided", quote && quote.data.status === "sent" ? "Quote Updated" : "Quote Provided", `Quote ${record.quoteNumber} (${totalAmount} ${data.currency}) sent for review.`)] } }]
+      : []
     if (quote) updates.push({ before: quote, patch: record })
     const inserts: { table: "quotes" | "quote_items" | "notifications"; data: Data }[] = quote ? [] : [{ table: "quotes", data: record }]
     for (const item of data.items) {
@@ -394,15 +409,31 @@ export async function handleRequests(store: WorkflowStore, actor: Actor, args: W
       const progressive=item.breakdown.some(row=>row.progressivePricing)
       const applied=progressive?priceQuoteRows(item.breakdown,item.discount):null
       const patch = { ...fields(item, ["serviceKey", "basePrice", "additionalCharges", "discount", "finalPrice", "breakdown", "note"]), isTiered:progressive&&item.discount===0,tiers:progressive&&item.discount===0?applied!.tiers:[], requestServiceId: item.requestServiceId || null, currency: data.currency,
-        auditTrail: [...(old?.data.auditTrail || []), { updatedBy: actor.user._id, previousPrice: old?.data.finalPrice ?? 0, newPrice: item.finalPrice, reason: quote ? "Quote Updated" : "Initial Quote Generation", date: now() }] }
+        auditTrail: [...(old?.data.auditTrail || []), { updatedBy: actor.user._id, previousPrice: old?.data.finalPrice ?? 0, newPrice: item.finalPrice, reason: targetStatus === "draft" ? "Draft Saved" : quote ? "Quote Updated" : "Initial Quote Generation", date: now() }] }
       if (old) updates.push({ before: old, patch })
       else inserts.push({ table: "quote_items", data: timestamped({ quoteId: record._id, ...patch }) })
     }
     // Preserve removed line items and their full audit history instead of deleting them.
     updates.push(...existing.filter(old => !used.has(old.id)).map(before => ({ before, patch: { isArchived: true, retiredAt: now() } })))
-    inserts.push({ table: "notifications", data: notifyRequest(parent, quote ? `Quote Updated: ${record.quoteNumber}` : `New Quote Available: ${record.quoteNumber}`, `A quote of ${totalAmount} ${data.currency} is available for your request.`) })
+    // Strictly emit customer notification ONLY when published (`status === "sent"`), NEVER for drafts (MOB-035)!
+    if (targetStatus === "sent") {
+      inserts.push({
+        table: "notifications",
+        data: notifyRequest(
+          parent,
+          quote && quote.data.status === "sent" ? `Quote Updated: ${record.quoteNumber}` : `New Quote Available: ${record.quoteNumber}`,
+          `A quote of ${totalAmount} ${data.currency} is available for your request.`,
+          {
+            eventType: "quote_created",
+            relatedQuoteId: record._id,
+            deepLink: `nilelink://quotes/${record._id}`,
+            actionUrl: `/portal/quotes/${record._id}`,
+          },
+        ),
+      })
+    }
     await store.commit({ checks: [actor.snapshot, ...services], updates, inserts })
-    return response({ success: true, quote: record }, quote ? 200 : 201)
+    return response({ success: true, replayed: false, quote: record }, quote ? 200 : 201)
   }
 
   if (action === "operations") {

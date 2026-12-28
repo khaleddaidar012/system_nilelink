@@ -86,6 +86,7 @@ export interface TeamManageRequestScreenProps {
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onBack: () => void
+  onOpenCreateQuote?: (bundle: TeamRequestDetailBundle) => void
   onOpenReviewDocuments?: () => void
   onRequestStatusUpdated?: (patch: ReturnedRequestStatusPatch) => void
   onSessionExpired?: () => void
@@ -115,6 +116,7 @@ export function TeamManageRequestScreen({
   onChangeLocale,
   onChangeThemeMode,
   onBack,
+  onOpenCreateQuote,
   onOpenReviewDocuments,
   onRequestStatusUpdated,
   onSessionExpired,
@@ -799,17 +801,21 @@ export function TeamManageRequestScreen({
                 {allowedActions.canPriceService ? (
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() =>
+                    onPress={() => {
+                      if (onOpenCreateQuote) {
+                        onOpenCreateQuote(bundle)
+                        return
+                      }
                       setActionSheet({
                         kind: "pricing",
                         titleAr: `تسعير خدمات الطلب ${bundle.request.trackingNumber}`,
                         titleEn: `Price Services — ${bundle.request.trackingNumber}`,
                         bodyAr:
-                          `تم ربط الطلب (${bundle.request.customer.companyName}) بشاشة إعداد عرض السعر والتسعير التدريجي في MOB-032.`,
+                          `تم ربط الطلب (${bundle.request.customer.companyName}) بشاشة إعداد عرض السعر والتسعير التدريجي في MOB-035.`,
                         bodyEn:
-                          `Linked request for ${bundle.request.customer.companyName} to the Quotation & Pricing Builder in MOB-032.`,
+                          `Linked request for ${bundle.request.customer.companyName} to the Quotation & Pricing Builder in MOB-035.`,
                       })
-                    }
+                    }}
                     style={[
                       styles.actionBtn,
                       { backgroundColor: palette.accent, borderColor: palette.accent },

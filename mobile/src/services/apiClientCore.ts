@@ -1263,6 +1263,60 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-035: Fetches existing quotation for a request (`GET /api/admin/quotes?requestId=...`) — used for prefill & disconnect check-before-retry! */
+  async getAdminQuoteForRequest(requestId: string) {
+    return this.execute<{
+      success?: boolean
+      quote?: Record<string, unknown> | null
+      items?: Record<string, unknown>[]
+    }>(
+      `/api/admin/quotes?requestId=${encodeURIComponent(requestId)}`,
+      { method: "GET" },
+      { operation: "admin.quotes.getByRequest" },
+    )
+  }
+
+  /**
+   * MOB-035: Creates/updates a Draft (`status: "draft"`) or Publishes (`status: "sent"`)
+   * a quotation (`POST /api/admin/quotes`) with `Idempotency-Key` and server-computed total.
+   */
+  async saveAdminQuote(
+    payload: {
+      requestId: string
+      customerId: string
+      quoteId?: string
+      status: "draft" | "sent"
+      currency: string
+      validUntil: string
+      notes?: string
+      reusableAgreement?: boolean
+      items: Array<{
+        requestServiceId?: string
+        serviceKey: string
+        basePrice: number
+        additionalCharges: number
+        discount: number
+        finalPrice: number
+        note?: string
+      }>
+    },
+    idempotencyKey?: string,
+  ) {
+    return this.execute<{
+      success?: boolean
+      replayed?: boolean
+      quote?: Record<string, unknown>
+    }>(
+      "/api/admin/quotes",
+      {
+        method: "POST",
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+        body: JSON.stringify(payload),
+      },
+      { operation: "admin.quotes.save", isFinancialDecision: true },
+    )
+  }
+
   async registerDevice(payload: {
     deviceId: string
     platform: "android" | "ios"

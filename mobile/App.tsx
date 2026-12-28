@@ -9,6 +9,7 @@ import { ApiContractScreen } from "./src/screens/ApiContractScreen"
 import { AccountOnboardingScreen } from "./src/screens/AccountOnboardingScreen"
 import { CustomerHomeScreen } from "./src/screens/CustomerHomeScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
+import { StoreAssetsShowcaseScreen } from "./src/screens/StoreAssetsShowcaseScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
 import { ForgotPasswordScreen } from "./src/screens/ForgotPasswordScreen"
 import { GuestHomeScreen } from "./src/screens/GuestHomeScreen"
@@ -279,6 +280,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "settings",
   "diagnostics",
   "design_system",
+  "store_assets",
   "contract",
   "shared_states",
 ])
@@ -292,6 +294,7 @@ function readRequestedWebRoute(): AppRouteId | null {
     const params = new URLSearchParams(search)
     const raw = params.get("screen")
     if (raw === "design-system") return "design_system"
+    if (raw === "store_assets" || raw === "store-assets" || raw === "store_delivery") return "store_assets"
     if (raw === "forgot-password" || raw === "forgot_password") return "auth_forgot_password"
     if (raw === "biometric_prompt" || raw === "face-id" || raw === "biometrics") return "auth_signin"
     if (raw === "notif_permission" || raw === "notifications_permission" || raw === "push_permission") {
@@ -758,6 +761,21 @@ export default function App() {
 
       if (!active) return
 
+      // MOB-036: Allow explicit web preview locale & theme overrides (`?locale=en|ar&theme=light|dark`)
+      if (Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis) {
+        const qp = new URLSearchParams(
+          ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+        )
+        const localeParam = qp.get("locale")
+        const themeParam = qp.get("theme")
+        if (localeParam === "en" || localeParam === "ar") {
+          nextPrefs = { ...nextPrefs, locale: localeParam }
+        }
+        if (themeParam === "light" || themeParam === "dark" || themeParam === "system") {
+          nextPrefs = { ...nextPrefs, themeMode: themeParam }
+        }
+      }
+
       setPrefs(nextPrefs)
       setPermissionState(perm)
       setOnboardingCompleted(savedOnboarding)
@@ -783,6 +801,30 @@ export default function App() {
               ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
             ).get("screen")
           : null
+
+      const isStoreDemo =
+        Platform.OS === "web" &&
+        typeof globalThis !== "undefined" &&
+        "location" in globalThis &&
+        new URLSearchParams(
+          ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+        ).get("store_demo") === "1"
+      const previewCustomerSession = (accountStatus = "active"): SessionBootstrapSnapshot =>
+        isStoreDemo
+          ? {
+              status: "authenticated",
+              role: "customer_admin",
+              userName: nextPrefs.locale === "ar" ? "نادية حسن" : "Nadia Hassan",
+              companyName: nextPrefs.locale === "ar" ? "شركة الدلتا للتجارة" : "Delta Trade Exports",
+              accountStatus,
+            }
+          : {
+              status: "authenticated",
+              role: "customer_admin",
+              userName: "معاذ الزناتي",
+              companyName: "Zanaty Company",
+              accountStatus,
+            }
 
       // Hold Splash on web only when explicitly requested via ?screen=splash for visual review.
       if (requestedWebRoute === "splash") {
@@ -1390,13 +1432,7 @@ export default function App() {
         setActiveChatConversationId(params?.get("id") || "conv_prev_ops_1")
         setActiveChatTitle(undefined)
         setChatReturnRoute("portal_messages")
-        setSession({
-          status: "authenticated",
-          role: "customer_admin",
-          userName: "معاذ الزناتي",
-          companyName: "Zanaty Company",
-          accountStatus: "active",
-        })
+        setSession(previewCustomerSession("active"))
         setActiveRoute("portal_chat")
         return
       }
@@ -1459,13 +1495,7 @@ export default function App() {
           source: sim === "oversized" ? "file_picker" : "camera_scan",
           uploadStarted: false,
         })
-        setSession({
-          status: "authenticated",
-          role: "customer_admin",
-          userName: "معاذ الزناتي",
-          companyName: "Zanaty Company",
-          accountStatus: isSetup ? "unverified" : "active",
-        })
+        setSession(previewCustomerSession(isSetup ? "unverified" : "active"))
         setActiveRoute("portal_document_review_upload")
         return
       }
@@ -1567,13 +1597,7 @@ export default function App() {
             : null
         const sim = params?.get("sim")
         setPreviewInvoicesListSim(sim === "cached" || sim === "empty" ? sim : "normal")
-        setSession({
-          status: "authenticated",
-          role: "customer_admin",
-          userName: "معاذ الزناتي",
-          companyName: "Zanaty Company",
-          accountStatus: "active",
-        })
+        setSession(previewCustomerSession("active"))
         setActiveRoute("portal_invoices")
         return
       }
@@ -1627,13 +1651,7 @@ export default function App() {
         setPreviewQuoteSimulateConflict(sim === "conflict")
         setActiveQuoteDetailId(params?.get("id") || (resolvedSim === "expired" ? "qt_prev_0015" : "qt_prev_0019"))
         setQuoteDetailReturnRoute("portal_quotes")
-        setSession({
-          status: "authenticated",
-          role: "customer_admin",
-          userName: "معاذ الزناتي",
-          companyName: "Zanaty Company",
-          accountStatus: "active",
-        })
+        setSession(previewCustomerSession("active"))
         setActiveRoute("portal_quote_detail")
         return
       }
@@ -1695,13 +1713,7 @@ export default function App() {
         setPreviewRequestDetailMode(sim === "no_ucr" ? "no_ucr" : "full")
         setActiveRequestDetailId(reqId)
         setRequestDetailReturnRoute("portal_requests")
-        setSession({
-          status: "authenticated",
-          role: "customer_admin",
-          userName: "معاذ الزناتي",
-          companyName: "Zanaty Company",
-          accountStatus: "active",
-        })
+        setSession(previewCustomerSession("active"))
         setActiveRoute("portal_request_detail")
         return
       }
@@ -1793,13 +1805,7 @@ export default function App() {
               ).get("sim")
             : null
         setPreviewSimulateFinancialsError(simParam === "financials_error")
-        setSession({
-          status: "authenticated",
-          role: "customer_admin",
-          userName: "معاذ الزناتي",
-          companyName: "Zanaty Company",
-          accountStatus: "active",
-        })
+        setSession(previewCustomerSession("active"))
         setActiveRoute("customer_home")
         return
       }
@@ -4210,6 +4216,19 @@ export default function App() {
             setDeniedReason("unauthorized_role_link")
             navigateTo(getHomeRouteForRole(session.role))
           }}
+        />
+      )
+    }
+
+    if (activeRoute === "store_assets") {
+      return (
+        <StoreAssetsShowcaseScreen
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(fallbackWorkspaceRoute)}
         />
       )
     }

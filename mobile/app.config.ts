@@ -25,8 +25,17 @@ const config: ExpoConfig = {
   scheme: "nilelink",
   orientation: "portrait",
   userInterfaceStyle: "automatic",
+  icon: "./assets/icon.png",
+  splash: {
+    image: "./assets/splash-light.png",
+    resizeMode: "contain",
+    backgroundColor: "#fbf9f5",
+  },
   platforms: ["ios", "android", "web"],
-  web: { bundler: "metro" },
+  web: {
+    bundler: "metro",
+    favicon: "./assets/favicon.png",
+  },
   locales: {
     ar: "./src/i18n/native/ar.json",
     en: "./src/i18n/native/en.json",
@@ -35,6 +44,17 @@ const config: ExpoConfig = {
     bundleIdentifier: APP_ENV === "staging" ? "com.nilelink.logistics.staging" : "com.nilelink.logistics",
     buildNumber: process.env.NILELINK_IOS_BUILD_NUMBER || "1",
     supportsTablet: true,
+    icon: "./assets/store/icons/ios-app-icon-1024.png",
+    splash: {
+      image: "./assets/splash-light.png",
+      resizeMode: "contain",
+      backgroundColor: "#fbf9f5",
+      dark: {
+        image: "./assets/splash-dark.png",
+        resizeMode: "contain",
+        backgroundColor: "#0d0c0b",
+      },
+    },
     infoPlist: {
       CFBundleAllowMixedLocalizations: true,
       CFBundleLocalizations: ["ar", "en"],
@@ -55,6 +75,23 @@ const config: ExpoConfig = {
   android: {
     package: APP_ENV === "staging" ? "com.nilelink.logistics.staging" : "com.nilelink.logistics",
     versionCode: Number(process.env.NILELINK_ANDROID_VERSION_CODE || "1"),
+    icon: "./assets/store/icons/ios-app-icon-1024.png",
+    adaptiveIcon: {
+      foregroundImage: "./assets/store/icons/android-adaptive-foreground.png",
+      backgroundImage: "./assets/store/icons/android-adaptive-background.png",
+      backgroundColor: "#A4492A",
+      monochromeImage: "./assets/store/icons/android-adaptive-monochrome.png",
+    },
+    splash: {
+      image: "./assets/splash-light.png",
+      resizeMode: "contain",
+      backgroundColor: "#fbf9f5",
+      dark: {
+        image: "./assets/splash-dark.png",
+        resizeMode: "contain",
+        backgroundColor: "#0d0c0b",
+      },
+    },
     ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
     permissions: [
       "android.permission.POST_NOTIFICATIONS",

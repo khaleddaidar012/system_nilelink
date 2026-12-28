@@ -10,6 +10,8 @@
     "prebuild": "expo prebuild",
     "verify:sound": "node ./scripts/verify-sound-asset.mjs",
     "verify:security": "node ./scripts/verify-bundle-security.mjs",
+    "verify:store-assets": "node ./scripts/verify-store-assets.mjs",
+    "generate:store-assets": "node ./scripts/generate-store-assets.mjs",
     "eas:android:preview": "npm run verify:sound && npx eas-cli build --platform android --profile preview",
     "eas:ios:preview": "npm run verify:sound && npx eas-cli build --platform ios --profile preview",
     "eas:android:prod": "npm run verify:sound && npx eas-cli build --platform android --profile production",

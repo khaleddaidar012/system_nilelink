@@ -59,6 +59,7 @@ export type AppRouteId =
   | "settings"
   | "diagnostics"
   | "design_system"
+  | "store_assets"
   | "contract"
   | "shared_states"
 
@@ -265,6 +266,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "settings" ||
     route === "diagnostics" ||
     route === "design_system" ||
+    route === "store_assets" ||
     route === "contract" ||
     route === "shared_states"
   ) {

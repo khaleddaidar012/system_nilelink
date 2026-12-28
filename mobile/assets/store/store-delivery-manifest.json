@@ -1,0 +1,422 @@
+{
+  "task": "MOB-036",
+  "generatedAt": "2026-12-28T18:07:11.539Z",
+  "referenceResolution": "1290x2796",
+  "androidDerivativeResolution": "1080x1920",
+  "containsRealCustomerData": false,
+  "icons": {
+    "iosAppIcon": {
+      "relPath": "assets/store/icons/ios-app-icon-1024.png",
+      "width": 1024,
+      "height": 1024,
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 8796,
+      "sha256": "95b0fa0749d854d09d6c26943d4a686aa96cd084fe63d4f9e7bbb6d9c0dccbc2"
+    },
+    "expoIcon": {
+      "relPath": "assets/icon.png",
+      "width": 1024,
+      "height": 1024,
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 8796,
+      "sha256": "95b0fa0749d854d09d6c26943d4a686aa96cd084fe63d4f9e7bbb6d9c0dccbc2"
+    },
+    "androidAdaptiveForeground": {
+      "relPath": "assets/store/icons/android-adaptive-foreground.png",
+      "width": 1024,
+      "height": 1024,
+      "channels": 4,
+      "hasAlpha": true,
+      "bytes": 7706,
+      "sha256": "c4db635abdf24b8fb3ff0630c840863f5c8aa88b608083a691a18981f47c3085"
+    },
+    "androidAdaptiveBackground": {
+      "relPath": "assets/store/icons/android-adaptive-background.png",
+      "width": 1024,
+      "height": 1024,
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 4576,
+      "sha256": "5c79b3a48124685afc328c17231d49a4cd9698d3da6a8f9a7862238526ec7291"
+    },
+    "androidAdaptiveMonochrome": {
+      "relPath": "assets/store/icons/android-adaptive-monochrome.png",
+      "width": 1024,
+      "height": 1024,
+      "channels": 4,
+      "hasAlpha": true,
+      "bytes": 7095,
+      "sha256": "8fe3ca79776b1d462fa42412cf43ce6b671fed108770d602ecc6c34420cd6bb6"
+    },
+    "playStoreIcon": {
+      "relPath": "assets/store/icons/play-store-icon-512.png",
+      "width": 512,
+      "height": 512,
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 7280,
+      "sha256": "373e1f36516d499a283aba20e524bdd67b15a9690eace77f753f1231415e7ca1"
+    },
+    "webFavicon": {
+      "relPath": "assets/favicon.png",
+      "width": 48,
+      "height": 48,
+      "channels": 4,
+      "hasAlpha": true,
+      "bytes": 737,
+      "sha256": "ca797f49c5cff3528e25edf635c6c68401db0dd9b63c06c967e204112d077233"
+    }
+  },
+  "splash": {
+    "light": {
+      "relPath": "assets/splash-light.png",
+      "width": 1284,
+      "height": 2778,
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 21499,
+      "sha256": "28f61b3f7e66e210fbe60233d1e40e15a505b05ef51f4c370db39a988ff5a2dd"
+    },
+    "dark": {
+      "relPath": "assets/splash-dark.png",
+      "width": 1284,
+      "height": 2778,
+      "channels": 3,
+      "hasAlpha": false,
+      "bytes": 21484,
+      "sha256": "22e6ca561c34e2dbe72bbc911d6c0957e951df5e1140feecb0c26dd29c06bef6"
+    },
+    "androidIcon": {
+      "relPath": "assets/splash-icon.png",
+      "width": 1024,
+      "height": 1024,
+      "channels": 4,
+      "hasAlpha": true,
+      "bytes": 13280,
+      "sha256": "9140b958a06c8f32164a6831a14885c2900835a379d01ba8bd9d80a228510e8d"
+    },
+    "lightBackgroundColor": "#fbf9f5",
+    "darkBackgroundColor": "#0d0c0b"
+  },
+  "featureGraphic": {
+    "relPath": "assets/store/feature-graphic-1024x500.png",
+    "width": 1024,
+    "height": 500,
+    "channels": 3,
+    "hasAlpha": false,
+    "bytes": 101720,
+    "sha256": "7af790d71f3e76eb7f76805ab4d1d8c21a45379fc112d107daea07eb7dfae7a4"
+  },
+  "screenshots": {
+    "en": [
+      {
+        "order": 1,
+        "slug": "home",
+        "task": "MOB-014",
+        "title": "All Shipments & Updates in One Place",
+        "relPath": "assets/store/screenshots/en/store_ios_6.7_1290x2796_en_01_home.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 408315,
+        "sha256": "c1073bd5dc6163eaeba35b590b7237f9b866840f950a35436d204c3e8ebdef6a"
+      },
+      {
+        "order": 2,
+        "slug": "tracking",
+        "task": "MOB-018",
+        "title": "Track Every Customs & Freight Milestone",
+        "relPath": "assets/store/screenshots/en/store_ios_6.7_1290x2796_en_02_tracking.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 516517,
+        "sha256": "fc2171256e92521579ce02c13db680e8273bece5d7fdd0565f770f60614aecff"
+      },
+      {
+        "order": 3,
+        "slug": "quotes",
+        "task": "MOB-020",
+        "title": "Review Itemized Quotes & Decide Instantly",
+        "relPath": "assets/store/screenshots/en/store_ios_6.7_1290x2796_en_03_quotes.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 488605,
+        "sha256": "104e03d6cc8cea00b28497c4831343b2334c9442c20f175135a80c38c94ffb4e"
+      },
+      {
+        "order": 4,
+        "slug": "invoices",
+        "task": "MOB-022",
+        "title": "Clear Balances & Official PDF Invoices",
+        "relPath": "assets/store/screenshots/en/store_ios_6.7_1290x2796_en_04_invoices.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 418359,
+        "sha256": "5567185fb8c24045406f469467bab528302830fe0ca3d859c89de7176a328577"
+      },
+      {
+        "order": 5,
+        "slug": "documents",
+        "task": "MOB-025",
+        "title": "Scan & Upload Shipping Docs Securely",
+        "relPath": "assets/store/screenshots/en/store_ios_6.7_1290x2796_en_05_documents.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 474942,
+        "sha256": "1dd49eabc6f4e51519b6d3cc583b6f5e810bf1636a3ad023bc69e7bc44a45522"
+      },
+      {
+        "order": 6,
+        "slug": "chat",
+        "task": "MOB-026",
+        "title": "Chat Directly With Your Operations Team",
+        "relPath": "assets/store/screenshots/en/store_ios_6.7_1290x2796_en_06_chat.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 493071,
+        "sha256": "10f6a15e580a35fd79ad0af41a140f29c439afa3e7b3cfbd16f2612091913cfb"
+      }
+    ],
+    "ar": [
+      {
+        "order": 1,
+        "slug": "home",
+        "task": "MOB-014",
+        "title": "شحناتك وطلباتك في مكان واحد",
+        "relPath": "assets/store/screenshots/ar/store_ios_6.7_1290x2796_ar_01_home.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 379113,
+        "sha256": "b41896637c1ffd4060bb8a14829da27a934fd657f8f96ae65600a93c33aacc90"
+      },
+      {
+        "order": 2,
+        "slug": "tracking",
+        "task": "MOB-018",
+        "title": "تتبع كل مرحلة حتى التسليم",
+        "relPath": "assets/store/screenshots/ar/store_ios_6.7_1290x2796_ar_02_tracking.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 486246,
+        "sha256": "930c3070f0c67ad488b5961a19eb0b153010db1a52fab1f22b979b765eff301a"
+      },
+      {
+        "order": 3,
+        "slug": "quotes",
+        "task": "MOB-020",
+        "title": "راجع العروض واعتمدها بضغطة واحدة",
+        "relPath": "assets/store/screenshots/ar/store_ios_6.7_1290x2796_ar_03_quotes.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 459155,
+        "sha256": "90a98ac0e9a50ab58973aa985a99fbdf474545d44c7da68f907a46a6e8851a83"
+      },
+      {
+        "order": 4,
+        "slug": "invoices",
+        "task": "MOB-022",
+        "title": "رصيد واضح وفواتير PDF رسمية",
+        "relPath": "assets/store/screenshots/ar/store_ios_6.7_1290x2796_ar_04_invoices.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 409592,
+        "sha256": "ef6a3c0fd139f4f97a6180dd38ae0a99259bb32879fd5b390711505b762efb99"
+      },
+      {
+        "order": 5,
+        "slug": "documents",
+        "task": "MOB-025",
+        "title": "امسح وارفع مستندات الشحن بأمان",
+        "relPath": "assets/store/screenshots/ar/store_ios_6.7_1290x2796_ar_05_documents.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 444261,
+        "sha256": "f2e53e651bc160d32d10cf496df34ffa5c77ecff74bfe11700e3e935d07e9287"
+      },
+      {
+        "order": 6,
+        "slug": "chat",
+        "task": "MOB-026",
+        "title": "تواصل مباشرة مع فريق التشغيل",
+        "relPath": "assets/store/screenshots/ar/store_ios_6.7_1290x2796_ar_06_chat.png",
+        "width": 1290,
+        "height": 2796,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 459334,
+        "sha256": "e2deb5492ab15c330e8c59d2595d6615337b864e335212f00cb48dcfc7effbcf"
+      }
+    ],
+    "androidEn": [
+      {
+        "order": 1,
+        "slug": "home",
+        "task": "MOB-014",
+        "relPath": "assets/store/screenshots/android/en/store_android_1080x1920_en_01_home.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 447341,
+        "sha256": "a613a7b8cf0ae903c95eeab708cdc49f60eb229ef2a567bbaa6127b5a2bae86a"
+      },
+      {
+        "order": 2,
+        "slug": "tracking",
+        "task": "MOB-018",
+        "relPath": "assets/store/screenshots/android/en/store_android_1080x1920_en_02_tracking.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 543421,
+        "sha256": "8e038a0a298d2d32497d285528c0201548f4e2cf38d65f83112262485c2d6e76"
+      },
+      {
+        "order": 3,
+        "slug": "quotes",
+        "task": "MOB-020",
+        "relPath": "assets/store/screenshots/android/en/store_android_1080x1920_en_03_quotes.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 512825,
+        "sha256": "77cf7a11d0d6bf9c2119194d11e3cb28f194f67352d0fb69643e9135c2c13f28"
+      },
+      {
+        "order": 4,
+        "slug": "invoices",
+        "task": "MOB-022",
+        "relPath": "assets/store/screenshots/android/en/store_android_1080x1920_en_04_invoices.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 460786,
+        "sha256": "9c41c78bc993a4c1b88cb98245d735e1124fe8785ac41354727232158b011dd9"
+      },
+      {
+        "order": 5,
+        "slug": "documents",
+        "task": "MOB-025",
+        "relPath": "assets/store/screenshots/android/en/store_android_1080x1920_en_05_documents.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 509232,
+        "sha256": "368f9f9f462396cf68ba99540fd0ccb6deb24119d5abbb3b6dc28fe991376ecc"
+      },
+      {
+        "order": 6,
+        "slug": "chat",
+        "task": "MOB-026",
+        "relPath": "assets/store/screenshots/android/en/store_android_1080x1920_en_06_chat.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 524680,
+        "sha256": "ce16c6d35017ac9c33681481bdec3e2eba9e00ab2b92ed53b657001f9793e692"
+      }
+    ],
+    "androidAr": [
+      {
+        "order": 1,
+        "slug": "home",
+        "task": "MOB-014",
+        "relPath": "assets/store/screenshots/android/ar/store_android_1080x1920_ar_01_home.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 420789,
+        "sha256": "4e89045769fded442d1f4e1e62b2d46dcb0b3f7ebcee840c30018e9843f8311a"
+      },
+      {
+        "order": 2,
+        "slug": "tracking",
+        "task": "MOB-018",
+        "relPath": "assets/store/screenshots/android/ar/store_android_1080x1920_ar_02_tracking.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 507498,
+        "sha256": "6a740e4ce0924e93fd0f9ca803cd06f40f491a593088acfc0d30ae19393dc2ad"
+      },
+      {
+        "order": 3,
+        "slug": "quotes",
+        "task": "MOB-020",
+        "relPath": "assets/store/screenshots/android/ar/store_android_1080x1920_ar_03_quotes.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 466429,
+        "sha256": "35b2ccab561e2956b9220617f0ed57d590093f6c53d5ceb3e08a76ca4370e57b"
+      },
+      {
+        "order": 4,
+        "slug": "invoices",
+        "task": "MOB-022",
+        "relPath": "assets/store/screenshots/android/ar/store_android_1080x1920_ar_04_invoices.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 443642,
+        "sha256": "9120455691ad94207393c8f994094c55ed4e9dab687f94a562d4f57435d2c53c"
+      },
+      {
+        "order": 5,
+        "slug": "documents",
+        "task": "MOB-025",
+        "relPath": "assets/store/screenshots/android/ar/store_android_1080x1920_ar_05_documents.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 468440,
+        "sha256": "44796c9f100424a9e370b9199a98092a64d74a18e2b4c0899724b06a20e4fd2c"
+      },
+      {
+        "order": 6,
+        "slug": "chat",
+        "task": "MOB-026",
+        "relPath": "assets/store/screenshots/android/ar/store_android_1080x1920_ar_06_chat.png",
+        "width": 1080,
+        "height": 1920,
+        "channels": 3,
+        "hasAlpha": false,
+        "bytes": 487924,
+        "sha256": "d6b3cf96c3501a6faad6db69f5e07f8bc0a31bcae2f2443cf16080a400cc5b84"
+      }
+    ]
+  }
+}

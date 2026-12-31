@@ -49,6 +49,13 @@ import {
 import { MailboxComposeSheet } from "../components/staff/MailboxComposeSheet"
 import { MailboxPersonalDetailsControls } from "../components/staff/MailboxPersonalDetailsModal"
 import { MailboxSendProgressBar } from "../components/staff/MailboxSendProgressBar"
+import { MailEnableDeliveryModal } from "../components/staff/MailEnableDeliveryCard"
+import {
+  createPreviewMailEnableDeliveryReport,
+  createUnconnectedMailEnableReport,
+  type MailEnableDeliveryPreviewSim,
+  type MailEnableDeliveryReport,
+} from "../staff/mailEnableDeliveryCore"
 import {
   getNileLinkMailboxSignature,
   type PersonalDetailsInput,
@@ -130,6 +137,7 @@ export interface StaffMailboxScreenProps {
   initialPersonalActive?: boolean
   initialEditPersonalOpen?: boolean
   initialProgressSim?: MailboxSendProgressPreviewSim
+  initialDeliverySim?: MailEnableDeliveryPreviewSim
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -172,6 +180,7 @@ export function StaffMailboxScreen({
   initialPersonalActive = false,
   initialEditPersonalOpen = false,
   initialProgressSim = "none",
+  initialDeliverySim = "none",
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -266,10 +275,86 @@ export function StaffMailboxScreen({
   )
   const [sendProgressStage, setSendProgressStage] = useState<MailboxSendProgressStage | null>(() => {
     if (Platform.OS !== "web" || initialProgressSim === "none") return null
-    const previewStage = createPreviewMailboxProgressStage(initialProgressSim)
-    if (previewStage) sendProgressControllerRef.current.setPreviewStage(previewStage)
-    return sendProgressControllerRef.current.getStage()
+    return createPreviewMailboxProgressStage(initialProgressSim)
   })
+  useEffect(() => {
+    if (Platform.OS === "web" && initialProgressSim !== "none") {
+      const previewStage = createPreviewMailboxProgressStage(initialProgressSim)
+      if (previewStage) sendProgressControllerRef.current.setPreviewStage(previewStage)
+    }
+  }, [initialProgressSim])
+  const [deliveryPreviewSim, setDeliveryPreviewSim] = useState<MailEnableDeliveryPreviewSim>(
+    Platform.OS === "web" ? initialDeliverySim : "none",
+  )
+  const [deliveryReport, setDeliveryReport] = useState<MailEnableDeliveryReport | null>(() =>
+    Platform.OS === "web" && initialDeliverySim !== "none"
+      ? createPreviewMailEnableDeliveryReport(initialDeliverySim)
+      : null,
+  )
+  const [deliveryModalOpen, setDeliveryModalOpen] = useState<boolean>(
+    Platform.OS === "web" && initialDeliverySim !== "none",
+  )
+  const [deliveryLoading, setDeliveryLoading] = useState<boolean>(false)
+  const [lastSentDeliveryCtx, setLastSentDeliveryCtx] = useState<{
+    sendRequestId: string
+    messageId: string | null
+    to: string[]
+    cc: string[]
+  } | null>(null)
+
+  const handleOpenMailEnableTracking = async () => {
+    setDeliveryModalOpen(true)
+    if (Platform.OS === "web") {
+      if (!deliveryReport) {
+        const nextSim: MailEnableDeliveryPreviewSim =
+          deliveryPreviewSim !== "none" ? deliveryPreviewSim : "unconnected"
+        setDeliveryPreviewSim(nextSim)
+        setDeliveryReport(
+          lastSentDeliveryCtx
+            ? createUnconnectedMailEnableReport({
+                sendRequestId: lastSentDeliveryCtx.sendRequestId,
+                messageId: lastSentDeliveryCtx.messageId,
+                to: lastSentDeliveryCtx.to,
+                cc: lastSentDeliveryCtx.cc,
+                availability: "server_integration_required",
+              })
+            : createPreviewMailEnableDeliveryReport(nextSim),
+        )
+      }
+      return
+    }
+    if (!lastSentDeliveryCtx) return
+    setDeliveryLoading(true)
+    try {
+      const report = await apiClient.getMailboxDeliveryStatus({
+        requestId: lastSentDeliveryCtx.sendRequestId,
+        messageId: lastSentDeliveryCtx.messageId,
+        to: lastSentDeliveryCtx.to,
+        cc: lastSentDeliveryCtx.cc,
+      })
+      setDeliveryReport(report)
+    } catch (err) {
+      if (err instanceof NileLinkApiError && err.httpStatus === 401) {
+        onSessionExpired?.()
+        return
+      }
+      if (err instanceof NileLinkApiError && err.httpStatus === 403) {
+        onUnauthorizedAccess?.()
+        return
+      }
+      setDeliveryReport(
+        createUnconnectedMailEnableReport({
+          sendRequestId: lastSentDeliveryCtx.sendRequestId,
+          messageId: lastSentDeliveryCtx.messageId,
+          to: lastSentDeliveryCtx.to,
+          cc: lastSentDeliveryCtx.cc,
+          availability: "telemetry_unavailable",
+        }),
+      )
+    } finally {
+      setDeliveryLoading(false)
+    }
+  }
   const threadScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const [webReadKeys, setWebReadKeys] = useState<Set<string>>(() => new Set())
   const autoOpenedPreviewUidRef = useRef<string | null>(null)
@@ -477,7 +562,7 @@ export function StaffMailboxScreen({
         }
       }
     },
-    [apiClient, denied, locale, onSessionExpired, previewSim, status?.available, status?.connected, webReadKeys],
+    [apiClient, denied, locale, onSessionExpired, previewSim, status, webReadKeys],
   )
 
   useEffect(() => {
@@ -1077,6 +1162,20 @@ export function StaffMailboxScreen({
           setTimeout(() => threadScrollRef.current?.scrollToEnd({ animated: true }), 80)
         }
         setComposeDraft(null)
+        setLastSentDeliveryCtx({
+          sendRequestId: composeDraft.requestId,
+          messageId: null,
+          to: review.to,
+          cc: review.cc,
+        })
+        setDeliveryReport(
+          createUnconnectedMailEnableReport({
+            sendRequestId: composeDraft.requestId,
+            to: review.to,
+            cc: review.cc,
+            availability: "server_integration_required",
+          }),
+        )
         setSendProgressStage(
           finishProgress({ accepted: true, partialDelivery: false, sentCopySaved: true }),
         )
@@ -1107,6 +1206,24 @@ export function StaffMailboxScreen({
         })),
       })
 
+      if (res.accepted) {
+        const nextCtx = {
+          sendRequestId: composeDraft.requestId,
+          messageId: res.messageId ?? null,
+          to: review.to,
+          cc: review.cc,
+        }
+        setLastSentDeliveryCtx(nextCtx)
+        setDeliveryReport(
+          createUnconnectedMailEnableReport({
+            sendRequestId: nextCtx.sendRequestId,
+            messageId: nextCtx.messageId,
+            to: nextCtx.to,
+            cc: nextCtx.cc,
+            availability: "server_integration_required",
+          }),
+        )
+      }
       setSendProgressStage(
         finishProgress({
           accepted: Boolean(res.accepted),
@@ -1275,6 +1392,24 @@ export function StaffMailboxScreen({
 
       quickAttemptGuardRef.current.markConfirmedAccepted()
       setQuickReplyUncertainId(null)
+      if (res.accepted) {
+        const nextCtx = {
+          sendRequestId: attempt.requestId,
+          messageId: res.messageId ?? null,
+          to: [recipient],
+          cc: [],
+        }
+        setLastSentDeliveryCtx(nextCtx)
+        setDeliveryReport(
+          createUnconnectedMailEnableReport({
+            sendRequestId: nextCtx.sendRequestId,
+            messageId: nextCtx.messageId,
+            to: nextCtx.to,
+            cc: nextCtx.cc,
+            availability: "server_integration_required",
+          }),
+        )
+      }
       setSendProgressStage(
         finishProgress({
           accepted: Boolean(res.accepted),
@@ -2001,12 +2136,33 @@ export function StaffMailboxScreen({
 
         <MailboxSendProgressBar
           stage={sendProgressStage}
+          deliveryReport={deliveryReport}
           locale={locale}
           resolvedTheme={resolvedTheme}
           onDismiss={() => {
             sendProgressControllerRef.current.dismiss()
             setSendProgressStage(null)
           }}
+          onOpenDeliveryTracking={() => void handleOpenMailEnableTracking()}
+        />
+
+        <MailEnableDeliveryModal
+          visible={deliveryModalOpen}
+          report={deliveryReport}
+          loading={deliveryLoading}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onClose={() => setDeliveryModalOpen(false)}
+          onRefresh={() => void handleOpenMailEnableTracking()}
+          previewSim={Platform.OS === "web" ? deliveryPreviewSim : undefined}
+          onSelectPreviewSim={
+            Platform.OS === "web"
+              ? (nextSim) => {
+                  setDeliveryPreviewSim(nextSim)
+                  setDeliveryReport(createPreviewMailEnableDeliveryReport(nextSim))
+                }
+              : undefined
+          }
         />
       </View>
     )
@@ -2889,12 +3045,33 @@ export function StaffMailboxScreen({
 
       <MailboxSendProgressBar
         stage={sendProgressStage}
+        deliveryReport={deliveryReport}
         locale={locale}
         resolvedTheme={resolvedTheme}
         onDismiss={() => {
           sendProgressControllerRef.current.dismiss()
           setSendProgressStage(null)
         }}
+        onOpenDeliveryTracking={() => void handleOpenMailEnableTracking()}
+      />
+
+      <MailEnableDeliveryModal
+        visible={deliveryModalOpen}
+        report={deliveryReport}
+        loading={deliveryLoading}
+        locale={locale}
+        resolvedTheme={resolvedTheme}
+        onClose={() => setDeliveryModalOpen(false)}
+        onRefresh={() => void handleOpenMailEnableTracking()}
+        previewSim={Platform.OS === "web" ? deliveryPreviewSim : undefined}
+        onSelectPreviewSim={
+          Platform.OS === "web"
+            ? (nextSim) => {
+                setDeliveryPreviewSim(nextSim)
+                setDeliveryReport(createPreviewMailEnableDeliveryReport(nextSim))
+              }
+            : undefined
+        }
       />
     </View>
   )

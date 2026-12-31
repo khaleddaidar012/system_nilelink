@@ -12,7 +12,7 @@
  *   by a new send — NEVER auto-dismisses on a timer!
  */
 
-import React, { useEffect, useMemo, useRef } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import {
   Animated,
   Easing,
@@ -31,6 +31,10 @@ import {
   type MailboxSendStepVisualTone,
 } from "../../staff/mailboxSendProgressCore"
 import {
+  summarizeMailEnableDelivery,
+  type MailEnableDeliveryReport,
+} from "../../staff/mailEnableDeliveryCore"
+import {
   getPalette,
   LAYOUT,
   RADIUS,
@@ -39,16 +43,20 @@ import {
 
 export interface MailboxSendProgressBarProps {
   stage: MailboxSendProgressStage | null
+  deliveryReport?: MailEnableDeliveryReport | null
   locale: AppLocale
   resolvedTheme: ResolvedTheme
   onDismiss: () => void
+  onOpenDeliveryTracking?: () => void
 }
 
 export function MailboxSendProgressBar({
   stage,
+  deliveryReport = null,
   locale,
   resolvedTheme,
   onDismiss,
+  onOpenDeliveryTracking,
 }: MailboxSendProgressBarProps) {
   const palette = getPalette(resolvedTheme)
   const ar = locale === "ar"
@@ -56,12 +64,15 @@ export function MailboxSendProgressBar({
   const rowDirection = rtl ? "row-reverse" : "row"
   const textAlign = rtl ? "right" : "left"
 
-  const entranceAnim = useRef(new Animated.Value(0)).current
-  const pulseAnim = useRef(new Animated.Value(1)).current
+  const [entranceAnim] = useState(() => new Animated.Value(0))
+  const [pulseAnim] = useState(() => new Animated.Value(1))
+
+  const stageGeneration = stage?.generation ?? null
+  const stageKind = stage?.kind ?? null
 
   // Smooth entrance animation whenever a new generation starts
   useEffect(() => {
-    if (!stage) return
+    if (stageGeneration === null) return
     entranceAnim.setValue(0)
     Animated.timing(entranceAnim, {
       toValue: 1,
@@ -69,11 +80,11 @@ export function MailboxSendProgressBar({
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== "web",
     }).start()
-  }, [entranceAnim, stage?.generation])
+  }, [entranceAnim, stageGeneration])
 
   // Continuous gentle pulse ONLY while `in_flight`
   useEffect(() => {
-    if (!stage || stage.kind !== "in_flight") {
+    if (stageKind !== "in_flight") {
       pulseAnim.setValue(1)
       return
     }
@@ -95,7 +106,7 @@ export function MailboxSendProgressBar({
     )
     loop.start()
     return () => loop.stop()
-  }, [pulseAnim, stage?.kind])
+  }, [pulseAnim, stageKind])
 
   // Web Escape-key dismissal matching `MailProgress.tsx`
   useEffect(() => {
@@ -122,6 +133,10 @@ export function MailboxSendProgressBar({
   const copy = useMemo(
     () => (stage ? getMailboxSendStageCopy(stage, locale) : null),
     [locale, stage],
+  )
+  const deliverySummary = useMemo(
+    () => summarizeMailEnableDelivery(deliveryReport),
+    [deliveryReport],
   )
 
   if (!stage || !copy) return null
@@ -234,13 +249,38 @@ export function MailboxSendProgressBar({
           {/* 4-Step Animated Pipeline Track (Always LTR: Mail -> Server -> Cloud -> Inbox) */}
           <View style={styles.trackRow}>
             {steps.map((item) => {
-              const colors = resolveNodeColors(item.tone)
-              const iconName = item.showAlertGlyph ? "alert-circle" : item.step.icon
-              const isPulsing = item.tone === "pending"
+              const isRecipientStep = item.step.key === "recipient"
+              // MOB-059: Upgrade Recipient step ONLY when verified MailEnable telemetry is connected;
+              // NEVER turn green based on SMTP acceptance alone!
+              let effectiveTone: MailboxSendStepVisualTone = item.tone
+              let effectiveShowAlert = item.showAlertGlyph
+              let effectiveConnectorTone = item.connectorTone
+              if (
+                isRecipientStep &&
+                !item.showAlertGlyph &&
+                deliveryReport?.mailEnableConnected
+              ) {
+                if (deliverySummary.recipientStepTone === "destination_server_accepted") {
+                  effectiveTone = "confirmed"
+                  effectiveConnectorTone = "confirmed"
+                } else if (deliverySummary.recipientStepTone === "rejected") {
+                  effectiveTone = "failed"
+                  effectiveShowAlert = true
+                } else if (
+                  deliverySummary.recipientStepTone === "deferred" ||
+                  deliverySummary.recipientStepTone === "relay_or_partial"
+                ) {
+                  effectiveTone = "warning"
+                }
+              }
+
+              const colors = resolveNodeColors(effectiveTone)
+              const iconName = effectiveShowAlert ? "alert-circle" : item.step.icon
+              const isPulsing = effectiveTone === "pending"
               const connectorColor =
-                item.connectorTone === "confirmed"
+                effectiveConnectorTone === "confirmed"
                   ? greenColor
-                  : item.connectorTone === "pending"
+                  : effectiveConnectorTone === "pending"
                     ? pendingColor
                     : palette.borderStrong
 
@@ -257,9 +297,24 @@ export function MailboxSendProgressBar({
                       ? ar
                         ? "SMTP"
                         : "SMTP"
-                      : ar
-                        ? "المستلم"
-                        : "Recipient"
+                      : deliveryReport?.mailEnableConnected &&
+                          deliverySummary.recipientStepTone === "destination_server_accepted"
+                        ? ar
+                          ? "خادم الوجهة"
+                          : "Dest. MX"
+                        : deliveryReport?.mailEnableConnected &&
+                            deliverySummary.recipientStepTone === "deferred"
+                          ? ar
+                            ? "مؤجلة"
+                            : "Deferred"
+                          : deliveryReport?.mailEnableConnected &&
+                              deliverySummary.recipientStepTone === "rejected"
+                            ? ar
+                              ? "مرفوضة"
+                              : "Rejected"
+                            : ar
+                              ? "المستلم"
+                              : "Recipient"
 
               return (
                 <React.Fragment key={item.step.key}>
@@ -269,7 +324,7 @@ export function MailboxSendProgressBar({
                         styles.connector,
                         {
                           backgroundColor: connectorColor,
-                          opacity: item.connectorTone === "pending" ? pulseAnim : 1,
+                          opacity: effectiveConnectorTone === "pending" ? pulseAnim : 1,
                         },
                       ]}
                     />
@@ -295,8 +350,8 @@ export function MailboxSendProgressBar({
                       numberOfLines={1}
                       style={{
                         fontSize: 10,
-                        fontWeight: item.tone === "neutral" ? "500" : "700",
-                        color: item.tone === "neutral" ? palette.textTertiary : colors.fg,
+                        fontWeight: effectiveTone === "neutral" ? "500" : "700",
+                        color: effectiveTone === "neutral" ? palette.textTertiary : colors.fg,
                       }}
                     >
                       {shortLabel}
@@ -318,6 +373,44 @@ export function MailboxSendProgressBar({
           >
             {copy.detail}
           </AppText>
+
+          {/* MOB-059: Recipient Server Tracking Action (MailEnable) */}
+          {onOpenDeliveryTracking &&
+          (stage.kind === "accepted" ||
+            stage.kind === "partial_delivery" ||
+            stage.kind === "sent_copy_failed") ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onOpenDeliveryTracking}
+              style={[
+                styles.trackingBtn,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.surface,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+            >
+              <AppIcon name="server" size={14} color={palette.accent} />
+              <AppText
+                variant="caption"
+                tone="primary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={{ fontWeight: "700", flex: 1 }}
+                align={textAlign}
+              >
+                {ar
+                  ? "تتبّع خادم المستلم (MailEnable · To/CC)"
+                  : "Recipient Server Tracking (MailEnable · To/CC)"}
+              </AppText>
+              <AppIcon
+                name={rtl ? "chevron-left" : "chevron-right"}
+                size={14}
+                color={palette.textSecondary}
+              />
+            </Pressable>
+          ) : null}
         </Pressable>
       </Animated.View>
     </View>
@@ -399,5 +492,13 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     marginTop: 17,
     marginHorizontal: 2,
+  },
+  trackingBtn: {
+    alignItems: "center",
+    gap: 8,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
 })

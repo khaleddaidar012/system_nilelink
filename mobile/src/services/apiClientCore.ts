@@ -14,6 +14,11 @@ import type { SoundChoice } from "../notifications/soundConfig"
 import type { AppLocale } from "../i18n/translations"
 import { buildMobileOriginCompatibilityHeaders } from "../staff/teamPermissionsCore"
 import {
+  createUnconnectedMailEnableReport,
+  parseMailEnableDeliveryReport,
+  type MailEnableDeliveryReport,
+} from "../staff/mailEnableDeliveryCore"
+import {
   AccountScopeGuard,
   buildDeterministicIdempotencyKey,
   canonicalJson,
@@ -2521,6 +2526,7 @@ export class NileLinkHttpClient {
     accepted?: boolean
     partialDelivery?: boolean
     sentCopySaved?: boolean
+    messageId?: string
     sentBody?: { text: string; html?: string }
   }> {
     return this.execute<{
@@ -2528,6 +2534,7 @@ export class NileLinkHttpClient {
       accepted?: boolean
       partialDelivery?: boolean
       sentCopySaved?: boolean
+      messageId?: string
       sentBody?: { text: string; html?: string }
     }>(
       "/api/admin/mailbox",
@@ -2554,6 +2561,72 @@ export class NileLinkHttpClient {
         skipSessionRefresh: true,
       },
     )
+  }
+
+  /**
+   * MOB-059: Read-only MailEnable recipient-server delivery tracking query
+   * (`GET /api/admin/mailbox?action=delivery&requestId=...`).
+   *
+   * Conditional on backend MailEnable integration: when the current v1.0 server does not
+   * expose `action=delivery` (400 / 404 / 405 / 501 / 503), gracefully returns an honest
+   * `server_integration_required` report with all To/CC recipients as `no_evidence` —
+   * NEVER fabricates delivery confirmation and NEVER exposes raw SMTP/MTA logs.
+   */
+  async getMailboxDeliveryStatus(params: {
+    requestId: string
+    messageId?: string | null
+    to: readonly string[]
+    cc?: readonly string[]
+    signal?: AbortSignal
+  }): Promise<MailEnableDeliveryReport> {
+    const query = new URLSearchParams({
+      action: "delivery",
+      requestId: params.requestId,
+    })
+    if (params.messageId && params.messageId.trim()) {
+      query.set("messageId", params.messageId.trim())
+    }
+
+    try {
+      const raw = await this.execute<Record<string, unknown>>(
+        `/api/admin/mailbox?${query.toString()}`,
+        { method: "GET", ...(params.signal ? { signal: params.signal } : {}) },
+        { operation: "admin.mailbox.deliveryStatus" },
+      )
+      return parseMailEnableDeliveryReport(raw, {
+        sendRequestId: params.requestId,
+        messageId: params.messageId ?? null,
+        to: params.to,
+        cc: params.cc ?? [],
+      })
+    } catch (err) {
+      if (
+        err instanceof NileLinkApiError &&
+        (err.httpStatus === 400 ||
+          err.httpStatus === 404 ||
+          err.httpStatus === 405 ||
+          err.httpStatus === 501 ||
+          err.httpStatus === 503)
+      ) {
+        return createUnconnectedMailEnableReport({
+          sendRequestId: params.requestId,
+          messageId: params.messageId ?? null,
+          to: params.to,
+          cc: params.cc ?? [],
+          availability: "server_integration_required",
+        })
+      }
+      if (err instanceof NileLinkApiError && (err.httpStatus === 401 || err.httpStatus === 403)) {
+        throw err
+      }
+      return createUnconnectedMailEnableReport({
+        sendRequestId: params.requestId,
+        messageId: params.messageId ?? null,
+        to: params.to,
+        cc: params.cc ?? [],
+        availability: "telemetry_unavailable",
+      })
+    }
   }
 
   /** MOB-043 / MOB-056: Read-only External Quotations per-staff unseen counter (`GET /api/admin/external-quotations?count=1`). */

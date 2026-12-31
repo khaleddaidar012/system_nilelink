@@ -124,6 +124,7 @@ import {
   type MailboxViewMode,
 } from "./src/staff/mailboxCore"
 import type { MailboxSendProgressPreviewSim } from "./src/staff/mailboxSendProgressCore"
+import type { MailEnableDeliveryPreviewSim } from "./src/staff/mailEnableDeliveryCore"
 import type {
   PermissionsPreviewRolePreset,
   SubAccountPreviewSim,
@@ -506,7 +507,10 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "team_mailbox" ||
       raw === "mailbox" ||
       raw === "email" ||
-      raw === "mob-051"
+      raw === "mob-051" ||
+      raw === "mob-059" ||
+      raw === "mob_059" ||
+      raw === "mailenable_delivery"
     ) {
       return "staff_mailbox"
     }
@@ -756,6 +760,8 @@ export default function App() {
   const [previewMailboxEditPersonal, setPreviewMailboxEditPersonal] = useState<boolean>(false)
   const [previewMailboxProgressSim, setPreviewMailboxProgressSim] =
     useState<MailboxSendProgressPreviewSim>("none")
+  const [previewMailboxDeliverySim, setPreviewMailboxDeliverySim] =
+    useState<MailEnableDeliveryPreviewSim>("none")
   const [externalQuotesReturnRoute, setExternalQuotesReturnRoute] = useState<
     "staff_home" | "staff_more"
   >("staff_home")
@@ -1347,7 +1353,10 @@ export default function App() {
         rawScreenParam === "team_mailbox" ||
         rawScreenParam === "mailbox" ||
         rawScreenParam === "email" ||
-        rawScreenParam === "mob-051"
+        rawScreenParam === "mob-051" ||
+        rawScreenParam === "mob-059" ||
+        rawScreenParam === "mob_059" ||
+        rawScreenParam === "mailenable_delivery"
       ) {
         const params =
           Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
@@ -1405,6 +1414,21 @@ export default function App() {
         setPreviewMailboxPersonalActive(params?.get("personal") === "1")
         setPreviewMailboxEditPersonal(params?.get("edit_personal") === "1")
         const progParam = params?.get("progress_sim")
+        const deliveryParam = params?.get("delivery_sim")
+        const isMob059Shortcut =
+          rawScreenParam === "mob-059" ||
+          rawScreenParam === "mob_059" ||
+          rawScreenParam === "mailenable_delivery"
+        const resolvedDeliverySim: MailEnableDeliveryPreviewSim =
+          deliveryParam === "unconnected" ||
+          deliveryParam === "mixed_to_cc" ||
+          deliveryParam === "relay_only" ||
+          deliveryParam === "all_destination_accepted"
+            ? deliveryParam
+            : isMob059Shortcut
+              ? "mixed_to_cc"
+              : "none"
+        setPreviewMailboxDeliverySim(resolvedDeliverySim)
         setPreviewMailboxProgressSim(
           progParam === "in_flight" ||
             progParam === "accepted" ||
@@ -1413,7 +1437,9 @@ export default function App() {
             progParam === "uncertain" ||
             progParam === "smtp_rejected"
             ? progParam
-            : "none",
+            : resolvedDeliverySim !== "none"
+              ? "accepted"
+              : "none",
         )
         setMailboxReturnRoute("staff_home")
         setDeniedReason(null)
@@ -5144,6 +5170,7 @@ export default function App() {
           initialPersonalActive={previewMailboxPersonalActive}
           initialEditPersonalOpen={previewMailboxEditPersonal}
           initialProgressSim={previewMailboxProgressSim}
+          initialDeliverySim={previewMailboxDeliverySim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

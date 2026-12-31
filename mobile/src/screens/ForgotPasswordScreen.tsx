@@ -96,7 +96,7 @@ export function ForgotPasswordScreen({
   const [infoBanner, setInfoBanner] = useState<string | null>(null)
 
   const previewGuardRef = useRef<PasswordResetFlowGuard | null>(null)
-  const otpInputRef = useRef<TextInput>(null)
+  const otpInputRef = useRef<React.ComponentRef<typeof TextInput>>(null)
 
   useEffect(() => {
     if (step !== "otp" && step !== "password") return

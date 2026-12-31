@@ -135,7 +135,7 @@ export function ChatThreadScreen({
   const [replyTarget, setReplyTarget] = useState<ChatReplyPreview | null>(null)
   const [composerNotice, setComposerNotice] = useState<string | null>(null)
 
-  const scrollRef = useRef<ScrollView | null>(null)
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const scrollOffsetYRef = useRef(0)
   const contentHeightRef = useRef(0)
   const pendingPrependCompensationRef = useRef(false)

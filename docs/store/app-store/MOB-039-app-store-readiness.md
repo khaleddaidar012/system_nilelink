@@ -30,12 +30,13 @@
 ## Third-Party Native SDK Privacy Audit (`AS06`)
 | Package | Native iOS Impact | Privacy Manifest Status |
 |---|---|---|
-| `react-native` `0.76.6` / Hermes | Core runtime (`UserDefaults`, `FileTimestamp`, `SystemBootTime`) | Ships upstream Apple-compliant privacy manifest |
-| `expo` `~52.0.0` & `expo-constants` | Expo core runtime | Ships upstream privacy manifest |
-| `expo-notifications` `~0.29.11` | Standard APNs registration & local presentation | Zero tracking; no critical alerts |
-| `expo-local-authentication` `~15.0.2` | Hardware Face ID / Touch ID (`LocalAuthentication`) | Zero biometric data leaves Secure Enclave |
-| `expo-av` `~15.0.0` | Audio playback preview in Settings | Zero microphone recording requested |
-| `@react-native-async-storage/async-storage` `1.23.1` | Local non-secret app container storage | `FileTimestamp` / `UserDefaults` covered in `PrivacyInfo.xcprivacy` |
+| `react-native` `0.88.2` / Hermes | Core runtime (`UserDefaults`, `FileTimestamp`, `SystemBootTime`) | Ships upstream Apple-compliant privacy manifest |
+| `expo` `~58.1.5` & `expo-constants` | Expo SDK 58 core runtime | Ships upstream privacy manifest |
+| `expo-notifications` `~58.1.12` | Standard APNs registration & local presentation | Zero tracking; no critical alerts |
+| `expo-local-authentication` `~58.0.3` | Hardware Face ID / Touch ID (`LocalAuthentication`) | Zero biometric data leaves Secure Enclave |
+| `expo-audio` `~58.0.12` | Audio playback preview in Settings | Zero microphone recording requested |
+| `expo-splash-screen` `~58.0.16` | Native light/dark launch splash screen | Zero data collection; ships upstream privacy manifest |
+| `@react-native-async-storage/async-storage` `2.2.0` | Local non-secret app container storage | `FileTimestamp` / `UserDefaults` covered in `PrivacyInfo.xcprivacy` |
 | `react-native-svg` / `react-native-safe-area-context` | UI vector icons & safe areas | Zero data collection |
 
 > **Action on Dependency Updates:** Whenever any native iOS dependency is upgraded, archive with Xcode 26+, run **Product -> Generate Privacy Report**, and verify zero missing Required Reason API declarations or invalid SDK signatures before uploading to TestFlight.

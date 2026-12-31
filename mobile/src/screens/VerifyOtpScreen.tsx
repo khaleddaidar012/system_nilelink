@@ -67,7 +67,7 @@ export function VerifyOtpScreen({
   const rowDirection = rtl ? "row-reverse" : "row"
 
   const guardRef = useRef(new LoginOtpChallengeGuard(5))
-  const hiddenInputRef = useRef<TextInput>(null)
+  const hiddenInputRef = useRef<React.ComponentRef<typeof TextInput>>(null)
   const [challenge, setChallenge] = useState<LoginOtpChallenge>(initialChallenge)
   const [code, setCode] = useState("")
   const [nowMs, setNowMs] = useState(() => Date.now())

@@ -61,7 +61,11 @@ function withPlayGradleProperties(config) {
     list = upsertGradleProperty(list, "android.targetSdkVersion", ANDROID_SDK_POLICY.targetSdkVersion)
     list = upsertGradleProperty(list, "android.minSdkVersion", ANDROID_SDK_POLICY.minSdkVersion)
     list = upsertGradleProperty(list, "android.buildToolsVersion", ANDROID_SDK_POLICY.buildToolsVersion)
-    list = upsertGradleProperty(list, "android.ndkVersion", ANDROID_SDK_POLICY.ndkVersion)
+    const existingNdk = list.find((e) => e.key === "android.ndkVersion")?.value
+    const existingNdkMajor = Number(String(existingNdk || "0").split(".")[0])
+    if (!existingNdk || existingNdkMajor < 27) {
+      list = upsertGradleProperty(list, "android.ndkVersion", ANDROID_SDK_POLICY.ndkVersion)
+    }
     list = upsertGradleProperty(list, "expo.useLegacyPackaging", "false")
     mod.modResults = list
     return mod
@@ -77,7 +81,6 @@ function withPlayProjectBuildGradle(config) {
       .replace(/targetSdkVersion\s*=\s*[^\n]+/g, `targetSdkVersion = ${ANDROID_SDK_POLICY.targetSdkVersion}`)
       .replace(/minSdkVersion\s*=\s*[^\n]+/g, `minSdkVersion = ${ANDROID_SDK_POLICY.minSdkVersion}`)
       .replace(/buildToolsVersion\s*=\s*[^\n]+/g, `buildToolsVersion = "${ANDROID_SDK_POLICY.buildToolsVersion}"`)
-      .replace(/ndkVersion\s*=\s*[^\n]+/g, `ndkVersion = "${ANDROID_SDK_POLICY.ndkVersion}"`)
     mod.modResults.contents = contents
     return mod
   })

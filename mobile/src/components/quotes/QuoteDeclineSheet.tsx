@@ -305,7 +305,7 @@ export function QuoteDeclineSheet({
 
 const styles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: "flex-end" },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(8, 8, 8, 0.55)" },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(8, 8, 8, 0.55)" },
   sheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,

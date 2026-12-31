@@ -159,7 +159,7 @@ export function ServiceRequestsScreen({
   const [detailSheetItem, setDetailSheetItem] = useState<PortalRequestListItem | null>(null)
 
   const guardRef = useRef(new LatestRequestGuard())
-  const scrollRef = useRef<ScrollView | null>(null)
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const latestScrollYRef = useRef(preservedState.scrollY)
   const restoredScrollRef = useRef(false)
 

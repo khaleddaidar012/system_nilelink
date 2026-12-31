@@ -65,9 +65,14 @@ import {
 } from "../staff/teamOverviewCore"
 import {
   applyConfirmedReadToQueue,
+  applyHiddenWhatsAppMessageForMe,
   applyIncomingMessageWithoutDuplicate,
+  buildWhatsAppCorrectionPayload,
+  buildWhatsAppCorrectionTarget,
   buildWhatsAppDeliveryDiagnostics,
   buildWhatsAppQuoteTarget,
+  canCorrectWhatsAppMessage,
+  canHideWhatsAppMessageForMe,
   canQuoteWhatsAppMessage,
   createIsolatedWebPreviewWhatsAppDetail,
   createIsolatedWebPreviewWhatsAppQueue,
@@ -77,7 +82,11 @@ import {
   formatWhatsAppPreviewLine,
   formatWhatsAppReplyWindowRemaining,
   formatWhatsAppTimeLabel,
+  getWhatsAppCorrectionDisclosure,
+  getWhatsAppCorrectionMaxInputLength,
+  getWhatsAppHideForMeDisclosure,
   getWhatsAppReplyStatusLabel,
+  insertWhatsAppEmojiAtSelection,
   mergeWhatsAppConversationPages,
   mergeWhatsAppQueueSync,
   parseWhatsAppConversationResponse,
@@ -97,11 +106,14 @@ import {
   WHATSAPP_MAX_QUERY_LENGTH,
   WHATSAPP_MAX_REPLY_LENGTH,
   WHATSAPP_QUEUE_POLL_MS,
+  WHATSAPP_QUICK_EMOJIS,
   WHATSAPP_THREAD_POLL_MS,
   WhatsAppReplyController,
   type PreservedWhatsAppInboxSnapshot,
+  type WhatsAppActionPreviewSim,
   type WhatsAppConversationDetail,
   type WhatsAppConversationRow,
+  type WhatsAppCorrectionTarget,
   type WhatsAppInboxFilter,
   type WhatsAppInboxPreviewSim,
   type WhatsAppMessageItem,
@@ -154,6 +166,7 @@ export interface StaffWhatsAppInboxScreenProps {
   initialDiagnosticMessageId?: number | null
   initialVoicePreviewSim?: WhatsAppVoicePreviewSim
   initialAttachmentPreviewSim?: WhatsAppAttachmentPreviewSim
+  initialActionPreviewSim?: WhatsAppActionPreviewSim
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -230,6 +243,7 @@ export function StaffWhatsAppInboxScreen({
   initialDiagnosticMessageId = null,
   initialVoicePreviewSim = "normal",
   initialAttachmentPreviewSim = "normal",
+  initialActionPreviewSim = "normal",
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -369,6 +383,20 @@ export function StaffWhatsAppInboxScreen({
     url: string
   } | null>(null)
   const initialAttachSimAppliedRef = useRef<boolean>(false)
+
+  // MOB-050: Separate correction review, hide-for-me confirmation, and cursor-aware quick emojis
+  const [correctionTarget, setCorrectionTarget] = useState<WhatsAppCorrectionTarget | null>(null)
+  const [correctionDraft, setCorrectionDraft] = useState<string>("")
+  const [hideConfirmMessage, setHideConfirmMessage] = useState<WhatsAppMessageItem | null>(null)
+  const [hidingMessage, setHidingMessage] = useState<boolean>(false)
+  const [emojiOpen, setEmojiOpen] = useState<boolean>(
+    Platform.OS === "web" && initialActionPreviewSim === "emoji_open",
+  )
+  const [composerSelection, setComposerSelection] = useState<{ start: number; end: number }>({
+    start: 0,
+    end: 0,
+  })
+  const initialActionSimAppliedRef = useRef<boolean>(false)
 
   const listScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const threadScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
@@ -820,6 +848,10 @@ export function StaffWhatsAppInboxScreen({
     setStagedAttachment(null)
     setAttachmentPickerOpen(false)
     setMediaPreviewTarget(null)
+    setCorrectionTarget(null)
+    setCorrectionDraft("")
+    setHideConfirmMessage(null)
+    setEmojiOpen(false)
     setOpenConversationId(null)
     setDetailsSheetOpen(false)
     setDiagnosticMessage(null)
@@ -1371,23 +1403,130 @@ export function StaffWhatsAppInboxScreen({
 
   const handleQuoteMessage = (msg: WhatsAppMessageItem) => {
     if (!canQuoteWhatsAppMessage(effectiveThreadDetail, msg)) return
+    setCorrectionTarget(null)
+    setCorrectionDraft("")
     setQuotedTarget(buildWhatsAppQuoteTarget(msg, locale))
     setReplyNotice(null)
   }
 
+  const handleStartCorrection = (msg: WhatsAppMessageItem) => {
+    if (!canCorrectWhatsAppMessage(effectiveThreadDetail, msg)) return
+    const target = buildWhatsAppCorrectionTarget(msg)
+    setStagedAttachment(null)
+    setQuotedTarget(null)
+    setEmojiOpen(false)
+    setCorrectionTarget(target)
+    setCorrectionDraft(target.originalBody)
+    setComposerSelection({
+      start: target.originalBody.length,
+      end: target.originalBody.length,
+    })
+    setReplyNotice(null)
+  }
+
+  const handleCancelCorrection = () => {
+    setCorrectionTarget(null)
+    setCorrectionDraft("")
+    setEmojiOpen(false)
+  }
+
+  const handleInsertQuickEmoji = (symbol: string) => {
+    const isCorrecting = Boolean(correctionTarget)
+    const currentText = isCorrecting ? correctionDraft : replyDraft
+    const maxLen = isCorrecting
+      ? getWhatsAppCorrectionMaxInputLength(locale)
+      : WHATSAPP_MAX_REPLY_LENGTH
+    const fallbackPos = currentText.length
+    const start =
+      composerSelection.start >= 0 && composerSelection.start <= currentText.length
+        ? composerSelection.start
+        : fallbackPos
+    const end =
+      composerSelection.end >= start && composerSelection.end <= currentText.length
+        ? composerSelection.end
+        : start
+    const result = insertWhatsAppEmojiAtSelection({
+      text: currentText,
+      symbol,
+      selectionStart: start,
+      selectionEnd: end,
+      maxLength: maxLen,
+    })
+    if (!result.inserted) return
+    if (isCorrecting) {
+      setCorrectionDraft(result.text)
+    } else {
+      setReplyDraft(result.text)
+      if (openConversationId) {
+        draftsByConvRef.current[openConversationId] = result.text
+      }
+    }
+    setComposerSelection(result.nextSelection)
+    setEmojiOpen(false)
+  }
+
+  const handleConfirmHideForMe = async () => {
+    if (!effectiveThreadDetail || !hideConfirmMessage || hidingMessage) return
+    const targetMid = hideConfirmMessage.messageId
+    setHidingMessage(true)
+    setReplyNotice(null)
+    try {
+      if (Platform.OS !== "web") {
+        await apiClient.hideWhatsAppMessageForMe(effectiveThreadDetail.id, targetMid)
+      }
+      setThreadDetail((prev) => applyHiddenWhatsAppMessageForMe(prev, targetMid))
+      if (quotedTarget?.messageId === targetMid) setQuotedTarget(null)
+      if (correctionTarget?.messageId === targetMid) {
+        setCorrectionTarget(null)
+        setCorrectionDraft("")
+      }
+      setHideConfirmMessage(null)
+      if (Platform.OS !== "web") {
+        void loadConversationDetail(effectiveThreadDetail.id, { silent: true })
+        void fetchQueue(filter, debouncedQuery, limit, { silent: true })
+      }
+    } catch {
+      setHideConfirmMessage(null)
+      setReplyNotice({
+        tone: "danger",
+        message: ar
+          ? "تعذّر إخفاء الرسالة لديّ. حاول مجددًا."
+          : "Could not hide message for you. Please try again.",
+      })
+    } finally {
+      setHidingMessage(false)
+    }
+  }
+
   const handleSendReply = async () => {
     if (!effectiveThreadDetail || sendingReply) return
-    const check = validateWhatsAppReplyText(replyDraft)
-    if (!check.valid) return
 
-    const activeQuote = quotedTarget
+    const activeCorrection = correctionTarget
+    let textToSend = ""
+    let activeQuote = quotedTarget
+
+    if (activeCorrection) {
+      const built = buildWhatsAppCorrectionPayload(correctionDraft, locale)
+      if (!built.valid) return
+      textToSend = built.fullText
+      activeQuote = {
+        messageId: activeCorrection.messageId,
+        direction: "out",
+        label: activeCorrection.previewLabel,
+      }
+    } else {
+      const check = validateWhatsAppReplyText(replyDraft)
+      if (!check.valid) return
+      textToSend = check.trimmed
+    }
+
     setSendingReply(true)
     setReplyNotice(null)
 
     try {
       const submission = await replyController.submit({
         detail: effectiveThreadDetail,
-        text: check.trimmed,
+        text: textToSend,
         quote: activeQuote,
       })
 
@@ -1403,12 +1542,18 @@ export function StaffWhatsAppInboxScreen({
       }
 
       if (submission.shouldClearDraft) {
-        setReplyDraft("")
-        draftsByConvRef.current[effectiveThreadDetail.id] = ""
+        if (activeCorrection) {
+          setCorrectionTarget(null)
+          setCorrectionDraft("")
+        } else {
+          setReplyDraft("")
+          draftsByConvRef.current[effectiveThreadDetail.id] = ""
+        }
       }
       if (submission.shouldClearQuote) {
         setQuotedTarget(null)
       }
+      setEmojiOpen(false)
 
       if (Platform.OS === "web") {
         const now = Date.now()
@@ -1419,7 +1564,7 @@ export function StaffWhatsAppInboxScreen({
             messageId: newId,
             direction: "out",
             kind: "text",
-            body: check.trimmed,
+            body: textToSend,
             sentAt: now,
             delivery: submission.outcome === "accepted" ? "accepted" : "unknown",
             events: [
@@ -1452,7 +1597,7 @@ export function StaffWhatsAppInboxScreen({
                       updatedAt: now,
                       direction: "out",
                       kind: "text",
-                      preview: check.trimmed,
+                      preview: textToSend,
                       awaitingReply: false,
                     }
                   : row,
@@ -1558,6 +1703,50 @@ export function StaffWhatsAppInboxScreen({
     }
   }, [apiClient, effectiveThreadDetail, initialAttachmentPreviewSim, locale])
 
+  // Support direct preview URL `?action_sim=correction|hide_confirm|emoji_open|hidden_msg` for MOB-050 inspection
+  useEffect(() => {
+    if (
+      Platform.OS !== "web" ||
+      !effectiveThreadDetail ||
+      initialActionSimAppliedRef.current
+    ) {
+      return
+    }
+    if (initialActionPreviewSim === "correction") {
+      const targetMsg = effectiveThreadDetail.messages.find((m) =>
+        canCorrectWhatsAppMessage(effectiveThreadDetail, m),
+      )
+      if (targetMsg) {
+        initialActionSimAppliedRef.current = true
+        const target = buildWhatsAppCorrectionTarget(targetMsg)
+        setCorrectionTarget(target)
+        setCorrectionDraft(target.originalBody)
+        setComposerSelection({
+          start: target.originalBody.length,
+          end: target.originalBody.length,
+        })
+      }
+    } else if (initialActionPreviewSim === "hide_confirm") {
+      const targetMsg = effectiveThreadDetail.messages.find((m) =>
+        canHideWhatsAppMessageForMe(m),
+      )
+      if (targetMsg) {
+        initialActionSimAppliedRef.current = true
+        setHideConfirmMessage(targetMsg)
+      }
+    } else if (initialActionPreviewSim === "emoji_open") {
+      initialActionSimAppliedRef.current = true
+      setReplyDraft(ar ? "تم تأكيد الشحنة " : "Shipment confirmed ")
+      setEmojiOpen(true)
+    } else if (initialActionPreviewSim === "hidden_msg") {
+      const targetMsg = effectiveThreadDetail.messages.find((m) => m.messageId === 109) ?? effectiveThreadDetail.messages[0]
+      if (targetMsg) {
+        initialActionSimAppliedRef.current = true
+        setThreadDetail((prev) => applyHiddenWhatsAppMessageForMe(prev, targetMsg.messageId))
+      }
+    }
+  }, [ar, effectiveThreadDetail, initialActionPreviewSim])
+
   const activeDiagnostics = useMemo(
     () => (diagnosticMessage ? buildWhatsAppDeliveryDiagnostics(diagnosticMessage) : null),
     [diagnosticMessage],
@@ -1572,8 +1761,15 @@ export function StaffWhatsAppInboxScreen({
         : "WhatsApp Conversation"
     const isClosed = effectiveThreadDetail?.state === "closed"
     const oldestId = chronologicalMessages[0]?.messageId
-    const replyValid = validateWhatsAppReplyText(replyDraft).valid
-    const anySending = sendingReply || sendingVoice || sendingAttachment
+    const isCorrectionMode = Boolean(correctionTarget)
+    const activeComposerText = isCorrectionMode ? correctionDraft : replyDraft
+    const activeMaxLength = isCorrectionMode
+      ? getWhatsAppCorrectionMaxInputLength(locale)
+      : WHATSAPP_MAX_REPLY_LENGTH
+    const replyValid = isCorrectionMode
+      ? buildWhatsAppCorrectionPayload(correctionDraft, locale).valid
+      : validateWhatsAppReplyText(replyDraft).valid
+    const anySending = sendingReply || sendingVoice || sendingAttachment || hidingMessage
     const canSubmitComposer =
       replyBlockReason === null &&
       !anySending &&
@@ -1805,8 +2001,13 @@ export function StaffWhatsAppInboxScreen({
             ) : (
               chronologicalMessages.map((msg) => {
                 const outgoing = msg.direction === "out"
+                const isHiddenForMe = msg.kind === "hidden"
                 const quotable = canQuoteWhatsAppMessage(effectiveThreadDetail, msg)
-                const isBeingQuoted = quotedTarget?.messageId === msg.messageId
+                const correctable = canCorrectWhatsAppMessage(effectiveThreadDetail, msg)
+                const hideable = canHideWhatsAppMessageForMe(msg)
+                const isBeingQuoted =
+                  quotedTarget?.messageId === msg.messageId ||
+                  correctionTarget?.messageId === msg.messageId
                 return (
                   <View
                     key={msg.messageId}
@@ -1819,11 +2020,13 @@ export function StaffWhatsAppInboxScreen({
                       style={[
                         styles.bubble,
                         {
-                          backgroundColor: outgoing
-                            ? resolvedTheme === "dark"
-                              ? "#16382b"
-                              : "#e7f7ef"
-                            : palette.card,
+                          backgroundColor: isHiddenForMe
+                            ? palette.surface
+                            : outgoing
+                              ? resolvedTheme === "dark"
+                                ? "#16382b"
+                                : "#e7f7ef"
+                              : palette.card,
                           borderColor: isBeingQuoted
                             ? palette.accent
                             : outgoing
@@ -1834,7 +2037,7 @@ export function StaffWhatsAppInboxScreen({
                       ]}
                     >
                       {/* Quoted Message Reference inside Sent/Received Bubble */}
-                      {msg.quotedReply ? (
+                      {!isHiddenForMe && msg.quotedReply ? (
                         <View
                           style={[
                             styles.quoteCardInBubble,
@@ -1878,7 +2081,21 @@ export function StaffWhatsAppInboxScreen({
                         </View>
                       ) : null}
 
-                      {msg.kind === "audio" ? (
+                      {isHiddenForMe ? (
+                        <View style={[styles.hiddenBubbleRow, { flexDirection: rowDirection }]}>
+                          <AppIcon name="eye-off" size={14} color={palette.textTertiary} />
+                          <AppText
+                            variant="caption"
+                            tone="tertiary"
+                            locale={locale}
+                            resolvedTheme={resolvedTheme}
+                            align={textAlign}
+                            style={{ fontStyle: "italic" }}
+                          >
+                            {ar ? "أُخفيت لديك فقط" : "Hidden for you only"}
+                          </AppText>
+                        </View>
+                      ) : msg.kind === "audio" ? (
                         <WhatsAppVoiceBubblePlayer
                           conversationId={effectiveThreadDetail.id}
                           messageId={msg.messageId}
@@ -1923,37 +2140,109 @@ export function StaffWhatsAppInboxScreen({
                       )}
 
                       <View style={[styles.bubbleFooterRow, { flexDirection: rowDirection }]}>
-                        {quotable ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={ar ? "اقتباس هذه الرسالة" : "Quote this message"}
-                            onPress={() => handleQuoteMessage(msg)}
-                            style={[
-                              styles.quoteActionBtn,
-                              {
-                                borderColor: isBeingQuoted ? palette.accent : palette.borderStrong,
-                                backgroundColor: isBeingQuoted
-                                  ? "rgba(164, 73, 42, 0.12)"
-                                  : "transparent",
-                              },
-                            ]}
-                          >
-                            <AppText
-                              variant="caption"
-                              locale={locale}
-                              resolvedTheme={resolvedTheme}
-                              style={{
-                                fontSize: 11,
-                                color: isBeingQuoted ? palette.accent : palette.textSecondary,
-                                fontWeight: "600",
-                              }}
+                        <View style={[styles.bubbleActionsGroup, { flexDirection: rowDirection }]}>
+                          {quotable ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={ar ? "اقتباس هذه الرسالة" : "Quote this message"}
+                              onPress={() => handleQuoteMessage(msg)}
+                              style={[
+                                styles.quoteActionBtn,
+                                {
+                                  borderColor:
+                                    quotedTarget?.messageId === msg.messageId
+                                      ? palette.accent
+                                      : palette.borderStrong,
+                                  backgroundColor:
+                                    quotedTarget?.messageId === msg.messageId
+                                      ? "rgba(164, 73, 42, 0.12)"
+                                      : "transparent",
+                                },
+                              ]}
                             >
-                              {ar ? "اقتباس" : "Quote"}
-                            </AppText>
-                          </Pressable>
-                        ) : (
-                          <View />
-                        )}
+                              <AppText
+                                variant="caption"
+                                locale={locale}
+                                resolvedTheme={resolvedTheme}
+                                style={{
+                                  fontSize: 11,
+                                  color:
+                                    quotedTarget?.messageId === msg.messageId
+                                      ? palette.accent
+                                      : palette.textSecondary,
+                                  fontWeight: "600",
+                                }}
+                              >
+                                {ar ? "اقتباس" : "Quote"}
+                              </AppText>
+                            </Pressable>
+                          ) : null}
+
+                          {correctable ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={
+                                ar ? "إرسال تصحيح منفصل" : "Send a separate correction"
+                              }
+                              onPress={() => handleStartCorrection(msg)}
+                              style={[
+                                styles.quoteActionBtn,
+                                styles.iconActionPill,
+                                {
+                                  borderColor:
+                                    correctionTarget?.messageId === msg.messageId
+                                      ? palette.accent
+                                      : palette.borderStrong,
+                                  backgroundColor:
+                                    correctionTarget?.messageId === msg.messageId
+                                      ? "rgba(164, 73, 42, 0.12)"
+                                      : "transparent",
+                                },
+                              ]}
+                            >
+                              <AppIcon
+                                name="pencil"
+                                size={11}
+                                color={
+                                  correctionTarget?.messageId === msg.messageId
+                                    ? palette.accent
+                                    : palette.textSecondary
+                                }
+                              />
+                              <AppText
+                                variant="caption"
+                                locale={locale}
+                                resolvedTheme={resolvedTheme}
+                                style={{
+                                  fontSize: 11,
+                                  color:
+                                    correctionTarget?.messageId === msg.messageId
+                                      ? palette.accent
+                                      : palette.textSecondary,
+                                  fontWeight: "600",
+                                }}
+                              >
+                                {ar ? "تصحيح" : "Correct"}
+                              </AppText>
+                            </Pressable>
+                          ) : null}
+
+                          {hideable ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={
+                                ar ? "إخفاء لديّ فقط" : "Hide for me only"
+                              }
+                              onPress={() => setHideConfirmMessage(msg)}
+                              style={[
+                                styles.hideIconBtn,
+                                { borderColor: palette.borderStrong },
+                              ]}
+                            >
+                              <AppIcon name="trash-2" size={12} color={palette.textTertiary} />
+                            </Pressable>
+                          ) : null}
+                        </View>
 
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                           <AppText
@@ -2085,7 +2374,63 @@ export function StaffWhatsAppInboxScreen({
             />
           ) : (
             <>
-              {quotedTarget ? (
+              {correctionTarget ? (
+                <View style={{ gap: 6 }}>
+                  <StateBanner
+                    tone="warning"
+                    message={getWhatsAppCorrectionDisclosure(locale)}
+                    locale={locale}
+                    resolvedTheme={resolvedTheme}
+                  />
+                  <View
+                    style={[
+                      styles.composerQuoteBar,
+                      {
+                        flexDirection: rowDirection,
+                        backgroundColor: palette.card,
+                        borderColor: palette.accent,
+                        borderRightWidth: rtl ? 3 : 1,
+                        borderLeftWidth: rtl ? 1 : 3,
+                        borderRightColor: rtl ? palette.accent : palette.borderStrong,
+                        borderLeftColor: rtl ? palette.borderStrong : palette.accent,
+                      },
+                    ]}
+                  >
+                    <View style={{ flex: 1, alignItems: rtl ? "flex-end" : "flex-start" }}>
+                      <AppText
+                        variant="caption"
+                        locale={locale}
+                        resolvedTheme={resolvedTheme}
+                        style={{ color: palette.accent, fontWeight: "700" }}
+                      >
+                        {ar
+                          ? "تصحيح منفصل مرتبط بالأصل"
+                          : "Separate correction linked to original"}
+                      </AppText>
+                      <AppText
+                        variant="caption"
+                        tone="secondary"
+                        locale={locale}
+                        resolvedTheme={resolvedTheme}
+                        numberOfLines={1}
+                        align={textAlign}
+                      >
+                        {correctionTarget.previewLabel}
+                      </AppText>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={ar ? "إلغاء التصحيح" : "Cancel correction"}
+                      onPress={handleCancelCorrection}
+                      style={styles.quoteCloseBtn}
+                    >
+                      <AppIcon name="x" size={16} color={palette.textSecondary} />
+                    </Pressable>
+                  </View>
+                </View>
+              ) : null}
+
+              {quotedTarget && !correctionTarget ? (
                 <View
                   style={[
                     styles.composerQuoteBar,
@@ -2147,6 +2492,41 @@ export function StaffWhatsAppInboxScreen({
                 />
               ) : null}
 
+              {emojiOpen && !stagedAttachment && voiceState.mode === "idle" ? (
+                <View
+                  style={[
+                    styles.emojiBar,
+                    {
+                      backgroundColor: palette.card,
+                      borderColor: palette.borderStrong,
+                    },
+                  ]}
+                  accessibilityLabel={ar ? "رموز سريعة" : "Quick emojis"}
+                >
+                  {WHATSAPP_QUICK_EMOJIS.map((symbol) => (
+                    <Pressable
+                      key={symbol}
+                      accessibilityRole="button"
+                      accessibilityLabel={symbol}
+                      onPress={() => handleInsertQuickEmoji(symbol)}
+                      style={[
+                        styles.emojiBtn,
+                        { backgroundColor: palette.surface },
+                      ]}
+                    >
+                      <AppText
+                        variant="title"
+                        locale="en"
+                        resolvedTheme={resolvedTheme}
+                        style={{ fontSize: 20, lineHeight: 24 }}
+                      >
+                        {symbol}
+                      </AppText>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+
               {voiceState.mode !== "idle" ? (
                 <WhatsAppVoiceRecorderBar
                   mode={voiceState.mode}
@@ -2168,7 +2548,7 @@ export function StaffWhatsAppInboxScreen({
               ) : (
                 <>
                   <View style={[styles.composerInputRow, { flexDirection: rowDirection }]}>
-                    {!stagedAttachment ? (
+                    {!stagedAttachment && !isCorrectionMode ? (
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={ar ? "تسجيل رسالة صوتية" : "Record voice message"}
@@ -2186,51 +2566,92 @@ export function StaffWhatsAppInboxScreen({
                         <AppIcon name="mic" size={18} color={WHATSAPP_BRAND_GREEN} />
                       </Pressable>
                     ) : null}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={ar ? "إرفاق صورة أو ملف" : "Attach image or file"}
-                      disabled={anySending}
-                      onPress={() => setAttachmentPickerOpen(true)}
-                      style={[
-                        styles.micBtn,
-                        {
-                          backgroundColor: stagedAttachment
-                            ? "rgba(22, 163, 108, 0.14)"
-                            : palette.card,
-                          borderColor: stagedAttachment
-                            ? WHATSAPP_BRAND_GREEN
-                            : palette.borderStrong,
-                          opacity: anySending ? 0.5 : 1,
-                        },
-                      ]}
-                    >
-                      <AppIcon
-                        name="paperclip"
-                        size={18}
-                        color={stagedAttachment ? WHATSAPP_BRAND_GREEN : palette.textSecondary}
-                      />
-                    </Pressable>
+                    {!isCorrectionMode ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={ar ? "إرفاق صورة أو ملف" : "Attach image or file"}
+                        disabled={anySending}
+                        onPress={() => setAttachmentPickerOpen(true)}
+                        style={[
+                          styles.micBtn,
+                          {
+                            backgroundColor: stagedAttachment
+                              ? "rgba(22, 163, 108, 0.14)"
+                              : palette.card,
+                            borderColor: stagedAttachment
+                              ? WHATSAPP_BRAND_GREEN
+                              : palette.borderStrong,
+                            opacity: anySending ? 0.5 : 1,
+                          },
+                        ]}
+                      >
+                        <AppIcon
+                          name="paperclip"
+                          size={18}
+                          color={stagedAttachment ? WHATSAPP_BRAND_GREEN : palette.textSecondary}
+                        />
+                      </Pressable>
+                    ) : null}
+                    {!stagedAttachment ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={ar ? "إدراج رمز سريع" : "Insert quick emoji"}
+                        disabled={anySending}
+                        onPress={() => setEmojiOpen((prev) => !prev)}
+                        style={[
+                          styles.micBtn,
+                          {
+                            backgroundColor: emojiOpen
+                              ? "rgba(164, 73, 42, 0.14)"
+                              : palette.card,
+                            borderColor: emojiOpen ? palette.accent : palette.borderStrong,
+                            opacity: anySending ? 0.5 : 1,
+                          },
+                        ]}
+                      >
+                        <AppIcon
+                          name="sparkles"
+                          size={17}
+                          color={emojiOpen ? palette.accent : palette.textSecondary}
+                        />
+                      </Pressable>
+                    ) : null}
                     <TextInput
-                      value={stagedAttachment ? "" : replyDraft}
-                      onChangeText={handleReplyDraftChange}
+                      value={stagedAttachment ? "" : activeComposerText}
+                      onChangeText={(val) => {
+                        if (isCorrectionMode) {
+                          setCorrectionDraft(val.slice(0, activeMaxLength))
+                        } else {
+                          handleReplyDraftChange(val)
+                        }
+                      }}
+                      onSelectionChange={(e) => {
+                        setComposerSelection(e.nativeEvent.selection)
+                      }}
                       editable={!anySending && !stagedAttachment}
                       multiline
-                      maxLength={WHATSAPP_MAX_REPLY_LENGTH}
+                      maxLength={activeMaxLength}
                       placeholder={
                         stagedAttachment
                           ? ar
                             ? "إرسال المرفق"
                             : "Send attachment"
-                          : ar
-                            ? "اكتب ردك على العميل"
-                            : "Write a reply to the customer..."
+                          : isCorrectionMode
+                            ? ar
+                              ? "راجع نص التصحيح المنفصل"
+                              : "Review separate correction text..."
+                            : ar
+                              ? "اكتب ردك على العميل"
+                              : "Write a reply to the customer..."
                       }
                       placeholderTextColor={palette.textTertiary}
                       style={[
                         styles.composerInput,
                         {
                           backgroundColor: palette.card,
-                          borderColor: palette.borderStrong,
+                          borderColor: isCorrectionMode
+                            ? palette.accent
+                            : palette.borderStrong,
                           color: palette.textPrimary,
                           textAlign,
                           opacity: stagedAttachment ? 0.7 : 1,
@@ -2244,9 +2665,13 @@ export function StaffWhatsAppInboxScreen({
                           ? ar
                             ? "إرسال المرفق"
                             : "Send attachment"
-                          : ar
-                            ? "إرسال الرد"
-                            : "Send reply"
+                          : isCorrectionMode
+                            ? ar
+                              ? "إرسال التصحيح"
+                              : "Send correction"
+                            : ar
+                              ? "إرسال الرد"
+                              : "Send reply"
                       }
                       disabled={!canSubmitComposer}
                       onPress={() =>
@@ -2258,7 +2683,9 @@ export function StaffWhatsAppInboxScreen({
                         styles.sendReplyBtn,
                         {
                           backgroundColor: canSubmitComposer
-                            ? WHATSAPP_BRAND_GREEN_DARK
+                            ? isCorrectionMode
+                              ? palette.accent
+                              : WHATSAPP_BRAND_GREEN_DARK
                             : palette.borderStrong,
                           opacity: anySending ? 0.7 : 1,
                         },
@@ -2274,13 +2701,17 @@ export function StaffWhatsAppInboxScreen({
                           ? ar
                             ? "جارٍ..."
                             : "..."
-                          : ar
-                            ? "إرسال"
-                            : "Send"}
+                          : isCorrectionMode
+                            ? ar
+                              ? "إرسال التصحيح"
+                              : "Send correction"
+                            : ar
+                              ? "إرسال"
+                              : "Send"}
                       </AppText>
                     </Pressable>
                   </View>
-                  {!stagedAttachment && replyDraft.length > WHATSAPP_MAX_REPLY_LENGTH - 300 ? (
+                  {!stagedAttachment && activeComposerText.length > activeMaxLength - 300 ? (
                     <AppText
                       variant="caption"
                       tone="tertiary"
@@ -2289,7 +2720,7 @@ export function StaffWhatsAppInboxScreen({
                       latinDigits
                       align={textAlign}
                     >
-                      {`${replyDraft.length}/${WHATSAPP_MAX_REPLY_LENGTH}`}
+                      {`${activeComposerText.length}/${activeMaxLength}`}
                     </AppText>
                   ) : null}
                 </>
@@ -2646,6 +3077,81 @@ export function StaffWhatsAppInboxScreen({
           onClose={() => setMediaPreviewTarget(null)}
           onDownloadOrOpen={handleMediaDownloadOrOpen}
         />
+
+        {/* MOB-050: Honest Hide-For-Me-Only Confirmation Sheet (Original stays with customer & audit log) */}
+        <BottomSheet
+          visible={Boolean(hideConfirmMessage)}
+          title={ar ? "إخفاء لديّ فقط؟" : "Hide for you only?"}
+          onClose={() => {
+            if (!hidingMessage) setHideConfirmMessage(null)
+          }}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+        >
+          {hideConfirmMessage ? (
+            <View style={{ gap: 12 }}>
+              <StateBanner
+                tone="warning"
+                message={getWhatsAppHideForMeDisclosure(locale)}
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+              />
+              <View style={styles.diagActionsRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={hidingMessage}
+                  onPress={() => void handleConfirmHideForMe()}
+                  style={[
+                    styles.diagActionBtn,
+                    {
+                      backgroundColor: palette.danger,
+                      borderColor: palette.danger,
+                      opacity: hidingMessage ? 0.6 : 1,
+                    },
+                  ]}
+                >
+                  <AppIcon name="eye-off" size={14} color="#ffffff" />
+                  <AppText
+                    variant="caption"
+                    locale={locale}
+                    resolvedTheme="dark"
+                    style={{ color: "#ffffff", fontWeight: "700" }}
+                  >
+                    {hidingMessage
+                      ? ar
+                        ? "جارٍ الإخفاء..."
+                        : "Hiding..."
+                      : ar
+                        ? "إخفاء لديّ فقط"
+                        : "Hide for me only"}
+                  </AppText>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={hidingMessage}
+                  onPress={() => setHideConfirmMessage(null)}
+                  style={[
+                    styles.diagActionBtn,
+                    {
+                      backgroundColor: palette.card,
+                      borderColor: palette.borderStrong,
+                    },
+                  ]}
+                >
+                  <AppText
+                    variant="caption"
+                    tone="primary"
+                    locale={locale}
+                    resolvedTheme={resolvedTheme}
+                    style={{ fontWeight: "700" }}
+                  >
+                    {ar ? "إلغاء" : "Cancel"}
+                  </AppText>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+        </BottomSheet>
       </KeyboardAvoidingView>
     )
   }
@@ -3397,6 +3903,46 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
+  },
+  bubbleActionsGroup: {
+    alignItems: "center",
+    gap: 5,
+    flexWrap: "wrap",
+  },
+  iconActionPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  hideIconBtn: {
+    width: 24,
+    height: 22,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  hiddenBubbleRow: {
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 2,
+  },
+  emojiBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  emojiBtn: {
+    width: 40,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
   composerWrap: {
     paddingHorizontal: LAYOUT.screenPadding,

@@ -116,6 +116,7 @@ import {
   isValidWhatsAppFilter,
   WHATSAPP_SUMMARY_POLL_MS,
   type PreservedWhatsAppInboxSnapshot,
+  type WhatsAppActionPreviewSim,
   type WhatsAppInboxPreviewSim,
   type WhatsAppReplyPreviewSim,
 } from "./src/staff/whatsappInboxCore"
@@ -664,6 +665,8 @@ export default function App() {
     useState<WhatsAppVoicePreviewSim>("normal")
   const [previewWhatsAppAttachSim, setPreviewWhatsAppAttachSim] =
     useState<WhatsAppAttachmentPreviewSim>("normal")
+  const [previewWhatsAppActionSim, setPreviewWhatsAppActionSim] =
+    useState<WhatsAppActionPreviewSim>("normal")
   const [whatsAppReturnRoute, setWhatsAppReturnRoute] = useState<"staff_home" | "staff_more">(
     "staff_home",
   )
@@ -1100,6 +1103,7 @@ export default function App() {
         const parsedDiagMsgId = diagMsgParam && /^\d+$/.test(diagMsgParam) ? Number(diagMsgParam) : null
         const voiceSimParam = params?.get("voice_sim")
         const attachSimParam = params?.get("attach_sim")
+        const actionSimParam = params?.get("action_sim")
         setPreviewWhatsAppSim(resolvedSim)
         setPreviewWhatsAppOpenId(openParam && openParam.trim() ? openParam.trim() : null)
         setPreviewWhatsAppReplySim(
@@ -1127,6 +1131,14 @@ export default function App() {
             attachSimParam === "preview_image" ||
             attachSimParam === "network_error"
             ? attachSimParam
+            : "normal",
+        )
+        setPreviewWhatsAppActionSim(
+          actionSimParam === "correction" ||
+            actionSimParam === "hide_confirm" ||
+            actionSimParam === "emoji_open" ||
+            actionSimParam === "hidden_msg"
+            ? actionSimParam
             : "normal",
         )
         setPreservedWhatsAppInbox({
@@ -4553,6 +4565,7 @@ export default function App() {
           initialDiagnosticMessageId={previewWhatsAppDiagMsgId}
           initialVoicePreviewSim={previewWhatsAppVoiceSim}
           initialAttachmentPreviewSim={previewWhatsAppAttachSim}
+          initialActionPreviewSim={previewWhatsAppActionSim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

@@ -1177,6 +1177,149 @@ export class WhatsAppReplyController {
   }
 }
 
+// ── MOB-050: Separate Correction, Hide-For-Me Only & Quick Cursor Emojis ──
+
+export const WHATSAPP_QUICK_EMOJIS = ["✅", "🚢", "📦", "📄", "🌹"] as const
+export type WhatsAppQuickEmoji = (typeof WHATSAPP_QUICK_EMOJIS)[number]
+
+export type WhatsAppActionPreviewSim =
+  | "normal"
+  | "correction"
+  | "hide_confirm"
+  | "emoji_open"
+  | "hidden_msg"
+
+export interface WhatsAppCorrectionTarget {
+  messageId: number
+  originalBody: string
+  previewLabel: string
+}
+
+export function getWhatsAppCorrectionPrefix(locale: AppLocale): string {
+  return locale === "ar" ? "تصحيح: " : "Correction: "
+}
+
+export function getWhatsAppCorrectionMaxInputLength(locale: AppLocale): number {
+  return WHATSAPP_MAX_REPLY_LENGTH - getWhatsAppCorrectionPrefix(locale).length
+}
+
+/**
+ * Mirrors `WhatsAppInbox.tsx` line 247:
+ * Only confirmed outgoing TEXT messages (`accepted`, `sent`, `delivered`, `read`) within an
+ * active reply window can have a separate linked correction sent for them.
+ */
+export function canCorrectWhatsAppMessage(
+  detail: Pick<WhatsAppConversationDetail, "canReply" | "state" | "replyUntil" | "messages"> | null,
+  message: Pick<WhatsAppMessageItem, "messageId" | "direction" | "kind" | "delivery">,
+  nowMs = Date.now(),
+): boolean {
+  if (!detail || resolveWhatsAppReplyBlockReason(detail, nowMs) !== null) return false
+  if (!Number.isSafeInteger(message.messageId) || message.messageId <= 0) return false
+  if (message.direction !== "out" || message.kind !== "text") return false
+  return Boolean(message.delivery && CONFIRMED_QUOTABLE_OUTGOING.has(message.delivery))
+}
+
+export function buildWhatsAppCorrectionTarget(
+  message: Pick<WhatsAppMessageItem, "messageId" | "body">,
+): WhatsAppCorrectionTarget {
+  const original = message.body.trim()
+  return {
+    messageId: message.messageId,
+    originalBody: original,
+    previewLabel: original.slice(0, 120),
+  }
+}
+
+/**
+ * Builds the exact separate correction text payload (`تصحيح: ...` / `Correction: ...`)
+ * linked via `x-quote-id` to the original message — NEVER alters the original message!
+ */
+export function buildWhatsAppCorrectionPayload(
+  revisedBody: string,
+  locale: AppLocale,
+): { valid: true; fullText: string } | { valid: false; reason: "empty" | "too_long" } {
+  const trimmed = revisedBody.trim()
+  if (!trimmed) return { valid: false, reason: "empty" }
+  const fullText = `${getWhatsAppCorrectionPrefix(locale)}${trimmed}`
+  if (fullText.length > WHATSAPP_MAX_REPLY_LENGTH) {
+    return { valid: false, reason: "too_long" }
+  }
+  return { valid: true, fullText }
+}
+
+/**
+ * Honest disclosure notices (`MOB-050 AC`): NEVER promise editing or deleting for everyone!
+ */
+export function getWhatsAppCorrectionDisclosure(locale: AppLocale): string {
+  return locale === "ar"
+    ? "سيصل التصحيح كرسالة جديدة مرتبطة بالأصل، وسيظل الأصل عند العميل وفي سجل التدقيق."
+    : "This sends a separate correction linked to the original. The original remains with the customer and in the audit log."
+}
+
+export function getWhatsAppHideForMeDisclosure(locale: AppLocale): string {
+  return locale === "ar"
+    ? "سيتم إخفاء هذه الرسالة من عرضك فقط. تظل الرسالة الأصلية عند العميل وبقية الفريق وفي سجل التدقيق."
+    : "This hides the message from your view only. The original remains with the customer, your team, and the audit log."
+}
+
+export function canHideWhatsAppMessageForMe(
+  message: Pick<WhatsAppMessageItem, "messageId" | "kind">,
+): boolean {
+  return Number.isSafeInteger(message.messageId) && message.messageId > 0 && message.kind !== "hidden"
+}
+
+/**
+ * Applies per-actor hide locally (`kind: "hidden", body: ""`) mirroring `WhatsAppInbox.tsx` line 144.
+ * Strictly affects only the current staff member's local view; server audit records `hide:{actor}:{mid}`.
+ */
+export function applyHiddenWhatsAppMessageForMe(
+  detail: WhatsAppConversationDetail | null,
+  messageId: number,
+): WhatsAppConversationDetail | null {
+  if (!detail) return null
+  return {
+    ...detail,
+    messages: detail.messages.map((m) =>
+      m.messageId === messageId ? { ...m, kind: "hidden", body: "" } : m,
+    ),
+  }
+}
+
+/**
+ * Inserts one of the quick WhatsApp emojis (`✅`, `🚢`, `📦`, `📄`, `🌹`) at the exact cursor
+ * selection `[start, end]`, respecting `maxLength`, and advances cursor directly past the symbol.
+ */
+export function insertWhatsAppEmojiAtSelection(params: {
+  text: string
+  symbol: string
+  selectionStart: number
+  selectionEnd: number
+  maxLength?: number
+}): {
+  inserted: boolean
+  text: string
+  nextSelection: { start: number; end: number }
+} {
+  const maxLen = params.maxLength ?? WHATSAPP_MAX_REPLY_LENGTH
+  const len = params.text.length
+  const start = Math.max(0, Math.min(len, Math.floor(params.selectionStart)))
+  const end = Math.max(start, Math.min(len, Math.floor(params.selectionEnd)))
+  const next = params.text.slice(0, start) + params.symbol + params.text.slice(end)
+  if (next.length > maxLen) {
+    return {
+      inserted: false,
+      text: params.text,
+      nextSelection: { start, end },
+    }
+  }
+  const cursor = start + params.symbol.length
+  return {
+    inserted: true,
+    text: next,
+    nextSelection: { start: cursor, end: cursor },
+  }
+}
+
 // ── MOB-047: Delivery Marks, Confirmed Status Rules, English Diagnostics & Secret Redaction ──
 
 export type WhatsAppDeliveryState =

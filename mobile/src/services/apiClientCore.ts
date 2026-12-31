@@ -2115,6 +2115,27 @@ export class NileLinkHttpClient {
     return (body ?? { result: "unknown" }) as { result?: string }
   }
 
+  /**
+   * MOB-050: Hide a WhatsApp message strictly for the authenticated staff member's own view
+   * (`POST /api/admin/whatsapp/conversations/{id}?message={messageId}` with `x-nilelink-action: hide`).
+   * Original message remains untouched for the customer, other staff, and the `wa_audit` log.
+   */
+  async hideWhatsAppMessageForMe(
+    conversationId: string,
+    messageId: number,
+  ): Promise<{ ok?: boolean }> {
+    return this.execute<{ ok?: boolean }>(
+      `/api/admin/whatsapp/conversations/${encodeURIComponent(
+        conversationId,
+      )}?message=${encodeURIComponent(String(messageId))}`,
+      {
+        method: "POST",
+        headers: { "x-nilelink-action": "hide" },
+      },
+      { operation: "admin.whatsapp.conversations.hide" },
+    )
+  }
+
   /** MOB-043: Read-only Employee Mailbox connection status (`GET /api/admin/mailbox?action=status`). */
   async getMailboxStatus(): Promise<Record<string, unknown>> {
     return this.execute<Record<string, unknown>>(

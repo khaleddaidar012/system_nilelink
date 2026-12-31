@@ -704,6 +704,9 @@ export default function App() {
   const [previewMailboxReader, setPreviewMailboxReader] = useState<"none" | "fullscreen" | "print">("none")
   const [previewMailboxCompose, setPreviewMailboxCompose] = useState<"none" | "new" | "reply" | "reply_all">("none")
   const [previewMailboxComposeSim, setPreviewMailboxComposeSim] = useState<"normal" | "two_replies" | "uncertain">("normal")
+  const [previewMailboxSigOpen, setPreviewMailboxSigOpen] = useState<boolean>(false)
+  const [previewMailboxPersonalActive, setPreviewMailboxPersonalActive] = useState<boolean>(false)
+  const [previewMailboxEditPersonal, setPreviewMailboxEditPersonal] = useState<boolean>(false)
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
   const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
@@ -1251,6 +1254,9 @@ export default function App() {
             ? composeSimParam
             : "normal",
         )
+        setPreviewMailboxSigOpen(params?.get("sig_preview") === "1")
+        setPreviewMailboxPersonalActive(params?.get("personal") === "1")
+        setPreviewMailboxEditPersonal(params?.get("edit_personal") === "1")
         setMailboxReturnRoute("staff_home")
         setDeniedReason(null)
         setSession({
@@ -4786,6 +4792,9 @@ export default function App() {
           initialReaderOverlay={previewMailboxReader}
           initialComposeMode={previewMailboxCompose}
           initialComposeSim={previewMailboxComposeSim}
+          initialSigPreviewOpen={previewMailboxSigOpen}
+          initialPersonalActive={previewMailboxPersonalActive}
+          initialEditPersonalOpen={previewMailboxEditPersonal}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

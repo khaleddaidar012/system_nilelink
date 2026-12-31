@@ -17,8 +17,9 @@
  */
 
 import type { AppLocale } from "../i18n/translations"
-import type { MailAddress, MailMessage, ThreadMessage } from "./mailboxCore"
+import type { MailAddress, MailMessage, MailboxPersonalDetails, ThreadMessage } from "./mailboxCore"
 import { escapeHtmlText } from "./mailboxEmailRenderCore"
+import { getNileLinkMailboxSignature } from "./mailboxSignatureCore"
 
 export const MAILBOX_MAX_RECIPIENTS_PER_FIELD = 20
 export const MAILBOX_MAX_ATTACHMENTS = 5
@@ -444,34 +445,38 @@ export function buildPreviewEmailSignature(params: {
   employeeEmail?: string | null
   employeeTitle?: string | null
   employeePhone?: string | null
+  includePersonal?: boolean
+  personal?: MailboxPersonalDetails | null
 }): { text: string; html: string } {
-  const ar = params.locale === "ar"
-  const name = params.employeeName?.trim() || (ar ? "فريق نايل لينك لوجستكس" : "NileLink Logistics Team")
-  const title = params.employeeTitle?.trim() || (ar ? "عمليات الشحن والتخليص الجمركي" : "Freight & Customs Operations")
-  const email = params.employeeEmail?.trim() || "operations@nilelinklogistics.com"
-  const phone = params.employeePhone?.trim() || "+20 100 001 8549"
-
-  const text = `${name} — ${title}\nNileLink Logistics\n${email} · ${phone}\nhttps://nilelinklogistics.com`
-  const html =
-    `<div data-nilelink-signature="1" dir="${ar ? "rtl" : "ltr"}" style="margin-top:14px;padding-top:10px;border-top:1.5px solid #e2d9d1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,Arial,sans-serif;font-size:12px;line-height:1.6;color:#5a4f46">` +
-    `<div style="font-weight:700;color:#1e1b18">${escapeHtmlText(name)}</div>` +
-    `<div>${escapeHtmlText(title)} · <strong style="color:#b34c2a">NileLink Logistics</strong></div>` +
-    `<div><a href="mailto:${escapeHtmlText(email)}" target="_blank" rel="noopener noreferrer">${escapeHtmlText(email)}</a> · ` +
-    `<a href="tel:${escapeHtmlText(phone.replace(/\s+/g, ""))}" target="_blank" rel="noopener noreferrer">${escapeHtmlText(phone)}</a> · ` +
-    `<a href="https://nilelinklogistics.com" target="_blank" rel="noopener noreferrer">nilelinklogistics.com</a></div>` +
-    `</div>`
-
-  return { text, html }
+  const employee: MailboxPersonalDetails | null = params.includePersonal
+    ? params.personal ??
+      (params.employeeName
+        ? {
+            name: params.employeeName,
+            title: params.employeeTitle || "",
+            phone: params.employeePhone || "",
+            email: params.employeeEmail || undefined,
+          }
+        : null)
+    : null
+  const rendered = getNileLinkMailboxSignature({
+    preview: true,
+    employee,
+    fallbackEmail: params.employeeEmail,
+  })
+  return { text: rendered.text, html: rendered.html }
 }
 
 /**
  * Mirrors server `handler.ts` lines 106-116 (`sentBody: { text, html }`) for isolated web preview
- * so immediate replies show BOTH their text AND rendered signature right away without refreshing!
+ * so immediate replies show BOTH their text AND authentic English Light NileLink signature!
  */
 export function buildPreviewAcceptedSentBody(params: {
   text: string
   quote?: string
   includeSignature: boolean
+  includePersonal?: boolean
+  personal?: MailboxPersonalDetails | null
   locale: AppLocale
   employeeName?: string | null
   employeeEmail?: string | null
@@ -486,6 +491,8 @@ export function buildPreviewAcceptedSentBody(params: {
         employeeEmail: params.employeeEmail,
         employeeTitle: params.employeeTitle,
         employeePhone: params.employeePhone,
+        includePersonal: params.includePersonal,
+        personal: params.personal,
       })
     : null
 

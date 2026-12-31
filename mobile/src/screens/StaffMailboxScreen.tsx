@@ -47,6 +47,11 @@ import {
   type MailboxReadableMessage,
 } from "../components/staff/MailboxEmailViewerComponents"
 import { MailboxComposeSheet } from "../components/staff/MailboxComposeSheet"
+import { MailboxPersonalDetailsControls } from "../components/staff/MailboxPersonalDetailsModal"
+import {
+  getNileLinkMailboxSignature,
+  type PersonalDetailsInput,
+} from "../staff/mailboxSignatureCore"
 import {
   buildMailboxSendDraft,
   buildOptimisticSentThreadMessage,
@@ -114,6 +119,9 @@ export interface StaffMailboxScreenProps {
   initialReaderOverlay?: "none" | "fullscreen" | "print"
   initialComposeMode?: "none" | "new" | "reply" | "reply_all"
   initialComposeSim?: "normal" | "two_replies" | "uncertain"
+  initialSigPreviewOpen?: boolean
+  initialPersonalActive?: boolean
+  initialEditPersonalOpen?: boolean
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -152,6 +160,9 @@ export function StaffMailboxScreen({
   initialReaderOverlay = "none",
   initialComposeMode = "none",
   initialComposeSim = "normal",
+  initialSigPreviewOpen = false,
+  initialPersonalActive = false,
+  initialEditPersonalOpen = false,
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -236,6 +247,8 @@ export function StaffMailboxScreen({
   const [composeError, setComposeError] = useState<string | null>(null)
   const [quickReplyText, setQuickReplyText] = useState<string>("")
   const [quickReplySig, setQuickReplySig] = useState<boolean>(true)
+  const [quickSigPreviewOpen, setQuickSigPreviewOpen] = useState<boolean>(initialSigPreviewOpen)
+  const [personalEnabled, setPersonalEnabled] = useState<boolean>(initialPersonalActive)
   const [quickReplySending, setQuickReplySending] = useState<boolean>(false)
   const [quickReplyUncertainId, setQuickReplyUncertainId] = useState<string | null>(null)
   const quickAttemptGuardRef = useRef<MailboxSendAttemptGuard>(new MailboxSendAttemptGuard())
@@ -928,6 +941,44 @@ export function StaffMailboxScreen({
     viewMode,
   ])
 
+  const handleSavePersonalDetails = useCallback(
+    async (values: PersonalDetailsInput) => {
+      if (Platform.OS === "web") {
+        await new Promise((r) => setTimeout(r, 80))
+        setStatus((prev) =>
+          prev
+            ? {
+                ...prev,
+                personal: {
+                  ...values,
+                  email: prev.email || undefined,
+                  chatQuery: values.phone
+                    ? "?staff=usr_staff_me&key=preview_signed_chat_token"
+                    : "",
+                },
+              }
+            : prev,
+        )
+        return
+      }
+      const res = await apiClient.saveMailboxPersonalDetails(values)
+      if (res.personal) {
+        setStatus((prev) => (prev ? { ...prev, personal: res.personal } : prev))
+      }
+    },
+    [apiClient],
+  )
+
+  const quickPreviewSig = useMemo(
+    () =>
+      getNileLinkMailboxSignature({
+        preview: true,
+        employee: personalEnabled && quickReplySig ? status?.personal ?? null : null,
+        fallbackEmail: status?.email ?? null,
+      }),
+    [personalEnabled, quickReplySig, status?.email, status?.personal],
+  )
+
   const openComposeModal = (
     mode: "new" | "reply" | "reply_all",
     targetMsg?: (MailMessage & { folder?: string; uidValidity?: string; outgoing?: boolean }) | null,
@@ -947,6 +998,7 @@ export function StaffMailboxScreen({
         ownEmail: status?.email,
         fallbackFolder: folder,
         fallbackUidValidity: listing?.uidValidity,
+        includePersonal: personalEnabled,
       }),
     )
   }
@@ -984,6 +1036,8 @@ export function StaffMailboxScreen({
           text: composeDraft.text,
           quote: composeDraft.quote,
           includeSignature: composeDraft.includeSignature,
+          includePersonal: personalEnabled && composeDraft.includeSignature,
+          personal: status?.personal ?? null,
           locale,
           employeeName: status?.employeeName,
           employeeEmail: status?.email,
@@ -1019,7 +1073,7 @@ export function StaffMailboxScreen({
         text: composeDraft.text,
         quote: composeDraft.quote,
         includeSignature: composeDraft.includeSignature,
-        includePersonal: composeDraft.includePersonal,
+        includePersonal: personalEnabled && composeDraft.includeSignature,
         locale: ar ? "ar" : "en",
         reply: composeDraft.reply,
         attachments: composeDraft.attachments.map((a) => ({
@@ -1129,6 +1183,8 @@ export function StaffMailboxScreen({
         const previewBody = buildPreviewAcceptedSentBody({
           text: trimmed,
           includeSignature: quickReplySig,
+          includePersonal: personalEnabled && quickReplySig,
+          personal: status?.personal ?? null,
           locale,
           employeeName: status?.employeeName,
           employeeEmail: status?.email,
@@ -1164,7 +1220,7 @@ export function StaffMailboxScreen({
         subject,
         text: trimmed,
         includeSignature: quickReplySig,
-        includePersonal: false,
+        includePersonal: personalEnabled && quickReplySig,
         locale: ar ? "ar" : "en",
         ...(savedSource
           ? {
@@ -1715,7 +1771,7 @@ export function StaffMailboxScreen({
           </ScrollView>
         ) : null}
 
-        {/* MOB-053: Inline Quick Reply Composer (Thread View) OR Quick Reply/Reply All Footer (Single View) */}
+        {/* MOB-053 + MOB-054: Inline Quick Reply Composer + Employee Personal Details + Light Signature Preview */}
         {activeThread ? (
           <View
             style={[
@@ -1733,6 +1789,61 @@ export function StaffMailboxScreen({
                 </AppText>
               ) : null}
             </View>
+
+            {/* Employee Personal Details (`بياناتي` / `تعديل`) + Signature Preview Toggle */}
+            <View style={[styles.quickSigToolbar, { flexDirection: rowDirection }]}>
+              <MailboxPersonalDetailsControls
+                personal={status?.personal ?? null}
+                employeeName={status?.employeeName ?? null}
+                workEmail={status?.email ?? null}
+                active={personalEnabled && quickReplySig}
+                disabled={quickReplySending}
+                initialEditorOpen={initialEditPersonalOpen && !composeDraft}
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                onToggleActive={(nextOn) => {
+                  setPersonalEnabled(nextOn)
+                  if (nextOn) setQuickReplySig(true)
+                }}
+                onSavePersonal={handleSavePersonalDetails}
+              />
+
+              {quickReplySig ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setQuickSigPreviewOpen((v) => !v)}
+                  style={[
+                    styles.quickPreviewToggle,
+                    { backgroundColor: palette.card, borderColor: palette.borderStrong },
+                  ]}
+                >
+                  <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} style={{ fontSize: 11, fontWeight: "600" }}>
+                    {quickSigPreviewOpen
+                      ? ar
+                        ? "إخفاء التوقيع"
+                        : "Hide signature"
+                      : ar
+                        ? "معاينة التوقيع"
+                        : "Preview signature"}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {quickReplySig && quickSigPreviewOpen ? (
+              <ScrollView style={styles.quickSigPreviewScroll} nestedScrollEnabled>
+                <IsolatedEmailBody
+                  html={quickPreviewSig.html}
+                  text={quickPreviewSig.text}
+                  title={ar ? "معاينة التوقيع الاحترافي" : "Professional signature preview"}
+                  emptyText=""
+                  mode="inline"
+                  locale="en"
+                  resolvedTheme="light"
+                />
+              </ScrollView>
+            ) : null}
+
             <View style={[styles.quickReplyRow, { flexDirection: rowDirection }]}>
               <TextInput
                 value={quickReplyText}
@@ -1818,6 +1929,10 @@ export function StaffMailboxScreen({
           draft={composeDraft}
           ownEmail={status?.email ?? null}
           employeeName={status?.employeeName ?? null}
+          personal={status?.personal ?? null}
+          personalActive={personalEnabled}
+          initialSigPreviewOpen={initialSigPreviewOpen}
+          initialEditPersonalOpen={initialEditPersonalOpen && Boolean(composeDraft)}
           sending={composeSending}
           uncertainLocked={composeUncertain}
           errorMessage={composeError}
@@ -1827,6 +1942,8 @@ export function StaffMailboxScreen({
             setComposeDraft(next)
             if (composeError) setComposeError(null)
           }}
+          onTogglePersonal={(nextOn) => setPersonalEnabled(nextOn)}
+          onSavePersonal={handleSavePersonalDetails}
           onSubmit={() => void handleSubmitComposeDraft()}
           onClose={() => {
             setComposeDraft(null)
@@ -2675,12 +2792,16 @@ export function StaffMailboxScreen({
         </>
       )}
 
-      {/* MOB-053: Full Compose / Reply / Reply All Modal */}
+      {/* MOB-053 + MOB-054: Full Compose / Reply / Reply All Modal */}
       <MailboxComposeSheet
         visible={Boolean(composeDraft)}
         draft={composeDraft}
         ownEmail={status?.email ?? null}
         employeeName={status?.employeeName ?? null}
+        personal={status?.personal ?? null}
+        personalActive={personalEnabled}
+        initialSigPreviewOpen={initialSigPreviewOpen}
+        initialEditPersonalOpen={initialEditPersonalOpen && Boolean(composeDraft)}
         sending={composeSending}
         uncertainLocked={composeUncertain}
         errorMessage={composeError}
@@ -2690,6 +2811,8 @@ export function StaffMailboxScreen({
           setComposeDraft(next)
           if (composeError) setComposeError(null)
         }}
+        onTogglePersonal={(nextOn) => setPersonalEnabled(nextOn)}
+        onSavePersonal={handleSavePersonalDetails}
         onSubmit={() => void handleSubmitComposeDraft()}
         onClose={() => {
           setComposeDraft(null)
@@ -3019,6 +3142,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
+  },
+  quickSigToolbar: {
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  quickPreviewToggle: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  quickSigPreviewScroll: {
+    maxHeight: 240,
   },
   quickReplyRow: {
     alignItems: "flex-end",

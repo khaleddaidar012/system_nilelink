@@ -2246,6 +2246,45 @@ export class NileLinkHttpClient {
     return `${this.baseUrl}/api/admin/mailbox?${query.toString()}`
   }
 
+  /** MOB-054: Save employee signature personal details (`POST /api/admin/mailbox` `{ action: "personal" }`). */
+  async saveMailboxPersonalDetails(details: {
+    name: string
+    title: string
+    phone: string
+  }): Promise<{
+    personal?: {
+      name: string
+      title: string
+      phone: string
+      email?: string
+      chatQuery?: string
+    }
+  }> {
+    return this.execute<{
+      personal?: {
+        name: string
+        title: string
+        phone: string
+        email?: string
+        chatQuery?: string
+      }
+    }>(
+      "/api/admin/mailbox",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          action: "personal",
+          details: {
+            name: details.name,
+            title: details.title,
+            phone: details.phone,
+          },
+        }),
+      },
+      { operation: "admin.mailbox.personal" },
+    )
+  }
+
   /**
    * MOB-053: Send new email, quick reply, full reply, or Reply All (`POST /api/admin/mailbox` `{ action: "send" }`).
    * Strictly single-attempt with a stable UUID `requestId` — NEVER auto-retries on ambiguous/uncertain

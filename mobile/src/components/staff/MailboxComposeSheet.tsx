@@ -25,9 +25,10 @@ import { AppIcon } from "../ui/AppIcon"
 import { AppText } from "../ui/AppText"
 import { StateBanner } from "../ui"
 import { IsolatedEmailBody } from "./MailboxEmailViewerComponents"
+import { MailboxPersonalDetailsControls } from "./MailboxPersonalDetailsModal"
 import { isRtlLocale, type AppLocale } from "../../i18n/translations"
+import type { MailboxPersonalDetails } from "../../staff/mailboxCore"
 import {
-  buildPreviewEmailSignature,
   buildRecipientReviewSummary,
   MAILBOX_MAX_ATTACHMENTS,
   MAILBOX_MAX_ATTACHMENTS_TOTAL_BYTES,
@@ -37,6 +38,10 @@ import {
   type MailboxComposeDraft,
   type MailboxDraftAttachment,
 } from "../../staff/mailboxComposeCore"
+import {
+  getNileLinkMailboxSignature,
+  type PersonalDetailsInput,
+} from "../../staff/mailboxSignatureCore"
 import {
   getPalette,
   LAYOUT,
@@ -49,12 +54,18 @@ export interface MailboxComposeSheetProps {
   draft: MailboxComposeDraft | null
   ownEmail: string | null
   employeeName: string | null
+  personal?: MailboxPersonalDetails | null
+  personalActive?: boolean
+  initialSigPreviewOpen?: boolean
+  initialEditPersonalOpen?: boolean
   sending: boolean
   uncertainLocked: boolean
   errorMessage: string | null
   locale: AppLocale
   resolvedTheme: ResolvedTheme
   onChangeDraft: (next: MailboxComposeDraft) => void
+  onTogglePersonal?: (nextActive: boolean) => void
+  onSavePersonal?: (values: PersonalDetailsInput) => Promise<void>
   onSubmit: () => void
   onClose: () => void
 }
@@ -67,12 +78,18 @@ export function MailboxComposeSheet({
   draft,
   ownEmail,
   employeeName,
+  personal = null,
+  personalActive = false,
+  initialSigPreviewOpen = false,
+  initialEditPersonalOpen = false,
   sending,
   uncertainLocked,
   errorMessage,
   locale,
   resolvedTheme,
   onChangeDraft,
+  onTogglePersonal,
+  onSavePersonal,
   onSubmit,
   onClose,
 }: MailboxComposeSheetProps) {
@@ -84,7 +101,7 @@ export function MailboxComposeSheet({
 
   const [attaching, setAttaching] = useState(false)
   const [localAttachError, setLocalAttachError] = useState<string | null>(null)
-  const [showSigPreview, setShowSigPreview] = useState(false)
+  const [showSigPreview, setShowSigPreview] = useState<boolean>(initialSigPreviewOpen)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const review = useMemo(() => {
@@ -106,14 +123,16 @@ export function MailboxComposeSheet({
     })
   }, [draft, ownEmail])
 
+  const effectivePersonalActive = Boolean(personalActive && draft?.includeSignature)
+
   const previewSig = useMemo(
     () =>
-      buildPreviewEmailSignature({
-        locale,
-        employeeName,
-        employeeEmail: ownEmail,
+      getNileLinkMailboxSignature({
+        preview: true,
+        employee: effectivePersonalActive ? personal : null,
+        fallbackEmail: ownEmail,
       }),
-    [employeeName, locale, ownEmail],
+    [effectivePersonalActive, ownEmail, personal],
   )
 
   const totalAttachBytes = useMemo(
@@ -563,7 +582,7 @@ export function MailboxComposeSheet({
                 />
               </View>
 
-              {/* Signature Toggle + Expandable Preview */}
+              {/* Signature Toggle + My Details (`بياناتي` / `تعديل`) + Live Light English Preview */}
               <View style={[styles.sigRow, { flexDirection: rowDirection }]}>
                 <Pressable
                   accessibilityRole="button"
@@ -604,6 +623,28 @@ export function MailboxComposeSheet({
                   </AppText>
                 </Pressable>
 
+                {onTogglePersonal && onSavePersonal ? (
+                  <MailboxPersonalDetailsControls
+                    personal={personal}
+                    employeeName={employeeName}
+                    workEmail={ownEmail}
+                    active={effectivePersonalActive}
+                    disabled={disabledFields}
+                    initialEditorOpen={initialEditPersonalOpen}
+                    locale={locale}
+                    resolvedTheme={resolvedTheme}
+                    onToggleActive={(nextOn) => {
+                      onTogglePersonal(nextOn)
+                      if (nextOn && !draft.includeSignature) {
+                        onChangeDraft({ ...draft, includeSignature: true, includePersonal: true })
+                      } else {
+                        onChangeDraft({ ...draft, includePersonal: nextOn })
+                      }
+                    }}
+                    onSavePersonal={onSavePersonal}
+                  />
+                ) : null}
+
                 {draft.includeSignature ? (
                   <Pressable
                     accessibilityRole="button"
@@ -630,15 +671,17 @@ export function MailboxComposeSheet({
               </View>
 
               {draft.includeSignature && showSigPreview ? (
-                <IsolatedEmailBody
-                  html={previewSig.html}
-                  text={previewSig.text}
-                  title={ar ? "معاينة التوقيع" : "Signature preview"}
-                  emptyText=""
-                  mode="inline"
-                  locale={locale}
-                  resolvedTheme={resolvedTheme}
-                />
+                <View style={styles.sigPreviewBox}>
+                  <IsolatedEmailBody
+                    html={previewSig.html}
+                    text={previewSig.text}
+                    title={ar ? "معاينة التوقيع الاحترافي" : "Professional signature preview"}
+                    emptyText=""
+                    mode="inline"
+                    locale="en"
+                    resolvedTheme="light"
+                  />
+                </View>
               ) : null}
 
               {/* Attachments Section (up to 5 files / 5 MiB total) */}
@@ -886,6 +929,10 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
+  },
+  sigPreviewBox: {
+    borderRadius: 12,
+    overflow: "hidden",
   },
   toggleChip: {
     alignItems: "center",

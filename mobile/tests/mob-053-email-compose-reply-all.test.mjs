@@ -143,7 +143,7 @@ test("MOB-053 AC #2: two consecutive replies appear immediately with body & sign
   // Immediate content + signature rendered WITHOUT refresh, and uidValidity === "0"
   assert.equal(bubble1.uidValidity, "0")
   assert.match(bubble1.text, /الرد الأول: تم استلام البوليصة/)
-  assert.match(bubble1.html || "", /data-nilelink-signature="1"/)
+  assert.match(bubble1.html || "", /data-nilelink-signature=/)
   assert.match(bubble1.html || "", /NileLink Logistics/)
 
   // Consecutive Reply #2 MUST still reference saved INBOX:501 (NOT optimistic bubble1!)
@@ -175,7 +175,7 @@ test("MOB-053 AC #2: two consecutive replies appear immediately with body & sign
 
   assert.equal(thread.length, 4)
   assert.match(bubble2.text, /الرد الثاني: تم حجز موعد الكشف/)
-  assert.match(bubble2.html || "", /data-nilelink-signature="1"/)
+  assert.match(bubble2.html || "", /data-nilelink-signature=/)
 
   // Draft builder for Reply All preserves saved ref + excludes own email
   const draft = buildMailboxSendDraft({

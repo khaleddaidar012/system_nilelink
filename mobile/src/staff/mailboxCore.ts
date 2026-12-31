@@ -963,6 +963,13 @@ export function createIsolatedWebPreviewMailboxBundle(
       canPrepareQuotation: true,
       unread: emptyMode ? 0 : 2,
       needsServerSetup: false,
+      personal: {
+        name: "Ahmed Tarek",
+        title: "Freight & Customs Operations Lead",
+        phone: "01012345678",
+        email: ownEmail,
+        chatQuery: "?staff=usr_staff_me&key=preview_signed_chat_token",
+      },
     },
     folders,
     listingsByFolder,

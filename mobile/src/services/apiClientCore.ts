@@ -2230,6 +2230,22 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-052: Build authenticated mailbox attachment download URL (`GET /api/admin/mailbox?action=attachment`). */
+  getMailboxAttachmentUrl(params: {
+    folder: string
+    uid: number
+    uidValidity: string
+    index: number
+  }): string {
+    const query = new URLSearchParams()
+    query.set("action", "attachment")
+    query.set("folder", params.folder)
+    query.set("uid", String(params.uid))
+    query.set("uidValidity", params.uidValidity)
+    query.set("index", String(params.index))
+    return `${this.baseUrl}/api/admin/mailbox?${query.toString()}`
+  }
+
   /** MOB-043: Read-only External Quotations per-staff unseen counter (`GET /api/admin/external-quotations?count=1`). */
   async getExternalQuotationsCount(): Promise<{ unread?: number }> {
     return this.execute<{ unread?: number }>(

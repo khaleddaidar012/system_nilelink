@@ -700,6 +700,8 @@ export default function App() {
   const [previewMailboxFolder, setPreviewMailboxFolder] = useState<string>("INBOX")
   const [previewMailboxMode, setPreviewMailboxMode] = useState<MailboxViewMode>("chat")
   const [previewMailboxSettings, setPreviewMailboxSettings] = useState<boolean>(false)
+  const [previewMailboxOpenUid, setPreviewMailboxOpenUid] = useState<number | null>(null)
+  const [previewMailboxReader, setPreviewMailboxReader] = useState<"none" | "fullscreen" | "print">("none")
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
   const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
@@ -1225,10 +1227,16 @@ export default function App() {
         const folderParam = params?.get("folder")
         const modeParam = params?.get("mode")
         const settingsParam = params?.get("settings")
+        const openParam = params?.get("open")
+        const readerParam = params?.get("reader")
         setPreviewMailboxSim(resolvedSim)
         setPreviewMailboxFolder(folderParam && folderParam.trim() ? folderParam.trim() : "INBOX")
         setPreviewMailboxMode(modeParam === "single" ? "single" : "chat")
         setPreviewMailboxSettings(settingsParam === "1" || settingsParam === "true")
+        setPreviewMailboxOpenUid(openParam && /^\d+$/.test(openParam.trim()) ? Number(openParam.trim()) : null)
+        setPreviewMailboxReader(
+          readerParam === "fullscreen" || readerParam === "print" ? readerParam : "none",
+        )
         setMailboxReturnRoute("staff_home")
         setDeniedReason(null)
         setSession({
@@ -4274,6 +4282,8 @@ export default function App() {
             setPreviewMailboxFolder("INBOX")
             setPreviewMailboxMode("chat")
             setPreviewMailboxSettings(false)
+            setPreviewMailboxOpenUid(null)
+            setPreviewMailboxReader("none")
             navigateTo("staff_mailbox")
           }}
           mailboxUnreadCount={mailboxUnreadCount}
@@ -4756,6 +4766,8 @@ export default function App() {
           initialFolder={previewMailboxFolder}
           initialViewMode={previewMailboxMode}
           initialSettingsOpen={previewMailboxSettings}
+          initialOpenUid={previewMailboxOpenUid}
+          initialReaderOverlay={previewMailboxReader}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
@@ -4915,6 +4927,8 @@ export default function App() {
             setPreviewMailboxFolder("INBOX")
             setPreviewMailboxMode("chat")
             setPreviewMailboxSettings(false)
+            setPreviewMailboxOpenUid(null)
+            setPreviewMailboxReader("none")
             navigateTo("staff_mailbox")
           }}
           mailboxUnreadCount={mailboxUnreadCount}

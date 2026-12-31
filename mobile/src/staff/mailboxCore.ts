@@ -679,6 +679,10 @@ export function createIsolatedWebPreviewMailboxBundle(
   const now = Date.now()
   const iso = (minsAgo: number) => new Date(now - minsAgo * 60_000).toISOString()
 
+  // Crisp 24x24 white NL monogram on terracotta #b34c2a PNG data URI for instant offline logo preview
+  const previewLogoPng =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAPElEQVR4nGPY7KP1n5aYYdSCEWgBMiAkjkvtqAVDyAJChg1+C2D8oW0BscGGyzKqpaLBYwG18agFI8ACAB38uVRE3r/DAAAAAElFTkSuQmCC"
+
   const inboxMsg1: MailMessage = {
     uid: 501,
     subject: ar
@@ -694,6 +698,75 @@ export function createIsolatedWebPreviewMailboxBundle(
     text: ar
       ? "مرحبًا فريق نايل لينك،\nمرفق نسخة بوليصة الشحن المحدثة والفاتورة التجارية للشحنة NL-2026-0049.\nيرجى تأكيد موعد الإفراج الجمركي المبدئي.\n\nOn 31 Dec 2026, operations@nilelinklogistics.com wrote:\nتم استلام رقم ACID بنجاح وجارٍ المراجعة."
       : "Hello NileLink team,\nAttached is the revised Bill of Lading and Commercial Invoice for shipment NL-2026-0049.\nPlease confirm the expected customs release date.\n\nOn 31 Dec 2026, operations@nilelinklogistics.com wrote:\nACID reference received and under review.",
+    html: ar
+      ? `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#1e1b18;line-height:1.7">
+  <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #b34c2a;padding-bottom:10px;margin-bottom:12px">
+    <a href="https://nilelinklogistics.com" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#1e1b18;font-weight:700">
+      <img src="${previewLogoPng}" alt="NileLink Logistics" width="24" height="24" style="border-radius:6px;vertical-align:middle" />
+      <span>شركة الزناتي للاستيراد والتصدير</span>
+    </a>
+    <span style="font-size:12px;color:#6b5e54">مرجع: NL-2026-0049</span>
+  </div>
+  <p style="margin:0 0 10px">مرحبًا فريق <strong>نايل لينك لوجستكس</strong>،</p>
+  <p style="margin:0 0 12px">مرفق نسخة بوليصة الشحن المحدثة والفاتورة التجارية للشحنة <strong>NL-2026-0049</strong>. يرجى تأكيد موعد الإفراج الجمركي المبدئي وفق الجدول التالي:</p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin:10px 0 14px">
+    <thead>
+      <tr style="background:#f4ede8;color:#1e1b18">
+        <th style="border:1px solid #d9ccc2;padding:7px;text-align:right">رقم الحاوية</th>
+        <th style="border:1px solid #d9ccc2;padding:7px;text-align:right">الميناء</th>
+        <th style="border:1px solid #d9ccc2;padding:7px;text-align:right">رقم ACID</th>
+        <th style="border:1px solid #d9ccc2;padding:7px;text-align:right">الحالة</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="border:1px solid #e6dcd4;padding:7px;direction:ltr;text-align:right">MSKU9048214</td>
+        <td style="border:1px solid #e6dcd4;padding:7px">ميناء الإسكندرية</td>
+        <td style="border:1px solid #e6dcd4;padding:7px;direction:ltr;text-align:right">20260049188211</td>
+        <td style="border:1px solid #e6dcd4;padding:7px;color:#15803d;font-weight:700">جاهز للمراجعة</td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="margin:0 0 12px">رابط متابعة الشحنة: <a href="https://nilelinklogistics.com/ar/track">https://nilelinklogistics.com/ar/track</a></p>
+  <div data-nilelink-signature="1" style="margin-top:14px;padding-top:10px;border-top:1px solid #e2d9d1;font-size:12px;color:#5a4f46">
+    <strong style="color:#1e1b18">معاذ الزناتي</strong> — مدير الاستيراد<br/>
+    <a href="mailto:moaz@zanaty-trade.com">moaz@zanaty-trade.com</a> · <a href="tel:+201000018549">+20 100 001 8549</a>
+  </div>
+</div>`
+      : `<div dir="ltr" style="font-family:Arial,sans-serif;color:#1e1b18;line-height:1.65">
+  <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #b34c2a;padding-bottom:10px;margin-bottom:12px">
+    <a href="https://nilelinklogistics.com" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#1e1b18;font-weight:700">
+      <img src="${previewLogoPng}" alt="NileLink Logistics" width="24" height="24" style="border-radius:6px;vertical-align:middle" />
+      <span>Zanaty Trading Co.</span>
+    </a>
+    <span style="font-size:12px;color:#6b5e54">Ref: NL-2026-0049</span>
+  </div>
+  <p style="margin:0 0 10px">Hello <strong>NileLink Logistics</strong> team,</p>
+  <p style="margin:0 0 12px">Attached is the revised Bill of Lading and Commercial Invoice for shipment <strong>NL-2026-0049</strong>. Please confirm expected customs release:</p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin:10px 0 14px">
+    <thead>
+      <tr style="background:#f4ede8;color:#1e1b18">
+        <th style="border:1px solid #d9ccc2;padding:7px;text-align:left">Container</th>
+        <th style="border:1px solid #d9ccc2;padding:7px;text-align:left">Port</th>
+        <th style="border:1px solid #d9ccc2;padding:7px;text-align:left">ACID Ref</th>
+        <th style="border:1px solid #d9ccc2;padding:7px;text-align:left">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="border:1px solid #e6dcd4;padding:7px">MSKU9048214</td>
+        <td style="border:1px solid #e6dcd4;padding:7px">Alexandria Port</td>
+        <td style="border:1px solid #e6dcd4;padding:7px">20260049188211</td>
+        <td style="border:1px solid #e6dcd4;padding:7px;color:#15803d;font-weight:700">Ready for Review</td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="margin:0 0 12px">Track shipment: <a href="https://nilelinklogistics.com/en/track">https://nilelinklogistics.com/en/track</a></p>
+  <div data-nilelink-signature="1" style="margin-top:14px;padding-top:10px;border-top:1px solid #e2d9d1;font-size:12px;color:#5a4f46">
+    <strong style="color:#1e1b18">Moaz El-Zanaty</strong> — Import Manager<br/>
+    <a href="mailto:moaz@zanaty-trade.com">moaz@zanaty-trade.com</a> · <a href="tel:+201000018549">+20 100 001 8549</a>
+  </div>
+</div>`,
     attachments: [
       { index: 0, name: "BL_NL20260049_Revised.pdf", size: 320_400, contentType: "application/pdf" },
     ],
@@ -711,8 +784,8 @@ export function createIsolatedWebPreviewMailboxBundle(
     seen: false,
     size: 18_400,
     text: ar
-      ? "السلام عليكم،\nنرجو إرسال عرض سعر لشحنة جوية وزنها 650 كجم من مطار بودونغ إلى مطار القاهرة الدولي."
-      : "Hello,\nPlease quote 650 kg air cargo from PVG (Shanghai) to Cairo International Airport (CAI).",
+      ? "السلام عليكم،\nنرجو إرسال عرض سعر لشحنة جوية وزنها 650 كجم من مطار بودونغ إلى مطار القاهرة الدولي.\nرابط تفاصيل الشحنة: https://nilelinklogistics.com/ar/quote"
+      : "Hello,\nPlease quote 650 kg air cargo from PVG (Shanghai) to Cairo International Airport (CAI).\nReference portal: https://nilelinklogistics.com/en/quote",
     attachments: [],
   }
 
@@ -745,6 +818,10 @@ export function createIsolatedWebPreviewMailboxBundle(
     text: ar
       ? "تم استلام رقم ACID بنجاح وجارٍ مطابقة المستندات مع الجمارك."
       : "ACID reference received and documents are under customs review.",
+    // Short 1-line HTML reply verifying AC #1: compact height with zero giant empty gap!
+    html: ar
+      ? `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;color:#1e1b18">تم استلام رقم ACID بنجاح وجارٍ مطابقة المستندات مع الجمارك.</div>`
+      : `<div dir="ltr" style="font-family:Arial,sans-serif;color:#1e1b18">ACID reference received and documents are under customs review.</div>`,
     attachments: [],
   }
 

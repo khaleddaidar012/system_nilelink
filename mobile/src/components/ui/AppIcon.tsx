@@ -83,6 +83,8 @@ export type AppIconName =
   | "unplug"
   | "shield-alert"
   | "sliders"
+  | "maximize-2"
+  | "printer"
 
 type IconNode = readonly ["path" | "circle" | "rect" | "line" | "polyline" | "polygon", Record<string, string | number>]
 
@@ -1690,6 +1692,17 @@ const ICON_NODES: Record<AppIconName, readonly IconNode[]> = {
         "y2": "22"
       }
     ]
+  ],
+  "maximize-2": [
+    ["polyline", { "points": "15 3 21 3 21 9" }],
+    ["polyline", { "points": "9 21 3 21 3 15" }],
+    ["line", { "x1": "21", "x2": "14", "y1": "3", "y2": "10" }],
+    ["line", { "x1": "3", "x2": "10", "y1": "21", "y2": "14" }]
+  ],
+  "printer": [
+    ["path", { "d": "M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" }],
+    ["path", { "d": "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" }],
+    ["rect", { "x": "6", "y": "14", "width": "12", "height": "8", "rx": "1" }]
   ]
 }
 

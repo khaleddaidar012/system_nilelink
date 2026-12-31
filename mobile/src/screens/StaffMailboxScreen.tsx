@@ -41,6 +41,15 @@ import { isStaffRole, type SessionBootstrapSnapshot } from "../navigation/routin
 import type { NileLinkMobileApiClient } from "../services/apiClient"
 import { NileLinkApiError } from "../services/apiContract"
 import {
+  EmailPrintPreviewModal,
+  FullScreenEmailModal,
+  IsolatedEmailBody,
+  type MailboxReadableMessage,
+} from "../components/staff/MailboxEmailViewerComponents"
+import {
+  shouldHideCompanySignature,
+} from "../staff/mailboxEmailRenderCore"
+import {
   buildMailThreads,
   createIsolatedWebPreviewMailboxBundle,
   formatMailboxDate,
@@ -89,6 +98,8 @@ export interface StaffMailboxScreenProps {
   initialFolder?: string
   initialViewMode?: MailboxViewMode
   initialSettingsOpen?: boolean
+  initialOpenUid?: number | null
+  initialReaderOverlay?: "none" | "fullscreen" | "print"
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -123,6 +134,8 @@ export function StaffMailboxScreen({
   initialFolder = "INBOX",
   initialViewMode = "chat",
   initialSettingsOpen = false,
+  initialOpenUid = null,
+  initialReaderOverlay = "none",
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -172,7 +185,20 @@ export function StaffMailboxScreen({
         null
       : null,
   )
-  const [companionListings, setCompanionListings] = useState<MailListing[]>([])
+  const [companionListings, setCompanionListings] = useState<MailListing[]>(() => {
+    if (Platform.OS !== "web" || !previewBundle) return []
+    const initFolder = initialFolder || "INBOX"
+    if (initFolder.toLowerCase() === "inbox") {
+      return [
+        previewBundle.listingsByFolder["Sent Items"],
+        previewBundle.listingsByFolder.Sent,
+      ].filter((x): x is MailListing => Boolean(x))
+    }
+    if (/^sent items$/i.test(initFolder)) {
+      return previewBundle.listingsByFolder.Sent ? [previewBundle.listingsByFolder.Sent] : []
+    }
+    return []
+  })
   const [loadingList, setLoadingList] = useState<boolean>(Platform.OS !== "web")
   const [refreshingList, setRefreshingList] = useState<boolean>(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -186,8 +212,11 @@ export function StaffMailboxScreen({
   >(null)
   const [readingDetail, setReadingDetail] = useState<boolean>(false)
   const [expandedQuotes, setExpandedQuotes] = useState<Record<string, boolean>>({})
+  const [fullScreenOpen, setFullScreenOpen] = useState<boolean>(false)
+  const [printPreviewMessage, setPrintPreviewMessage] = useState<MailMessage | null>(null)
   const [composeOpen, setComposeOpen] = useState<boolean>(false)
   const [webReadKeys, setWebReadKeys] = useState<Set<string>>(() => new Set())
+  const autoOpenedPreviewUidRef = useRef<string | null>(null)
 
   const listSeqRef = useRef<number>(0)
   const readSeqRef = useRef<number>(0)
@@ -714,15 +743,117 @@ export function StaffMailboxScreen({
   const showMailbox = !denied && Boolean(status?.available && status.connected)
   const hasDetailOpen = Boolean(activeThread || activeSingleMessage || readingDetail)
 
-  // ── Render Reader Detail View (Thread OR Single) ────────────────────────────
+  // MOB-052: Direct web preview auto-open (`?open=501&reader=fullscreen|print`)
+  useEffect(() => {
+    if (Platform.OS !== "web" || !showMailbox || !initialOpenUid) return
+    const key = `${previewSim}:${folder}:${viewMode}:${initialOpenUid}:${initialReaderOverlay}`
+    if (autoOpenedPreviewUidRef.current === key) return
+    const bundle = createIsolatedWebPreviewMailboxBundle(previewSim, locale)
+    if (viewMode === "chat") {
+      const targetThread = threads.find((th) =>
+        th.messages.some((m) => m.uid === initialOpenUid),
+      )
+      if (!targetThread) return
+      autoOpenedPreviewUidRef.current = key
+      setActiveThreadKey(targetThread.key)
+      setActiveSingleMessage(null)
+      const loaded: ThreadMessage[] = targetThread.messages
+        .map((m) => {
+          const full = bundle.messagesByKey[`${m.folder}:${m.uid}`]
+          if (!full) return null
+          return {
+            ...full,
+            folder: m.folder,
+            uidValidity: m.uidValidity,
+            outgoing: m.outgoing,
+          }
+        })
+        .filter((x): x is ThreadMessage => x !== null)
+      setThreadMessages(loaded)
+      if (initialReaderOverlay === "fullscreen") {
+        setFullScreenOpen(true)
+      } else if (initialReaderOverlay === "print" && loaded.length > 0) {
+        const picked = loaded.find((m) => m.uid === initialOpenUid) ?? loaded[loaded.length - 1]
+        setPrintPreviewMessage(picked)
+      }
+      return
+    }
+    const targetItem = singleMessages.find((m) => m.uid === initialOpenUid)
+    if (!targetItem) return
+    const full = bundle.messagesByKey[`${targetItem.folder}:${targetItem.uid}`]
+    if (!full) return
+    autoOpenedPreviewUidRef.current = key
+    setActiveThreadKey(null)
+    setThreadMessages([])
+    setActiveSingleMessage({
+      ...full,
+      folder: targetItem.folder,
+      uidValidity: targetItem.uidValidity,
+    })
+    if (initialReaderOverlay === "fullscreen") {
+      setFullScreenOpen(true)
+    } else if (initialReaderOverlay === "print") {
+      setPrintPreviewMessage(full)
+    }
+  }, [
+    folder,
+    initialOpenUid,
+    initialReaderOverlay,
+    locale,
+    previewSim,
+    showMailbox,
+    singleMessages,
+    threads,
+    viewMode,
+  ])
+
+  const resolveAttachmentUrl = useCallback(
+    (msg: MailboxReadableMessage, attachmentIndex: number): string | null => {
+      if (Platform.OS === "web") return null
+      return apiClient.getMailboxAttachmentUrl({
+        folder: msg.folder,
+        uid: msg.uid,
+        uidValidity: msg.uidValidity ?? "",
+        index: attachmentIndex,
+      })
+    },
+    [apiClient],
+  )
+
+  const handleOpenAttachment = (msg: MailboxReadableMessage, attachmentIndex: number) => {
+    const url = resolveAttachmentUrl(msg, attachmentIndex)
+    if (!url) {
+      setNoticeMsg(
+        ar
+          ? "معاينة الويب المعزولة لا تحمّل مرفقات الخادم الحية. على Android/iOS يُفتح المرفق عبر جلسة الموظف المصرح لها."
+          : "Isolated web preview does not download live server attachments. On Android/iOS this opens via your authenticated staff session.",
+      )
+      return
+    }
+    void Linking.openURL(url).catch(() => {
+      setErrorMsg(
+        ar ? "تعذر فتح المرفق على هذا الجهاز." : "Could not open the attachment on this device.",
+      )
+    })
+  }
+
+  // ── Render Reader Detail View (Thread OR Single — MOB-052 Original HTML + Fullscreen + Print/PDF) ──
   if (showMailbox && hasDetailOpen) {
     const headerTitle = activeThread
       ? activeThread.subject || (ar ? "بدون عنوان" : "No subject")
       : activeSingleMessage?.subject || (ar ? "رسالة بريد" : "Email Message")
+    const readableMessages: MailboxReadableMessage[] = activeThread
+      ? threadMessages
+      : activeSingleMessage
+        ? [activeSingleMessage]
+        : []
+    const defaultPrintTarget: MailMessage | null =
+      activeSingleMessage ??
+      (threadMessages.length > 0 ? threadMessages[threadMessages.length - 1] : null)
 
     return (
       <View style={[styles.root, { backgroundColor: palette.canvas }]}>
-        {/* Detail Header with Back to List + Home */}
+        {/* Detail Header: Back + Subject + Fullscreen + Print/PDF + Home */}
         <View
           style={[
             styles.header,
@@ -734,6 +865,8 @@ export function StaffMailboxScreen({
             accessibilityLabel={ar ? "رجوع لقائمة البريد" : "Back to mailbox list"}
             onPress={() => {
               readSeqRef.current += 1
+              setFullScreenOpen(false)
+              setPrintPreviewMessage(null)
               setActiveThreadKey(null)
               setThreadMessages([])
               setActiveSingleMessage(null)
@@ -751,7 +884,7 @@ export function StaffMailboxScreen({
             />
           </Pressable>
 
-          <View style={{ flex: 1, alignItems: rtl ? "flex-end" : "flex-start" }}>
+          <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }}>
             <AppText
               variant="bodyStrong"
               tone="primary"
@@ -776,18 +909,126 @@ export function StaffMailboxScreen({
             </AppText>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={ar ? "الرئيسية" : "Home"}
-            onPress={onGoHome}
+          <View style={[styles.navBtnsGroup, { flexDirection: rowDirection }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={ar ? "عرض بملء الشاشة" : "Full screen"}
+              disabled={readableMessages.length === 0}
+              onPress={() => setFullScreenOpen(true)}
+              style={[
+                styles.iconBtn,
+                {
+                  backgroundColor: palette.card,
+                  borderColor: palette.borderStrong,
+                  opacity: readableMessages.length === 0 ? 0.45 : 1,
+                },
+              ]}
+            >
+              <AppIcon name="maximize-2" size={15} color={palette.accent} />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={ar ? "طباعة الإيميل / PDF" : "Print email / PDF"}
+              disabled={!defaultPrintTarget}
+              onPress={() => {
+                if (defaultPrintTarget) setPrintPreviewMessage(defaultPrintTarget)
+              }}
+              style={[
+                styles.iconBtn,
+                {
+                  backgroundColor: palette.card,
+                  borderColor: palette.borderStrong,
+                  opacity: !defaultPrintTarget ? 0.45 : 1,
+                },
+              ]}
+            >
+              <AppIcon name="printer" size={15} color={palette.textPrimary} />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={ar ? "الرئيسية" : "Home"}
+              onPress={onGoHome}
+              style={[
+                styles.iconBtn,
+                { backgroundColor: palette.card, borderColor: palette.borderStrong },
+              ]}
+            >
+              <AppIcon name="home" size={16} color={palette.textPrimary} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Quick Reader Actions Bar: Fullscreen + Print / Save PDF */}
+        {!readingDetail && readableMessages.length > 0 ? (
+          <View
             style={[
-              styles.iconBtn,
-              { backgroundColor: palette.card, borderColor: palette.borderStrong },
+              styles.readerActionBar,
+              {
+                flexDirection: rowDirection,
+                backgroundColor: palette.surface,
+                borderBottomColor: palette.border,
+              },
             ]}
           >
-            <AppIcon name="home" size={17} color={palette.textPrimary} />
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setFullScreenOpen(true)}
+              style={[
+                styles.readerActionPill,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.card,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+            >
+              <AppIcon name="maximize-2" size={13} color={palette.accent} />
+              <AppText
+                variant="caption"
+                tone="primary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={{ fontWeight: "700" }}
+              >
+                {ar ? "ملء الشاشة" : "Full screen"}
+              </AppText>
+            </Pressable>
+
+            {defaultPrintTarget ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setPrintPreviewMessage(defaultPrintTarget)}
+                style={[
+                  styles.readerActionPill,
+                  {
+                    flexDirection: rowDirection,
+                    backgroundColor: palette.card,
+                    borderColor: palette.borderStrong,
+                  },
+                ]}
+              >
+                <AppIcon name="printer" size={13} color={palette.textPrimary} />
+                <AppText
+                  variant="caption"
+                  tone="primary"
+                  locale={locale}
+                  resolvedTheme={resolvedTheme}
+                  style={{ fontWeight: "700" }}
+                >
+                  {ar ? "معاينة الطباعة / PDF" : "Print preview / PDF"}
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {noticeMsg ? (
+          <View style={{ paddingHorizontal: LAYOUT.screenPadding, paddingTop: 8 }}>
+            <StateBanner tone="info" message={noticeMsg} locale={locale} resolvedTheme={resolvedTheme} />
+          </View>
+        ) : null}
 
         {readingDetail ? (
           <View style={styles.stateWrap}>
@@ -797,6 +1038,7 @@ export function StaffMailboxScreen({
           <ScrollView contentContainerStyle={styles.detailScroll}>
             {threadMessages.map((msg) => {
               const key = `${msg.folder}:${msg.uid}`
+              const hasHtml = Boolean(msg.html?.trim())
               const { main, quoted } = stripQuotedEmailReply(msg.text)
               const showQuoted = expandedQuotes[key] === true
               const senderLabel = msg.outgoing
@@ -826,32 +1068,47 @@ export function StaffMailboxScreen({
                       tone="primary"
                       locale={locale}
                       resolvedTheme={resolvedTheme}
+                      numberOfLines={1}
+                      style={{ flex: 1, textAlign }}
                     >
                       {senderLabel}
                     </AppText>
-                    <AppText
-                      variant="caption"
-                      tone="tertiary"
-                      locale="en"
-                      resolvedTheme={resolvedTheme}
-                      latinDigits
-                    >
-                      {formatMailboxDate(msg.date, locale)}
-                    </AppText>
+                    <View style={[styles.rowMetaRight, { flexDirection: rowDirection }]}>
+                      <AppText
+                        variant="caption"
+                        tone="tertiary"
+                        locale="en"
+                        resolvedTheme={resolvedTheme}
+                        latinDigits
+                      >
+                        {formatMailboxDate(msg.date, locale)}
+                      </AppText>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={ar ? "طباعة هذه الرسالة" : "Print this email"}
+                        onPress={() => setPrintPreviewMessage(msg)}
+                        style={[
+                          styles.cardPrintBtn,
+                          { backgroundColor: palette.surface, borderColor: palette.borderStrong },
+                        ]}
+                      >
+                        <AppIcon name="printer" size={12} color={palette.textSecondary} />
+                      </Pressable>
+                    </View>
                   </View>
 
-                  <AppText
-                    variant="body"
-                    tone="primary"
+                  <IsolatedEmailBody
+                    html={msg.html}
+                    text={hasHtml ? msg.text : main || msg.text}
+                    title={msg.subject || headerTitle}
+                    emptyText={ar ? "لا يوجد نص للعرض." : "No displayable text."}
+                    hideCompanySignature={shouldHideCompanySignature(msg.subject)}
+                    mode="inline"
                     locale={locale}
                     resolvedTheme={resolvedTheme}
-                    align={textAlign}
-                    style={{ lineHeight: 22 }}
-                  >
-                    {main || msg.text || (ar ? "لا يوجد نص للعرض." : "No displayable text.")}
-                  </AppText>
+                  />
 
-                  {quoted ? (
+                  {!hasHtml && quoted ? (
                     <Pressable
                       onPress={() =>
                         setExpandedQuotes((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -873,7 +1130,7 @@ export function StaffMailboxScreen({
                     </Pressable>
                   ) : null}
 
-                  {showQuoted && quoted ? (
+                  {!hasHtml && showQuoted && quoted ? (
                     <View
                       style={[
                         styles.quotedEmailBox,
@@ -895,8 +1152,10 @@ export function StaffMailboxScreen({
                   {msg.attachments.length > 0 ? (
                     <View style={[styles.attChipsRow, { flexDirection: rowDirection }]}>
                       {msg.attachments.map((att) => (
-                        <View
+                        <Pressable
                           key={att.index}
+                          accessibilityRole="button"
+                          onPress={() => handleOpenAttachment(msg, att.index)}
                           style={[
                             styles.attChip,
                             { backgroundColor: palette.surface, borderColor: palette.borderStrong },
@@ -906,7 +1165,8 @@ export function StaffMailboxScreen({
                           <AppText variant="caption" tone="primary" locale="en" resolvedTheme={resolvedTheme} latinDigits>
                             {`${att.name} · ${Math.max(1, Math.ceil(att.size / 1024))} KB`}
                           </AppText>
-                        </View>
+                          <AppIcon name="download" size={11} color={palette.textSecondary} />
+                        </Pressable>
                       ))}
                     </View>
                   ) : null}
@@ -936,27 +1196,36 @@ export function StaffMailboxScreen({
                     .map((a) => a.address)
                     .join(", ")}`}
                 </AppText>
+                {activeSingleMessage.cc && activeSingleMessage.cc.length > 0 ? (
+                  <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
+                    {`${ar ? "نسخة: " : "CC: "}${activeSingleMessage.cc.map((a) => a.address).join(", ")}`}
+                  </AppText>
+                ) : null}
                 {activeSingleMessage.date ? (
                   <AppText variant="caption" tone="tertiary" locale="en" resolvedTheme={resolvedTheme} latinDigits align={textAlign}>
                     {formatMailboxDate(activeSingleMessage.date, locale)}
                   </AppText>
                 ) : null}
               </View>
-              <AppText
-                variant="body"
-                tone="primary"
+
+              <IsolatedEmailBody
+                html={activeSingleMessage.html}
+                text={activeSingleMessage.text}
+                title={activeSingleMessage.subject || headerTitle}
+                emptyText={ar ? "لا يوجد نص للعرض." : "No displayable text."}
+                hideCompanySignature={shouldHideCompanySignature(activeSingleMessage.subject)}
+                mode="inline"
                 locale={locale}
                 resolvedTheme={resolvedTheme}
-                align={textAlign}
-                style={{ lineHeight: 22 }}
-              >
-                {activeSingleMessage.text || (ar ? "لا يوجد نص للعرض." : "No displayable text.")}
-              </AppText>
+              />
+
               {activeSingleMessage.attachments.length > 0 ? (
                 <View style={[styles.attChipsRow, { flexDirection: rowDirection }]}>
                   {activeSingleMessage.attachments.map((att) => (
-                    <View
+                    <Pressable
                       key={att.index}
+                      accessibilityRole="button"
+                      onPress={() => handleOpenAttachment(activeSingleMessage, att.index)}
                       style={[
                         styles.attChip,
                         { backgroundColor: palette.surface, borderColor: palette.borderStrong },
@@ -966,7 +1235,8 @@ export function StaffMailboxScreen({
                       <AppText variant="caption" tone="primary" locale="en" resolvedTheme={resolvedTheme} latinDigits>
                         {`${att.name} · ${Math.max(1, Math.ceil(att.size / 1024))} KB`}
                       </AppText>
-                    </View>
+                      <AppIcon name="download" size={11} color={palette.textSecondary} />
+                    </Pressable>
                   ))}
                 </View>
               ) : null}
@@ -984,13 +1254,35 @@ export function StaffMailboxScreen({
             tone="info"
             message={
               ar
-                ? "عرض المحتوى الأصلي والطباعة وملء الشاشة والرد السريع تتوسع تباعًا في MOB-052 وMOB-053."
-                : "Original HTML rendering, print, fullscreen & rich reply follow in MOB-052 and MOB-053."
+                ? "الرد السريع وReply All وCC والتوقيع الاحترافي وشريط تتبع الإرسال تُضاف في MOB-053–MOB-055."
+                : "Quick Reply, Reply All, CC, Signature & Send Progress follow in MOB-053–MOB-055."
             }
             locale={locale}
             resolvedTheme={resolvedTheme}
           />
         </View>
+
+        <FullScreenEmailModal
+          visible={fullScreenOpen}
+          subject={headerTitle}
+          messages={readableMessages}
+          getAttachmentUrl={resolveAttachmentUrl}
+          onRequestPrint={(msg) => {
+            setFullScreenOpen(false)
+            setPrintPreviewMessage(msg)
+          }}
+          onClose={() => setFullScreenOpen(false)}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+        />
+
+        <EmailPrintPreviewModal
+          visible={Boolean(printPreviewMessage)}
+          message={printPreviewMessage}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onClose={() => setPrintPreviewMessage(null)}
+        />
       </View>
     )
   }
@@ -2145,5 +2437,29 @@ const styles = StyleSheet.create({
   detailFooter: {
     padding: 12,
     borderTopWidth: 1,
+  },
+  readerActionBar: {
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+  },
+  readerActionPill: {
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  cardPrintBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
 })

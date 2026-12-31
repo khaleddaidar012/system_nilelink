@@ -79,6 +79,9 @@ export interface TeamOverviewScreenProps {
   /** MOB-051: Employee Mailbox shortcut & live unread count. */
   onOpenMailbox?: () => void
   mailboxUnreadCount?: number | null
+  /** MOB-056: External Quotations shortcut & live per-staff unseen badge. */
+  onOpenExternalQuotations?: () => void
+  externalQuotesUnreadCount?: number | null
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -168,6 +171,8 @@ export function TeamOverviewScreen({
   whatsAppUnreadCount = null,
   onOpenMailbox,
   mailboxUnreadCount = null,
+  onOpenExternalQuotations,
+  externalQuotesUnreadCount = null,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -362,6 +367,10 @@ export function TeamOverviewScreen({
       onOpenMailbox?.()
       return
     }
+    if (dest === "staff_external_quotations") {
+      onOpenExternalQuotations?.()
+      return
+    }
     if (dest === "settings") {
       onOpenSettings()
       return
@@ -522,6 +531,15 @@ export function TeamOverviewScreen({
         icon: "mail",
         ar: "البريد الإلكتروني",
         en: "Mailbox",
+        highlight: true,
+      })
+    }
+    if (canStaffAccessDestination("staff_external_quotations", capabilities)) {
+      items.push({
+        key: "staff_external_quotations",
+        icon: "quotes",
+        ar: "عروض خارجية",
+        en: "External Quotes",
         highlight: true,
       })
     }
@@ -966,9 +984,14 @@ export function TeamOverviewScreen({
               {quickShortcuts.map((sc) => {
                 const isWa = sc.key === "staff_whatsapp_inbox"
                 const isMail = sc.key === "staff_mailbox"
+                const isExtQuotes = sc.key === "staff_external_quotations"
                 const waCount = isWa && whatsAppUnreadCount && whatsAppUnreadCount > 0 ? whatsAppUnreadCount : 0
                 const mailCount = isMail && mailboxUnreadCount && mailboxUnreadCount > 0 ? mailboxUnreadCount : 0
-                const badgeCount = isWa ? waCount : mailCount
+                const extCount =
+                  isExtQuotes && externalQuotesUnreadCount && externalQuotesUnreadCount > 0
+                    ? externalQuotesUnreadCount
+                    : 0
+                const badgeCount = isWa ? waCount : isMail ? mailCount : isExtQuotes ? extCount : 0
                 const badgeBg = isWa ? "#087754" : palette.accent
                 return (
                   <Pressable

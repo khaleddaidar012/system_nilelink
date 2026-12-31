@@ -106,6 +106,7 @@ export type TeamDestinationKey =
   | "staff_accounting"
   | "staff_whatsapp_inbox"
   | "staff_mailbox"
+  | "staff_external_quotations"
   | "staff_messages"
   | "staff_permissions_access"
   | "staff_more"
@@ -370,6 +371,13 @@ export function canStaffAccessDestination(
       )
     case "staff_mailbox":
       return isStaffRole(capabilities.role)
+    case "staff_external_quotations":
+      return Boolean(
+        capabilities.role === "super_admin" ||
+          (!capabilities.readOnly &&
+            capabilities.staffCategory !== "designer" &&
+            capabilities.canReplyExternalQuotes === true),
+      )
     default:
       return false
   }
@@ -384,6 +392,7 @@ export function getVisibleTeamMoreDestinations(
   queues?: StaffOverviewSnapshot["workQueues"] | null,
   whatsAppUnreadCount?: number | null,
   mailboxUnreadCount?: number | null,
+  externalQuotesUnreadCount?: number | null,
 ): TeamMenuDestination[] {
   if (!isStaffRole(capabilities.role)) return []
   const items: TeamMenuDestination[] = []
@@ -397,6 +406,21 @@ export function getVisibleTeamMoreDestinations(
       enSubtitle: "Accounting overview, ledger directory, statements, FX & month close",
       badgeCount: queues?.financials?.openInvoicesCount ?? null,
       section: "finance",
+    })
+  }
+
+  if (canStaffAccessDestination("staff_external_quotations", capabilities)) {
+    items.push({
+      key: "staff_external_quotations",
+      arTitle: "عروض الأسعار الخارجية",
+      enTitle: "External Quotations",
+      arSubtitle: "طلبات التسعير الواردة من الموقع الخارجي وعداد الجديد وتجهيز الرد",
+      enSubtitle: "Public website quote inquiries, per-staff new badge & quotation reply",
+      badgeCount:
+        externalQuotesUnreadCount && externalQuotesUnreadCount > 0
+          ? externalQuotesUnreadCount
+          : null,
+      section: "workspace",
     })
   }
 

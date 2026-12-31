@@ -74,6 +74,8 @@ export interface TeamMoreScreenProps {
   whatsAppUnreadCount?: number | null
   onOpenMailbox?: () => void
   mailboxUnreadCount?: number | null
+  onOpenExternalQuotations?: () => void
+  externalQuotesUnreadCount?: number | null
   onOpenPermissionsAccess?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
@@ -98,6 +100,8 @@ function iconForDestination(key: TeamDestinationKey): AppIconName {
       return "whatsapp"
     case "staff_mailbox":
       return "mail"
+    case "staff_external_quotations":
+      return "quotes"
     case "staff_requests":
       return "send"
     case "staff_documents":
@@ -197,6 +201,8 @@ export function TeamMoreScreen({
   whatsAppUnreadCount = null,
   onOpenMailbox,
   mailboxUnreadCount = null,
+  onOpenExternalQuotations,
+  externalQuotesUnreadCount = null,
   onOpenPermissionsAccess,
   onOpenMessages,
   onOpenNotifications,
@@ -331,8 +337,15 @@ export function TeamMoreScreen({
         snapshot?.workQueues,
         whatsAppUnreadCount,
         mailboxUnreadCount,
+        externalQuotesUnreadCount,
       ),
-    [capabilities, mailboxUnreadCount, snapshot?.workQueues, whatsAppUnreadCount],
+    [
+      capabilities,
+      externalQuotesUnreadCount,
+      mailboxUnreadCount,
+      snapshot?.workQueues,
+      whatsAppUnreadCount,
+    ],
   )
 
   const financeItems = useMemo(
@@ -377,6 +390,10 @@ export function TeamMoreScreen({
     }
     if (item.key === "staff_mailbox" && onOpenMailbox) {
       onOpenMailbox()
+      return
+    }
+    if (item.key === "staff_external_quotations" && onOpenExternalQuotations) {
+      onOpenExternalQuotations()
       return
     }
     if (item.key === "staff_permissions_access" && onOpenPermissionsAccess) {

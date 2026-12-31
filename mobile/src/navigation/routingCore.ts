@@ -59,6 +59,7 @@ export type AppRouteId =
   | "staff_accounting"
   | "staff_whatsapp_inbox"
   | "staff_mailbox"
+  | "staff_external_quotations"
   | "staff_permissions_access"
   | "staff_more"
   | "settings"
@@ -141,6 +142,19 @@ export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestinat
       return {
         rawUrl: trimmed,
         targetRoute: "staff_mailbox",
+        entityType: "admin",
+        entityId: third,
+        requiredAudience: "staff",
+      }
+    }
+    if (
+      subTarget === "external-quotations" ||
+      subTarget === "external_quotations" ||
+      subTarget === "external-quotes"
+    ) {
+      return {
+        rawUrl: trimmed,
+        targetRoute: "staff_external_quotations",
         entityType: "admin",
         entityId: third,
         requiredAudience: "staff",
@@ -359,6 +373,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "staff_accounting" ||
     route === "staff_whatsapp_inbox" ||
     route === "staff_mailbox" ||
+    route === "staff_external_quotations" ||
     route === "staff_permissions_access" ||
     route === "staff_more"
   ) {

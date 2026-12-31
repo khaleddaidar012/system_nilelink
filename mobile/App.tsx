@@ -108,6 +108,12 @@ import { StaffPermissionsAccessScreen } from "./src/screens/StaffPermissionsAcce
 import { CompanySubAccountsScreen } from "./src/screens/CompanySubAccountsScreen"
 import { StaffWhatsAppInboxScreen } from "./src/screens/StaffWhatsAppInboxScreen"
 import { StaffMailboxScreen } from "./src/screens/StaffMailboxScreen"
+import { StaffExternalQuotationsScreen } from "./src/screens/StaffExternalQuotationsScreen"
+import {
+  EXTERNAL_QUOTATIONS_POLL_MS,
+  parseExternalQuotationsCountResponse,
+  type ExternalQuotesPreviewSim,
+} from "./src/staff/externalQuotationsCore"
 import {
   MAILBOX_POLL_INTERVAL_MS,
   parseMailboxStatusResponse,
@@ -314,6 +320,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_accounting",
   "staff_whatsapp_inbox",
   "staff_mailbox",
+  "staff_external_quotations",
   "staff_permissions_access",
   "staff_more",
   "settings",
@@ -472,6 +479,15 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "mob-051"
     ) {
       return "staff_mailbox"
+    }
+    if (
+      raw === "staff_external_quotations" ||
+      raw === "external_quotations" ||
+      raw === "external-quotations" ||
+      raw === "external_quotes" ||
+      raw === "mob-056"
+    ) {
+      return "staff_external_quotations"
     }
     if (
       raw === "staff_permissions" ||
@@ -710,6 +726,14 @@ export default function App() {
   const [previewMailboxEditPersonal, setPreviewMailboxEditPersonal] = useState<boolean>(false)
   const [previewMailboxProgressSim, setPreviewMailboxProgressSim] =
     useState<MailboxSendProgressPreviewSim>("none")
+  const [externalQuotesReturnRoute, setExternalQuotesReturnRoute] = useState<
+    "staff_home" | "staff_more"
+  >("staff_home")
+  const [externalQuotesUnreadCount, setExternalQuotesUnreadCount] = useState<number>(
+    Platform.OS === "web" ? 2 : 0,
+  )
+  const [previewExternalQuotesSim, setPreviewExternalQuotesSim] =
+    useState<ExternalQuotesPreviewSim>("two_new")
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
   const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
@@ -1281,6 +1305,59 @@ export default function App() {
           accountStatus: "active",
         })
         setActiveRoute("staff_mailbox")
+        return
+      }
+
+      // MOB-056 direct preview shortcuts for External Quotations & Per-Staff Notification Badges
+      // (`?screen=staff_external_quotations&sim=two_new|after_seen|one_new_arrived|prepare_reply|ready_to_send|empty|unauthorized&role=customer|designer`)
+      if (
+        rawScreenParam === "staff_external_quotations" ||
+        rawScreenParam === "external_quotations" ||
+        rawScreenParam === "external-quotations" ||
+        rawScreenParam === "external_quotes" ||
+        rawScreenParam === "mob-056"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        if (roleParam === "customer") {
+          setSession({
+            status: "authenticated",
+            role: "customer_admin",
+            userName: "معاذ الزناتي",
+            companyName: "شركة الزناتي للاستيراد والتصدير",
+            accountStatus: "active",
+          })
+          setDeniedReason("unauthorized_role_link")
+          setActiveRoute("customer_home")
+          return
+        }
+        const simParam = params?.get("sim")
+        const resolvedSim: ExternalQuotesPreviewSim =
+          roleParam === "designer" || simParam === "unauthorized"
+            ? "unauthorized"
+            : simParam === "after_seen" ||
+                simParam === "one_new_arrived" ||
+                simParam === "prepare_reply" ||
+                simParam === "ready_to_send" ||
+                simParam === "empty"
+              ? simParam
+              : "two_new"
+        setPreviewExternalQuotesSim(resolvedSim)
+        setExternalQuotesReturnRoute("staff_home")
+        setDeniedReason(null)
+        setSession({
+          status: "authenticated",
+          role: roleParam === "designer" ? "staff" : "super_admin",
+          userName: roleParam === "designer" ? "يوسف حسام" : "محمد الزناتي",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        setActiveRoute("staff_external_quotations")
         return
       }
 
@@ -2503,6 +2580,44 @@ export default function App() {
     }
   }, [apiClient, session.role, session.status])
 
+  // MOB-056: Sync per-staff unseen external quotations count on staff sign-in, foreground resume, and 15s cadence.
+  useEffect(() => {
+    if (
+      Platform.OS === "web" ||
+      session.status !== "authenticated" ||
+      (session.role !== "staff" && session.role !== "super_admin")
+    ) {
+      return
+    }
+    let disposed = false
+    let inflight = false
+    const syncExternalQuotesCount = async () => {
+      if (disposed || inflight || appStateRef.current !== "active") return
+      inflight = true
+      try {
+        const raw = await apiClient.getExternalQuotationsCount()
+        if (!disposed) {
+          setExternalQuotesUnreadCount(parseExternalQuotationsCountResponse(raw))
+        }
+      } catch {
+        // Unauthorized (403) / offline -> hide badge silently without blocking workspace
+        if (!disposed) setExternalQuotesUnreadCount(0)
+      } finally {
+        inflight = false
+      }
+    }
+    void syncExternalQuotesCount()
+    const timer = setInterval(() => void syncExternalQuotesCount(), EXTERNAL_QUOTATIONS_POLL_MS)
+    const appSub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") void syncExternalQuotesCount()
+    })
+    return () => {
+      disposed = true
+      clearInterval(timer)
+      appSub.remove()
+    }
+  }, [apiClient, session.role, session.status])
+
   // MOB-015: Listen for OS FCM/APNs push token rotation while authenticated.
   useEffect(() => {
     if (Platform.OS === "web" || !activeAuthRecord?.userId) return
@@ -2589,6 +2704,11 @@ export default function App() {
       if (parsed.targetRoute === "staff_mailbox") {
         setMailboxReturnRoute("staff_home")
         setActiveRoute("staff_mailbox")
+        return
+      }
+      if (parsed.targetRoute === "staff_external_quotations") {
+        setExternalQuotesReturnRoute("staff_home")
+        setActiveRoute("staff_external_quotations")
         return
       }
       setActiveNotificationDeepLink(parsed.rawUrl)
@@ -2754,6 +2874,7 @@ export default function App() {
         setPreservedWhatsAppInbox(INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT)
         setWhatsAppUnreadCount(0)
         setMailboxUnreadCount(0)
+        setExternalQuotesUnreadCount(0)
         setDirectStageAttemptParam(null)
         setActiveReviewDocument(null)
         setProcessedReviewDocIds([])
@@ -4323,6 +4444,18 @@ export default function App() {
             navigateTo("staff_mailbox")
           }}
           mailboxUnreadCount={mailboxUnreadCount}
+          onOpenExternalQuotations={() => {
+            setExternalQuotesReturnRoute("staff_home")
+            setPreviewExternalQuotesSim(
+              previewTeamRolePreset === "super_admin" ? "two_new" : "unauthorized",
+            )
+            navigateTo("staff_external_quotations")
+          }}
+          externalQuotesUnreadCount={
+            Platform.OS === "web" && previewTeamRolePreset !== "super_admin"
+              ? 0
+              : externalQuotesUnreadCount
+          }
           onOpenMore={() => navigateTo("staff_more")}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
@@ -4849,6 +4982,58 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "staff_external_quotations") {
+      return (
+        <StaffExternalQuotationsScreen
+          apiClient={apiClient}
+          session={session}
+          staffOverview={cachedStaffOverview}
+          whatsAppUnreadCount={
+            Platform.OS === "web" && previewTeamRolePreset === "designer"
+              ? 0
+              : whatsAppUnreadCount
+          }
+          onUnreadCountChange={setExternalQuotesUnreadCount}
+          initialPreviewSim={previewExternalQuotesSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(externalQuotesReturnRoute)}
+          onGoHome={() => navigateTo("staff_home")}
+          onSelectBottomTab={(tab) => {
+            if (tab === "staff_home") {
+              navigateTo("staff_home")
+              return
+            }
+            if (tab === "staff_requests") {
+              navigateTo("staff_requests")
+              return
+            }
+            if (tab === "staff_documents") {
+              navigateTo("staff_documents")
+              return
+            }
+            if (tab === "staff_customers") {
+              navigateTo("staff_customers")
+              return
+            }
+            if (tab === "staff_accounting") {
+              navigateTo("staff_accounting")
+              return
+            }
+            navigateTo("staff_more")
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => navigateTo(getHomeRouteForRole(session.role))}
+        />
+      )
+    }
+
     if (activeRoute === "staff_permissions_access") {
       return (
         <StaffPermissionsAccessScreen
@@ -4976,6 +5161,18 @@ export default function App() {
             navigateTo("staff_mailbox")
           }}
           mailboxUnreadCount={mailboxUnreadCount}
+          onOpenExternalQuotations={() => {
+            setExternalQuotesReturnRoute("staff_more")
+            setPreviewExternalQuotesSim(
+              previewTeamRolePreset === "super_admin" ? "two_new" : "unauthorized",
+            )
+            navigateTo("staff_external_quotations")
+          }}
+          externalQuotesUnreadCount={
+            Platform.OS === "web" && previewTeamRolePreset !== "super_admin"
+              ? 0
+              : externalQuotesUnreadCount
+          }
           onOpenPermissionsAccess={() => {
             setPreviewPermissionsRole(
               previewTeamRolePreset === "super_admin"

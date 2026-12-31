@@ -134,6 +134,16 @@ export class NileLinkHttpClient {
       )
     }
 
+    if (response.status === 204 || response.status === 205) {
+      return undefined as T
+    }
+    if (typeof response.text === "function") {
+      const rawText = await response.text()
+      if (!rawText.trim()) {
+        return undefined as T
+      }
+      return JSON.parse(rawText) as T
+    }
     return (await response.json()) as T
   }
 
@@ -2342,12 +2352,91 @@ export class NileLinkHttpClient {
     )
   }
 
-  /** MOB-043: Read-only External Quotations per-staff unseen counter (`GET /api/admin/external-quotations?count=1`). */
-  async getExternalQuotationsCount(): Promise<{ unread?: number }> {
+  /** MOB-043 / MOB-056: Read-only External Quotations per-staff unseen counter (`GET /api/admin/external-quotations?count=1`). */
+  async getExternalQuotationsCount(signal?: AbortSignal): Promise<{ unread?: number }> {
     return this.execute<{ unread?: number }>(
       "/api/admin/external-quotations?count=1",
-      { method: "GET" },
+      { method: "GET", ...(signal ? { signal } : {}) },
       { operation: "admin.externalQuotations.count" },
+    )
+  }
+
+  /** MOB-056: List External Quotations queue (`GET /api/admin/external-quotations`). */
+  async listExternalQuotations(signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      "/api/admin/external-quotations",
+      { method: "GET", ...(signal ? { signal } : {}) },
+      { operation: "admin.externalQuotations.list" },
+    )
+  }
+
+  /**
+   * MOB-056: Mark visible pending external inquiries as seen for the current staff user ONLY
+   * (`POST /api/admin/external-quotations/seen`). Strictly NEVER closes or marks inquiries replied!
+   */
+  async markExternalQuotationsSeen(ids: string[]): Promise<void> {
+    if (!ids.length) return
+    await this.execute<unknown>(
+      "/api/admin/external-quotations/seen",
+      {
+        method: "POST",
+        body: JSON.stringify(ids.slice(0, 100)),
+      },
+      { operation: "admin.externalQuotations.seen" },
+    )
+  }
+
+  /**
+   * MOB-056: Save a quotation invitation for an external customer (`POST /api/admin/quotation-invitations`)
+   * with a stable UUID `operationId` and zero automatic retry.
+   */
+  async createQuotationInvitation(payload: {
+    operationId: string
+    email: string
+    companyName: string
+    subject: string
+    origin?: string
+    destination?: string
+    currency: "EGP" | "USD" | "EUR"
+    operationType: "none" | "import" | "export" | "transit"
+    validUntil: string
+    notes?: string
+    items: { serviceKey: string; description: string; price: number }[]
+  }): Promise<{ path?: string; error?: string }> {
+    return this.execute<{ path?: string; error?: string }>(
+      "/api/admin/quotation-invitations",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      {
+        operation: "admin.quotationInvitations.create",
+        isFinancialDecision: true,
+        skipSessionRefresh: true,
+      },
+    )
+  }
+
+  /**
+   * MOB-056: Send the prepared external quotation link via email (`POST /api/admin/external-quotations`).
+   * Single-attempt with zero automatic retry; marks `replied_at` on the server ONLY upon confirmed receipt!
+   */
+  async sendExternalQuotationReply(payload: {
+    id: string
+    token: string
+    locale: "ar" | "en"
+  }): Promise<{ success?: boolean; error?: string }> {
+    return this.execute<{ success?: boolean; error?: string }>(
+      "/api/admin/external-quotations",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      {
+        operation: "admin.externalQuotations.reply",
+        isFinancialDecision: true,
+        skipSessionRefresh: true,
+      },
     )
   }
 

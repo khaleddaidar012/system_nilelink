@@ -107,16 +107,24 @@ export function registerForegroundNotificationHandler(
 }
 
 export async function readOsNotificationPermission(): Promise<PermissionState> {
-  const settings = await Notifications.getPermissionsAsync()
-  if (settings.granted) return "granted"
-  if (settings.canAskAgain === false || settings.status === "denied") return "denied"
-  return "undetermined"
+  try {
+    const settings = await Notifications.getPermissionsAsync()
+    if (settings?.granted) return "granted"
+    if (settings?.canAskAgain === false || settings?.status === "denied") return "denied"
+    return "undetermined"
+  } catch {
+    return "undetermined"
+  }
 }
 
 export async function requestOsNotificationPermission(): Promise<PermissionState> {
-  const result = await Notifications.requestPermissionsAsync(getStandardPermissionRequestOptions())
-  if (result.granted) return "granted"
-  return "denied"
+  try {
+    const result = await Notifications.requestPermissionsAsync(getStandardPermissionRequestOptions())
+    if (result?.granted) return "granted"
+    return "denied"
+  } catch {
+    return "denied"
+  }
 }
 
 /**

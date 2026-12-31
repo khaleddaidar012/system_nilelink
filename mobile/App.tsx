@@ -117,6 +117,7 @@ import {
   WHATSAPP_SUMMARY_POLL_MS,
   type PreservedWhatsAppInboxSnapshot,
   type WhatsAppInboxPreviewSim,
+  type WhatsAppReplyPreviewSim,
 } from "./src/staff/whatsappInboxCore"
 import type {
   AccountingCategory,
@@ -653,6 +654,9 @@ export default function App() {
     useState<PreservedWhatsAppInboxSnapshot>(INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT)
   const [previewWhatsAppSim, setPreviewWhatsAppSim] =
     useState<WhatsAppInboxPreviewSim>("authorized")
+  const [previewWhatsAppOpenId, setPreviewWhatsAppOpenId] = useState<string | null>(null)
+  const [previewWhatsAppReplySim, setPreviewWhatsAppReplySim] =
+    useState<WhatsAppReplyPreviewSim>("normal")
   const [whatsAppReturnRoute, setWhatsAppReturnRoute] = useState<"staff_home" | "staff_more">(
     "staff_home",
   )
@@ -771,6 +775,7 @@ export default function App() {
       setDeniedReason(null)
       setRestoredDestination(null)
 
+      try {
       const [loadedPrefs, savedOnboarding, savedPendingUrl, bioCap, bioState] = await Promise.all([
         loadUserPreferences(),
         loadOnboardingCompleted(),
@@ -780,8 +785,8 @@ export default function App() {
       ])
 
       const [channelReport, perm] = await Promise.all([
-        initializePlatformNotificationChannels(loadedPrefs.locale),
-        readOsNotificationPermission(),
+        initializePlatformNotificationChannels(loadedPrefs.locale).catch(() => null),
+        readOsNotificationPermission().catch(() => "undetermined" as PermissionState),
       ])
 
       let nextPrefs = loadedPrefs
@@ -1082,7 +1087,17 @@ export default function App() {
             : "authorized"
         const filterParam = params?.get("filter")
         const qParam = params?.get("q") ?? ""
+        const openParam = params?.get("open")
+        const replySimParam = params?.get("reply_sim")
         setPreviewWhatsAppSim(resolvedSim)
+        setPreviewWhatsAppOpenId(openParam && openParam.trim() ? openParam.trim() : null)
+        setPreviewWhatsAppReplySim(
+          replySimParam === "uncertain_network" ||
+            replySimParam === "window_expired" ||
+            replySimParam === "denied"
+            ? replySimParam
+            : "normal",
+        )
         setPreservedWhatsAppInbox({
           ...INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT,
           filter: isValidWhatsAppFilter(filterParam) ? filterParam : "all",
@@ -2192,6 +2207,16 @@ export default function App() {
         await savePendingDeepLink(null)
       }
       syncWebQueryRoute(decision.route)
+      } catch {
+        if (!active) return
+        const fallbackRoute = Platform.OS === "web" ? readRequestedWebRoute() : null
+        setSession({ status: "unauthenticated", role: null })
+        setActiveRoute(
+          fallbackRoute && fallbackRoute !== "splash" && canAccessRoute(fallbackRoute, null)
+            ? fallbackRoute
+            : "onboarding",
+        )
+      }
     }
 
     void runBootstrap()
@@ -4492,6 +4517,8 @@ export default function App() {
           onPersistState={setPreservedWhatsAppInbox}
           onUnreadCountChange={setWhatsAppUnreadCount}
           initialPreviewSim={previewWhatsAppSim}
+          initialOpenConversationId={previewWhatsAppOpenId}
+          initialReplyPreviewSim={previewWhatsAppReplySim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

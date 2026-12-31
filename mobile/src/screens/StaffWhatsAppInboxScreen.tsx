@@ -1,20 +1,20 @@
 /**
- * MOB-044 — Company WhatsApp Inbox Screen (Separate from MOB-026 Internal/Portal Chat).
+ * MOB-044 / MOB-045 / MOB-046 — Company WhatsApp Inbox, Auto-Sync, Counters,
+ * Text Replies & Message Quoting (Separate from MOB-026 Internal/Portal Chat).
  *
- * Strictly matches `v1.0` (`lib/whatsapp/inbox.ts` + `components/admin/whatsapp/WhatsAppInbox.tsx`)
- * with NileLink Figma mobile-native identity:
+ * Strictly matches `v1.0` (`lib/whatsapp/inbox.ts`, `WhatsAppInbox.tsx`, `ReplyBox.tsx`):
  * - Separate entry & route (`staff_whatsapp_inbox`) from MOB-026 (`portal_messages` / `portal_chat`).
  * - Search by contact name, company name, or phone number (Arabic-Indic `٠-٩` & Latin normalized).
  * - Exact 6 queue filters: All, Mine, Unassigned, Unread, Awaiting reply, Closed.
- * - Full metadata on cards & details sheet: Company, Department, Assigned Staff Member, State.
- * - Preserves active filter, search query, pagination limit, and `scrollY` reading offset across
- *   conversation open/back AND cross-screen Team navigation (`onPersistState`).
- * - Zero real customer sends (read-only conversation inspection in MOB-044; reply composer in MOB-046).
+ * - Live auto-sync (`4s` queue / `2s` thread), deduplication, and per-user read tracking.
+ * - MOB-046 text replies + specific-message quoting (`x-quote-id`), strict `canReply` & 24h
+ *   `replyUntil` enforcement, and ZERO automatic retry on uncertain network outcomes.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AppState,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   RefreshControl,
@@ -47,12 +47,17 @@ import {
 import {
   applyConfirmedReadToQueue,
   applyIncomingMessageWithoutDuplicate,
+  buildWhatsAppQuoteTarget,
+  canQuoteWhatsAppMessage,
   createIsolatedWebPreviewWhatsAppDetail,
   createIsolatedWebPreviewWhatsAppQueue,
+  dedupeWhatsAppMessages,
   formatWhatsAppDepartment,
   formatWhatsAppDisplayTitle,
   formatWhatsAppPreviewLine,
+  formatWhatsAppReplyWindowRemaining,
   formatWhatsAppTimeLabel,
+  getWhatsAppReplyStatusLabel,
   mergeWhatsAppConversationPages,
   mergeWhatsAppQueueSync,
   parseWhatsAppConversationResponse,
@@ -60,21 +65,28 @@ import {
   PerUserWhatsAppReadTracker,
   resolveWhatsAppAssigneeLabel,
   resolveWhatsAppConversationStatusMeta,
+  resolveWhatsAppReplyBlockReason,
   shouldShowWhatsAppShortcut,
+  validateWhatsAppReplyText,
   WHATSAPP_BRAND_GREEN,
   WHATSAPP_BRAND_GREEN_DARK,
   WHATSAPP_DEFAULT_LIMIT,
   WHATSAPP_INBOX_FILTERS,
   WHATSAPP_MAX_LIMIT,
   WHATSAPP_MAX_QUERY_LENGTH,
+  WHATSAPP_MAX_REPLY_LENGTH,
   WHATSAPP_QUEUE_POLL_MS,
   WHATSAPP_THREAD_POLL_MS,
+  WhatsAppReplyController,
   type PreservedWhatsAppInboxSnapshot,
   type WhatsAppConversationDetail,
   type WhatsAppConversationRow,
   type WhatsAppInboxFilter,
   type WhatsAppInboxPreviewSim,
+  type WhatsAppMessageItem,
   type WhatsAppQueuePage,
+  type WhatsAppQuoteTarget,
+  type WhatsAppReplyPreviewSim,
 } from "../staff/whatsappInboxCore"
 import { isStaffRole, type SessionBootstrapSnapshot } from "../navigation/routingCore"
 import { isRtlLocale, type AppLocale } from "../i18n/translations"
@@ -97,6 +109,8 @@ export interface StaffWhatsAppInboxScreenProps {
   onPersistState: (next: PreservedWhatsAppInboxSnapshot) => void
   onUnreadCountChange?: (unreadCount: number) => void
   initialPreviewSim?: WhatsAppInboxPreviewSim
+  initialOpenConversationId?: string | null
+  initialReplyPreviewSim?: WhatsAppReplyPreviewSim
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -128,6 +142,17 @@ const PREVIEW_SIM_OPTIONS: readonly {
   { id: "unauthorized", ar: "مصمم/غير مصرّح (403)", en: "Unauthorized (403)" },
 ]
 
+const REPLY_SIM_OPTIONS: readonly {
+  id: WhatsAppReplyPreviewSim
+  ar: string
+  en: string
+}[] = [
+  { id: "normal", ar: "رد مفتوح", en: "Open (24h)" },
+  { id: "uncertain_network", ar: "شبكة غير مؤكدة", en: "Uncertain" },
+  { id: "window_expired", ar: "مهلة منتهية", en: "Expired" },
+  { id: "denied", ar: "بدون صلاحية", en: "No Reply" },
+]
+
 export function StaffWhatsAppInboxScreen({
   apiClient,
   session,
@@ -137,6 +162,8 @@ export function StaffWhatsAppInboxScreen({
   onPersistState,
   onUnreadCountChange,
   initialPreviewSim = "authorized",
+  initialOpenConversationId = null,
+  initialReplyPreviewSim = "normal",
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -153,12 +180,18 @@ export function StaffWhatsAppInboxScreen({
   const ar = locale === "ar"
 
   const [previewSim, setPreviewSim] = useState<WhatsAppInboxPreviewSim>(initialPreviewSim)
+  const [replyPreviewSim, setReplyPreviewSim] =
+    useState<WhatsAppReplyPreviewSim>(initialReplyPreviewSim)
   const [filter, setFilter] = useState<WhatsAppInboxFilter>(preservedState.filter)
   const [searchInput, setSearchInput] = useState<string>(preservedState.searchQuery)
   const [debouncedQuery, setDebouncedQuery] = useState<string>(preservedState.searchQuery)
   const [limit, setLimit] = useState<number>(preservedState.limit || WHATSAPP_DEFAULT_LIMIT)
-  const [selectedId, setSelectedId] = useState<string | null>(preservedState.selectedConversationId)
-  const [openConversationId, setOpenConversationId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialOpenConversationId ?? preservedState.selectedConversationId,
+  )
+  const [openConversationId, setOpenConversationId] = useState<string | null>(
+    initialOpenConversationId ?? null,
+  )
 
   const [queue, setQueue] = useState<WhatsAppQueuePage | null>(() =>
     Platform.OS === "web" && initialPreviewSim !== "unauthorized"
@@ -187,8 +220,17 @@ export function StaffWhatsAppInboxScreen({
   const [lastSyncAtMs, setLastSyncAtMs] = useState<number>(() => Date.now())
   const [appIsActive, setAppIsActive] = useState<boolean>(true)
   const [syncNotice, setSyncNotice] = useState<string | null>(null)
+  const [replyDraft, setReplyDraft] = useState<string>("")
+  const [quotedTarget, setQuotedTarget] = useState<WhatsAppQuoteTarget | null>(null)
+  const [sendingReply, setSendingReply] = useState<boolean>(false)
+  const [replyNotice, setReplyNotice] = useState<{
+    tone: "positive" | "warning" | "danger" | "info"
+    message: string
+  } | null>(null)
 
   const listScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
+  const threadScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
+  const draftsByConvRef = useRef<Record<string, string>>({})
   const latestScrollYRef = useRef<number>(preservedState.scrollY)
   const shouldRestoreScrollRef = useRef<boolean>(preservedState.scrollY > 0)
   const requestGuardRef = useRef(new LatestRequestGuard())
@@ -617,6 +659,9 @@ export function StaffWhatsAppInboxScreen({
     setSelectedId(row.id)
     setOpenConversationId(row.id)
     setDetailsSheetOpen(false)
+    setQuotedTarget(null)
+    setReplyNotice(null)
+    setReplyDraft(draftsByConvRef.current[row.id] ?? "")
     void loadConversationDetail(row.id)
   }
 
@@ -625,26 +670,224 @@ export function StaffWhatsAppInboxScreen({
     setOpenConversationId(null)
     setDetailsSheetOpen(false)
     setThreadError(null)
+    setQuotedTarget(null)
+    setReplyNotice(null)
+  }
+
+  // Load thread automatically when opened directly via preview `?open=<conversationId>`
+  const initialOpenLoadedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (
+      initialOpenConversationId &&
+      initialOpenLoadedRef.current !== initialOpenConversationId
+    ) {
+      initialOpenLoadedRef.current = initialOpenConversationId
+      setOpenConversationId(initialOpenConversationId)
+      setSelectedId(initialOpenConversationId)
+      void loadConversationDetail(initialOpenConversationId)
+    }
+  }, [initialOpenConversationId, loadConversationDetail])
+
+  // Apply isolated web preview reply-mode overlay without mutating real server fields on native
+  const effectiveThreadDetail: WhatsAppConversationDetail | null = useMemo(() => {
+    if (!threadDetail) return null
+    if (Platform.OS !== "web") return threadDetail
+    if (replyPreviewSim === "window_expired") {
+      return { ...threadDetail, replyUntil: Date.now() - 3_600_000 }
+    }
+    if (replyPreviewSim === "denied") {
+      return { ...threadDetail, canReply: false }
+    }
+    return threadDetail
+  }, [replyPreviewSim, threadDetail])
+
+  const replyBlockReason = useMemo(
+    () => resolveWhatsAppReplyBlockReason(effectiveThreadDetail),
+    [effectiveThreadDetail],
+  )
+
+  const replyWindowSummary = useMemo(() => {
+    if (!effectiveThreadDetail || effectiveThreadDetail.state === "closed") return null
+    if (!effectiveThreadDetail.canReply) return null
+    return formatWhatsAppReplyWindowRemaining(effectiveThreadDetail.replyUntil, locale)
+  }, [effectiveThreadDetail, locale])
+
+  useEffect(() => {
+    if (replyBlockReason !== null && quotedTarget) {
+      setQuotedTarget(null)
+    }
+  }, [quotedTarget, replyBlockReason])
+
+  const replyController = useMemo(
+    () =>
+      new WhatsAppReplyController(async (params) => {
+        if (Platform.OS === "web") {
+          await new Promise((r) => setTimeout(r, 140))
+          if (replyPreviewSim === "uncertain_network") {
+            throw new Error("Simulated mid-flight network drop")
+          }
+          if (replyPreviewSim === "window_expired") {
+            return { result: "stale" }
+          }
+          if (replyPreviewSim === "denied") {
+            return { result: "denied" }
+          }
+          return { result: "accepted" }
+        }
+        return apiClient.sendWhatsAppTextReply(params)
+      }),
+    [apiClient, replyPreviewSim],
+  )
+
+  const handleReplyDraftChange = (val: string) => {
+    const clipped = val.slice(0, WHATSAPP_MAX_REPLY_LENGTH)
+    setReplyDraft(clipped)
+    if (openConversationId) {
+      draftsByConvRef.current[openConversationId] = clipped
+    }
+    if (replyNotice?.tone === "warning" || replyNotice?.tone === "danger") {
+      setReplyNotice(null)
+    }
+  }
+
+  const handleQuoteMessage = (msg: WhatsAppMessageItem) => {
+    if (!canQuoteWhatsAppMessage(effectiveThreadDetail, msg)) return
+    setQuotedTarget(buildWhatsAppQuoteTarget(msg, locale))
+    setReplyNotice(null)
+  }
+
+  const handleSendReply = async () => {
+    if (!effectiveThreadDetail || sendingReply) return
+    const check = validateWhatsAppReplyText(replyDraft)
+    if (!check.valid) return
+
+    const activeQuote = quotedTarget
+    setSendingReply(true)
+    setReplyNotice(null)
+
+    try {
+      const submission = await replyController.submit({
+        detail: effectiveThreadDetail,
+        text: check.trimmed,
+        quote: activeQuote,
+      })
+
+      if ("blocked" in submission) {
+        setReplyNotice({
+          tone: "warning",
+          message: getWhatsAppReplyStatusLabel(submission.blocked, locale),
+        })
+        return
+      }
+      if ("invalid" in submission) {
+        return
+      }
+
+      if (submission.shouldClearDraft) {
+        setReplyDraft("")
+        draftsByConvRef.current[effectiveThreadDetail.id] = ""
+      }
+      if (submission.shouldClearQuote) {
+        setQuotedTarget(null)
+      }
+
+      if (Platform.OS === "web") {
+        const now = Date.now()
+        previewNextIncomingIdRef.current += 1
+        const newId = previewNextIncomingIdRef.current
+        if (submission.outcome === "accepted" || submission.outcome === "unknown") {
+          const outgoingItem: WhatsAppMessageItem = {
+            messageId: newId,
+            direction: "out",
+            kind: "text",
+            body: check.trimmed,
+            sentAt: now,
+            delivery: submission.outcome === "accepted" ? "accepted" : "unknown",
+            events: [
+              {
+                state: submission.outcome === "accepted" ? "accepted" : "unknown",
+                at: now,
+              },
+            ],
+            quotedReply: activeQuote
+              ? {
+                  messageId: activeQuote.messageId,
+                  direction: activeQuote.direction,
+                  preview: activeQuote.label,
+                }
+              : null,
+          }
+          setThreadDetail((prev) =>
+            prev && prev.id === effectiveThreadDetail.id
+              ? { ...prev, messages: dedupeWhatsAppMessages([outgoingItem, ...prev.messages]) }
+              : prev,
+          )
+          setQueue((prev) => {
+            if (!prev) return prev
+            return {
+              ...prev,
+              rows: prev.rows.map((row) =>
+                row.id === effectiveThreadDetail.id
+                  ? {
+                      ...row,
+                      updatedAt: now,
+                      direction: "out",
+                      kind: "text",
+                      preview: check.trimmed,
+                      awaitingReply: false,
+                    }
+                  : row,
+              ),
+            }
+          })
+          setTimeout(() => {
+            threadScrollRef.current?.scrollToEnd({ animated: true })
+          }, 60)
+        }
+      } else {
+        // Refresh from server to reflect authoritative status & never fabricate delivery
+        await loadConversationDetail(effectiveThreadDetail.id, { silent: true })
+        void fetchQueue(filter, debouncedQuery, limit, { silent: true })
+      }
+
+      setReplyNotice({
+        tone:
+          submission.outcome === "accepted"
+            ? "positive"
+            : submission.outcome === "unknown" || submission.outcome === "stale"
+              ? "warning"
+              : "danger",
+        message: getWhatsAppReplyStatusLabel(submission.outcome, locale),
+      })
+    } finally {
+      setSendingReply(false)
+    }
   }
 
   // Chronological oldest -> newest for reader display
   const chronologicalMessages = useMemo(
-    () => (threadDetail ? [...threadDetail.messages].reverse() : []),
-    [threadDetail],
+    () => (effectiveThreadDetail ? [...effectiveThreadDetail.messages].reverse() : []),
+    [effectiveThreadDetail],
   )
 
   // ── Thread View ─────────────────────────────────────────────────────────────
   if (openConversationId) {
-    const title = threadDetail
-      ? formatWhatsAppDisplayTitle(threadDetail)
+    const title = effectiveThreadDetail
+      ? formatWhatsAppDisplayTitle(effectiveThreadDetail)
       : ar
         ? "محادثة واتساب"
         : "WhatsApp Conversation"
-    const isClosed = threadDetail?.state === "closed"
+    const isClosed = effectiveThreadDetail?.state === "closed"
     const oldestId = chronologicalMessages[0]?.messageId
+    const replyValid = validateWhatsAppReplyText(replyDraft).valid
+    const canSubmitReply = replyBlockReason === null && replyValid && !sendingReply
 
     return (
-      <View style={[styles.root, { backgroundColor: palette.canvas }]}>
+      <KeyboardAvoidingView
+        style={[styles.root, { backgroundColor: palette.canvas }]}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
+      >
         {/* Thread Top Bar */}
         <View
           style={[
@@ -696,9 +939,10 @@ export function StaffWhatsAppInboxScreen({
                 resolvedTheme={resolvedTheme}
                 numberOfLines={1}
               >
-                {threadDetail
-                  ? `${formatWhatsAppDepartment(threadDetail.department, locale)} · ${
-                      isClosed ? (ar ? "مغلقة" : "Closed") : ar ? "مفتوحة" : "Open"
+                {effectiveThreadDetail
+                  ? `${formatWhatsAppDepartment(effectiveThreadDetail.department, locale)} · ${
+                      replyWindowSummary ??
+                      (isClosed ? (ar ? "مغلقة" : "Closed") : ar ? "مفتوحة" : "Open")
                     }`
                   : ar
                     ? "جارٍ التحميل..."
@@ -721,7 +965,7 @@ export function StaffWhatsAppInboxScreen({
         </View>
 
         {/* Compact Company / Department / Assignee Strip */}
-        {threadDetail ? (
+        {effectiveThreadDetail ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => setDetailsSheetOpen(true)}
@@ -743,9 +987,9 @@ export function StaffWhatsAppInboxScreen({
               numberOfLines={1}
               style={{ flex: 1, textAlign }}
             >
-              {`${threadDetail.company || (ar ? "غير مرتبطة بشركة" : "No company linked")} · ${
-                threadDetail.assigneeName ||
-                (threadDetail.assigneeId
+              {`${effectiveThreadDetail.company || (ar ? "غير مرتبطة بشركة" : "No company linked")} · ${
+                effectiveThreadDetail.assigneeName ||
+                (effectiveThreadDetail.assigneeId
                   ? ar
                     ? "معيّن لموظف"
                     : "Assigned"
@@ -763,11 +1007,58 @@ export function StaffWhatsAppInboxScreen({
           </Pressable>
         ) : null}
 
+        {/* Isolated Web Preview Reply-Window & Network Mode Switcher */}
+        {Platform.OS === "web" ? (
+          <View
+            style={[
+              styles.replySimWrap,
+              {
+                flexDirection: rowDirection,
+                backgroundColor: palette.surface,
+                borderBottomColor: palette.border,
+              },
+            ]}
+          >
+            {REPLY_SIM_OPTIONS.map((opt) => {
+              const active = replyPreviewSim === opt.id
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() => {
+                    setReplyPreviewSim(opt.id)
+                    setReplyNotice(null)
+                  }}
+                  style={[
+                    styles.replySimChip,
+                    {
+                      backgroundColor: active ? palette.accent : palette.card,
+                      borderColor: active ? palette.accent : palette.borderStrong,
+                    },
+                  ]}
+                >
+                  <AppText
+                    variant="caption"
+                    locale={locale}
+                    resolvedTheme={resolvedTheme}
+                    style={{
+                      fontSize: 11,
+                      color: active ? "#ffffff" : palette.textSecondary,
+                      fontWeight: active ? "700" : "500",
+                    }}
+                  >
+                    {ar ? opt.ar : opt.en}
+                  </AppText>
+                </Pressable>
+              )
+            })}
+          </View>
+        ) : null}
+
         {loadingThread ? (
           <View style={styles.stateWrap}>
             <LoadingSkeletonState resolvedTheme={resolvedTheme} variant="list" rows={4} />
           </View>
-        ) : threadError || !threadDetail ? (
+        ) : threadError || !effectiveThreadDetail ? (
           <View style={styles.stateWrap}>
             <ErrorStateView
               title={ar ? "تعذر فتح المحادثة" : "Could Not Open Conversation"}
@@ -779,11 +1070,13 @@ export function StaffWhatsAppInboxScreen({
             />
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.threadScroll}>
-            {threadDetail.more && oldestId ? (
+          <ScrollView ref={threadScrollRef} contentContainerStyle={styles.threadScroll}>
+            {effectiveThreadDetail.more && oldestId ? (
               <Pressable
                 disabled={loadingOlder}
-                onPress={() => void loadConversationDetail(threadDetail.id, { before: oldestId })}
+                onPress={() =>
+                  void loadConversationDetail(effectiveThreadDetail.id, { before: oldestId })
+                }
                 style={[
                   styles.loadMoreBtn,
                   { backgroundColor: palette.card, borderColor: palette.borderStrong },
@@ -815,6 +1108,8 @@ export function StaffWhatsAppInboxScreen({
             ) : (
               chronologicalMessages.map((msg) => {
                 const outgoing = msg.direction === "out"
+                const quotable = canQuoteWhatsAppMessage(effectiveThreadDetail, msg)
+                const isBeingQuoted = quotedTarget?.messageId === msg.messageId
                 return (
                   <View
                     key={msg.messageId}
@@ -832,12 +1127,60 @@ export function StaffWhatsAppInboxScreen({
                               ? "#16382b"
                               : "#e7f7ef"
                             : palette.card,
-                          borderColor: outgoing
-                            ? "rgba(22, 163, 108, 0.35)"
-                            : palette.border,
+                          borderColor: isBeingQuoted
+                            ? palette.accent
+                            : outgoing
+                              ? "rgba(22, 163, 108, 0.35)"
+                              : palette.border,
+                          borderWidth: isBeingQuoted ? 1.5 : 1,
                         },
                       ]}
                     >
+                      {/* Quoted Message Reference inside Sent/Received Bubble */}
+                      {msg.quotedReply ? (
+                        <View
+                          style={[
+                            styles.quoteCardInBubble,
+                            {
+                              backgroundColor:
+                                resolvedTheme === "dark"
+                                  ? "rgba(255,255,255,0.06)"
+                                  : "rgba(13, 12, 11, 0.05)",
+                              borderRightWidth: rtl ? 3 : 0,
+                              borderLeftWidth: rtl ? 0 : 3,
+                              borderRightColor: WHATSAPP_BRAND_GREEN,
+                              borderLeftColor: WHATSAPP_BRAND_GREEN,
+                            },
+                          ]}
+                        >
+                          <AppText
+                            variant="caption"
+                            locale={locale}
+                            resolvedTheme={resolvedTheme}
+                            align={textAlign}
+                            style={{ color: WHATSAPP_BRAND_GREEN, fontWeight: "700" }}
+                          >
+                            {msg.quotedReply.direction === "in"
+                              ? ar
+                                ? "اقتباس من العميل"
+                                : "Quoted customer"
+                              : ar
+                                ? "اقتباس من الفريق"
+                                : "Quoted team"}
+                          </AppText>
+                          <AppText
+                            variant="caption"
+                            tone="secondary"
+                            locale={locale}
+                            resolvedTheme={resolvedTheme}
+                            align={textAlign}
+                            numberOfLines={2}
+                          >
+                            {msg.quotedReply.preview}
+                          </AppText>
+                        </View>
+                      ) : null}
+
                       <AppText
                         variant="body"
                         tone="primary"
@@ -850,16 +1193,63 @@ export function StaffWhatsAppInboxScreen({
                           locale,
                         )}
                       </AppText>
-                      <AppText
-                        variant="caption"
-                        tone="tertiary"
-                        locale="en"
-                        resolvedTheme={resolvedTheme}
-                        latinDigits
-                        style={{ alignSelf: "flex-end", marginTop: 4 }}
-                      >
-                        {formatWhatsAppTimeLabel(msg.sentAt, locale, false)}
-                      </AppText>
+
+                      <View style={[styles.bubbleFooterRow, { flexDirection: rowDirection }]}>
+                        {quotable ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={ar ? "اقتباس هذه الرسالة" : "Quote this message"}
+                            onPress={() => handleQuoteMessage(msg)}
+                            style={[
+                              styles.quoteActionBtn,
+                              {
+                                borderColor: isBeingQuoted ? palette.accent : palette.borderStrong,
+                                backgroundColor: isBeingQuoted
+                                  ? "rgba(164, 73, 42, 0.12)"
+                                  : "transparent",
+                              },
+                            ]}
+                          >
+                            <AppText
+                              variant="caption"
+                              locale={locale}
+                              resolvedTheme={resolvedTheme}
+                              style={{
+                                fontSize: 11,
+                                color: isBeingQuoted ? palette.accent : palette.textSecondary,
+                                fontWeight: "600",
+                              }}
+                            >
+                              {ar ? "اقتباس" : "Quote"}
+                            </AppText>
+                          </Pressable>
+                        ) : (
+                          <View />
+                        )}
+
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                          {outgoing && msg.delivery === "unknown" ? (
+                            <AppText
+                              variant="caption"
+                              tone="warning"
+                              locale={locale}
+                              resolvedTheme={resolvedTheme}
+                              style={{ fontSize: 11, fontWeight: "700" }}
+                            >
+                              {ar ? "غير مؤكد" : "Uncertain"}
+                            </AppText>
+                          ) : null}
+                          <AppText
+                            variant="caption"
+                            tone="tertiary"
+                            locale="en"
+                            resolvedTheme={resolvedTheme}
+                            latinDigits
+                          >
+                            {formatWhatsAppTimeLabel(msg.sentAt, locale, false)}
+                          </AppText>
+                        </View>
+                      </View>
                     </View>
                   </View>
                 )
@@ -891,26 +1281,156 @@ export function StaffWhatsAppInboxScreen({
           </View>
         ) : null}
 
-        {/* Read-Only Scope Footer for MOB-044/045 (Reply/Quote added in MOB-046) */}
+        {/* MOB-046: Reply Status Notice + Guarded Composer (Strict canReply & 24h replyUntil) */}
         <View
           style={[
-            styles.readOnlyFooter,
+            styles.composerWrap,
             { backgroundColor: palette.surface, borderTopColor: palette.border },
           ]}
         >
-          <StateBanner
-            tone="info"
-            message={
-              ar
-                ? "عرض المحادثة وبيانات الشركة والقسم والموظف — الإرسال والرد والاقتباس تُفعّل في MOB-046."
-                : "Conversation reader & metadata active — text replies and quoting follow in MOB-046."
-            }
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-          />
+          {replyNotice ? (
+            <StateBanner
+              tone={replyNotice.tone}
+              message={replyNotice.message}
+              locale={locale}
+              resolvedTheme={resolvedTheme}
+            />
+          ) : null}
+
+          {replyBlockReason !== null ? (
+            <StateBanner
+              tone={
+                replyBlockReason === "unknown" || replyBlockReason === "expired"
+                  ? "warning"
+                  : "info"
+              }
+              message={getWhatsAppReplyStatusLabel(replyBlockReason, locale)}
+              locale={locale}
+              resolvedTheme={resolvedTheme}
+            />
+          ) : (
+            <>
+              {quotedTarget ? (
+                <View
+                  style={[
+                    styles.composerQuoteBar,
+                    {
+                      flexDirection: rowDirection,
+                      backgroundColor: palette.card,
+                      borderColor: palette.borderStrong,
+                      borderRightWidth: rtl ? 3 : 1,
+                      borderLeftWidth: rtl ? 1 : 3,
+                      borderRightColor: rtl ? WHATSAPP_BRAND_GREEN : palette.borderStrong,
+                      borderLeftColor: rtl ? palette.borderStrong : WHATSAPP_BRAND_GREEN,
+                    },
+                  ]}
+                >
+                  <View style={{ flex: 1, alignItems: rtl ? "flex-end" : "flex-start" }}>
+                    <AppText
+                      variant="caption"
+                      locale={locale}
+                      resolvedTheme={resolvedTheme}
+                      style={{ color: WHATSAPP_BRAND_GREEN, fontWeight: "700" }}
+                    >
+                      {quotedTarget.direction === "in"
+                        ? ar
+                          ? "رد بالاقتباس على رسالة العميل"
+                          : "Quoting customer message"
+                        : ar
+                          ? "رد بالاقتباس على رسالة الفريق"
+                          : "Quoting team message"}
+                    </AppText>
+                    <AppText
+                      variant="caption"
+                      tone="secondary"
+                      locale={locale}
+                      resolvedTheme={resolvedTheme}
+                      numberOfLines={1}
+                      align={textAlign}
+                    >
+                      {quotedTarget.label}
+                    </AppText>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={ar ? "إلغاء الاقتباس" : "Cancel quote"}
+                    onPress={() => setQuotedTarget(null)}
+                    style={styles.quoteCloseBtn}
+                  >
+                    <AppIcon name="x" size={16} color={palette.textSecondary} />
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <View style={[styles.composerInputRow, { flexDirection: rowDirection }]}>
+                <TextInput
+                  value={replyDraft}
+                  onChangeText={handleReplyDraftChange}
+                  editable={!sendingReply}
+                  multiline
+                  maxLength={WHATSAPP_MAX_REPLY_LENGTH}
+                  placeholder={
+                    ar ? "اكتب ردك على العميل" : "Write a reply to the customer..."
+                  }
+                  placeholderTextColor={palette.textTertiary}
+                  style={[
+                    styles.composerInput,
+                    {
+                      backgroundColor: palette.card,
+                      borderColor: palette.borderStrong,
+                      color: palette.textPrimary,
+                      textAlign,
+                    },
+                  ]}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={ar ? "إرسال الرد" : "Send reply"}
+                  disabled={!canSubmitReply}
+                  onPress={() => void handleSendReply()}
+                  style={[
+                    styles.sendReplyBtn,
+                    {
+                      backgroundColor: canSubmitReply
+                        ? WHATSAPP_BRAND_GREEN_DARK
+                        : palette.borderStrong,
+                      opacity: sendingReply ? 0.7 : 1,
+                    },
+                  ]}
+                >
+                  <AppText
+                    variant="caption"
+                    locale={locale}
+                    resolvedTheme="dark"
+                    style={{ color: "#ffffff", fontWeight: "700" }}
+                  >
+                    {sendingReply
+                      ? ar
+                        ? "جارٍ..."
+                        : "..."
+                      : ar
+                        ? "إرسال"
+                        : "Send"}
+                  </AppText>
+                </Pressable>
+              </View>
+              {replyDraft.length > WHATSAPP_MAX_REPLY_LENGTH - 300 ? (
+                <AppText
+                  variant="caption"
+                  tone="tertiary"
+                  locale="en"
+                  resolvedTheme={resolvedTheme}
+                  latinDigits
+                  align={textAlign}
+                >
+                  {`${replyDraft.length}/${WHATSAPP_MAX_REPLY_LENGTH}`}
+                </AppText>
+              ) : null}
+            </>
+          )}
         </View>
 
-        {/* Conversation Details Bottom Sheet (Exact v1.0 4-field Profile) */}
+        {/* Conversation Details Bottom Sheet (Exact v1.0 4-field Profile + 24h Window) */}
         <BottomSheet
           visible={detailsSheetOpen}
           title={ar ? "ملف محادثة واتساب" : "Conversation Details"}
@@ -918,17 +1438,17 @@ export function StaffWhatsAppInboxScreen({
           locale={locale}
           resolvedTheme={resolvedTheme}
         >
-          {threadDetail ? (
+          {effectiveThreadDetail ? (
             <View style={{ gap: 12 }}>
               <View style={[styles.detailCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
                 <AppText variant="caption" tone="tertiary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
                   {ar ? "العميل ورقم واتساب" : "Contact & WhatsApp Number"}
                 </AppText>
                 <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
-                  {formatWhatsAppDisplayTitle(threadDetail)}
+                  {formatWhatsAppDisplayTitle(effectiveThreadDetail)}
                 </AppText>
                 <AppText variant="caption" tone="secondary" locale="en" resolvedTheme={resolvedTheme} latinDigits align={textAlign}>
-                  {`+${threadDetail.contactWaId}`}
+                  {`+${effectiveThreadDetail.contactWaId}`}
                 </AppText>
               </View>
 
@@ -937,7 +1457,7 @@ export function StaffWhatsAppInboxScreen({
                   {ar ? "الشركة" : "Company"}
                 </AppText>
                 <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
-                  {threadDetail.company || (ar ? "غير مرتبطة بشركة" : "Not linked")}
+                  {effectiveThreadDetail.company || (ar ? "غير مرتبطة بشركة" : "Not linked")}
                 </AppText>
               </View>
 
@@ -946,7 +1466,7 @@ export function StaffWhatsAppInboxScreen({
                   {ar ? "القسم" : "Department"}
                 </AppText>
                 <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
-                  {formatWhatsAppDepartment(threadDetail.department, locale)}
+                  {formatWhatsAppDepartment(effectiveThreadDetail.department, locale)}
                 </AppText>
               </View>
 
@@ -955,8 +1475,8 @@ export function StaffWhatsAppInboxScreen({
                   {ar ? "الموظف المسؤول" : "Assigned Employee"}
                 </AppText>
                 <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
-                  {threadDetail.assigneeName ||
-                    (threadDetail.assigneeId
+                  {effectiveThreadDetail.assigneeName ||
+                    (effectiveThreadDetail.assigneeId
                       ? ar
                         ? "معيّن لموظف"
                         : "Assigned"
@@ -968,21 +1488,26 @@ export function StaffWhatsAppInboxScreen({
 
               <View style={[styles.detailCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
                 <AppText variant="caption" tone="tertiary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
-                  {ar ? "حالة المحادثة" : "Conversation Status"}
+                  {ar ? "حالة المحادثة ونافذة الرد (24 ساعة)" : "Status & 24h Reply Window"}
                 </AppText>
-                <View style={{ alignItems: rtl ? "flex-end" : "flex-start", marginTop: 2 }}>
+                <View style={{ alignItems: rtl ? "flex-end" : "flex-start", gap: 6, marginTop: 2 }}>
                   <StatusBadge
                     label={isClosed ? (ar ? "مغلقة" : "Closed") : ar ? "مفتوحة" : "Open"}
                     tone={isClosed ? "neutral" : "positive"}
                     locale={locale}
                     resolvedTheme={resolvedTheme}
                   />
+                  <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
+                    {replyBlockReason !== null
+                      ? getWhatsAppReplyStatusLabel(replyBlockReason, locale)
+                      : formatWhatsAppReplyWindowRemaining(effectiveThreadDetail.replyUntil, locale)}
+                  </AppText>
                 </View>
               </View>
             </View>
           ) : null}
         </BottomSheet>
-      </View>
+      </KeyboardAvoidingView>
     )
   }
 
@@ -1683,10 +2208,82 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 13,
     paddingVertical: 10,
+    gap: 6,
   },
-  readOnlyFooter: {
-    padding: 12,
+  quoteCardInBubble: {
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    gap: 2,
+  },
+  replySimWrap: {
+    flexWrap: "wrap",
+    alignItems: "center",
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingVertical: 8,
+    gap: 6,
+    borderBottomWidth: 1,
+  },
+  replySimChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+  },
+  bubbleFooterRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    marginTop: 2,
+  },
+  quoteActionBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+  },
+  composerWrap: {
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingVertical: 10,
     borderTopWidth: 1,
+    gap: 8,
+  },
+  composerQuoteBar: {
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  quoteCloseBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  composerInputRow: {
+    alignItems: "flex-end",
+    gap: 8,
+  },
+  composerInput: {
+    flex: 1,
+    minHeight: 42,
+    maxHeight: 112,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
+  sendReplyBtn: {
+    minWidth: 68,
+    height: 42,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
   },
   readRetryBar: {
     flexDirection: "row",

@@ -51,6 +51,8 @@ export const WHATSAPP_MAX_LIMIT = 500
 export const WHATSAPP_QUEUE_POLL_MS = 4000
 export const WHATSAPP_THREAD_POLL_MS = 2000
 export const WHATSAPP_SUMMARY_POLL_MS = 30000
+/** MOB-046: Exact WhatsApp text reply length limit matching `lib/whatsapp/inbox.ts`. */
+export const WHATSAPP_MAX_REPLY_LENGTH = 4096
 
 export interface WhatsAppDeliveryEvent {
   state: string
@@ -83,6 +85,12 @@ export interface WhatsAppQueuePage {
   more: boolean
 }
 
+export interface WhatsAppQuotedReference {
+  messageId: number
+  direction?: "in" | "out"
+  preview: string
+}
+
 export interface WhatsAppMessageItem {
   messageId: number
   direction: "in" | "out"
@@ -91,6 +99,8 @@ export interface WhatsAppMessageItem {
   sentAt: number
   delivery: string | null
   events: WhatsAppDeliveryEvent[]
+  /** MOB-046: Optional quoted reference displayed inside the sent bubble. */
+  quotedReply?: WhatsAppQuotedReference | null
 }
 
 export interface WhatsAppConversationDetail {
@@ -550,6 +560,13 @@ export function createIsolatedWebPreviewWhatsAppDetail(
         sentAt: row.updatedAt - 18 * 60_000,
         delivery: "read",
         events: [],
+        quotedReply: {
+          messageId: 101,
+          direction: "in",
+          preview: ar
+            ? "السلام عليكم، بخصوص الشحنة رقم NL-2026-0049 بميناء الإسكندرية."
+            : "Hello, following up on shipment NL-2026-0049 at Alexandria port.",
+        },
       },
       {
         messageId: 101,
@@ -778,5 +795,278 @@ export function applyIncomingMessageWithoutDuplicate(params: {
     },
     detail: nextDetail,
     inserted: true,
+  }
+}
+
+// ── MOB-046: Text Reply, Message Quoting, 24h Window Guard & Zero-Duplicate Controller ──
+
+export type WhatsAppReplyBlockReason =
+  | "denied"
+  | "closed"
+  | "expired"
+  | "queued"
+  | "unknown"
+
+export type WhatsAppReplyOutcomeCode =
+  | "accepted"
+  | "stale"
+  | "failed"
+  | "unavailable"
+  | "denied"
+  | "unknown"
+
+export interface WhatsAppQuoteTarget {
+  messageId: number
+  direction: "in" | "out"
+  label: string
+}
+
+export type WhatsAppReplyPreviewSim = "normal" | "uncertain_network" | "window_expired" | "denied"
+
+const CONFIRMED_QUOTABLE_OUTGOING = new Set(["accepted", "sent", "delivered", "read"])
+const UUID_V4_REGEX = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
+
+export function generateWhatsAppReplyUuid(): string {
+  const g = globalThis as { crypto?: { randomUUID?: () => string } }
+  if (typeof g.crypto?.randomUUID === "function") {
+    return g.crypto.randomUUID()
+  }
+  const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, "0")
+  return `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-a${hex().slice(1)}-${hex()}${hex()}${hex()}`
+}
+
+export function isValidWhatsAppReplyUuid(value: string): boolean {
+  return UUID_V4_REGEX.test(value)
+}
+
+/**
+ * Mirrors `ReplyBox.tsx` lines 64-67 & `lib/whatsapp/inbox.ts` lines 177-187:
+ * - Blocks reply if `!canReply`, `state === "closed"`, missing/expired `replyUntil`,
+ *   OR latest outgoing message is still `queued` / `unknown` (prevents duplicate sends!).
+ */
+export function resolveWhatsAppReplyBlockReason(
+  detail: Pick<WhatsAppConversationDetail, "canReply" | "state" | "replyUntil" | "messages"> | null,
+  nowMs = Date.now(),
+): WhatsAppReplyBlockReason | null {
+  if (!detail) return "denied"
+  if (!detail.canReply) return "denied"
+  if (detail.state === "closed") return "closed"
+  const latest = detail.messages[0]
+  if (!latest || !detail.replyUntil || detail.replyUntil <= nowMs) {
+    return "expired"
+  }
+  if (
+    latest.direction === "out" &&
+    (!latest.delivery || latest.delivery === "queued" || latest.delivery === "unknown")
+  ) {
+    return latest.delivery === "queued" ? "queued" : "unknown"
+  }
+  return null
+}
+
+/**
+ * Mirrors `WhatsAppInbox.tsx` line 229 & `lib/whatsapp/inbox.ts` line 169:
+ * - Only non-hidden messages can be quoted when the user is allowed to reply,
+ *   and outgoing messages must be accepted/sent/delivered/read (have a valid provider `wamid.`).
+ */
+export function canQuoteWhatsAppMessage(
+  detail: Pick<WhatsAppConversationDetail, "canReply" | "state" | "replyUntil" | "messages"> | null,
+  message: Pick<WhatsAppMessageItem, "messageId" | "kind" | "direction" | "delivery">,
+  nowMs = Date.now(),
+): boolean {
+  if (!detail || resolveWhatsAppReplyBlockReason(detail, nowMs) !== null) return false
+  if (!Number.isSafeInteger(message.messageId) || message.messageId <= 0) return false
+  if (message.kind === "hidden") return false
+  if (message.direction === "in") return true
+  return Boolean(message.delivery && CONFIRMED_QUOTABLE_OUTGOING.has(message.delivery))
+}
+
+export function buildWhatsAppQuoteTarget(
+  message: Pick<WhatsAppMessageItem, "messageId" | "direction" | "kind" | "body">,
+  locale: AppLocale,
+): WhatsAppQuoteTarget {
+  const rawLabel =
+    message.kind === "text"
+      ? message.body.trim().slice(0, 120)
+      : formatWhatsAppPreviewLine({ kind: message.kind, preview: message.body }, locale)
+  return {
+    messageId: message.messageId,
+    direction: message.direction,
+    label: rawLabel,
+  }
+}
+
+export function validateWhatsAppReplyText(
+  rawText: string,
+): { valid: true; trimmed: string } | { valid: false; reason: "empty" | "too_long" } {
+  const trimmed = rawText.trim()
+  if (!trimmed) return { valid: false, reason: "empty" }
+  if (trimmed.length > WHATSAPP_MAX_REPLY_LENGTH) {
+    return { valid: false, reason: "too_long" }
+  }
+  return { valid: true, trimmed }
+}
+
+export function formatWhatsAppReplyWindowRemaining(
+  replyUntilMs: number,
+  locale: AppLocale,
+  nowMs = Date.now(),
+): string {
+  const ar = locale === "ar"
+  const diffMs = replyUntilMs - nowMs
+  if (!Number.isFinite(diffMs) || diffMs <= 0) {
+    return ar ? "انتهت نافذة الرد" : "Reply window expired"
+  }
+  const totalMinutes = Math.max(1, Math.ceil(diffMs / 60_000))
+  const hours = Math.floor(totalMinutes / 60)
+  const mins = totalMinutes % 60
+  if (hours >= 1) {
+    return ar
+      ? `نافذة الرد: ${hours} س${mins > 0 ? ` ${mins} د` : ""}`
+      : `Reply window: ${hours}h${mins > 0 ? ` ${mins}m` : ""} left`
+  }
+  return ar ? `نافذة الرد: ${mins} دقيقة` : `Reply window: ${mins}m left`
+}
+
+export function getWhatsAppReplyStatusLabel(
+  code: WhatsAppReplyBlockReason | WhatsAppReplyOutcomeCode | string,
+  locale: AppLocale,
+): string {
+  const ar = locale === "ar"
+  switch (code) {
+    case "queued":
+      return ar
+        ? "توجد رسالة قيد الإرسال — انتظر التأكيد قبل إرسال رد جديد."
+        : "A previous message is still sending — wait for confirmation."
+    case "accepted":
+      return ar ? "تم قبول الرسالة في Meta." : "Accepted by Meta."
+    case "failed":
+      return ar ? "فشل الإرسال. راجع الحالة قبل المحاولة مجددًا." : "Send failed. Check status before retrying."
+    case "unknown":
+      return ar
+        ? "الإرسال غير مؤكد. راجع الحالة قبل الرد مجددًا (لا يتم إعادة الإرسال تلقائيًا)."
+        : "Delivery uncertain. Check status before replying again (no automatic retry)."
+    case "stale":
+      return ar
+        ? "المحادثة اتغيّرت أو انتهت مهلة الرد. راجعها أولًا."
+        : "Conversation changed or reply window expired. Review before sending."
+    case "unavailable":
+      return ar ? "الإرسال غير متاح حاليًا." : "Sending unavailable right now."
+    case "closed":
+      return ar ? "المحادثة مغلقة — لا يمكن إرسال رد." : "Conversation closed — replies disabled."
+    case "expired":
+      return ar
+        ? "انتهت مهلة الرد (24 ساعة). انتظر رسالة جديدة من العميل."
+        : "24-hour reply window closed. Wait for a new customer message."
+    case "denied":
+      return ar ? "ليس لديك صلاحية الرد على هذه المحادثة." : "You cannot reply to this conversation."
+    default:
+      return ar ? "تعذر تأكيد حالة الإرسال." : "Could not confirm send outcome."
+  }
+}
+
+export interface WhatsAppReplySendParams {
+  conversationId: string
+  text: string
+  key: string
+  lastMessageId: number
+  quoteMessageId?: number
+}
+
+export interface WhatsAppReplySubmissionResult {
+  outcome: WhatsAppReplyOutcomeCode
+  key: string
+  shouldClearDraft: boolean
+  shouldClearQuote: boolean
+  autoRetried: false
+}
+
+/**
+ * Single-flight WhatsApp text reply controller (`MOB-046`):
+ * - Enforces client-side `canReply` / `replyUntil` / `state` / pending-send checks BEFORE calling transport.
+ * - Prevents double-tap duplicate sends via an in-flight lock.
+ * - Strictly NEVER auto-retries when the transport throws or returns an ambiguous/uncertain outcome (`unknown`)!
+ */
+export class WhatsAppReplyController {
+  private inflight = false
+  private readonly transport: (
+    params: WhatsAppReplySendParams,
+  ) => Promise<{ result?: string }>
+
+  constructor(
+    transport: (params: WhatsAppReplySendParams) => Promise<{ result?: string }>,
+  ) {
+    this.transport = transport
+  }
+
+  isBusy(): boolean {
+    return this.inflight
+  }
+
+  async submit(params: {
+    detail: Pick<WhatsAppConversationDetail, "id" | "canReply" | "state" | "replyUntil" | "messages">
+    text: string
+    quote?: WhatsAppQuoteTarget | null
+    nowMs?: number
+    keyOverride?: string
+  }): Promise<WhatsAppReplySubmissionResult | { blocked: WhatsAppReplyBlockReason } | { invalid: "empty" | "too_long" | "busy" }> {
+    if (this.inflight) return { invalid: "busy" }
+
+    const blockReason = resolveWhatsAppReplyBlockReason(params.detail, params.nowMs)
+    if (blockReason) return { blocked: blockReason }
+
+    const validated = validateWhatsAppReplyText(params.text)
+    if (!validated.valid) return { invalid: validated.reason }
+
+    const latestMessageId = params.detail.messages[0]?.messageId ?? 0
+    if (latestMessageId <= 0) return { blocked: "expired" }
+
+    const key = params.keyOverride && isValidWhatsAppReplyUuid(params.keyOverride)
+      ? params.keyOverride
+      : generateWhatsAppReplyUuid()
+
+    this.inflight = true
+    let outcome: WhatsAppReplyOutcomeCode = "unknown"
+    try {
+      const response = await this.transport({
+        conversationId: params.detail.id,
+        text: validated.trimmed,
+        key,
+        lastMessageId: latestMessageId,
+        quoteMessageId: params.quote?.messageId,
+      })
+      const r = response?.result
+      if (
+        r === "accepted" ||
+        r === "stale" ||
+        r === "failed" ||
+        r === "unavailable" ||
+        r === "denied" ||
+        r === "unknown"
+      ) {
+        outcome = r
+      } else {
+        outcome = "unknown"
+      }
+    } catch (err) {
+      // Strictly classify 403/404 as denied; ANY network/timeout/5xx remains `unknown` with ZERO auto-retry!
+      const status =
+        err && typeof err === "object" && "httpStatus" in err
+          ? Number((err as { httpStatus?: unknown }).httpStatus)
+          : 0
+      outcome = status === 403 || status === 404 ? "denied" : "unknown"
+    } finally {
+      this.inflight = false
+    }
+
+    // Matching ReplyBox.tsx: clear draft & quote on `accepted` OR `unknown` so user cannot accidentally double-send!
+    const clearComposer = outcome === "accepted" || outcome === "unknown"
+    return {
+      outcome,
+      key,
+      shouldClearDraft: clearComposer,
+      shouldClearQuote: clearComposer,
+      autoRetried: false,
+    }
   }
 }

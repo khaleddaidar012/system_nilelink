@@ -1911,6 +1911,43 @@ export class NileLinkHttpClient {
     )
   }
 
+  /**
+   * MOB-046: Send a WhatsApp text reply (with optional quoted message `x-quote-id`),
+   * server revision guard (`last`), and single-shot UUID (`key`).
+   * Strictly sets `isFinancialDecision: true` so uncertain network/401/5xx outcomes
+   * NEVER trigger an automatic retry that could duplicate customer WhatsApp messages!
+   */
+  async sendWhatsAppTextReply(params: {
+    conversationId: string
+    text: string
+    key: string
+    lastMessageId: number
+    quoteMessageId?: number
+  }): Promise<{ result?: string }> {
+    const headers: Record<string, string> = {
+      "x-nilelink-action": "reply",
+      ...(params.quoteMessageId ? { "x-quote-id": String(params.quoteMessageId) } : {}),
+    }
+    return this.execute<{ result?: string }>(
+      `/api/admin/whatsapp/conversations/${encodeURIComponent(params.conversationId)}`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          text: params.text,
+          key: params.key,
+          last: params.lastMessageId,
+        }),
+      },
+      {
+        operation: "admin.whatsapp.conversations.reply",
+        // Strictly disallow automatic retries on ambiguous/uncertain outcomes!
+        isFinancialDecision: true,
+        skipSessionRefresh: true,
+      },
+    )
+  }
+
   /** MOB-043: Read-only Employee Mailbox connection status (`GET /api/admin/mailbox?action=status`). */
   async getMailboxStatus(): Promise<Record<string, unknown>> {
     return this.execute<Record<string, unknown>>(

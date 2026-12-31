@@ -53,6 +53,10 @@ export class NileLinkHttpClient {
     this.scopeGuard = options.scopeGuard ?? new AccountScopeGuard()
   }
 
+  getBaseUrl(): string {
+    return this.baseUrl
+  }
+
   protected async execute<T>(
     path: string,
     init: RequestInit,
@@ -1956,6 +1960,89 @@ export class NileLinkHttpClient {
     return `${this.baseUrl}/api/admin/whatsapp/conversations/${encodeURIComponent(
       conversationId,
     )}?audio=${encodeURIComponent(String(messageId))}`
+  }
+
+  /**
+   * MOB-049: Build the authenticated Company WhatsApp image/document media endpoint
+   * (`GET /api/admin/whatsapp/conversations/{id}?media={messageId}`).
+   */
+  getWhatsAppMediaUrl(conversationId: string, messageId: number): string {
+    return `${this.baseUrl}/api/admin/whatsapp/conversations/${encodeURIComponent(
+      conversationId,
+    )}?media=${encodeURIComponent(String(messageId))}`
+  }
+
+  /**
+   * MOB-049: Upload and send a Company WhatsApp image (JPEG/PNG <= 5 MB) or document
+   * (PDF/TXT/DOCX/XLSX/PPTX <= 10 MB) matching `lib/whatsapp/inbox.ts` binary upload headers:
+   * `Content-Type`, `x-filename`, `x-nilelink-action: reply`, `x-reply-key`, `x-reply-last`,
+   * optional `x-quote-id`, and native approved `Origin`.
+   * Strictly disallows automatic retries on 401/5xx/network failure so files NEVER duplicate!
+   */
+  async sendWhatsAppAttachmentReply(params: {
+    conversationId: string
+    bytes: Uint8Array
+    mimeType: string
+    filename: string
+    key: string
+    lastMessageId: number
+    quoteMessageId?: number
+  }): Promise<{ result?: string }> {
+    const token = await this.getAuthToken()
+    const originHeaders = buildMobileOriginCompatibilityHeaders({
+      baseUrl: this.baseUrl,
+      method: "POST",
+      isNativeClient: this.isNativeClient,
+    })
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      "content-type": params.mimeType,
+      "x-filename": encodeURIComponent(params.filename),
+      "x-nilelink-action": "reply",
+      "x-reply-key": params.key,
+      "x-reply-last": String(params.lastMessageId),
+      ...originHeaders,
+      ...(params.quoteMessageId ? { "x-quote-id": String(params.quoteMessageId) } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }
+
+    const effectiveSignal = this.scopeGuard.getSignal()
+    const bodyBlob = new Blob([params.bytes as BlobPart], { type: params.mimeType })
+
+    let response: Response
+    try {
+      response = await this.fetchImpl(
+        `${this.baseUrl}/api/admin/whatsapp/conversations/${encodeURIComponent(params.conversationId)}`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: bodyBlob,
+          ...(effectiveSignal ? { signal: effectiveSignal } : {}),
+        },
+      )
+    } catch (error) {
+      throw classifyTransportError(error, {
+        operation: "admin.whatsapp.conversations.replyAttachment",
+        isFinancialDecision: true,
+      })
+    }
+
+    let body: unknown = null
+    try {
+      body = await response.json()
+    } catch {
+      body = null
+    }
+
+    if (!response.ok) {
+      throw classifyHttpError(response.status, body, response.headers.get("retry-after"), {
+        operation: "admin.whatsapp.conversations.replyAttachment",
+        isFinancialDecision: true,
+      })
+    }
+
+    return (body ?? { result: "unknown" }) as { result?: string }
   }
 
   /**

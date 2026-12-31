@@ -69,6 +69,11 @@ export type AppIconName =
   | "square"
   | "trash-2"
   | "volume-2"
+  | "paperclip"
+  | "image"
+  | "file-text"
+  | "download"
+  | "external-link"
 
 type IconNode = readonly ["path" | "circle" | "rect" | "line" | "polyline" | "polygon", Record<string, string | number>]
 
@@ -1275,6 +1280,116 @@ const ICON_NODES: Record<AppIconName, readonly IconNode[]> = {
       "path",
       {
         "d": "M19.364 18.364a9 9 0 0 0 0-12.728"
+      }
+    ]
+  ],
+  "paperclip": [
+    [
+      "path",
+      {
+        "d": "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"
+      }
+    ]
+  ],
+  "image": [
+    [
+      "rect",
+      {
+        "width": "18",
+        "height": "18",
+        "x": "3",
+        "y": "3",
+        "rx": "2",
+        "ry": "2"
+      }
+    ],
+    [
+      "circle",
+      {
+        "cx": "9",
+        "cy": "9",
+        "r": "2"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"
+      }
+    ]
+  ],
+  "file-text": [
+    [
+      "path",
+      {
+        "d": "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M14 2v4a2 2 0 0 0 2 2h4"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M10 9H8"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M16 13H8"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M16 17H8"
+      }
+    ]
+  ],
+  "download": [
+    [
+      "path",
+      {
+        "d": "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+      }
+    ],
+    [
+      "polyline",
+      {
+        "points": "7 10 12 15 17 10"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "12",
+        "x2": "12",
+        "y1": "15",
+        "y2": "3"
+      }
+    ]
+  ],
+  "external-link": [
+    [
+      "path",
+      {
+        "d": "M15 3h6v6"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M10 14 21 3"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
       }
     ]
   ]

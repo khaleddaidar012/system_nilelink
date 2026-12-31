@@ -43,6 +43,12 @@ import {
   WhatsAppVoiceRecorderBar,
 } from "../components/staff/WhatsAppVoiceComponents"
 import {
+  WhatsAppAttachmentPickerSheet,
+  WhatsAppMediaBubble,
+  WhatsAppMediaPreviewSheet,
+  WhatsAppStagedAttachmentBar,
+} from "../components/staff/WhatsAppAttachmentComponents"
+import {
   EmptyStateView,
   ErrorStateView,
   LoadingSkeletonState,
@@ -113,6 +119,15 @@ import {
   type WhatsAppVoicePreviewSim,
   type WhatsAppVoiceRecorderSnapshot,
 } from "../staff/whatsappVoiceCore"
+import {
+  createSampleValidPdfBytes,
+  createSampleValidPngBytes,
+  getWhatsAppAttachmentErrorMessage,
+  validateWhatsAppAttachment,
+  WhatsAppAttachmentSendController,
+  type WhatsAppAttachmentPreviewSim,
+  type WhatsAppSelectedAttachment,
+} from "../staff/whatsappAttachmentCore"
 import { isStaffRole, type SessionBootstrapSnapshot } from "../navigation/routingCore"
 import { isRtlLocale, type AppLocale } from "../i18n/translations"
 import type { NileLinkMobileApiClient } from "../services/apiClient"
@@ -138,6 +153,7 @@ export interface StaffWhatsAppInboxScreenProps {
   initialReplyPreviewSim?: WhatsAppReplyPreviewSim
   initialDiagnosticMessageId?: number | null
   initialVoicePreviewSim?: WhatsAppVoicePreviewSim
+  initialAttachmentPreviewSim?: WhatsAppAttachmentPreviewSim
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -213,6 +229,7 @@ export function StaffWhatsAppInboxScreen({
   initialReplyPreviewSim = "normal",
   initialDiagnosticMessageId = null,
   initialVoicePreviewSim = "normal",
+  initialAttachmentPreviewSim = "normal",
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -323,6 +340,35 @@ export function StaffWhatsAppInboxScreen({
   })
   const [sendingVoice, setSendingVoice] = useState<boolean>(false)
   const webWavePhaseRef = useRef<number>(0)
+
+  // MOB-049: Staged attachment, picker sheet, media preview modal & upload state
+  const [stagedAttachment, setStagedAttachment] = useState<WhatsAppSelectedAttachment | null>(() => {
+    if (Platform.OS !== "web") return null
+    if (initialAttachmentPreviewSim === "staged_pdf") {
+      const r = validateWhatsAppAttachment({
+        name: "Customs_Release_NL20260049.pdf",
+        mimeType: "application/pdf",
+        bytes: createSampleValidPdfBytes(1420 * 1024),
+      })
+      return r.valid ? r.attachment : null
+    }
+    if (initialAttachmentPreviewSim === "staged_image") {
+      const r = validateWhatsAppAttachment({
+        name: "container_seal_photo.png",
+        mimeType: "image/png",
+        bytes: createSampleValidPngBytes(480 * 1024),
+      })
+      return r.valid ? r.attachment : null
+    }
+    return null
+  })
+  const [attachmentPickerOpen, setAttachmentPickerOpen] = useState<boolean>(false)
+  const [sendingAttachment, setSendingAttachment] = useState<boolean>(false)
+  const [mediaPreviewTarget, setMediaPreviewTarget] = useState<{
+    message: WhatsAppMessageItem
+    url: string
+  } | null>(null)
+  const initialAttachSimAppliedRef = useRef<boolean>(false)
 
   const listScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const threadScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
@@ -771,6 +817,9 @@ export function StaffWhatsAppInboxScreen({
       void audioRecorder.stop().catch(() => {})
     }
     setVoiceState(voiceMachineRef.current.discard())
+    setStagedAttachment(null)
+    setAttachmentPickerOpen(false)
+    setMediaPreviewTarget(null)
     setOpenConversationId(null)
     setDetailsSheetOpen(false)
     setDiagnosticMessage(null)
@@ -878,6 +927,168 @@ export function StaffWhatsAppInboxScreen({
       }),
     [apiClient, replyPreviewSim],
   )
+
+  const attachmentSendController = useMemo(
+    () =>
+      new WhatsAppAttachmentSendController(async (params) => {
+        if (Platform.OS === "web") {
+          await new Promise((r) => setTimeout(r, 150))
+          if (
+            replyPreviewSim === "uncertain_network" ||
+            initialAttachmentPreviewSim === "network_error"
+          ) {
+            throw new Error("Simulated attachment upload network drop")
+          }
+          if (replyPreviewSim === "window_expired") return { result: "stale" }
+          if (replyPreviewSim === "denied") return { result: "denied" }
+          return { result: "accepted" }
+        }
+        return apiClient.sendWhatsAppAttachmentReply(params)
+      }),
+    [apiClient, initialAttachmentPreviewSim, replyPreviewSim],
+  )
+
+  const handleSendStagedAttachment = async () => {
+    if (!effectiveThreadDetail || !stagedAttachment || sendingAttachment || sendingReply || sendingVoice) {
+      return
+    }
+    const activeQuote = quotedTarget
+    const activeFile = stagedAttachment
+    setSendingAttachment(true)
+    setReplyNotice(null)
+    try {
+      const submission = await attachmentSendController.submit({
+        detail: effectiveThreadDetail,
+        attachment: activeFile,
+        quote: activeQuote,
+      })
+
+      if ("blocked" in submission) {
+        setReplyNotice({
+          tone: "warning",
+          message: getWhatsAppReplyStatusLabel(submission.blocked, locale),
+        })
+        return
+      }
+      if ("invalid" in submission) {
+        if (submission.invalid !== "busy") {
+          setReplyNotice({
+            tone: "danger",
+            message: getWhatsAppAttachmentErrorMessage(submission.invalid, locale),
+          })
+        }
+        return
+      }
+
+      if (submission.shouldClearAttachment) {
+        setStagedAttachment(null)
+      }
+      if (submission.shouldClearQuote) {
+        setQuotedTarget(null)
+      }
+
+      if (Platform.OS === "web") {
+        const now = Date.now()
+        previewNextIncomingIdRef.current += 1
+        const newId = previewNextIncomingIdRef.current
+        if (submission.outcome === "accepted" || submission.outcome === "unknown") {
+          const outgoingMedia: WhatsAppMessageItem = {
+            messageId: newId,
+            direction: "out",
+            kind: activeFile.kind,
+            body: activeFile.sanitizedName,
+            sentAt: now,
+            delivery: submission.outcome === "accepted" ? "accepted" : "unknown",
+            events: [
+              { state: "queued", at: now - 500 },
+              { state: submission.outcome === "accepted" ? "accepted" : "unknown", at: now },
+            ],
+            quotedReply: activeQuote
+              ? {
+                  messageId: activeQuote.messageId,
+                  direction: activeQuote.direction,
+                  preview: activeQuote.label,
+                }
+              : null,
+          }
+          setThreadDetail((prev) =>
+            prev && prev.id === effectiveThreadDetail.id
+              ? { ...prev, messages: dedupeWhatsAppMessages([outgoingMedia, ...prev.messages]) }
+              : prev,
+          )
+          setQueue((prev) => {
+            if (!prev) return prev
+            return {
+              ...prev,
+              rows: prev.rows.map((row) =>
+                row.id === effectiveThreadDetail.id
+                  ? {
+                      ...row,
+                      updatedAt: now,
+                      direction: "out",
+                      kind: activeFile.kind,
+                      preview: "[Media]",
+                    }
+                  : row,
+              ),
+            }
+          })
+          setTimeout(() => {
+            threadScrollRef.current?.scrollToEnd({ animated: true })
+          }, 60)
+        }
+      } else {
+        await loadConversationDetail(effectiveThreadDetail.id, { silent: true })
+        void fetchQueue(filter, debouncedQuery, limit, { silent: true })
+      }
+
+      setReplyNotice({
+        tone:
+          submission.outcome === "accepted"
+            ? "positive"
+            : submission.outcome === "unknown" || submission.outcome === "stale"
+              ? "warning"
+              : "danger",
+        message: getWhatsAppReplyStatusLabel(submission.outcome, locale),
+      })
+    } finally {
+      setSendingAttachment(false)
+    }
+  }
+
+  const handleMediaDownloadOrOpen = (
+    msg: WhatsAppMessageItem,
+    url: string,
+    action: "download" | "open",
+  ) => {
+    if (denied || !authorizedForShortcut) {
+      setReplyNotice({
+        tone: "danger",
+        message: getWhatsAppAttachmentErrorMessage("unauthorized", locale),
+      })
+      return
+    }
+    if (Platform.OS === "web") {
+      setReplyNotice({
+        tone: "info",
+        message:
+          action === "download"
+            ? ar
+              ? `معاينة محلية: تم تجهيز تنزيل المرفق المؤمّن (${msg.body || "ملف"}) للموظف المصرح له.`
+              : `Local preview: authorized download ready for ${msg.body || "file"}.`
+            : ar
+              ? `معاينة محلية: فتح المرفق المؤمّن (${msg.body || "ملف"}) بنجاح.`
+              : `Local preview: opened authorized attachment ${msg.body || "file"}.`,
+      })
+      return
+    }
+    void Linking.openURL(url).catch(() => {
+      setReplyNotice({
+        tone: "danger",
+        message: getWhatsAppAttachmentErrorMessage("download_failed", locale),
+      })
+    })
+  }
 
   // MOB-048: Handle OS call / background interruption gracefully while recording
   useEffect(() => {
@@ -1314,6 +1525,39 @@ export function StaffWhatsAppInboxScreen({
     }
   }, [effectiveThreadDetail, initialDiagnosticMessageId])
 
+  // Support direct preview URL `?attach_sim=rejected_file|preview_image` for MOB-049 inspection
+  useEffect(() => {
+    if (
+      Platform.OS !== "web" ||
+      !effectiveThreadDetail ||
+      initialAttachSimAppliedRef.current
+    ) {
+      return
+    }
+    if (initialAttachmentPreviewSim === "rejected_file") {
+      initialAttachSimAppliedRef.current = true
+      setReplyNotice({
+        tone: "danger",
+        message: getWhatsAppAttachmentErrorMessage("unsupported_type", locale),
+      })
+    } else if (initialAttachmentPreviewSim === "preview_image") {
+      const imgMsg = effectiveThreadDetail.messages.find((m) => m.kind === "image")
+      if (imgMsg) {
+        initialAttachSimAppliedRef.current = true
+        setMediaPreviewTarget({
+          message: imgMsg,
+          url: apiClient.getWhatsAppMediaUrl(effectiveThreadDetail.id, imgMsg.messageId),
+        })
+      }
+    } else if (initialAttachmentPreviewSim === "network_error") {
+      initialAttachSimAppliedRef.current = true
+      setReplyNotice({
+        tone: "warning",
+        message: getWhatsAppReplyStatusLabel("unknown", locale),
+      })
+    }
+  }, [apiClient, effectiveThreadDetail, initialAttachmentPreviewSim, locale])
+
   const activeDiagnostics = useMemo(
     () => (diagnosticMessage ? buildWhatsAppDeliveryDiagnostics(diagnosticMessage) : null),
     [diagnosticMessage],
@@ -1329,7 +1573,11 @@ export function StaffWhatsAppInboxScreen({
     const isClosed = effectiveThreadDetail?.state === "closed"
     const oldestId = chronologicalMessages[0]?.messageId
     const replyValid = validateWhatsAppReplyText(replyDraft).valid
-    const canSubmitReply = replyBlockReason === null && replyValid && !sendingReply
+    const anySending = sendingReply || sendingVoice || sendingAttachment
+    const canSubmitComposer =
+      replyBlockReason === null &&
+      !anySending &&
+      (stagedAttachment !== null || replyValid)
 
     return (
       <KeyboardAvoidingView
@@ -1644,6 +1892,21 @@ export function StaffWhatsAppInboxScreen({
                           locale={locale}
                           resolvedTheme={resolvedTheme}
                         />
+                      ) : msg.kind === "image" || msg.kind === "document" ? (
+                        <WhatsAppMediaBubble
+                          baseUrl={apiClient.getBaseUrl()}
+                          isAuthorizedStaff={authorizedForShortcut}
+                          denied={denied}
+                          conversationId={effectiveThreadDetail.id}
+                          message={msg}
+                          outgoing={outgoing}
+                          locale={locale}
+                          resolvedTheme={resolvedTheme}
+                          onOpenPreview={(targetMsg, url) =>
+                            setMediaPreviewTarget({ message: targetMsg, url })
+                          }
+                          onDownloadOrOpen={handleMediaDownloadOrOpen}
+                        />
                       ) : (
                         <AppText
                           variant="body"
@@ -1874,6 +2137,16 @@ export function StaffWhatsAppInboxScreen({
                 </View>
               ) : null}
 
+              {stagedAttachment ? (
+                <WhatsAppStagedAttachmentBar
+                  attachment={stagedAttachment}
+                  disabled={anySending}
+                  locale={locale}
+                  resolvedTheme={resolvedTheme}
+                  onCancel={() => setStagedAttachment(null)}
+                />
+              ) : null}
+
               {voiceState.mode !== "idle" ? (
                 <WhatsAppVoiceRecorderBar
                   mode={voiceState.mode}
@@ -1881,7 +2154,7 @@ export function StaffWhatsAppInboxScreen({
                   waveform={voiceState.waveform}
                   clip={voiceState.clip}
                   errorReason={voiceState.errorReason}
-                  busy={sendingVoice || sendingReply}
+                  busy={anySending}
                   locale={locale}
                   resolvedTheme={resolvedTheme}
                   onPause={handlePauseVoiceRecording}
@@ -1895,30 +2168,62 @@ export function StaffWhatsAppInboxScreen({
               ) : (
                 <>
                   <View style={[styles.composerInputRow, { flexDirection: rowDirection }]}>
+                    {!stagedAttachment ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={ar ? "تسجيل رسالة صوتية" : "Record voice message"}
+                        disabled={anySending}
+                        onPress={() => void handleStartVoiceRecording()}
+                        style={[
+                          styles.micBtn,
+                          {
+                            backgroundColor: palette.card,
+                            borderColor: palette.borderStrong,
+                            opacity: anySending ? 0.5 : 1,
+                          },
+                        ]}
+                      >
+                        <AppIcon name="mic" size={18} color={WHATSAPP_BRAND_GREEN} />
+                      </Pressable>
+                    ) : null}
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={ar ? "تسجيل رسالة صوتية" : "Record voice message"}
-                      disabled={sendingReply || sendingVoice}
-                      onPress={() => void handleStartVoiceRecording()}
+                      accessibilityLabel={ar ? "إرفاق صورة أو ملف" : "Attach image or file"}
+                      disabled={anySending}
+                      onPress={() => setAttachmentPickerOpen(true)}
                       style={[
                         styles.micBtn,
                         {
-                          backgroundColor: palette.card,
-                          borderColor: palette.borderStrong,
-                          opacity: sendingReply || sendingVoice ? 0.5 : 1,
+                          backgroundColor: stagedAttachment
+                            ? "rgba(22, 163, 108, 0.14)"
+                            : palette.card,
+                          borderColor: stagedAttachment
+                            ? WHATSAPP_BRAND_GREEN
+                            : palette.borderStrong,
+                          opacity: anySending ? 0.5 : 1,
                         },
                       ]}
                     >
-                      <AppIcon name="mic" size={18} color={WHATSAPP_BRAND_GREEN} />
+                      <AppIcon
+                        name="paperclip"
+                        size={18}
+                        color={stagedAttachment ? WHATSAPP_BRAND_GREEN : palette.textSecondary}
+                      />
                     </Pressable>
                     <TextInput
-                      value={replyDraft}
+                      value={stagedAttachment ? "" : replyDraft}
                       onChangeText={handleReplyDraftChange}
-                      editable={!sendingReply}
+                      editable={!anySending && !stagedAttachment}
                       multiline
                       maxLength={WHATSAPP_MAX_REPLY_LENGTH}
                       placeholder={
-                        ar ? "اكتب ردك على العميل" : "Write a reply to the customer..."
+                        stagedAttachment
+                          ? ar
+                            ? "إرسال المرفق"
+                            : "Send attachment"
+                          : ar
+                            ? "اكتب ردك على العميل"
+                            : "Write a reply to the customer..."
                       }
                       placeholderTextColor={palette.textTertiary}
                       style={[
@@ -1928,21 +2233,34 @@ export function StaffWhatsAppInboxScreen({
                           borderColor: palette.borderStrong,
                           color: palette.textPrimary,
                           textAlign,
+                          opacity: stagedAttachment ? 0.7 : 1,
                         },
                       ]}
                     />
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={ar ? "إرسال الرد" : "Send reply"}
-                      disabled={!canSubmitReply}
-                      onPress={() => void handleSendReply()}
+                      accessibilityLabel={
+                        stagedAttachment
+                          ? ar
+                            ? "إرسال المرفق"
+                            : "Send attachment"
+                          : ar
+                            ? "إرسال الرد"
+                            : "Send reply"
+                      }
+                      disabled={!canSubmitComposer}
+                      onPress={() =>
+                        stagedAttachment
+                          ? void handleSendStagedAttachment()
+                          : void handleSendReply()
+                      }
                       style={[
                         styles.sendReplyBtn,
                         {
-                          backgroundColor: canSubmitReply
+                          backgroundColor: canSubmitComposer
                             ? WHATSAPP_BRAND_GREEN_DARK
                             : palette.borderStrong,
-                          opacity: sendingReply ? 0.7 : 1,
+                          opacity: anySending ? 0.7 : 1,
                         },
                       ]}
                     >
@@ -1952,7 +2270,7 @@ export function StaffWhatsAppInboxScreen({
                         resolvedTheme="dark"
                         style={{ color: "#ffffff", fontWeight: "700" }}
                       >
-                        {sendingReply
+                        {anySending
                           ? ar
                             ? "جارٍ..."
                             : "..."
@@ -1962,7 +2280,7 @@ export function StaffWhatsAppInboxScreen({
                       </AppText>
                     </Pressable>
                   </View>
-                  {replyDraft.length > WHATSAPP_MAX_REPLY_LENGTH - 300 ? (
+                  {!stagedAttachment && replyDraft.length > WHATSAPP_MAX_REPLY_LENGTH - 300 ? (
                     <AppText
                       variant="caption"
                       tone="tertiary"
@@ -2302,6 +2620,32 @@ export function StaffWhatsAppInboxScreen({
               })()
             : null}
         </BottomSheet>
+
+        {/* MOB-049: Photo & Document Picker BottomSheet */}
+        <WhatsAppAttachmentPickerSheet
+          visible={attachmentPickerOpen}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onClose={() => setAttachmentPickerOpen(false)}
+          onSelectValidated={(attachment) => {
+            setStagedAttachment(attachment)
+            setReplyNotice(null)
+          }}
+          onValidationError={(msg) => {
+            setReplyNotice({ tone: "danger", message: msg })
+          }}
+        />
+
+        {/* MOB-049: Authorized Image/Attachment Preview Modal */}
+        <WhatsAppMediaPreviewSheet
+          visible={Boolean(mediaPreviewTarget)}
+          message={mediaPreviewTarget?.message ?? null}
+          mediaUrl={mediaPreviewTarget?.url ?? null}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onClose={() => setMediaPreviewTarget(null)}
+          onDownloadOrOpen={handleMediaDownloadOrOpen}
+        />
       </KeyboardAvoidingView>
     )
   }

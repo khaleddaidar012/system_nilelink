@@ -622,13 +622,40 @@ export function SettingsScreen({
             </AppText>
           ) : null}
 
-          {/* Smart Grouping Info Card */}
+          {/* Smart Grouping & Preview Privacy Info Card (MOB-041 + MOB-058) */}
           <View style={[styles.infoBox, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <AppText variant="caption" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={{ fontWeight: "700" }}>
               {t.smartGroupingTitle}
             </AppText>
             <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
               {t.smartGroupingBody}
+            </AppText>
+            <View
+              style={[
+                styles.rowBetween,
+                {
+                  flexDirection: rowDirection,
+                  paddingTop: SPACING.xs,
+                  marginTop: SPACING.xs,
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: palette.border,
+                },
+              ]}
+            >
+              <AppText variant="caption" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={{ fontWeight: "700", flex: 1 }}>
+                {ar ? "حماية معاينة الرسائل على شاشة القفل" : "Lock-Screen Message Preview Privacy"}
+              </AppText>
+              <StatusBadge
+                label={ar ? "محمي · PRIVATE" : "PROTECTED · PRIVATE"}
+                tone="positive"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+              />
+            </View>
+            <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+              {ar
+                ? "تُخفى نصوص واتساب ومحتوى الإيميل ورموز OTP والمبالغ المالية من شاشة القفل تلقائيًا، وتُمسح إشعارات الحساب السابق فور تبديل الحساب."
+                : "WhatsApp text, email bodies, OTP codes, and amounts stay hidden on locked screens, and stale alerts clear automatically on account switch."}
             </AppText>
             <AppText variant="caption" tone="tertiary" locale={locale} resolvedTheme={resolvedTheme}>
               {t.licenseLabel}: {t.licenseValue}

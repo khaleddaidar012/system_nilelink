@@ -10,7 +10,10 @@ import { AccountOnboardingScreen } from "./src/screens/AccountOnboardingScreen"
 import { CustomerHomeScreen } from "./src/screens/CustomerHomeScreen"
 import { DesignSystemScreen } from "./src/screens/DesignSystemScreen"
 import { StoreAssetsShowcaseScreen } from "./src/screens/StoreAssetsShowcaseScreen"
-import { ReleaseAcceptanceScreen } from "./src/screens/ReleaseAcceptanceScreen"
+import {
+  ReleaseAcceptanceScreen,
+  type ReleaseAcceptanceTab,
+} from "./src/screens/ReleaseAcceptanceScreen"
 import { GooglePlayReadinessScreen } from "./src/screens/GooglePlayReadinessScreen"
 import { AppStoreReadinessScreen } from "./src/screens/AppStoreReadinessScreen"
 import { DiagnosticsScreen } from "./src/screens/DiagnosticsScreen"
@@ -260,6 +263,7 @@ import {
   type UserAppPreferences,
 } from "./src/notifications/preferencesStorage"
 import {
+  clearPresentedNotificationsForAccountSwitch,
   getInitialNotificationDeepLink,
   initializePlatformNotificationChannels,
   readOsNotificationPermission,
@@ -267,8 +271,10 @@ import {
   requestOsNotificationPermission,
   subscribeToNativePushTokenRotation,
   subscribeToNotificationTapResponses,
+  type NotificationTapPayload,
   type PermissionState,
 } from "./src/notifications/expoNotificationsRuntime"
+import { resolveNotificationTapForActiveAccount } from "./src/notifications/staffNotificationRoutingCore"
 import { openDeviceNotificationSettings } from "./src/notifications/deviceSettings"
 import { createMobilePushRegistrationManager } from "./src/notifications/pushRegistrationStorage"
 import type { PushRegistrationSyncContext } from "./src/notifications/pushRegistrationCore"
@@ -347,7 +353,16 @@ function readRequestedWebRoute(): AppRouteId | null {
     const raw = params.get("screen")
     if (raw === "design-system") return "design_system"
     if (raw === "store_assets" || raw === "store-assets" || raw === "store_delivery") return "store_assets"
-    if (raw === "release_acceptance" || raw === "release-acceptance" || raw === "acceptance") return "release_acceptance"
+    if (
+      raw === "release_acceptance" ||
+      raw === "release-acceptance" ||
+      raw === "acceptance" ||
+      raw === "mob-058" ||
+      raw === "mob_058" ||
+      raw === "notifications_qa"
+    ) {
+      return "release_acceptance"
+    }
     if (raw === "google_play_readiness" || raw === "google-play" || raw === "play_readiness") return "google_play_readiness"
     if (raw === "app_store_readiness" || raw === "app-store" || raw === "ios_readiness") return "app_store_readiness"
     if (raw === "forgot-password" || raw === "forgot_password") return "auth_forgot_password"
@@ -785,6 +800,7 @@ export default function App() {
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
   const [activeLegalPage, setActiveLegalPage] = useState<LegalPageKey>("privacy-policy")
   const [legalReturnRoute, setLegalReturnRoute] = useState<AppRouteId>("settings")
+  const [releaseAcceptanceTab, setReleaseAcceptanceTab] = useState<ReleaseAcceptanceTab>("journeys")
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
@@ -980,14 +996,25 @@ export default function App() {
       setBiometricBinding(bioState.binding)
       setSession(resolvedSession)
 
-      // MOB-016: Also capture cold-start deep links from OS notification tap or external URL
+      // MOB-016 & MOB-058: Capture cold-start deep links from OS notification tap or external URL,
+      // verifying active account ownership so Account B never opens Account A's launch notification.
       let coldStartUrl = savedPendingUrl
       if (Platform.OS !== "web" && !coldStartUrl) {
         const [initialNotif, initialUrl] = await Promise.all([
           getInitialNotificationDeepLink(),
           Linking.getInitialURL().catch(() => null),
         ])
-        coldStartUrl = initialNotif?.deepLink ?? initialUrl ?? null
+        const activeUid = activePrefsScope !== "guest" ? activePrefsScope : null
+        const wrongAccountLaunch =
+          Boolean(initialNotif?.targetUserId) &&
+          Boolean(activeUid) &&
+          initialNotif?.targetUserId !== activeUid
+        if (wrongAccountLaunch) {
+          void clearPresentedNotificationsForAccountSwitch()
+          coldStartUrl = null
+        } else {
+          coldStartUrl = initialNotif?.deepLink ?? initialUrl ?? null
+        }
       }
 
       const parsedPending = coldStartUrl ? parseDeepLinkDestination(coldStartUrl) : null
@@ -1026,6 +1053,36 @@ export default function App() {
       // Hold Splash on web only when explicitly requested via ?screen=splash for visual review.
       if (requestedWebRoute === "splash") {
         setActiveRoute("splash")
+        return
+      }
+
+      // MOB-058 direct preview shortcut for Mobile Notifications & Final QA dashboard
+      if (
+        rawScreenParam === "mob-058" ||
+        rawScreenParam === "mob_058" ||
+        rawScreenParam === "notifications_qa" ||
+        rawScreenParam === "release_acceptance" ||
+        rawScreenParam === "release-acceptance" ||
+        rawScreenParam === "acceptance"
+      ) {
+        const tabParam =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              ).get("tab")
+            : null
+        const nextTab: ReleaseAcceptanceTab =
+          rawScreenParam === "mob-058" ||
+          rawScreenParam === "mob_058" ||
+          rawScreenParam === "notifications_qa" ||
+          tabParam === "mob058" ||
+          tabParam === "mob-058"
+            ? "mob058"
+            : tabParam === "matrix" || tabParam === "rollout" || tabParam === "journeys"
+              ? tabParam
+              : "journeys"
+        setReleaseAcceptanceTab(nextTab)
+        setActiveRoute("release_acceptance")
         return
       }
 
@@ -2692,104 +2749,151 @@ export default function App() {
     })
   }, [activeAuthRecord?.userId, buildPushSyncContext, pushRegistrationManager])
 
-  // MOB-016: Handle OS notification taps (foreground/background) & incoming `nilelink://` URLs.
+  // MOB-016 & MOB-058: Handle OS notification taps (foreground/background) & incoming `nilelink://` URLs
+  // with active-account verification, granular staff permissions, and exact target-screen routing.
   const handleIncomingDeepLink = useCallback(
-    async (rawUrl: string | null | undefined, notificationId?: string | null) => {
-      if (!rawUrl) return
-      const parsed = parseDeepLinkDestination(rawUrl)
-      if (!parsed) {
-        if (session.status === "authenticated") {
-          setActiveNotificationDeepLink(rawUrl)
-          setActiveRoute("portal_notifications")
-        }
-        return
+    async (
+      rawUrl: string | null | undefined,
+      notificationId?: string | null,
+      meta?: Pick<NotificationTapPayload, "targetUserId" | "eventType">,
+    ) => {
+      if (!rawUrl && !notificationId) return
+      const activeUserId = apiClient.scopeGuard.getScope()?.userId ?? activeAuthRecord?.userId ?? null
+      const staffCapabilities =
+        session.role === "staff" || session.role === "super_admin"
+          ? (cachedStaffOverview?.capabilities ?? resolveStaffCapabilities({ role: session.role }))
+          : null
+
+      const resolution = resolveNotificationTapForActiveAccount({
+        appLifecycleState: appStateRef.current === "active" ? "foreground" : "background",
+        platform: Platform.OS === "ios" ? "ios" : "android",
+        session,
+        activeUserId,
+        staffCapabilities,
+        rawDeepLink: rawUrl,
+        notificationId,
+        payloadTargetUserId: meta?.targetUserId ?? null,
+        payloadEventType: meta?.eventType ?? null,
+      })
+
+      if (resolution.clearPendingDeepLink) {
+        setPendingDestination(null)
+        await savePendingDeepLink(null)
       }
-      if (session.status !== "authenticated") {
-        setPendingDestination(parsed)
-        await savePendingDeepLink(parsed.rawUrl)
+
+      if (resolution.status === "ignored" || !resolution.route) return
+
+      if (resolution.status === "defer_until_signin" && resolution.parsedDestination) {
+        setPendingDestination(resolution.parsedDestination)
+        await savePendingDeepLink(resolution.parsedDestination.rawUrl)
         setActiveRoute("auth_signin")
         return
       }
-      if (notificationId && Platform.OS !== "web") {
-        void apiClient.markNotificationsRead({ notificationId }).catch(() => undefined)
-      }
-      const decision = resolvePostBootstrapRoute({
-        onboardingCompleted: true,
-        session,
-        pendingDestination: parsed,
-      })
-      setDeniedReason(decision.deniedReason)
-      if (decision.deniedReason === "unauthorized_role_link") {
-        setActiveRoute(decision.route)
+
+      if (resolution.status === "blocked_wrong_account") {
+        void clearPresentedNotificationsForAccountSwitch()
+        setActiveNotificationDeepLink(null)
+        setDeniedReason("unauthorized_role_link")
+        setActiveRoute(resolution.route)
         return
       }
+
       if (
-        (session.role === "customer" || session.role === "customer_admin") &&
-        parsed.entityId
+        resolution.status === "blocked_unauthorized_role" ||
+        resolution.status === "blocked_missing_permission"
       ) {
-        if (parsed.entityType === "invoice") {
-          setActiveInvoiceDetailId(parsed.entityId)
-          setInvoiceDetailReturnRoute("portal_invoices")
-          setActiveRoute("portal_invoice_detail")
-          return
-        }
-        if (parsed.entityType === "quote") {
-          setActiveQuoteDetailId(parsed.entityId)
-          setQuoteDetailReturnRoute("portal_quotes")
-          setActiveRoute("portal_quote_detail")
-          return
-        }
-        if (parsed.entityType === "request") {
-          setActiveRequestDetailId(parsed.entityId)
-          setRequestDetailReturnRoute("portal_requests")
-          setActiveRoute("portal_request_detail")
-          return
-        }
-        if (parsed.entityType === "document") {
-          setFocusedDocumentId(parsed.entityId)
-          setActiveRoute("portal_documents")
-          return
-        }
-        if (parsed.entityType === "message") {
-          setActiveChatConversationId(parsed.entityId)
-          setActiveChatTitle(undefined)
-          setPreviewChatSim("normal")
-          setChatReturnRoute("portal_messages")
-          setActiveRoute("portal_chat")
-          return
-        }
+        setActiveNotificationDeepLink(null)
+        setDeniedReason("unauthorized_role_link")
+        setActiveRoute(resolution.route)
+        return
       }
-      if (parsed.entityType === "message" && !parsed.entityId) {
+
+      setDeniedReason(null)
+      if (resolution.shouldMarkRead && notificationId && Platform.OS !== "web") {
+        void apiClient.markNotificationsRead({ notificationId }).catch(() => undefined)
+      }
+
+      if (resolution.route === "portal_invoice_detail" && resolution.targetEntityId) {
+        setActiveInvoiceDetailId(resolution.targetEntityId)
+        setInvoiceDetailReturnRoute("portal_invoices")
+        setActiveRoute("portal_invoice_detail")
+        return
+      }
+      if (resolution.route === "portal_quote_detail" && resolution.targetEntityId) {
+        setActiveQuoteDetailId(resolution.targetEntityId)
+        setQuoteDetailReturnRoute("portal_quotes")
+        setActiveRoute("portal_quote_detail")
+        return
+      }
+      if (resolution.route === "portal_request_detail" && resolution.targetEntityId) {
+        setActiveRequestDetailId(resolution.targetEntityId)
+        setRequestDetailReturnRoute("portal_requests")
+        setActiveRoute("portal_request_detail")
+        return
+      }
+      if (resolution.route === "portal_documents" && resolution.targetEntityId) {
+        setFocusedDocumentId(resolution.targetEntityId)
+        setActiveRoute("portal_documents")
+        return
+      }
+      if (resolution.route === "portal_chat" && resolution.targetEntityId) {
+        setActiveChatConversationId(resolution.targetEntityId)
+        setActiveChatTitle(undefined)
+        setPreviewChatSim("normal")
+        setChatReturnRoute("portal_messages")
+        setActiveRoute("portal_chat")
+        return
+      }
+      if (resolution.route === "portal_messages") {
         setPreviewMessagesSim("normal")
         setActiveRoute("portal_messages")
         return
       }
-      if (parsed.targetRoute === "staff_mailbox") {
+      if (resolution.route === "staff_whatsapp_inbox") {
+        setPreviewWhatsAppOpenId(resolution.targetEntityId ?? null)
+        setWhatsAppReturnRoute("staff_home")
+        setActiveRoute("staff_whatsapp_inbox")
+        return
+      }
+      if (resolution.route === "staff_mailbox") {
         setMailboxReturnRoute("staff_home")
         setActiveRoute("staff_mailbox")
         return
       }
-      if (parsed.targetRoute === "staff_external_quotations") {
+      if (resolution.route === "staff_external_quotations") {
         setExternalQuotesReturnRoute("staff_home")
         setActiveRoute("staff_external_quotations")
         return
       }
-      if (parsed.targetRoute === "legal_document") {
-        setActiveLegalPage(isLegalPageKey(parsed.entityId) ? parsed.entityId : "privacy-policy")
-        setLegalReturnRoute(activeRoute === "splash" ? getHomeRouteForRole(session.role) : activeRoute)
+      if (resolution.route === "staff_accounting") {
+        setActiveRoute("staff_accounting")
+        return
+      }
+      if (resolution.route === "staff_permissions_access") {
+        setActiveRoute("staff_permissions_access")
+        return
+      }
+      if (resolution.route === "legal_document") {
+        setActiveLegalPage(
+          isLegalPageKey(resolution.targetEntityId) ? resolution.targetEntityId : "privacy-policy",
+        )
+        setLegalReturnRoute(
+          activeRoute === "splash" ? getHomeRouteForRole(session.role) : activeRoute,
+        )
         setActiveRoute("legal_document")
         return
       }
-      setActiveNotificationDeepLink(parsed.rawUrl)
-      setActiveRoute("portal_notifications")
+
+      setActiveNotificationDeepLink(resolution.parsedDestination?.rawUrl ?? rawUrl ?? null)
+      setActiveRoute(resolution.route)
     },
-    [apiClient, session],
+    [activeAuthRecord?.userId, activeRoute, apiClient, cachedStaffOverview?.capabilities, session],
   )
 
   useEffect(() => {
     if (Platform.OS === "web") return
-    const unsubTap = subscribeToNotificationTapResponses(({ deepLink, notificationId }) => {
-      void handleIncomingDeepLink(deepLink, notificationId)
+    const unsubTap = subscribeToNotificationTapResponses(({ deepLink, notificationId, targetUserId, eventType }) => {
+      void handleIncomingDeepLink(deepLink, notificationId, { targetUserId, eventType })
     })
     const urlSub = Linking.addEventListener("url", ({ url }) => {
       void handleIncomingDeepLink(url)
@@ -2847,6 +2951,15 @@ export default function App() {
 
   const handleAuthenticatedSession = useCallback(
     async (record: AuthenticatedSessionRecord) => {
+      const previousUserId = apiClient.scopeGuard.getScope()?.userId ?? activeAuthRecord?.userId ?? null
+      const switchedAccount = Boolean(previousUserId && previousUserId !== record.userId)
+      if (switchedAccount) {
+        // MOB-058: Never carry over Account A's OS notifications or pending deep link into Account B.
+        void clearPresentedNotificationsForAccountSwitch()
+        setActiveNotificationDeepLink(null)
+        setRestoredDestination(null)
+        await savePendingDeepLink(null)
+      }
       await saveSessionMetadata(record)
       setActiveAuthRecord(record)
       setSignInBiometricNotice(null)
@@ -2873,10 +2986,11 @@ export default function App() {
       setOtpChallenge(null)
       setPendingOtpSession(null)
 
+      const effectivePending = switchedAccount ? null : pendingDestination
       const decision = resolvePostBootstrapRoute({
         onboardingCompleted: true,
         session: nextSession,
-        pendingDestination,
+        pendingDestination: effectivePending,
       })
       const postAuthRoute =
         decision.restoredDestination?.rawUrl &&
@@ -2910,7 +3024,7 @@ export default function App() {
         await maybePromptNotificationsAfterAuth(record.userId)
       }
     },
-    [apiClient, biometricCapability, maybePromptNotificationsAfterAuth, pendingDestination],
+    [activeAuthRecord?.userId, apiClient, biometricCapability, maybePromptNotificationsAfterAuth, pendingDestination],
   )
 
   const handleRequireOtp = useCallback(
@@ -2943,7 +3057,13 @@ export default function App() {
           void mobileUploadQueue.purgeAccountOnLogout(previousUserId)
           void mobileChatDraftStore.purgeAccount(previousUserId)
         }
-        // MOB-006, MOB-008, MOB-009 & MOB-015: Unlink biometrics, close primer, and reset guest prefill
+        // MOB-006, MOB-008, MOB-009, MOB-015 & MOB-058: Unlink biometrics, clear OS notifications, close primer, and reset guest prefill
+        void clearPresentedNotificationsForAccountSwitch()
+        void savePendingDeepLink(null)
+        setPendingDestination(null)
+        setRestoredDestination(null)
+        setActiveNotificationDeepLink(null)
+        setPreviewWhatsAppOpenId(null)
         void mobileBiometricManager.revokeBinding()
         setBiometricBinding(null)
         setBiometricSheetMode(null)
@@ -5384,6 +5504,7 @@ export default function App() {
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
+          initialTab={releaseAcceptanceTab}
           onChangeLocale={handleChangeLocale}
           onChangeThemeMode={handleChangeThemeMode}
           onBack={() => navigateTo(fallbackWorkspaceRoute)}

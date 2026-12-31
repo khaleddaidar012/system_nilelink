@@ -161,21 +161,43 @@ export function subscribeToNativePushTokenRotation(
   }
 }
 
+export interface NotificationTapPayload {
+  deepLink: string | null
+  notificationId: string | null
+  targetUserId: string | null
+  eventType: string | null
+}
+
+function extractNotificationTapPayload(rawData: Record<string, unknown>): NotificationTapPayload {
+  const deepLink =
+    typeof rawData.deepLink === "string" && rawData.deepLink.trim() ? rawData.deepLink.trim() : null
+  const notificationId =
+    typeof rawData.notificationId === "string" && rawData.notificationId.trim()
+      ? rawData.notificationId.trim()
+      : null
+  const targetUserId =
+    typeof rawData.targetUserId === "string" && rawData.targetUserId.trim()
+      ? rawData.targetUserId.trim()
+      : typeof rawData.userId === "string" && rawData.userId.trim()
+        ? rawData.userId.trim()
+        : null
+  const eventType =
+    typeof rawData.eventType === "string" && rawData.eventType.trim()
+      ? rawData.eventType.trim()
+      : null
+  return { deepLink, notificationId, targetUserId, eventType }
+}
+
 /**
- * MOB-016: Subscribes to user taps on OS push/local notifications (foreground & background)
- * and extracts the `deepLink` + `notificationId` payload cleanly.
+ * MOB-016 & MOB-058: Subscribes to user taps on OS push/local notifications (foreground & background)
+ * and extracts `deepLink`, `notificationId`, `targetUserId`, and `eventType` cleanly.
  */
 export function subscribeToNotificationTapResponses(
-  onTap: (payload: { deepLink: string | null; notificationId: string | null }) => void,
+  onTap: (payload: NotificationTapPayload) => void,
 ): () => void {
   const sub = Notifications.addNotificationResponseReceivedListener((response) => {
     const rawData = (response.notification.request.content.data ?? {}) as Record<string, unknown>
-    const deepLink = typeof rawData.deepLink === "string" && rawData.deepLink.trim() ? rawData.deepLink.trim() : null
-    const notificationId =
-      typeof rawData.notificationId === "string" && rawData.notificationId.trim()
-        ? rawData.notificationId.trim()
-        : null
-    onTap({ deepLink, notificationId })
+    onTap(extractNotificationTapPayload(rawData))
   })
   return () => {
     try {
@@ -187,24 +209,33 @@ export function subscribeToNotificationTapResponses(
 }
 
 /**
- * MOB-016: Reads the notification that cold-started the app from a terminated state (if any).
+ * MOB-016 & MOB-058: Reads the notification that cold-started the app from a terminated state (if any).
  */
-export async function getInitialNotificationDeepLink(): Promise<{
-  deepLink: string | null
-  notificationId: string | null
-} | null> {
+export async function getInitialNotificationDeepLink(): Promise<NotificationTapPayload | null> {
   try {
     const response = await Notifications.getLastNotificationResponseAsync()
     if (!response) return null
     const rawData = (response.notification.request.content.data ?? {}) as Record<string, unknown>
-    const deepLink = typeof rawData.deepLink === "string" && rawData.deepLink.trim() ? rawData.deepLink.trim() : null
-    const notificationId =
-      typeof rawData.notificationId === "string" && rawData.notificationId.trim()
-        ? rawData.notificationId.trim()
-        : null
-    return deepLink || notificationId ? { deepLink, notificationId } : null
+    const extracted = extractNotificationTapPayload(rawData)
+    return extracted.deepLink || extracted.notificationId ? extracted : null
   } catch {
     return null
+  }
+}
+
+/**
+ * MOB-058: Clears presented tray notifications and pending local schedules on logout or
+ * account switch so Account B never sees or opens Account A's stale alerts.
+ */
+export async function clearPresentedNotificationsForAccountSwitch(): Promise<void> {
+  if (Platform.OS === "web") return
+  try {
+    await Promise.all([
+      Notifications.dismissAllNotificationsAsync().catch(() => undefined),
+      Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined),
+    ])
+  } catch {
+    // Non-fatal cleanup
   }
 }
 

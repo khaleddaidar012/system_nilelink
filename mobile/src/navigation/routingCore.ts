@@ -170,6 +170,15 @@ export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestinat
         requiredAudience: "staff",
       }
     }
+    if (subTarget === "accounting" || subTarget === "invoices") {
+      return {
+        rawUrl: trimmed,
+        targetRoute: "staff_accounting",
+        entityType: "accounting",
+        entityId: third,
+        requiredAudience: "staff",
+      }
+    }
     return {
       rawUrl: trimmed,
       targetRoute: "staff_home",

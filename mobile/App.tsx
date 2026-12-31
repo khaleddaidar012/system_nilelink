@@ -106,10 +106,17 @@ import {
 } from "./src/screens/TeamAccountingScreen"
 import { StaffPermissionsAccessScreen } from "./src/screens/StaffPermissionsAccessScreen"
 import { CompanySubAccountsScreen } from "./src/screens/CompanySubAccountsScreen"
+import { StaffWhatsAppInboxScreen } from "./src/screens/StaffWhatsAppInboxScreen"
 import type {
   PermissionsPreviewRolePreset,
   SubAccountPreviewSim,
 } from "./src/staff/teamPermissionsCore"
+import {
+  INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT,
+  isValidWhatsAppFilter,
+  type PreservedWhatsAppInboxSnapshot,
+  type WhatsAppInboxPreviewSim,
+} from "./src/staff/whatsappInboxCore"
 import type {
   AccountingCategory,
   AccountingRolePreset,
@@ -292,6 +299,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_customers",
   "staff_create_quote",
   "staff_accounting",
+  "staff_whatsapp_inbox",
   "staff_permissions_access",
   "staff_more",
   "settings",
@@ -432,6 +440,15 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "staff_accounting"
     ) {
       return "staff_accounting"
+    }
+    if (
+      raw === "staff_whatsapp_inbox" ||
+      raw === "team_whatsapp" ||
+      raw === "whatsapp_inbox" ||
+      raw === "whatsapp" ||
+      raw === "mob-044"
+    ) {
+      return "staff_whatsapp_inbox"
     }
     if (
       raw === "staff_permissions" ||
@@ -631,6 +648,13 @@ export default function App() {
     useState<PermissionsPreviewRolePreset>("ops_wa_agent")
   const [previewSubAccountsSim, setPreviewSubAccountsSim] =
     useState<SubAccountPreviewSim>("main")
+  const [preservedWhatsAppInbox, setPreservedWhatsAppInbox] =
+    useState<PreservedWhatsAppInboxSnapshot>(INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT)
+  const [previewWhatsAppSim, setPreviewWhatsAppSim] =
+    useState<WhatsAppInboxPreviewSim>("authorized")
+  const [whatsAppReturnRoute, setWhatsAppReturnRoute] = useState<"staff_home" | "staff_more">(
+    "staff_home",
+  )
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
   const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
@@ -1026,6 +1050,50 @@ export default function App() {
         setPreviewDeleteAccountSim(mapped)
         setSession(previewCustomerSession("active"))
         setActiveRoute("portal_delete_account")
+        return
+      }
+
+      // MOB-044 direct preview shortcuts for Company WhatsApp Inbox
+      // (`?screen=staff_whatsapp_inbox&sim=authorized|super_admin|channel_inactive|empty|unauthorized&filter=all|mine|unassigned|unread|waiting|closed&q=...`)
+      if (
+        rawScreenParam === "staff_whatsapp_inbox" ||
+        rawScreenParam === "team_whatsapp" ||
+        rawScreenParam === "whatsapp_inbox" ||
+        rawScreenParam === "whatsapp" ||
+        rawScreenParam === "mob-044"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const simParam = params?.get("sim")
+        const resolvedSim: WhatsAppInboxPreviewSim =
+          simParam === "super_admin" ||
+          simParam === "channel_inactive" ||
+          simParam === "empty" ||
+          simParam === "unauthorized"
+            ? simParam
+            : "authorized"
+        const filterParam = params?.get("filter")
+        const qParam = params?.get("q") ?? ""
+        setPreviewWhatsAppSim(resolvedSim)
+        setPreservedWhatsAppInbox({
+          ...INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT,
+          filter: isValidWhatsAppFilter(filterParam) ? filterParam : "all",
+          searchQuery: qParam.slice(0, 100),
+        })
+        setWhatsAppReturnRoute("staff_home")
+        setDeniedReason(null)
+        setSession({
+          status: "authenticated",
+          role: resolvedSim === "super_admin" ? "super_admin" : "staff",
+          userName: resolvedSim === "super_admin" ? "محمد الزناتي" : "أحمد طارق",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        setActiveRoute("staff_whatsapp_inbox")
         return
       }
 
@@ -2401,6 +2469,7 @@ export default function App() {
         setBiometricSheetMode(null)
         setCachedStaffOverview(null)
         setPreservedTeamRequests(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
+        setPreservedWhatsAppInbox(INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT)
         setDirectStageAttemptParam(null)
         setActiveReviewDocument(null)
         setProcessedReviewDocIds([])
@@ -3941,6 +4010,17 @@ export default function App() {
             )
             navigateTo("staff_accounting")
           }}
+          onOpenWhatsAppInbox={() => {
+            setWhatsAppReturnRoute("staff_home")
+            setPreviewWhatsAppSim(
+              previewTeamRolePreset === "super_admin"
+                ? "super_admin"
+                : previewTeamRolePreset === "designer"
+                  ? "unauthorized"
+                  : "authorized",
+            )
+            navigateTo("staff_whatsapp_inbox")
+          }}
           onOpenMore={() => navigateTo("staff_more")}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
@@ -4349,6 +4429,53 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "staff_whatsapp_inbox") {
+      return (
+        <StaffWhatsAppInboxScreen
+          apiClient={apiClient}
+          session={session}
+          staffOverview={cachedStaffOverview}
+          preservedState={preservedWhatsAppInbox}
+          onPersistState={setPreservedWhatsAppInbox}
+          initialPreviewSim={previewWhatsAppSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(whatsAppReturnRoute)}
+          onSelectBottomTab={(tab) => {
+            if (tab === "staff_home") {
+              navigateTo("staff_home")
+              return
+            }
+            if (tab === "staff_requests") {
+              navigateTo("staff_requests")
+              return
+            }
+            if (tab === "staff_documents") {
+              navigateTo("staff_documents")
+              return
+            }
+            if (tab === "staff_customers") {
+              navigateTo("staff_customers")
+              return
+            }
+            if (tab === "staff_accounting") {
+              navigateTo("staff_accounting")
+              return
+            }
+            navigateTo("staff_more")
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => navigateTo(getHomeRouteForRole(session.role))}
+        />
+      )
+    }
+
     if (activeRoute === "staff_permissions_access") {
       return (
         <StaffPermissionsAccessScreen
@@ -4445,6 +4572,17 @@ export default function App() {
                     : "super_admin",
             )
             navigateTo("staff_accounting")
+          }}
+          onOpenWhatsAppInbox={() => {
+            setWhatsAppReturnRoute("staff_more")
+            setPreviewWhatsAppSim(
+              previewTeamRolePreset === "super_admin"
+                ? "super_admin"
+                : previewTeamRolePreset === "designer"
+                  ? "unauthorized"
+                  : "authorized",
+            )
+            navigateTo("staff_whatsapp_inbox")
           }}
           onOpenPermissionsAccess={() => {
             setPreviewPermissionsRole(

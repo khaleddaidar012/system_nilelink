@@ -1854,6 +1854,42 @@ export class NileLinkHttpClient {
     )
   }
 
+  /** MOB-044: List Company WhatsApp conversations with server filter, search, and pagination (`GET /api/admin/whatsapp/conversations`). */
+  async listWhatsAppConversations(
+    params?: {
+      filter?: "all" | "mine" | "unassigned" | "unread" | "waiting" | "closed"
+      q?: string
+      limit?: number
+    },
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    const query = new URLSearchParams()
+    query.set("filter", params?.filter ?? "all")
+    if (params?.q?.trim()) query.set("q", params.q.trim().slice(0, 100))
+    if (params?.limit) query.set("limit", String(params.limit))
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/whatsapp/conversations?${query.toString()}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
+      { operation: "admin.whatsapp.conversations.list" },
+    )
+  }
+
+  /** MOB-044: Read a single Company WhatsApp conversation & metadata (`GET /api/admin/whatsapp/conversations/{id}`). */
+  async getWhatsAppConversation(
+    conversationId: string,
+    params?: { before?: number },
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    const query = new URLSearchParams()
+    if (params?.before) query.set("before", String(params.before))
+    const suffix = query.toString() ? `?${query.toString()}` : ""
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/whatsapp/conversations/${encodeURIComponent(conversationId)}${suffix}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
+      { operation: "admin.whatsapp.conversations.detail" },
+    )
+  }
+
   /** MOB-043: Read-only Employee Mailbox connection status (`GET /api/admin/mailbox?action=status`). */
   async getMailboxStatus(): Promise<Record<string, unknown>> {
     return this.execute<Record<string, unknown>>(

@@ -73,6 +73,7 @@ export interface TeamOverviewScreenProps {
   onOpenDocuments?: () => void
   onOpenCustomers?: () => void
   onOpenAccounting?: () => void
+  onOpenWhatsAppInbox?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -158,6 +159,7 @@ export function TeamOverviewScreen({
   onOpenDocuments,
   onOpenCustomers,
   onOpenAccounting,
+  onOpenWhatsAppInbox,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -344,6 +346,10 @@ export function TeamOverviewScreen({
       onOpenMessages()
       return
     }
+    if (dest === "staff_whatsapp_inbox") {
+      onOpenWhatsAppInbox?.()
+      return
+    }
     if (dest === "settings") {
       onOpenSettings()
       return
@@ -489,6 +495,15 @@ export function TeamOverviewScreen({
       highlight?: boolean
     }> = []
 
+    if (canStaffAccessDestination("staff_whatsapp_inbox", capabilities)) {
+      items.push({
+        key: "staff_whatsapp_inbox",
+        icon: "whatsapp",
+        ar: "واتساب الشركة",
+        en: "WhatsApp",
+        highlight: true,
+      })
+    }
     if (capabilities.canViewRequests) {
       items.push({ key: "staff_requests", icon: "send", ar: "الطلبات", en: "Requests" })
     }
@@ -621,6 +636,22 @@ export function TeamOverviewScreen({
               color={palette.textPrimary}
             />
           </Pressable>
+          {canStaffAccessDestination("staff_whatsapp_inbox", capabilities) && onOpenWhatsAppInbox ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={ar ? "صندوق واتساب الشركة" : "Company WhatsApp Inbox"}
+              onPress={onOpenWhatsAppInbox}
+              style={[
+                styles.iconButton,
+                {
+                  backgroundColor: "rgba(22, 163, 108, 0.14)",
+                  borderColor: "rgba(22, 163, 108, 0.45)",
+                },
+              ]}
+            >
+              <AppIcon name="whatsapp" size={18} color="#16a36c" />
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={ar ? "المحادثات" : "Messages"}

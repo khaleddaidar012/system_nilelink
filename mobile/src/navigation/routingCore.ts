@@ -57,6 +57,7 @@ export type AppRouteId =
   | "staff_customers"
   | "staff_create_quote"
   | "staff_accounting"
+  | "staff_whatsapp_inbox"
   | "staff_permissions_access"
   | "staff_more"
   | "settings"
@@ -126,6 +127,15 @@ export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestinat
 
   if (lowerHead === "admin" || lowerHead === "staff") {
     const subTarget = second?.toLowerCase()
+    if (subTarget === "whatsapp" || subTarget === "whatsapp-inbox") {
+      return {
+        rawUrl: trimmed,
+        targetRoute: "staff_whatsapp_inbox",
+        entityType: "admin",
+        entityId: third,
+        requiredAudience: "staff",
+      }
+    }
     if (subTarget === "permissions" || subTarget === "access") {
       return {
         rawUrl: trimmed,
@@ -337,6 +347,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "staff_customers" ||
     route === "staff_create_quote" ||
     route === "staff_accounting" ||
+    route === "staff_whatsapp_inbox" ||
     route === "staff_permissions_access" ||
     route === "staff_more"
   ) {

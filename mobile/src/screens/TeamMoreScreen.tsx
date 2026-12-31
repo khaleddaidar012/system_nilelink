@@ -70,6 +70,7 @@ export interface TeamMoreScreenProps {
   onOpenDocuments?: () => void
   onOpenCustomers?: () => void
   onOpenAccounting?: () => void
+  onOpenWhatsAppInbox?: () => void
   onOpenPermissionsAccess?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
@@ -90,6 +91,8 @@ function iconForDestination(key: TeamDestinationKey): AppIconName {
   switch (key) {
     case "staff_accounting":
       return "wallet"
+    case "staff_whatsapp_inbox":
+      return "whatsapp"
     case "staff_requests":
       return "send"
     case "staff_documents":
@@ -185,6 +188,7 @@ export function TeamMoreScreen({
   onOpenDocuments,
   onOpenCustomers,
   onOpenAccounting,
+  onOpenWhatsAppInbox,
   onOpenPermissionsAccess,
   onOpenMessages,
   onOpenNotifications,
@@ -353,6 +357,10 @@ export function TeamMoreScreen({
       onOpenAccounting()
       return
     }
+    if (item.key === "staff_whatsapp_inbox" && onOpenWhatsAppInbox) {
+      onOpenWhatsAppInbox()
+      return
+    }
     if (item.key === "staff_permissions_access" && onOpenPermissionsAccess) {
       onOpenPermissionsAccess()
       return
@@ -427,7 +435,9 @@ export function TeamMoreScreen({
                     backgroundColor:
                       item.key === "staff_accounting"
                         ? palette.accent
-                        : palette.accentSoft,
+                        : item.key === "staff_whatsapp_inbox"
+                          ? "rgba(22, 163, 108, 0.16)"
+                          : palette.accentSoft,
                   },
                 ]}
               >
@@ -435,7 +445,11 @@ export function TeamMoreScreen({
                   name={iconForDestination(item.key)}
                   size={19}
                   color={
-                    item.key === "staff_accounting" ? "#ffffff" : palette.accent
+                    item.key === "staff_accounting"
+                      ? "#ffffff"
+                      : item.key === "staff_whatsapp_inbox"
+                        ? "#16a36c"
+                        : palette.accent
                   }
                 />
               </View>

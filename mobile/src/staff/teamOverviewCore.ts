@@ -31,7 +31,8 @@ export interface StaffCapabilities {
   canSendAlerts: boolean
   canManageBackups: boolean
   canManageStaff: boolean
-  /** MOB-043: Extended v1.0 read/reply capabilities (default-safe for existing callers). */
+  /** MOB-043 / MOB-044: Extended v1.0 read/reply capabilities (default-safe for existing callers). */
+  canAccessWhatsApp?: boolean
   canReplyExternalQuotes?: boolean
   canMarkReadyForAccounts?: boolean
   canAccessMailbox?: boolean
@@ -103,6 +104,7 @@ export type TeamDestinationKey =
   | "staff_documents"
   | "staff_customers"
   | "staff_accounting"
+  | "staff_whatsapp_inbox"
   | "staff_messages"
   | "staff_permissions_access"
   | "staff_more"
@@ -151,6 +153,7 @@ export function resolveStaffCapabilities(params: {
       canSendAlerts: false,
       canManageBackups: false,
       canManageStaff: false,
+      canAccessWhatsApp: false,
       canReplyExternalQuotes: false,
       canMarkReadyForAccounts: false,
       canAccessMailbox: false,
@@ -196,6 +199,11 @@ export function resolveStaffCapabilities(params: {
     canSendAlerts: isSuperAdmin || (!readOnly && p.canSendAlerts === true),
     canManageBackups: isSuperAdmin || p.canManageBackups === true,
     canManageStaff: isSuperAdmin,
+    canAccessWhatsApp:
+      isSuperAdmin ||
+      (!readOnly &&
+        (staffCategory === "operations" || staffCategory === "accounts") &&
+        p.canAccessWhatsApp !== false),
     canReplyExternalQuotes: isSuperAdmin || (!readOnly && p.canReplyExternalQuotes === true),
     canMarkReadyForAccounts:
       isSuperAdmin ||
@@ -352,6 +360,13 @@ export function canStaffAccessDestination(
       )
     case "staff_accounting":
       return capabilities.canAccessAccounts
+    case "staff_whatsapp_inbox":
+      return Boolean(
+        capabilities.role === "super_admin" ||
+          (!capabilities.readOnly &&
+            capabilities.staffCategory !== "designer" &&
+            capabilities.canAccessWhatsApp !== false),
+      )
     default:
       return false
   }
@@ -377,6 +392,17 @@ export function getVisibleTeamMoreDestinations(
       enSubtitle: "Accounting overview, ledger directory, statements, FX & month close",
       badgeCount: queues?.financials?.openInvoicesCount ?? null,
       section: "finance",
+    })
+  }
+
+  if (canStaffAccessDestination("staff_whatsapp_inbox", capabilities)) {
+    items.push({
+      key: "staff_whatsapp_inbox",
+      arTitle: "صندوق واتساب الشركة",
+      enTitle: "Company WhatsApp Inbox",
+      arSubtitle: "محادثات عملاء واتساب حسب القسم، الفلاتر الستة وحالة التعيين (منفصل عن محادثات البوابة)",
+      enSubtitle: "Department WhatsApp conversations, 6 queue filters & assignment (separate from portal chat)",
+      section: "workspace",
     })
   }
 

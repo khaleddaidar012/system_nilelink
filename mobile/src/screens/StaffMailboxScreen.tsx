@@ -48,10 +48,17 @@ import {
 } from "../components/staff/MailboxEmailViewerComponents"
 import { MailboxComposeSheet } from "../components/staff/MailboxComposeSheet"
 import { MailboxPersonalDetailsControls } from "../components/staff/MailboxPersonalDetailsModal"
+import { MailboxSendProgressBar } from "../components/staff/MailboxSendProgressBar"
 import {
   getNileLinkMailboxSignature,
   type PersonalDetailsInput,
 } from "../staff/mailboxSignatureCore"
+import {
+  createPreviewMailboxProgressStage,
+  MailboxSendProgressController,
+  type MailboxSendProgressPreviewSim,
+  type MailboxSendProgressStage,
+} from "../staff/mailboxSendProgressCore"
 import {
   buildMailboxSendDraft,
   buildOptimisticSentThreadMessage,
@@ -122,6 +129,7 @@ export interface StaffMailboxScreenProps {
   initialSigPreviewOpen?: boolean
   initialPersonalActive?: boolean
   initialEditPersonalOpen?: boolean
+  initialProgressSim?: MailboxSendProgressPreviewSim
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -163,6 +171,7 @@ export function StaffMailboxScreen({
   initialSigPreviewOpen = false,
   initialPersonalActive = false,
   initialEditPersonalOpen = false,
+  initialProgressSim = "none",
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -252,6 +261,15 @@ export function StaffMailboxScreen({
   const [quickReplySending, setQuickReplySending] = useState<boolean>(false)
   const [quickReplyUncertainId, setQuickReplyUncertainId] = useState<string | null>(null)
   const quickAttemptGuardRef = useRef<MailboxSendAttemptGuard>(new MailboxSendAttemptGuard())
+  const sendProgressControllerRef = useRef<MailboxSendProgressController>(
+    new MailboxSendProgressController(),
+  )
+  const [sendProgressStage, setSendProgressStage] = useState<MailboxSendProgressStage | null>(() => {
+    if (Platform.OS !== "web" || initialProgressSim === "none") return null
+    const previewStage = createPreviewMailboxProgressStage(initialProgressSim)
+    if (previewStage) sendProgressControllerRef.current.setPreviewStage(previewStage)
+    return sendProgressControllerRef.current.getStage()
+  })
   const threadScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const [webReadKeys, setWebReadKeys] = useState<Set<string>>(() => new Set())
   const autoOpenedPreviewUidRef = useRef<string | null>(null)
@@ -1020,6 +1038,8 @@ export function StaffMailboxScreen({
       return
     }
     const seq = readSeqRef.current
+    const finishProgress = sendProgressControllerRef.current.start()
+    setSendProgressStage(sendProgressControllerRef.current.getStage())
     setComposeSending(true)
     setComposeError(null)
     setNoticeMsg(null)
@@ -1030,6 +1050,7 @@ export function StaffMailboxScreen({
         if (initialComposeSim === "uncertain") {
           setComposeUncertain(true)
           setComposeError(getMailboxErrorMessage("SEND_OUTCOME_UNKNOWN", locale))
+          setSendProgressStage(finishProgress(undefined, "SEND_OUTCOME_UNKNOWN"))
           return
         }
         const previewBody = buildPreviewAcceptedSentBody({
@@ -1056,6 +1077,9 @@ export function StaffMailboxScreen({
           setTimeout(() => threadScrollRef.current?.scrollToEnd({ animated: true }), 80)
         }
         setComposeDraft(null)
+        setSendProgressStage(
+          finishProgress({ accepted: true, partialDelivery: false, sentCopySaved: true }),
+        )
         setNoticeMsg(
           getMailboxSendOutcomeNotice(
             { accepted: true, partialDelivery: false, sentCopySaved: true, sentBody: previewBody },
@@ -1082,6 +1106,14 @@ export function StaffMailboxScreen({
           base64: a.base64,
         })),
       })
+
+      setSendProgressStage(
+        finishProgress({
+          accepted: Boolean(res.accepted),
+          partialDelivery: Boolean(res.partialDelivery),
+          sentCopySaved: res.sentCopySaved !== false,
+        }),
+      )
 
       if (composeDraft.reply && activeThread && seq === readSeqRef.current) {
         const optimistic = buildOptimisticSentThreadMessage({
@@ -1113,6 +1145,7 @@ export function StaffMailboxScreen({
         err instanceof NileLinkApiError
           ? err.serverMessage || err.code
           : "SEND_OUTCOME_UNKNOWN"
+      setSendProgressStage(finishProgress(undefined, code))
       const uncertain = isUncertainMailboxSendError(code)
       if (uncertain) setComposeUncertain(true)
       setComposeError(
@@ -1167,6 +1200,8 @@ export function StaffMailboxScreen({
     }
 
     const seq = readSeqRef.current
+    const finishProgress = sendProgressControllerRef.current.start()
+    setSendProgressStage(sendProgressControllerRef.current.getStage())
     setQuickReplySending(true)
     setErrorMsg(null)
     setNoticeMsg(null)
@@ -1178,6 +1213,7 @@ export function StaffMailboxScreen({
           const lockedId = quickAttemptGuardRef.current.markUncertain(fingerprint)
           setQuickReplyUncertainId(lockedId)
           setErrorMsg(getMailboxErrorMessage("SEND_OUTCOME_UNKNOWN", locale))
+          setSendProgressStage(finishProgress(undefined, "SEND_OUTCOME_UNKNOWN"))
           return
         }
         const previewBody = buildPreviewAcceptedSentBody({
@@ -1191,6 +1227,9 @@ export function StaffMailboxScreen({
         })
         quickAttemptGuardRef.current.markConfirmedAccepted()
         setQuickReplyUncertainId(null)
+        setSendProgressStage(
+          finishProgress({ accepted: true, partialDelivery: false, sentCopySaved: true }),
+        )
         if (seq === readSeqRef.current) {
           const optimistic = buildOptimisticSentThreadMessage({
             subject,
@@ -1236,6 +1275,13 @@ export function StaffMailboxScreen({
 
       quickAttemptGuardRef.current.markConfirmedAccepted()
       setQuickReplyUncertainId(null)
+      setSendProgressStage(
+        finishProgress({
+          accepted: Boolean(res.accepted),
+          partialDelivery: Boolean(res.partialDelivery),
+          sentCopySaved: res.sentCopySaved !== false,
+        }),
+      )
       if (seq === readSeqRef.current) {
         const optimistic = buildOptimisticSentThreadMessage({
           subject,
@@ -1266,6 +1312,7 @@ export function StaffMailboxScreen({
         err instanceof NileLinkApiError
           ? err.serverMessage || err.code
           : "SEND_OUTCOME_UNKNOWN"
+      setSendProgressStage(finishProgress(undefined, code))
       const uncertain = isUncertainMailboxSendError(code)
       if (uncertain) {
         const lockedId = quickAttemptGuardRef.current.markUncertain(fingerprint)
@@ -1949,6 +1996,16 @@ export function StaffMailboxScreen({
             setComposeDraft(null)
             setComposeUncertain(false)
             setComposeError(null)
+          }}
+        />
+
+        <MailboxSendProgressBar
+          stage={sendProgressStage}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onDismiss={() => {
+            sendProgressControllerRef.current.dismiss()
+            setSendProgressStage(null)
           }}
         />
       </View>
@@ -2828,6 +2885,16 @@ export function StaffMailboxScreen({
         resolvedTheme={resolvedTheme}
         whatsAppUnreadBadge={whatsAppUnreadCount}
         onSelectTab={onSelectBottomTab}
+      />
+
+      <MailboxSendProgressBar
+        stage={sendProgressStage}
+        locale={locale}
+        resolvedTheme={resolvedTheme}
+        onDismiss={() => {
+          sendProgressControllerRef.current.dismiss()
+          setSendProgressStage(null)
+        }}
       />
     </View>
   )

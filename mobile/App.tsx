@@ -114,6 +114,7 @@ import {
   type MailboxPreviewSim,
   type MailboxViewMode,
 } from "./src/staff/mailboxCore"
+import type { MailboxSendProgressPreviewSim } from "./src/staff/mailboxSendProgressCore"
 import type {
   PermissionsPreviewRolePreset,
   SubAccountPreviewSim,
@@ -707,6 +708,8 @@ export default function App() {
   const [previewMailboxSigOpen, setPreviewMailboxSigOpen] = useState<boolean>(false)
   const [previewMailboxPersonalActive, setPreviewMailboxPersonalActive] = useState<boolean>(false)
   const [previewMailboxEditPersonal, setPreviewMailboxEditPersonal] = useState<boolean>(false)
+  const [previewMailboxProgressSim, setPreviewMailboxProgressSim] =
+    useState<MailboxSendProgressPreviewSim>("none")
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
   const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
@@ -1257,6 +1260,17 @@ export default function App() {
         setPreviewMailboxSigOpen(params?.get("sig_preview") === "1")
         setPreviewMailboxPersonalActive(params?.get("personal") === "1")
         setPreviewMailboxEditPersonal(params?.get("edit_personal") === "1")
+        const progParam = params?.get("progress_sim")
+        setPreviewMailboxProgressSim(
+          progParam === "in_flight" ||
+            progParam === "accepted" ||
+            progParam === "partial_delivery" ||
+            progParam === "sent_copy_failed" ||
+            progParam === "uncertain" ||
+            progParam === "smtp_rejected"
+            ? progParam
+            : "none",
+        )
         setMailboxReturnRoute("staff_home")
         setDeniedReason(null)
         setSession({
@@ -4795,6 +4809,7 @@ export default function App() {
           initialSigPreviewOpen={previewMailboxSigOpen}
           initialPersonalActive={previewMailboxPersonalActive}
           initialEditPersonalOpen={previewMailboxEditPersonal}
+          initialProgressSim={previewMailboxProgressSim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

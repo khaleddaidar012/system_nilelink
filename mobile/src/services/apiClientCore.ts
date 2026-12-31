@@ -1948,6 +1948,86 @@ export class NileLinkHttpClient {
     )
   }
 
+  /**
+   * MOB-048: Build the authenticated Company WhatsApp audio playback endpoint
+   * (`GET /api/admin/whatsapp/conversations/{id}?audio={messageId}`).
+   */
+  getWhatsAppAudioUrl(conversationId: string, messageId: number): string {
+    return `${this.baseUrl}/api/admin/whatsapp/conversations/${encodeURIComponent(
+      conversationId,
+    )}?audio=${encodeURIComponent(String(messageId))}`
+  }
+
+  /**
+   * MOB-048: Upload and send a Company WhatsApp voice note (`audio/ogg` Opus or `audio/mp4` AAC).
+   * Strictly matches `lib/whatsapp/inbox.ts` binary upload headers (`Content-Type`,
+   * `x-nilelink-action: reply`, `x-reply-key`, `x-reply-last`, optional `x-quote-id`, native `Origin`).
+   * Strictly disallows automatic retries on 401/5xx/network failure so voice messages NEVER duplicate!
+   */
+  async sendWhatsAppVoiceReply(params: {
+    conversationId: string
+    audioBytes: Uint8Array
+    mimeType: "audio/ogg" | "audio/mp4"
+    key: string
+    lastMessageId: number
+    quoteMessageId?: number
+  }): Promise<{ result?: string }> {
+    const token = await this.getAuthToken()
+    const originHeaders = buildMobileOriginCompatibilityHeaders({
+      baseUrl: this.baseUrl,
+      method: "POST",
+      isNativeClient: this.isNativeClient,
+    })
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      "content-type": params.mimeType,
+      "x-nilelink-action": "reply",
+      "x-reply-key": params.key,
+      "x-reply-last": String(params.lastMessageId),
+      ...originHeaders,
+      ...(params.quoteMessageId ? { "x-quote-id": String(params.quoteMessageId) } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }
+
+    const effectiveSignal = this.scopeGuard.getSignal()
+    const bodyBlob = new Blob([params.audioBytes as BlobPart], { type: params.mimeType })
+
+    let response: Response
+    try {
+      response = await this.fetchImpl(
+        `${this.baseUrl}/api/admin/whatsapp/conversations/${encodeURIComponent(params.conversationId)}`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: bodyBlob,
+          ...(effectiveSignal ? { signal: effectiveSignal } : {}),
+        },
+      )
+    } catch (error) {
+      throw classifyTransportError(error, {
+        operation: "admin.whatsapp.conversations.replyVoice",
+        isFinancialDecision: true,
+      })
+    }
+
+    let body: unknown = null
+    try {
+      body = await response.json()
+    } catch {
+      body = null
+    }
+
+    if (!response.ok) {
+      throw classifyHttpError(response.status, body, response.headers.get("retry-after"), {
+        operation: "admin.whatsapp.conversations.replyVoice",
+        isFinancialDecision: true,
+      })
+    }
+
+    return (body ?? { result: "unknown" }) as { result?: string }
+  }
+
   /** MOB-043: Read-only Employee Mailbox connection status (`GET /api/admin/mailbox?action=status`). */
   async getMailboxStatus(): Promise<Record<string, unknown>> {
     return this.execute<Record<string, unknown>>(

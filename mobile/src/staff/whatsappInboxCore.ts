@@ -544,7 +544,7 @@ export function createIsolatedWebPreviewWhatsAppDetail(
     more: false,
     messages: [
       {
-        messageId: 107,
+        messageId: 108,
         direction: row.direction ?? "in",
         kind: row.kind,
         body: row.preview,
@@ -562,6 +562,15 @@ export function createIsolatedWebPreviewWhatsAppDetail(
                 ...(row.delivery === "read" ? [{ state: "read", at: baseTs }] : []),
               ]
             : [],
+      },
+      {
+        messageId: 107,
+        direction: "in",
+        kind: "audio",
+        body: "[Media]",
+        sentAt: baseTs - 90_000,
+        delivery: null,
+        events: [],
       },
       {
         messageId: 106,

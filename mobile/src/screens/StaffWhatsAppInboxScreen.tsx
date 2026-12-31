@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AppState,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   RefreshControl,
@@ -26,9 +27,21 @@ import {
   type NativeSyntheticEvent,
 } from "react-native"
 import {
+  AudioQuality,
+  IOSOutputFormat,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  type RecordingOptions,
+} from "expo-audio"
+import {
   TeamBottomNav,
   type TeamTabKey,
 } from "../components/navigation/TeamBottomNav"
+import {
+  WhatsAppVoiceBubblePlayer,
+  WhatsAppVoiceRecorderBar,
+} from "../components/staff/WhatsAppVoiceComponents"
 import {
   EmptyStateView,
   ErrorStateView,
@@ -90,6 +103,16 @@ import {
   type WhatsAppQuoteTarget,
   type WhatsAppReplyPreviewSim,
 } from "../staff/whatsappInboxCore"
+import {
+  createMinimalValidMp4VoiceBytes,
+  getWhatsAppVoiceErrorMessage,
+  normalizeMeteringDbToLevel,
+  WhatsAppVoiceRecorderStateMachine,
+  WhatsAppVoiceSendController,
+  type WhatsAppRecordedVoiceClip,
+  type WhatsAppVoicePreviewSim,
+  type WhatsAppVoiceRecorderSnapshot,
+} from "../staff/whatsappVoiceCore"
 import { isStaffRole, type SessionBootstrapSnapshot } from "../navigation/routingCore"
 import { isRtlLocale, type AppLocale } from "../i18n/translations"
 import type { NileLinkMobileApiClient } from "../services/apiClient"
@@ -114,6 +137,7 @@ export interface StaffWhatsAppInboxScreenProps {
   initialOpenConversationId?: string | null
   initialReplyPreviewSim?: WhatsAppReplyPreviewSim
   initialDiagnosticMessageId?: number | null
+  initialVoicePreviewSim?: WhatsAppVoicePreviewSim
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -131,6 +155,26 @@ function getInitials(label: string): string {
   const parts = clean.split(/\s+/).filter(Boolean)
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase()
+}
+
+const WHATSAPP_NATIVE_RECORDING_OPTIONS: RecordingOptions = {
+  extension: ".m4a",
+  sampleRate: 44100,
+  numberOfChannels: 1,
+  bitRate: 64000,
+  isMeteringEnabled: true,
+  android: {
+    outputFormat: "mpeg4",
+    audioEncoder: "aac",
+  },
+  ios: {
+    outputFormat: IOSOutputFormat.MPEG4AAC,
+    audioQuality: AudioQuality.MEDIUM,
+  },
+  web: {
+    mimeType: "audio/mp4",
+    bitsPerSecond: 64000,
+  },
 }
 
 const PREVIEW_SIM_OPTIONS: readonly {
@@ -168,6 +212,7 @@ export function StaffWhatsAppInboxScreen({
   initialOpenConversationId = null,
   initialReplyPreviewSim = "normal",
   initialDiagnosticMessageId = null,
+  initialVoicePreviewSim = "normal",
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -234,6 +279,50 @@ export function StaffWhatsAppInboxScreen({
   const [diagnosticMessage, setDiagnosticMessage] = useState<WhatsAppMessageItem | null>(null)
   const [copiedDiagnosticReport, setCopiedDiagnosticReport] = useState<boolean>(false)
   const initialDiagAppliedRef = useRef<number | null>(null)
+
+  // MOB-048: Voice recorder state machine + native expo-audio recorder
+  const audioRecorder = useAudioRecorder(WHATSAPP_NATIVE_RECORDING_OPTIONS)
+  const voiceMachineRef = useRef(new WhatsAppVoiceRecorderStateMachine())
+  const [voiceState, setVoiceState] = useState<WhatsAppVoiceRecorderSnapshot>(() => {
+    const m = voiceMachineRef.current
+    if (Platform.OS === "web") {
+      if (initialVoicePreviewSim === "recording") {
+        m.startRecording()
+        for (const lvl of [0.25, 0.42, 0.68, 0.52, 0.84, 0.61, 0.35, 0.74, 0.9, 0.48, 0.58, 0.32, 0.78, 0.64, 0.44]) {
+          m.tick(750, lvl)
+        }
+      } else if (initialVoicePreviewSim === "paused") {
+        m.startRecording()
+        for (const lvl of [0.3, 0.55, 0.78, 0.62, 0.45, 0.82, 0.51, 0.38, 0.71, 0.64]) {
+          m.tick(1100, lvl)
+        }
+        m.pause()
+      } else if (initialVoicePreviewSim === "interrupted") {
+        m.startRecording()
+        for (const lvl of [0.32, 0.66, 0.85, 0.52, 0.4, 0.76, 0.58, 0.44]) {
+          m.tick(1000, lvl)
+        }
+        m.interrupt()
+      } else if (initialVoicePreviewSim === "permission_denied") {
+        m.onPermissionDenied()
+      } else if (initialVoicePreviewSim === "ready") {
+        m.startRecording()
+        const bars = [0.24, 0.48, 0.76, 0.62, 0.91, 0.55, 0.38, 0.84, 0.69, 0.44, 0.72, 0.58, 0.35, 0.66, 0.42, 0.3]
+        for (const lvl of bars) m.tick(900, lvl)
+        m.beginPreparing()
+        m.setReadyClip({
+          mimeType: "audio/mp4",
+          bytes: createMinimalValidMp4VoiceBytes(2048),
+          durationMs: 14_000,
+          uri: null,
+          waveformSnapshot: bars,
+        })
+      }
+    }
+    return m.getSnapshot()
+  })
+  const [sendingVoice, setSendingVoice] = useState<boolean>(false)
+  const webWavePhaseRef = useRef<number>(0)
 
   const listScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const threadScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
@@ -678,6 +767,10 @@ export function StaffWhatsAppInboxScreen({
 
   const handleBackToList = () => {
     shouldRestoreScrollRef.current = true
+    if (Platform.OS !== "web" && audioRecorder.isRecording) {
+      void audioRecorder.stop().catch(() => {})
+    }
+    setVoiceState(voiceMachineRef.current.discard())
     setOpenConversationId(null)
     setDetailsSheetOpen(false)
     setDiagnosticMessage(null)
@@ -768,6 +861,291 @@ export function StaffWhatsAppInboxScreen({
       }),
     [apiClient, replyPreviewSim],
   )
+
+  const voiceSendController = useMemo(
+    () =>
+      new WhatsAppVoiceSendController(async (params) => {
+        if (Platform.OS === "web") {
+          await new Promise((r) => setTimeout(r, 150))
+          if (replyPreviewSim === "uncertain_network") {
+            throw new Error("Simulated voice upload network drop")
+          }
+          if (replyPreviewSim === "window_expired") return { result: "stale" }
+          if (replyPreviewSim === "denied") return { result: "denied" }
+          return { result: "accepted" }
+        }
+        return apiClient.sendWhatsAppVoiceReply(params)
+      }),
+    [apiClient, replyPreviewSim],
+  )
+
+  // MOB-048: Handle OS call / background interruption gracefully while recording
+  useEffect(() => {
+    if (!appIsActive && voiceState.mode === "recording") {
+      if (Platform.OS !== "web") {
+        try {
+          audioRecorder.pause()
+        } catch {
+          // Ignore platform pause errors on abrupt interruption
+        }
+      }
+      setVoiceState(voiceMachineRef.current.interrupt())
+    }
+  }, [appIsActive, audioRecorder, voiceState.mode])
+
+  // MOB-048: Cleanup active native recording on unmount
+  useEffect(() => {
+    return () => {
+      if (Platform.OS !== "web") {
+        void audioRecorder.stop().catch(() => {})
+      }
+    }
+  }, [audioRecorder])
+
+  const finalizeNativeOrWebClip = useCallback(async (): Promise<WhatsAppRecordedVoiceClip | null> => {
+    const snap = voiceMachineRef.current.getSnapshot()
+    if (snap.clip) return snap.clip
+    setVoiceState(voiceMachineRef.current.beginPreparing())
+
+    if (Platform.OS === "web") {
+      await new Promise((r) => setTimeout(r, 90))
+      const clip: WhatsAppRecordedVoiceClip = {
+        mimeType: "audio/mp4",
+        bytes: createMinimalValidMp4VoiceBytes(2048),
+        durationMs: Math.max(1000, snap.elapsedMs),
+        uri: null,
+        waveformSnapshot: snap.waveform.length > 0 ? snap.waveform : [0.35, 0.65, 0.5, 0.72, 0.44],
+      }
+      setVoiceState(voiceMachineRef.current.setReadyClip(clip))
+      return clip
+    }
+
+    try {
+      await audioRecorder.stop()
+      const uri = audioRecorder.uri
+      if (!uri) {
+        setVoiceState(voiceMachineRef.current.failRecording())
+        return null
+      }
+      const res = await fetch(uri)
+      const ab = await res.arrayBuffer()
+      const bytes = new Uint8Array(ab)
+      const clip: WhatsAppRecordedVoiceClip = {
+        mimeType: "audio/mp4",
+        bytes,
+        durationMs: Math.max(1000, snap.elapsedMs),
+        uri,
+        waveformSnapshot: snap.waveform,
+      }
+      const readySnap = voiceMachineRef.current.setReadyClip(clip)
+      setVoiceState(readySnap)
+      return readySnap.mode === "ready" ? readySnap.clip : null
+    } catch {
+      setVoiceState(voiceMachineRef.current.failRecording())
+      return null
+    }
+  }, [audioRecorder])
+
+  // MOB-048: Live waveform + timer tick loop (auto-stops at 2:00)
+  useEffect(() => {
+    if (voiceState.mode !== "recording") return
+    const intervalMs = 150
+    const timer = setInterval(() => {
+      let level = 0.28
+      if (Platform.OS === "web") {
+        webWavePhaseRef.current += 0.55
+        const wave = Math.abs(Math.sin(webWavePhaseRef.current)) * 0.55 + Math.abs(Math.cos(webWavePhaseRef.current * 0.41)) * 0.35
+        level = Math.max(0.18, Math.min(0.95, wave))
+      } else {
+        try {
+          const st = audioRecorder.getStatus()
+          level = normalizeMeteringDbToLevel(st.metering)
+        } catch {
+          level = 0.26
+        }
+      }
+      const next = voiceMachineRef.current.tick(intervalMs, level)
+      setVoiceState(next)
+      if (next.autoStoppedAtLimit) {
+        void finalizeNativeOrWebClip()
+      }
+    }, intervalMs)
+    return () => clearInterval(timer)
+  }, [audioRecorder, finalizeNativeOrWebClip, voiceState.mode])
+
+  const handleStartVoiceRecording = async () => {
+    if (replyBlockReason !== null || sendingReply || sendingVoice) return
+    setReplyNotice(null)
+    setVoiceState(voiceMachineRef.current.beginPermissionRequest())
+
+    if (Platform.OS === "web") {
+      if (initialVoicePreviewSim === "permission_denied") {
+        setVoiceState(voiceMachineRef.current.onPermissionDenied())
+        return
+      }
+      setVoiceState(voiceMachineRef.current.startRecording())
+      return
+    }
+
+    try {
+      const perm = await requestRecordingPermissionsAsync()
+      if (!perm.granted) {
+        setVoiceState(voiceMachineRef.current.onPermissionDenied())
+        return
+      }
+      await setAudioModeAsync({
+        allowsRecording: true,
+        playsInSilentMode: true,
+      })
+      await audioRecorder.prepareToRecordAsync()
+      audioRecorder.record()
+      setVoiceState(voiceMachineRef.current.startRecording())
+    } catch {
+      setVoiceState(voiceMachineRef.current.failRecording())
+    }
+  }
+
+  const handlePauseVoiceRecording = () => {
+    if (Platform.OS !== "web") {
+      try {
+        audioRecorder.pause()
+      } catch {
+        // Ignore platform pause error
+      }
+    }
+    setVoiceState(voiceMachineRef.current.pause())
+  }
+
+  const handleResumeVoiceRecording = () => {
+    if (Platform.OS !== "web") {
+      try {
+        audioRecorder.record()
+      } catch {
+        setVoiceState(voiceMachineRef.current.failRecording())
+        return
+      }
+    }
+    setVoiceState(voiceMachineRef.current.resume())
+  }
+
+  const handleDiscardVoiceRecording = () => {
+    if (sendingVoice) return
+    if (Platform.OS !== "web" && audioRecorder.isRecording) {
+      void audioRecorder.stop().catch(() => {})
+    }
+    setVoiceState(voiceMachineRef.current.discard())
+  }
+
+  const handleSendVoiceRecording = async () => {
+    if (!effectiveThreadDetail || sendingVoice || sendingReply) return
+    const clip =
+      voiceState.mode === "ready" && voiceState.clip
+        ? voiceState.clip
+        : await finalizeNativeOrWebClip()
+    if (!clip) return
+
+    const activeQuote = quotedTarget
+    setSendingVoice(true)
+    setReplyNotice(null)
+    try {
+      const submission = await voiceSendController.submit({
+        detail: effectiveThreadDetail,
+        clip,
+        quote: activeQuote,
+      })
+
+      if ("blocked" in submission) {
+        setReplyNotice({
+          tone: "warning",
+          message: getWhatsAppReplyStatusLabel(submission.blocked, locale),
+        })
+        return
+      }
+      if ("invalid" in submission) {
+        if (submission.invalid !== "busy") {
+          setReplyNotice({
+            tone: "danger",
+            message: getWhatsAppVoiceErrorMessage(submission.invalid, locale),
+          })
+        }
+        return
+      }
+
+      if (submission.shouldClearClip) {
+        setVoiceState(voiceMachineRef.current.discard())
+      }
+      if (submission.shouldClearQuote) {
+        setQuotedTarget(null)
+      }
+
+      if (Platform.OS === "web") {
+        const now = Date.now()
+        previewNextIncomingIdRef.current += 1
+        const newId = previewNextIncomingIdRef.current
+        if (submission.outcome === "accepted" || submission.outcome === "unknown") {
+          const outgoingVoice: WhatsAppMessageItem = {
+            messageId: newId,
+            direction: "out",
+            kind: "audio",
+            body: "[Media]",
+            sentAt: now,
+            delivery: submission.outcome === "accepted" ? "accepted" : "unknown",
+            events: [
+              { state: "queued", at: now - 500 },
+              { state: submission.outcome === "accepted" ? "accepted" : "unknown", at: now },
+            ],
+            quotedReply: activeQuote
+              ? {
+                  messageId: activeQuote.messageId,
+                  direction: activeQuote.direction,
+                  preview: activeQuote.label,
+                }
+              : null,
+          }
+          setThreadDetail((prev) =>
+            prev && prev.id === effectiveThreadDetail.id
+              ? { ...prev, messages: dedupeWhatsAppMessages([outgoingVoice, ...prev.messages]) }
+              : prev,
+          )
+          setQueue((prev) => {
+            if (!prev) return prev
+            return {
+              ...prev,
+              rows: prev.rows.map((row) =>
+                row.id === effectiveThreadDetail.id
+                  ? {
+                      ...row,
+                      updatedAt: now,
+                      direction: "out",
+                      kind: "audio",
+                      preview: "[Media]",
+                    }
+                  : row,
+              ),
+            }
+          })
+          setTimeout(() => {
+            threadScrollRef.current?.scrollToEnd({ animated: true })
+          }, 60)
+        }
+      } else {
+        await loadConversationDetail(effectiveThreadDetail.id, { silent: true })
+        void fetchQueue(filter, debouncedQuery, limit, { silent: true })
+      }
+
+      setReplyNotice({
+        tone:
+          submission.outcome === "accepted"
+            ? "positive"
+            : submission.outcome === "unknown" || submission.outcome === "stale"
+              ? "warning"
+              : "danger",
+        message: getWhatsAppReplyStatusLabel(submission.outcome, locale),
+      })
+    } finally {
+      setSendingVoice(false)
+    }
+  }
 
   const handleReplyDraftChange = (val: string) => {
     const clipped = val.slice(0, WHATSAPP_MAX_REPLY_LENGTH)
@@ -899,6 +1277,25 @@ export function StaffWhatsAppInboxScreen({
     () => (effectiveThreadDetail ? [...effectiveThreadDetail.messages].reverse() : []),
     [effectiveThreadDetail],
   )
+
+  const autoScrolledConvRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!openConversationId) {
+      autoScrolledConvRef.current = null
+      return
+    }
+    if (
+      effectiveThreadDetail &&
+      effectiveThreadDetail.id === openConversationId &&
+      !loadingThread &&
+      autoScrolledConvRef.current !== openConversationId
+    ) {
+      autoScrolledConvRef.current = openConversationId
+      setTimeout(() => {
+        threadScrollRef.current?.scrollToEnd({ animated: false })
+      }, 60)
+    }
+  }, [effectiveThreadDetail, loadingThread, openConversationId])
 
   // Support direct preview URL `?diag_msg=<id>` for MOB-047 English diagnostics timeline inspection
   useEffect(() => {
@@ -1233,18 +1630,34 @@ export function StaffWhatsAppInboxScreen({
                         </View>
                       ) : null}
 
-                      <AppText
-                        variant="body"
-                        tone="primary"
-                        locale={locale}
-                        resolvedTheme={resolvedTheme}
-                        align={textAlign}
-                      >
-                        {formatWhatsAppPreviewLine(
-                          { kind: msg.kind, preview: msg.body },
-                          locale,
-                        )}
-                      </AppText>
+                      {msg.kind === "audio" ? (
+                        <WhatsAppVoiceBubblePlayer
+                          conversationId={effectiveThreadDetail.id}
+                          messageId={msg.messageId}
+                          apiClient={apiClient}
+                          outgoing={outgoing}
+                          expired={
+                            Platform.OS === "web" &&
+                            initialVoicePreviewSim === "audio_expired" &&
+                            !outgoing
+                          }
+                          locale={locale}
+                          resolvedTheme={resolvedTheme}
+                        />
+                      ) : (
+                        <AppText
+                          variant="body"
+                          tone="primary"
+                          locale={locale}
+                          resolvedTheme={resolvedTheme}
+                          align={textAlign}
+                        >
+                          {formatWhatsAppPreviewLine(
+                            { kind: msg.kind, preview: msg.body },
+                            locale,
+                          )}
+                        </AppText>
+                      )}
 
                       <View style={[styles.bubbleFooterRow, { flexDirection: rowDirection }]}>
                         {quotable ? (
@@ -1461,70 +1874,108 @@ export function StaffWhatsAppInboxScreen({
                 </View>
               ) : null}
 
-              <View style={[styles.composerInputRow, { flexDirection: rowDirection }]}>
-                <TextInput
-                  value={replyDraft}
-                  onChangeText={handleReplyDraftChange}
-                  editable={!sendingReply}
-                  multiline
-                  maxLength={WHATSAPP_MAX_REPLY_LENGTH}
-                  placeholder={
-                    ar ? "اكتب ردك على العميل" : "Write a reply to the customer..."
-                  }
-                  placeholderTextColor={palette.textTertiary}
-                  style={[
-                    styles.composerInput,
-                    {
-                      backgroundColor: palette.card,
-                      borderColor: palette.borderStrong,
-                      color: palette.textPrimary,
-                      textAlign,
-                    },
-                  ]}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={ar ? "إرسال الرد" : "Send reply"}
-                  disabled={!canSubmitReply}
-                  onPress={() => void handleSendReply()}
-                  style={[
-                    styles.sendReplyBtn,
-                    {
-                      backgroundColor: canSubmitReply
-                        ? WHATSAPP_BRAND_GREEN_DARK
-                        : palette.borderStrong,
-                      opacity: sendingReply ? 0.7 : 1,
-                    },
-                  ]}
-                >
-                  <AppText
-                    variant="caption"
-                    locale={locale}
-                    resolvedTheme="dark"
-                    style={{ color: "#ffffff", fontWeight: "700" }}
-                  >
-                    {sendingReply
-                      ? ar
-                        ? "جارٍ..."
-                        : "..."
-                      : ar
-                        ? "إرسال"
-                        : "Send"}
-                  </AppText>
-                </Pressable>
-              </View>
-              {replyDraft.length > WHATSAPP_MAX_REPLY_LENGTH - 300 ? (
-                <AppText
-                  variant="caption"
-                  tone="tertiary"
-                  locale="en"
+              {voiceState.mode !== "idle" ? (
+                <WhatsAppVoiceRecorderBar
+                  mode={voiceState.mode}
+                  elapsedMs={voiceState.elapsedMs}
+                  waveform={voiceState.waveform}
+                  clip={voiceState.clip}
+                  errorReason={voiceState.errorReason}
+                  busy={sendingVoice || sendingReply}
+                  locale={locale}
                   resolvedTheme={resolvedTheme}
-                  latinDigits
-                  align={textAlign}
-                >
-                  {`${replyDraft.length}/${WHATSAPP_MAX_REPLY_LENGTH}`}
-                </AppText>
-              ) : null}
+                  onPause={handlePauseVoiceRecording}
+                  onResume={handleResumeVoiceRecording}
+                  onFinishForPreview={() => void finalizeNativeOrWebClip()}
+                  onDiscard={handleDiscardVoiceRecording}
+                  onSendNow={() => void handleSendVoiceRecording()}
+                  onRetryPermission={() => void handleStartVoiceRecording()}
+                  onOpenSettings={() => void Linking.openSettings().catch(() => {})}
+                />
+              ) : (
+                <>
+                  <View style={[styles.composerInputRow, { flexDirection: rowDirection }]}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={ar ? "تسجيل رسالة صوتية" : "Record voice message"}
+                      disabled={sendingReply || sendingVoice}
+                      onPress={() => void handleStartVoiceRecording()}
+                      style={[
+                        styles.micBtn,
+                        {
+                          backgroundColor: palette.card,
+                          borderColor: palette.borderStrong,
+                          opacity: sendingReply || sendingVoice ? 0.5 : 1,
+                        },
+                      ]}
+                    >
+                      <AppIcon name="mic" size={18} color={WHATSAPP_BRAND_GREEN} />
+                    </Pressable>
+                    <TextInput
+                      value={replyDraft}
+                      onChangeText={handleReplyDraftChange}
+                      editable={!sendingReply}
+                      multiline
+                      maxLength={WHATSAPP_MAX_REPLY_LENGTH}
+                      placeholder={
+                        ar ? "اكتب ردك على العميل" : "Write a reply to the customer..."
+                      }
+                      placeholderTextColor={palette.textTertiary}
+                      style={[
+                        styles.composerInput,
+                        {
+                          backgroundColor: palette.card,
+                          borderColor: palette.borderStrong,
+                          color: palette.textPrimary,
+                          textAlign,
+                        },
+                      ]}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={ar ? "إرسال الرد" : "Send reply"}
+                      disabled={!canSubmitReply}
+                      onPress={() => void handleSendReply()}
+                      style={[
+                        styles.sendReplyBtn,
+                        {
+                          backgroundColor: canSubmitReply
+                            ? WHATSAPP_BRAND_GREEN_DARK
+                            : palette.borderStrong,
+                          opacity: sendingReply ? 0.7 : 1,
+                        },
+                      ]}
+                    >
+                      <AppText
+                        variant="caption"
+                        locale={locale}
+                        resolvedTheme="dark"
+                        style={{ color: "#ffffff", fontWeight: "700" }}
+                      >
+                        {sendingReply
+                          ? ar
+                            ? "جارٍ..."
+                            : "..."
+                          : ar
+                            ? "إرسال"
+                            : "Send"}
+                      </AppText>
+                    </Pressable>
+                  </View>
+                  {replyDraft.length > WHATSAPP_MAX_REPLY_LENGTH - 300 ? (
+                    <AppText
+                      variant="caption"
+                      tone="tertiary"
+                      locale="en"
+                      resolvedTheme={resolvedTheme}
+                      latinDigits
+                      align={textAlign}
+                    >
+                      {`${replyDraft.length}/${WHATSAPP_MAX_REPLY_LENGTH}`}
+                    </AppText>
+                  ) : null}
+                </>
+              )}
             </>
           )}
         </View>
@@ -2627,6 +3078,14 @@ const styles = StyleSheet.create({
   composerInputRow: {
     alignItems: "flex-end",
     gap: 8,
+  },
+  micBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   composerInput: {
     flex: 1,

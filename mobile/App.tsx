@@ -119,6 +119,7 @@ import {
   type WhatsAppInboxPreviewSim,
   type WhatsAppReplyPreviewSim,
 } from "./src/staff/whatsappInboxCore"
+import type { WhatsAppVoicePreviewSim } from "./src/staff/whatsappVoiceCore"
 import type {
   AccountingCategory,
   AccountingRolePreset,
@@ -658,6 +659,8 @@ export default function App() {
   const [previewWhatsAppReplySim, setPreviewWhatsAppReplySim] =
     useState<WhatsAppReplyPreviewSim>("normal")
   const [previewWhatsAppDiagMsgId, setPreviewWhatsAppDiagMsgId] = useState<number | null>(null)
+  const [previewWhatsAppVoiceSim, setPreviewWhatsAppVoiceSim] =
+    useState<WhatsAppVoicePreviewSim>("normal")
   const [whatsAppReturnRoute, setWhatsAppReturnRoute] = useState<"staff_home" | "staff_more">(
     "staff_home",
   )
@@ -1092,6 +1095,7 @@ export default function App() {
         const replySimParam = params?.get("reply_sim")
         const diagMsgParam = params?.get("diag_msg")
         const parsedDiagMsgId = diagMsgParam && /^\d+$/.test(diagMsgParam) ? Number(diagMsgParam) : null
+        const voiceSimParam = params?.get("voice_sim")
         setPreviewWhatsAppSim(resolvedSim)
         setPreviewWhatsAppOpenId(openParam && openParam.trim() ? openParam.trim() : null)
         setPreviewWhatsAppReplySim(
@@ -1102,6 +1106,16 @@ export default function App() {
             : "normal",
         )
         setPreviewWhatsAppDiagMsgId(parsedDiagMsgId)
+        setPreviewWhatsAppVoiceSim(
+          voiceSimParam === "recording" ||
+            voiceSimParam === "paused" ||
+            voiceSimParam === "ready" ||
+            voiceSimParam === "permission_denied" ||
+            voiceSimParam === "interrupted" ||
+            voiceSimParam === "audio_expired"
+            ? voiceSimParam
+            : "normal",
+        )
         setPreservedWhatsAppInbox({
           ...INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT,
           filter: isValidWhatsAppFilter(filterParam) ? filterParam : "all",
@@ -4524,6 +4538,7 @@ export default function App() {
           initialOpenConversationId={previewWhatsAppOpenId}
           initialReplyPreviewSim={previewWhatsAppReplySim}
           initialDiagnosticMessageId={previewWhatsAppDiagMsgId}
+          initialVoicePreviewSim={previewWhatsAppVoiceSim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

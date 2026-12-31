@@ -49,6 +49,8 @@
     <string>Use Face ID to quickly and securely resume your verified NileLink Logistics session.</string>
     <key>NSPhotoLibraryUsageDescription</key>
     <string>Choose existing document photos from your device when scanning is not needed.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Use the microphone to record voice replies in the Company WhatsApp inbox.</string>
     <key>NileLinkApprovedNotificationSound</key>
     <string>Stamp-362622.wav</string>
     <key>UIBackgroundModes</key>

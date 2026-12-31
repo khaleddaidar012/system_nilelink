@@ -59,6 +59,8 @@ const config: ExpoConfig = {
         "Use the camera to scan customs, commercial, and shipping documents clearly before uploading.",
       NSPhotoLibraryUsageDescription:
         "Choose existing document photos from your device when scanning is not needed.",
+      NSMicrophoneUsageDescription:
+        "Use the microphone to record voice replies in the Company WhatsApp inbox.",
       NileLinkApprovedNotificationSound: "Stamp-362622.wav",
     },
     privacyManifests: {
@@ -149,6 +151,7 @@ const config: ExpoConfig = {
       "android.permission.USE_BIOMETRIC",
       "android.permission.USE_FINGERPRINT",
       "android.permission.CAMERA",
+      "android.permission.RECORD_AUDIO",
     ],
     // MOB-038 (GP07) + MOB-041: Explicitly block broad gallery/SMS/contacts/location/AD_ID & DND bypass.
     blockedPermissions: [

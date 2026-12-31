@@ -3,5 +3,6 @@
   "NSUserNotificationsUsageDescription": "لتنبيهك فور تحديث مراحل الشحنات وعروض الأسعار والفواتير والوثائق.",
   "NSCameraUsageDescription": "لتصوير ومسح المستندات الجمركية والتجارية بوضوح وقص الحواف قبل الرفع.",
   "NSFaceIDUsageDescription": "لاستخدام بصمة الوجه Face ID لاستئناف جلستك الموثّقة في نايل لينك للوجستيات بسرعة وأمان.",
-  "NSPhotoLibraryUsageDescription": "لاختيار صور أو ملفات المستندات الموجودة على جهازك كبديل عن الكاميرا."
+  "NSPhotoLibraryUsageDescription": "لاختيار صور أو ملفات المستندات الموجودة على جهازك كبديل عن الكاميرا.",
+  "NSMicrophoneUsageDescription": "لتسجيل الرسائل الصوتية وإرسالها داخل صندوق واتساب الشركة."
 }

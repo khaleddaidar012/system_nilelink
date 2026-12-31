@@ -19,6 +19,28 @@ import {
   type MailEnableDeliveryReport,
 } from "../staff/mailEnableDeliveryCore"
 import {
+  adaptWebsiteAccountsToOverview,
+  adaptWebsiteStatementAndPeriod,
+  buildWebsiteCarrierPdfUrl,
+  buildWebsiteCreateAccountPayload,
+  buildWebsiteLedgerPostingPayload,
+  buildWebsitePeriodClosePayload,
+  buildWebsiteReportPdfUrl,
+  categoryToWebsiteLedgerRole,
+  formatWebsiteRateString,
+  getMonthDateBounds,
+  mapWebsiteAccountToMobileItem,
+  mapWebsiteCustomsRateToMobile,
+  normalizeOfficialCustomsSourceUrl,
+  type MobileCreateEntryAdapterInput,
+  type UnifiedAccountingStatementPayload,
+  type WebsiteCustomsRateRow,
+  type WebsiteLedgerAccountRow,
+  type WebsiteLedgerAccountsResponse,
+  type WebsiteLedgerPeriodPreviewResponse,
+  type WebsiteLedgerStatementResponse,
+} from "../staff/ledgerAdapterCore"
+import {
   AccountScopeGuard,
   buildDeterministicIdempotencyKey,
   canonicalJson,
@@ -74,9 +96,10 @@ export class NileLinkHttpClient {
       method: init.method ?? "GET",
       isNativeClient: this.isNativeClient,
     })
+    const isFormDataBody = typeof FormData !== "undefined" && init.body instanceof FormData
     const headers: Record<string, string> = {
       accept: "application/json",
-      ...(init.body ? { "content-type": "application/json" } : {}),
+      ...(init.body && !isFormDataBody ? { "content-type": "application/json" } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...originCompatHeaders,
     }
@@ -1548,63 +1571,135 @@ export class NileLinkHttpClient {
     )
   }
 
-  /** MOB-042: Team Accounting — Overview KPIs & 4 categories for a single month & currency. */
+  /**
+   * MOB-042 & MOB-060: Team Accounting — Overview KPIs & 4 categories unified with
+   * live website v1.0 `GET /api/admin/ledger/accounts` (strictly single-currency, zero mixing).
+   */
   async getAdminAccountingOverview(params: {
     month?: string
     currency?: "EGP" | "USD" | "EUR"
   } = {}): Promise<Record<string, unknown>> {
-    const qs = new URLSearchParams()
-    if (params.month) qs.set("month", params.month)
-    if (params.currency) qs.set("currency", params.currency)
-    const suffix = qs.toString() ? `?${qs.toString()}` : ""
-    return this.execute<Record<string, unknown>>(
-      `/api/admin/accounting/overview${suffix}`,
-      { method: "GET" },
-      { operation: "admin.accounting.overview" },
+    const month = params.month || new Date().toISOString().slice(0, 7)
+    const currency = params.currency || "EGP"
+    const allAccounts: WebsiteLedgerAccountRow[] = []
+    let totalsByCurrency: Record<string, number> | undefined
+    let offset = 0
+
+    for (let page = 0; page < 20; page += 1) {
+      const qs = new URLSearchParams({
+        month,
+        archived: "0",
+        offset: String(offset),
+      })
+      const batch = await this.execute<WebsiteLedgerAccountsResponse>(
+        `/api/admin/ledger/accounts?${qs.toString()}`,
+        { method: "GET" },
+        { operation: "admin.ledger.overview" },
+      )
+      if (Array.isArray(batch.accounts)) {
+        allAccounts.push(...batch.accounts)
+      }
+      if (batch.totalsByCurrency && !totalsByCurrency) {
+        totalsByCurrency = batch.totalsByCurrency
+      }
+      if (typeof batch.nextOffset === "number" && batch.nextOffset > offset) {
+        offset = batch.nextOffset
+      } else {
+        break
+      }
+    }
+
+    const overview = adaptWebsiteAccountsToOverview(
+      { accounts: allAccounts, totalsByCurrency },
+      { monthKey: month, currency, userRole: this.scopeGuard.getScope()?.role },
     )
+    return overview as unknown as Record<string, unknown>
   }
 
-  /** MOB-042: Team Accounting — Directory of authorized accounts by category/query/archive. */
+  /**
+   * MOB-042 & MOB-060: Team Accounting — Directory of authorized accounts unified with
+   * live website v1.0 `GET /api/admin/ledger/accounts`.
+   */
   async listAdminAccountingAccounts(params: {
     category?: "suppliers" | "carriers" | "brokers" | "customers"
     month?: string
     q?: string
     includeArchived?: boolean
   } = {}): Promise<Record<string, unknown>> {
-    const qs = new URLSearchParams()
-    if (params.category) qs.set("category", params.category)
-    if (params.month) qs.set("month", params.month)
-    if (params.q) qs.set("q", params.q)
-    if (params.includeArchived) qs.set("includeArchived", "true")
-    const suffix = qs.toString() ? `?${qs.toString()}` : ""
-    return this.execute<Record<string, unknown>>(
-      `/api/admin/accounting/accounts${suffix}`,
-      { method: "GET" },
-      { operation: "admin.accounting.accounts.list" },
-    )
+    const fetchSlice = async (archivedFlag: "0" | "1") => {
+      const qs = new URLSearchParams({
+        archived: archivedFlag,
+        offset: "0",
+      })
+      if (params.category) qs.set("role", categoryToWebsiteLedgerRole(params.category))
+      if (params.month) qs.set("month", params.month)
+      if (params.q) qs.set("q", params.q)
+      const res = await this.execute<WebsiteLedgerAccountsResponse>(
+        `/api/admin/ledger/accounts?${qs.toString()}`,
+        { method: "GET" },
+        { operation: "admin.ledger.accounts.list" },
+      )
+      return Array.isArray(res.accounts) ? res.accounts : []
+    }
+
+    const activeRows = await fetchSlice("0")
+    const archivedRows = params.includeArchived ? await fetchSlice("1") : []
+    const mergedMap = new Map<string, WebsiteLedgerAccountRow>()
+    for (const row of [...activeRows, ...archivedRows]) {
+      mergedMap.set(row.id, row)
+    }
+
+    return {
+      accounts: Array.from(mergedMap.values()).map(mapWebsiteAccountToMobileItem),
+    }
   }
 
-  /** MOB-042: Team Accounting — Admin create account with default dealing currency. */
+  /**
+   * MOB-042 & MOB-060: Team Accounting — Admin create account unified with
+   * live website v1.0 `POST /api/admin/ledger/accounts` (minor units + discriminated identity).
+   */
   async createAdminAccountingAccount(payload: {
     category: "suppliers" | "carriers" | "brokers" | "customers"
     name: string
     nameEn?: string
     code?: string
     defaultCurrency: "EGP" | "USD" | "EUR"
+    monthKey?: string
     openingBalances?: { EGP?: number; USD?: number; EUR?: number }
+    customerId?: string
+    partyId?: string
     notes?: string
   }): Promise<Record<string, unknown>> {
+    const openingMajor = payload.openingBalances?.[payload.defaultCurrency] ?? 0
+    const body = buildWebsiteCreateAccountPayload({
+      category: payload.category,
+      name: payload.name,
+      defaultCurrency: payload.defaultCurrency,
+      monthKey: payload.monthKey || new Date().toISOString().slice(0, 7),
+      openingMajor,
+      customerId: payload.customerId,
+      partyId: payload.partyId,
+      notes: payload.notes,
+    })
     return this.execute<Record<string, unknown>>(
-      "/api/admin/accounting/accounts",
+      "/api/admin/ledger/accounts",
       {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify(body),
       },
-      { operation: "admin.accounting.accounts.create" },
+      {
+        operation: "admin.ledger.accounts.create",
+        isFinancialDecision: true,
+        skipSessionRefresh: true,
+      },
     )
   }
 
-  /** MOB-042: Team Accounting — Account statement with separated multi-currency summaries. */
+  /**
+   * MOB-042 & MOB-060: Team Accounting — Account statement + period summary unified with
+   * live website v1.0 `GET /api/admin/ledger/accounts/:id/statement` & `.../periods`.
+   * Strictly separates filtered statement net from full-month period closing balance!
+   */
   async getAdminAccountingStatement(
     accountId: string,
     params: {
@@ -1613,140 +1708,333 @@ export class NileLinkHttpClient {
       type?: string
       direction?: string
       q?: string
+      accountMeta?: WebsiteLedgerAccountRow | null
     } = {},
-  ): Promise<Record<string, unknown>> {
-    const qs = new URLSearchParams()
-    if (params.month) qs.set("month", params.month)
-    if (params.currency) qs.set("currency", params.currency)
-    if (params.type && params.type !== "all") qs.set("type", params.type)
-    if (params.direction && params.direction !== "all") qs.set("direction", params.direction)
-    if (params.q) qs.set("q", params.q)
-    const suffix = qs.toString() ? `?${qs.toString()}` : ""
-    return this.execute<Record<string, unknown>>(
-      `/api/admin/accounting/accounts/${encodeURIComponent(accountId)}${suffix}`,
-      { method: "GET" },
-      { operation: "admin.accounting.statement" },
-    )
+  ): Promise<UnifiedAccountingStatementPayload> {
+    const month = params.month || new Date().toISOString().slice(0, 7)
+    const bounds = getMonthDateBounds(month)
+    const stmtQs = new URLSearchParams({
+      from: bounds.from,
+      through: bounds.through,
+      sort: "oldest",
+      page: "1",
+    })
+    if (params.q && params.q.trim()) stmtQs.set("search", params.q.trim())
+
+    const encodedId = encodeURIComponent(accountId)
+    const [statement, period] = await Promise.all([
+      this.execute<WebsiteLedgerStatementResponse>(
+        `/api/admin/ledger/accounts/${encodedId}/statement?${stmtQs.toString()}`,
+        { method: "GET" },
+        { operation: "admin.ledger.statement" },
+      ),
+      this.execute<WebsiteLedgerPeriodPreviewResponse>(
+        `/api/admin/ledger/accounts/${encodedId}/periods?month=${encodeURIComponent(month)}`,
+        { method: "GET" },
+        { operation: "admin.ledger.periods.preview" },
+      ).catch((err) => {
+        if (err instanceof NileLinkApiError && err.httpStatus === 404) return null
+        throw err
+      }),
+    ])
+
+    return adaptWebsiteStatementAndPeriod({
+      accountId,
+      monthKey: month,
+      accountMeta: params.accountMeta ?? null,
+      statement,
+      period,
+      baseUrl: this.baseUrl,
+      userRole: this.scopeGuard.getScope()?.role,
+    })
   }
 
-  /** MOB-042: Team Accounting — Post entry/payment/expense/advance/carrier invoice with Idempotency-Key. */
+  /**
+   * MOB-042 & MOB-060: Team Accounting — Post entry / broker charge / voucher / carrier invoice
+   * unified with live website v1.0 `POST /api/admin/ledger/accounts/:id/entries` (JSON or multipart PDF).
+   * Uses stable `requestKey` idempotency and disables silent auto-retry on network drop (`isFinancialDecision: true`).
+   */
   async createAdminAccountingEntry(
     accountId: string,
     payload: Record<string, unknown>,
     idempotencyKey?: string,
   ): Promise<Record<string, unknown>> {
+    const requestKey =
+      (typeof payload.requestKey === "string" && payload.requestKey.trim()) ||
+      (idempotencyKey && idempotencyKey.trim()) ||
+      `mob-${accountId.slice(0, 12)}-${Date.now()}`
+
+    const websitePayload = buildWebsiteLedgerPostingPayload({
+      requestKey,
+      category:
+        payload.category === "suppliers" ||
+        payload.category === "carriers" ||
+        payload.category === "brokers" ||
+        payload.category === "customers"
+          ? payload.category
+          : undefined,
+      accountCurrency:
+        payload.accountCurrency === "EGP" ||
+        payload.accountCurrency === "USD" ||
+        payload.accountCurrency === "EUR"
+          ? payload.accountCurrency
+          : undefined,
+      entryKind: (payload.entryKind as MobileCreateEntryAdapterInput["entryKind"]) ?? "payable",
+      customTypeName: typeof payload.customTypeName === "string" ? payload.customTypeName : undefined,
+      brokerClass:
+        payload.brokerClass === "expense" || payload.brokerClass === "advance"
+          ? payload.brokerClass
+          : null,
+      direction: payload.direction === "due_to_us" ? "due_to_us" : "due_by_us",
+      amount: typeof payload.amount === "number" ? payload.amount : Number(payload.amount ?? 0),
+      currency:
+        payload.currency === "USD" || payload.currency === "EUR" ? payload.currency : "EGP",
+      entryDate: typeof payload.entryDate === "string" ? payload.entryDate : new Date().toISOString().slice(0, 10),
+      reference: typeof payload.reference === "string" ? payload.reference : undefined,
+      shipmentId: typeof payload.shipmentId === "string" ? payload.shipmentId : undefined,
+      driveDocumentId: typeof payload.driveDocumentId === "string" ? payload.driveDocumentId : undefined,
+      description: typeof payload.description === "string" ? payload.description : undefined,
+      applyCustomsConversion: Boolean(payload.applyCustomsConversion),
+      customsRateId:
+        typeof payload.customsRateId === "string" || typeof payload.customsRateId === "number"
+          ? payload.customsRateId
+          : null,
+      dueDate: typeof payload.dueDate === "string" ? payload.dueDate : undefined,
+      billOfLading: typeof payload.billOfLading === "string" ? payload.billOfLading : undefined,
+      containers: Array.isArray(payload.containers)
+        ? payload.containers.filter((c): c is string => typeof c === "string")
+        : undefined,
+    })
+
+    const encodedId = encodeURIComponent(accountId)
+    const rawPdf =
+      payload.carrierPdf && typeof payload.carrierPdf === "object"
+        ? (payload.carrierPdf as { fileName?: string; base64Content?: string; mimeType?: string })
+        : null
+
+    if (rawPdf && rawPdf.base64Content && websitePayload.carrierInvoice && typeof FormData !== "undefined") {
+      const form = new FormData()
+      form.append("entry", JSON.stringify(websitePayload))
+      const binary =
+        typeof Buffer !== "undefined"
+          ? Uint8Array.from(Buffer.from(rawPdf.base64Content, "base64"))
+          : Uint8Array.from(atob(rawPdf.base64Content), (c) => c.charCodeAt(0))
+      const pdfBlob =
+        typeof File !== "undefined"
+          ? new File([binary], rawPdf.fileName || "carrier-invoice.pdf", {
+              type: "application/pdf",
+            })
+          : new Blob([binary], { type: "application/pdf" })
+      form.append("pdf", pdfBlob, rawPdf.fileName || "carrier-invoice.pdf")
+
+      return this.execute<Record<string, unknown>>(
+        `/api/admin/ledger/accounts/${encodedId}/entries`,
+        {
+          method: "POST",
+          headers: { "Idempotency-Key": requestKey },
+          body: form,
+        },
+        {
+          operation: "admin.ledger.entry.create",
+          isFinancialDecision: true,
+          skipSessionRefresh: true,
+        },
+      )
+    }
+
     return this.execute<Record<string, unknown>>(
-      `/api/admin/accounting/accounts/${encodeURIComponent(accountId)}/entries`,
+      `/api/admin/ledger/accounts/${encodedId}/entries`,
       {
         method: "POST",
-        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
-        body: JSON.stringify(payload),
+        headers: { "Idempotency-Key": requestKey },
+        body: JSON.stringify(websitePayload),
       },
-      { operation: "admin.accounting.entry.create" },
+      {
+        operation: "admin.ledger.entry.create",
+        isFinancialDecision: true,
+        skipSessionRefresh: true,
+      },
     )
   }
 
-  /** MOB-042: Team Accounting — Official customs FX table + optional conversion preview. */
+  /**
+   * MOB-042 & MOB-060: Official customs FX rates unified with live website v1.0
+   * `GET /api/admin/ledger/currencies?currency=USD|EUR&date=YYYY-MM-DD`.
+   */
   async getAdminAccountingExchangeRates(preview?: {
     currency: "EGP" | "USD" | "EUR"
     date: string
     amount: number
   }): Promise<Record<string, unknown>> {
-    const qs = new URLSearchParams()
-    if (preview) {
-      qs.set("previewCurrency", preview.currency)
-      qs.set("previewDate", preview.date)
-      qs.set("previewAmount", String(preview.amount))
-    }
-    const suffix = qs.toString() ? `?${qs.toString()}` : ""
-    return this.execute<Record<string, unknown>>(
-      `/api/admin/accounting/exchange-rates${suffix}`,
-      { method: "GET" },
-      { operation: "admin.accounting.rates.list" },
+    const queryDate = preview?.date || new Date().toISOString().slice(0, 10)
+    const currenciesToQuery: readonly ("USD" | "EUR")[] =
+      preview && (preview.currency === "USD" || preview.currency === "EUR")
+        ? [preview.currency]
+        : ["USD", "EUR"]
+
+    const results = await Promise.all(
+      currenciesToQuery.map((cur) =>
+        this.execute<{ rate?: WebsiteCustomsRateRow | null }>(
+          `/api/admin/ledger/currencies?currency=${cur}&date=${encodeURIComponent(queryDate)}`,
+          { method: "GET" },
+          { operation: "admin.ledger.currencies.get" },
+        ).catch((err) => {
+          if (err instanceof NileLinkApiError && err.httpStatus === 404) return { rate: null }
+          throw err
+        }),
+      ),
     )
+
+    const rates = results
+      .map((r) => mapWebsiteCustomsRateToMobile(r.rate))
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+    return { rates }
   }
 
-  /** MOB-042: Team Accounting — Admin add official customs FX rate. */
+  /**
+   * MOB-042 & MOB-060: Admin record official customs FX rate unified with
+   * live website v1.0 `POST /api/admin/ledger/currencies`.
+   */
   async createAdminAccountingExchangeRate(payload: {
     currency: "USD" | "EUR"
     rateToEgp: number
     effectiveDate: string
+    validThrough?: string
     source: string
     referenceNote?: string
   }): Promise<Record<string, unknown>> {
+    const validThrough = payload.validThrough || `${payload.effectiveDate.slice(0, 4)}-12-31`
     return this.execute<Record<string, unknown>>(
-      "/api/admin/accounting/exchange-rates",
+      "/api/admin/ledger/currencies",
       {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          action: "rate",
+          currency: payload.currency,
+          effectiveDate: payload.effectiveDate,
+          validThrough: validThrough < payload.effectiveDate ? payload.effectiveDate : validThrough,
+          rate: formatWebsiteRateString(payload.rateToEgp),
+          sourceUrl: normalizeOfficialCustomsSourceUrl(payload.source),
+        }),
       },
-      { operation: "admin.accounting.rates.create" },
+      {
+        operation: "admin.ledger.currencies.create",
+        isFinancialDecision: true,
+        skipSessionRefresh: true,
+      },
     )
   }
 
-  /** MOB-042: Team Accounting — 3-step reconciled month close. */
+  /**
+   * MOB-042 & MOB-060: 3-step reconciled month close unified with live website v1.0
+   * `POST /api/admin/ledger/accounts/:id/periods` (with optimistic `revision` & signed `statementMinor`).
+   */
   async closeAdminAccountingMonth(
     accountId: string,
     payload: {
       monthKey: string
       currency: "EGP" | "USD" | "EUR"
+      revision?: number
       recordedClosingBalance: number
       recordedDirection: "due_to_us" | "due_by_us" | "zero"
       zeroConfirmed?: boolean
       notes?: string
     },
   ): Promise<Record<string, unknown>> {
-    return this.execute<Record<string, unknown>>(
-      `/api/admin/accounting/accounts/${encodeURIComponent(accountId)}/close-month`,
-      {
-        method: "POST",
-        body: JSON.stringify(payload),
-      },
-      { operation: "admin.accounting.month.close" },
-    )
-  }
-
-  /** MOB-042: Protected full-month English report JSON (pre-close or post-close). */
-  async getAdminAccountingReportJson(
-    accountId: string,
-    params: { month: string; currency: "EGP" | "USD" | "EUR"; scope?: "statement" | "month_close" },
-  ): Promise<Record<string, unknown>> {
-    const qs = new URLSearchParams({
-      month: params.month,
-      currency: params.currency,
-      format: "json",
-      scope: params.scope ?? "month_close",
+    const encodedId = encodeURIComponent(accountId)
+    let revision = payload.revision
+    if (typeof revision !== "number") {
+      const preview = await this.execute<WebsiteLedgerPeriodPreviewResponse>(
+        `/api/admin/ledger/accounts/${encodedId}/periods?month=${encodeURIComponent(payload.monthKey)}`,
+        { method: "GET" },
+        { operation: "admin.ledger.periods.preview" },
+      )
+      revision = preview.revision ?? 0
+    }
+    const body = buildWebsitePeriodClosePayload({
+      monthKey: payload.monthKey,
+      revision,
+      recordedClosingBalance: payload.recordedClosingBalance,
+      recordedDirection: payload.recordedDirection,
+      notes: payload.notes,
     })
     return this.execute<Record<string, unknown>>(
-      `/api/admin/accounting/accounts/${encodeURIComponent(accountId)}/report?${qs.toString()}`,
-      { method: "GET" },
-      { operation: "admin.accounting.report.json" },
+      `/api/admin/ledger/accounts/${encodedId}/periods`,
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+      {
+        operation: "admin.ledger.periods.close",
+        isFinancialDecision: true,
+        skipSessionRefresh: true,
+      },
     )
   }
 
-  /** MOB-042: Builds protected English A4 PDF export URL without exposing protected baseUrl. */
+  /** MOB-060: Live voucher balances (`GET /api/admin/ledger/accounts/:id/vouchers`). */
+  async getAdminAccountingVouchers(accountId: string): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/ledger/accounts/${encodeURIComponent(accountId)}/vouchers`,
+      { method: "GET" },
+      { operation: "admin.ledger.vouchers" },
+    )
+  }
+
+  /** MOB-060: Live mutual-account monthly settlement (`GET /api/admin/ledger/accounts/:id/settlement?month=...`). */
+  async getAdminAccountingSettlement(
+    accountId: string,
+    month: string,
+  ): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/ledger/accounts/${encodeURIComponent(accountId)}/settlement?month=${encodeURIComponent(month)}`,
+      { method: "GET" },
+      { operation: "admin.ledger.settlement" },
+    )
+  }
+
+  /** MOB-042 & MOB-060: Protected account report JSON (`GET /api/admin/ledger/accounts/:id/report`). */
+  async getAdminAccountingReportJson(
+    accountId: string,
+    params: { month: string; currency?: "EGP" | "USD" | "EUR"; shipment?: string; scope?: "statement" | "month_close" },
+  ): Promise<Record<string, unknown>> {
+    const qs = new URLSearchParams({ month: params.month })
+    if (params.shipment) qs.set("shipment", params.shipment)
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/ledger/accounts/${encodeURIComponent(accountId)}/report?${qs.toString()}`,
+      { method: "GET" },
+      { operation: "admin.ledger.report.json" },
+    )
+  }
+
+  /** MOB-042 & MOB-060: Protected English A4 PDF URL unified with live website `/periods/report` & `/export`. */
   getAdminAccountingReportPdfUrl(
     accountId: string,
     params: {
       month: string
-      currency: "EGP" | "USD" | "EUR"
+      currency?: "EGP" | "USD" | "EUR"
       scope?: "statement" | "month_close"
+      search?: string
+      observedMinor?: number
       download?: boolean
     },
   ): string {
-    const qs = new URLSearchParams({
+    return buildWebsiteReportPdfUrl(this.baseUrl, accountId, {
       month: params.month,
-      currency: params.currency,
-      format: "pdf",
       scope: params.scope ?? "month_close",
+      search: params.search,
+      observedMinor: params.observedMinor,
+      download: params.download,
     })
-    if (params.download) qs.set("download", "1")
-    return `${this.baseUrl}/api/admin/accounting/accounts/${encodeURIComponent(accountId)}/report?${qs.toString()}`
   }
 
-  /** MOB-042: Builds protected Carrier Invoice PDF attachment URL. */
-  getAdminAccountingAttachmentUrl(entryId: string, download = false): string {
-    return `${this.baseUrl}/api/admin/accounting/entries/${encodeURIComponent(entryId)}/attachment${download ? "?download=1" : ""}`
+  /** MOB-042 & MOB-060: Protected Carrier Invoice PDF URL unified with live website `/accounts/:id/carrier-invoices/:entryId/pdf`. */
+  getAdminAccountingAttachmentUrl(
+    accountId: string,
+    entryId: string,
+    download = false,
+  ): string {
+    return buildWebsiteCarrierPdfUrl(this.baseUrl, accountId, entryId, download)
   }
 
   /** MOB-040: Authenticated account deletion preflight (`GET /api/auth/account-deletion`). */

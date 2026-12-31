@@ -42,7 +42,6 @@ import {
   ACCOUNTING_CATEGORIES,
   ACCOUNTING_CURRENCIES,
   ACCOUNTING_MONTH_OPTIONS,
-  buildAccountingIdempotencyKey,
   buildEnglishMonthlyReportModel,
   computeCustomsConversionPreview,
   computeIsolatedOverview,
@@ -74,6 +73,11 @@ import {
   type IsolatedAccountingDataset,
   type StatementFilterState,
 } from "../staff/teamAccountingCore"
+import {
+  buildStableDraftRequestKey,
+  majorToMinor,
+  type UnifiedAccountingStatementPayload,
+} from "../staff/ledgerAdapterCore"
 import {
   getPalette,
   LAYOUT,
@@ -157,7 +161,6 @@ export function TeamAccountingScreen({
   previewRolePreset = "super_admin",
   onChangePreviewRolePreset,
   locale,
-  themeMode,
   resolvedTheme,
   onChangeLocale,
   onChangeThemeMode,
@@ -257,6 +260,9 @@ export function TeamAccountingScreen({
   }))
   const [entrySubmitting, setEntrySubmitting] = useState<boolean>(false)
   const [entrySubmitError, setEntrySubmitError] = useState<string | null>(null)
+  const [entryDraftNonce, setEntryDraftNonce] = useState<string>(() =>
+    Math.random().toString(36).slice(2, 10),
+  )
 
   // Add Exchange Rate Form (Admin only)
   const [rateCurrency, setRateCurrency] = useState<"USD" | "EUR">("USD")
@@ -558,6 +564,17 @@ export function TeamAccountingScreen({
     ],
   )
 
+  // MOB-060: Clear live ledger state whenever active session/role switches so Account B never sees Account A's data.
+  useEffect(() => {
+    if (!isWebPreview) {
+      setLiveOverview(null)
+      setLiveAccounts([])
+      setLiveStatement(null)
+      setLiveRates([])
+      setBanner(null)
+    }
+  }, [isWebPreview, session.role, session.status, session.userName])
+
   useEffect(() => {
     if (!isWebPreview) {
       void loadLiveAccounting()
@@ -601,6 +618,7 @@ export function TeamAccountingScreen({
       applyCustomsConversion: false,
       carrierPdf: null,
     })
+    setEntryDraftNonce(Math.random().toString(36).slice(2, 10))
     setEntrySubmitError(null)
     setView("add_entry")
   }
@@ -739,6 +757,7 @@ export function TeamAccountingScreen({
           name: newAccName.trim(),
           nameEn: newAccNameEn.trim() || newAccName.trim(),
           defaultCurrency: newAccCurrency,
+          monthKey: selectedMonth,
           openingBalances: { [newAccCurrency]: opening },
         })
         await loadLiveAccounting({ isRefresh: true })
@@ -767,6 +786,7 @@ export function TeamAccountingScreen({
   }
 
   const handleSubmitEntry = async () => {
+    if (entrySubmitting) return
     setEntrySubmitError(null)
     if (!activePermissions.canAddEntry) {
       setEntrySubmitError(ar ? "حسابك للعرض فقط ولا يملك صلاحية الإضافة." : "Your account is read-only and cannot post entries.")
@@ -777,13 +797,14 @@ export function TeamAccountingScreen({
       return
     }
     setEntrySubmitting(true)
-    const idempotencyKey = buildAccountingIdempotencyKey(
-      selectedAccountId,
-      entryDraft.entryKind,
-      entryValidation.parsedAmount,
-      entryDraft.entryDate,
-      String(Date.now()).slice(-6),
-    )
+    // MOB-060: Stable per-draft requestKey survives retries on network drop without duplicating postings!
+    const requestKey = buildStableDraftRequestKey({
+      accountId: selectedAccountId,
+      entryKind: entryDraft.entryKind,
+      amountMinor: majorToMinor(entryValidation.parsedAmount),
+      postingDate: entryDraft.entryDate,
+      draftNonce: entryDraftNonce,
+    })
     try {
       if (isWebPreview) {
         const finalCurrency: AccountingCurrency = entryValidation.conversion ? "EGP" : entryDraft.currency
@@ -822,6 +843,9 @@ export function TeamAccountingScreen({
         await apiClient.createAdminAccountingEntry(
           selectedAccountId,
           {
+            requestKey,
+            category: entryDraft.category,
+            accountCurrency: statementData?.account.defaultCurrency ?? statementCurrency,
             entryKind: entryDraft.entryKind,
             customTypeName: entryDraft.entryKind === "custom" ? entryDraft.customTypeName.trim() : undefined,
             brokerClass: entryDraft.category === "brokers" ? entryDraft.brokerClass : undefined,
@@ -834,6 +858,7 @@ export function TeamAccountingScreen({
             driveDocumentId: entryDraft.driveDocumentId.trim() || undefined,
             description: entryDraft.description.trim() || undefined,
             applyCustomsConversion: entryDraft.applyCustomsConversion,
+            customsRateId: entryValidation.conversion?.rateId ?? undefined,
             carrierPdf: entryDraft.carrierPdf
               ? {
                   fileName: entryDraft.carrierPdf.fileName,
@@ -842,10 +867,11 @@ export function TeamAccountingScreen({
                 }
               : undefined,
           },
-          idempotencyKey,
+          requestKey,
         )
         setStatementCurrency(targetLedgerCurrencyForDraft)
       }
+      setEntryDraftNonce(Math.random().toString(36).slice(2, 10))
       setBanner({
         tone: "positive",
         text: entryValidation.conversion
@@ -964,9 +990,11 @@ export function TeamAccountingScreen({
           },
         }))
       } else {
+        const liveUnified = liveStatement as UnifiedAccountingStatementPayload | null
         await apiClient.closeAdminAccountingMonth(selectedAccountId, {
           monthKey: selectedMonth,
           currency: statementCurrency,
+          revision: liveUnified?.periodRevision,
           recordedClosingBalance: Math.abs(closeReconciliation.signedEnteredBalance),
           recordedDirection: closeDirection,
           zeroConfirmed: closeZeroConfirmed,
@@ -1012,17 +1040,22 @@ export function TeamAccountingScreen({
       setBanner({
         tone: "info",
         text: ar
-          ? "في بيئة الإنتاج يتم تنزيل ملف A4 PDF الإنجليزي مباشرة من /api/admin/accounting/accounts/{id}/report."
-          : "In production, downloads the protected English A4 PDF directly from /api/admin/accounting/accounts/{id}/report.",
+          ? "في بيئة الإنتاج يتم تنزيل ملف A4 PDF الإنجليزي مباشرة من /api/admin/ledger/accounts/{id}/periods/report أو /export."
+          : "In production, downloads the protected English A4 PDF directly from /api/admin/ledger/accounts/{id}/periods/report or /export.",
       })
       return
     }
     const pdfUrl = carrierPreviewMeta && detailEntry
-      ? apiClient.getAdminAccountingAttachmentUrl(detailEntry._id, mode === "download")
+      ? apiClient.getAdminAccountingAttachmentUrl(
+          selectedAccountId,
+          detailEntry._id,
+          mode === "download",
+        )
       : apiClient.getAdminAccountingReportPdfUrl(selectedAccountId, {
           month: selectedMonth,
           currency: statementCurrency,
           scope: previewReturnView === "close_month" ? "month_close" : "statement",
+          search: previewReturnView === "close_month" ? undefined : statementFilters.query,
           download: mode === "download",
         })
     await Linking.openURL(pdfUrl)
@@ -1792,16 +1825,54 @@ export function TeamAccountingScreen({
               ) : null}
 
               {hasActiveFilters ? (
-                <StateBanner
-                  tone="warning"
-                  message={
-                    ar
-                      ? "كشف الحساب مفلتر حاليًا (تبقى الفلاتر محفوظة عند إغلاق معاينة PDF، بينما يشمل تقرير الشهر كامل الشهر)."
-                      : "Statement filter is active (preserved when closing PDF preview; Monthly Report still spans the full month)."
-                  }
-                  locale={locale}
-                  resolvedTheme={resolvedTheme}
-                />
+                <View style={{ gap: 8 }}>
+                  <StateBanner
+                    tone="warning"
+                    message={
+                      ar
+                        ? "كشف الحساب مفلتر حاليًا — صافي الحركات المفلترة أدناه منفصل تمامًا عن الرصيد الختامي للشهر الكامل."
+                        : "Statement filter is active — Filtered Net below is strictly separated from the Full-Month Closing Balance."
+                    }
+                    locale={locale}
+                    resolvedTheme={resolvedTheme}
+                  />
+                  {(() => {
+                    const liveFiltered = (statementData as UnifiedAccountingStatementPayload).filteredSummary
+                    const fRec =
+                      liveFiltered?.filteredReceivable ??
+                      statementData.entries
+                        .filter((e) => e.direction === "due_to_us")
+                        .reduce((s, e) => s + e.amount, 0)
+                    const fPay =
+                      liveFiltered?.filteredPayable ??
+                      statementData.entries
+                        .filter((e) => e.direction === "due_by_us")
+                        .reduce((s, e) => s + e.amount, 0)
+                    const fNet = liveFiltered?.filteredNet ?? Math.round((fRec - fPay) * 100) / 100
+                    return (
+                      <View
+                        style={[
+                          styles.card,
+                          { backgroundColor: palette.surface, borderColor: palette.borderStrong, gap: 6 },
+                        ]}
+                      >
+                        <View style={[styles.rowBetween, { flexDirection: rowDirection }]}>
+                          <AppText variant="caption" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={{ fontWeight: "700" }}>
+                            {ar ? "صافي الحركات المفلترة (منفصل عن الختامي)" : "Filtered Movements Net (Separate from Closing)"}
+                          </AppText>
+                          <AppText variant="bodyStrong" locale="en" resolvedTheme={resolvedTheme} latinDigits style={{ color: fNet >= 0 ? palette.positive : palette.danger }}>
+                            {`${fNet > 0 ? "+" : ""}${formatAccountingAmount(fNet, statementCurrency)}`}
+                          </AppText>
+                        </View>
+                        <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} align={textAlign}>
+                          {ar
+                            ? `لنا (مفلتر): ${formatAccountingAmount(fRec, statementCurrency)} · علينا (مفلتر): ${formatAccountingAmount(fPay, statementCurrency)} · الرصيد الختامي للشهر الكامل: ${formatAccountingAmount(statementData.summary.closingBalance, statementCurrency)}`
+                            : `Filtered Due to Us: ${formatAccountingAmount(fRec, statementCurrency)} · Due by Us: ${formatAccountingAmount(fPay, statementCurrency)} · Full-Month Closing: ${formatAccountingAmount(statementData.summary.closingBalance, statementCurrency)}`}
+                        </AppText>
+                      </View>
+                    )
+                  })()}
+                </View>
               ) : null}
 
               {/* Vertical Transactions List */}

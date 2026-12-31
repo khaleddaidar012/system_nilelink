@@ -180,6 +180,8 @@ import {
 } from "./src/scanner/cameraRuntime"
 import { RegisterCompanyScreen } from "./src/screens/RegisterCompanyScreen"
 import { SettingsScreen } from "./src/screens/SettingsScreen"
+import { LegalDocumentScreen } from "./src/screens/LegalDocumentScreen"
+import { isLegalPageKey, type LegalPageKey } from "./src/portal/legalPagesCore"
 import { SharedStatesScreen } from "./src/screens/SharedStatesScreen"
 import { SignInScreen } from "./src/screens/SignInScreen"
 import { SplashScreen } from "./src/screens/SplashScreen"
@@ -324,6 +326,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_permissions_access",
   "staff_more",
   "settings",
+  "legal_document",
   "diagnostics",
   "design_system",
   "store_assets",
@@ -416,6 +419,18 @@ function readRequestedWebRoute(): AppRouteId | null {
     }
     if (raw === "delete_account" || raw === "delete-account" || raw === "portal_delete_account") {
       return "portal_delete_account"
+    }
+    if (
+      raw === "legal_document" ||
+      raw === "legal" ||
+      raw === "privacy-policy" ||
+      raw === "privacy_policy" ||
+      raw === "terms" ||
+      raw === "data-deletion" ||
+      raw === "data_deletion" ||
+      raw === "mob-057"
+    ) {
+      return "legal_document"
     }
     if (
       raw === "team_overview" ||
@@ -768,6 +783,8 @@ export default function App() {
   const [previewDeleteAccountSim, setPreviewDeleteAccountSim] =
     useState<DeleteAccountPreviewSim>("sub_account")
   const [settingsReturnRoute, setSettingsReturnRoute] = useState<AppRouteId | null>(null)
+  const [activeLegalPage, setActiveLegalPage] = useState<LegalPageKey>("privacy-policy")
+  const [legalReturnRoute, setLegalReturnRoute] = useState<AppRouteId>("settings")
   const appStateRef = useRef<string>(AppState.currentState || "active")
   const [biometricCapability, setBiometricCapability] = useState<BiometricCapabilityInfo>({
     available: false,
@@ -1130,6 +1147,46 @@ export default function App() {
         setPreviewDeleteAccountSim(mapped)
         setSession(previewCustomerSession("active"))
         setActiveRoute("portal_delete_account")
+        return
+      }
+
+      // MOB-057 direct preview shortcuts for Privacy Policy, Terms & Data Deletion Instructions
+      // (`?screen=legal_document&page=privacy-policy|terms|data-deletion&locale=ar|en&theme=light|dark&auth=1`)
+      if (
+        rawScreenParam === "legal_document" ||
+        rawScreenParam === "legal" ||
+        rawScreenParam === "privacy-policy" ||
+        rawScreenParam === "privacy_policy" ||
+        rawScreenParam === "terms" ||
+        rawScreenParam === "data-deletion" ||
+        rawScreenParam === "data_deletion" ||
+        rawScreenParam === "mob-057"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const explicitPage = params?.get("page")
+        const resolvedPage: LegalPageKey = isLegalPageKey(explicitPage)
+          ? explicitPage
+          : rawScreenParam === "terms"
+            ? "terms"
+            : rawScreenParam === "data-deletion" || rawScreenParam === "data_deletion"
+              ? "data-deletion"
+              : "privacy-policy"
+        setActiveLegalPage(resolvedPage)
+        const fromParam = params?.get("from")
+        setLegalReturnRoute(
+          fromParam === "guest_home" || fromParam === "auth_signin" || fromParam === "portal_delete_account"
+            ? fromParam
+            : "settings",
+        )
+        if (params?.get("auth") === "1") {
+          setSession(previewCustomerSession("active"))
+        }
+        setActiveRoute("legal_document")
         return
       }
 
@@ -2717,6 +2774,12 @@ export default function App() {
         setActiveRoute("staff_external_quotations")
         return
       }
+      if (parsed.targetRoute === "legal_document") {
+        setActiveLegalPage(isLegalPageKey(parsed.entityId) ? parsed.entityId : "privacy-policy")
+        setLegalReturnRoute(activeRoute === "splash" ? getHomeRouteForRole(session.role) : activeRoute)
+        setActiveRoute("legal_document")
+        return
+      }
       setActiveNotificationDeepLink(parsed.rawUrl)
       setActiveRoute("portal_notifications")
     },
@@ -2759,6 +2822,15 @@ export default function App() {
     setActiveRoute(target)
     syncWebQueryRoute(target)
   }, [])
+
+  const openLegalPage = useCallback(
+    (page: LegalPageKey, fromRoute: AppRouteId) => {
+      setActiveLegalPage(page)
+      setLegalReturnRoute(fromRoute)
+      navigateTo("legal_document")
+    },
+    [navigateTo],
+  )
 
   const handleReplaySplash = useCallback(() => {
     setBootNonce((n) => n + 1)
@@ -3331,6 +3403,7 @@ export default function App() {
           onBackToGuest={() => navigateTo("guest_home")}
           onGoToRegister={() => navigateTo("auth_register")}
           onGoToForgotPassword={() => navigateTo("auth_forgot_password")}
+          onOpenLegalPage={(page) => openLegalPage(page, "auth_signin")}
           onRequestBiometricUnlock={() => {
             setBiometricError(null)
             setBiometricInfo(null)
@@ -3403,9 +3476,10 @@ export default function App() {
           onGoToSignIn={() => navigateTo("auth_signin")}
           onGoToRegister={() => navigateTo("auth_register")}
           onOpenSettings={() => {
-            setSettingsReturnRoute("portal_account")
+            setSettingsReturnRoute("guest_home")
             navigateTo("settings")
           }}
+          onOpenLegalPage={(page) => openLegalPage(page, "guest_home")}
         />
       )
     }
@@ -3496,6 +3570,7 @@ export default function App() {
           onChangeThemeMode={handleChangeThemeMode}
           onBackToGuest={() => navigateTo("guest_home")}
           onGoToSignIn={() => navigateTo("auth_signin")}
+          onOpenLegalPage={(page) => openLegalPage(page, "auth_register")}
           onRegistered={(record) => {
             setRegistrationPrefill(null)
             setPreviewOnboardingStage("verify_contact")
@@ -5234,6 +5309,7 @@ export default function App() {
           onBack={() =>
             navigateTo(session.status === "authenticated" ? "settings" : "guest_home")
           }
+          onOpenLegalPage={(page) => openLegalPage(page, "portal_delete_account")}
           onAccountDeletedAndWiped={async () => {
             await wipeAllLocalAccountData({
               clearSession: async () => {
@@ -5263,6 +5339,28 @@ export default function App() {
             setSession({ status: "unauthenticated", role: null })
             navigateTo("auth_signin")
           }}
+        />
+      )
+    }
+
+    if (activeRoute === "legal_document") {
+      return (
+        <LegalDocumentScreen
+          baseUrl={apiClient.getBaseUrl()}
+          activePage={activeLegalPage}
+          onSelectPage={setActiveLegalPage}
+          isAuthenticated={session.status === "authenticated"}
+          onOpenDeleteAccount={
+            session.status === "authenticated"
+              ? () => navigateTo("portal_delete_account")
+              : undefined
+          }
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(legalReturnRoute)}
         />
       )
     }
@@ -5380,6 +5478,7 @@ export default function App() {
                   ? () => navigateTo("portal_security")
                   : undefined
               }
+              onOpenLegalPage={(page) => openLegalPage(page, "settings")}
               onOpenDeleteAccount={
                 session.status === "authenticated"
                   ? () => navigateTo("portal_delete_account")

@@ -18,7 +18,9 @@ import { NileLinkBrandLockup } from "../components/brand/NileLinkBrandLockup"
 import { FigmaActionButton } from "../components/navigation/StickyActionBar"
 import { AppIcon } from "../components/ui/AppIcon"
 import { AppText } from "../components/ui/AppText"
+import { LegalLinksFooter } from "../components/ui/LegalLinksFooter"
 import { StateBanner } from "../components/ui/StateBanner"
+import type { LegalPageKey } from "../portal/legalPagesCore"
 import { isRtlLocale, TRANSLATIONS, type AppLocale } from "../i18n/translations"
 import {
   extractSessionFromAuthMe,
@@ -54,6 +56,7 @@ export interface SignInScreenProps {
   onBackToGuest: () => void
   onGoToRegister: () => void
   onGoToForgotPassword: () => void
+  onOpenLegalPage?: (page: LegalPageKey) => void
   onRequestBiometricUnlock?: () => void
   onAuthenticated: (session: AuthenticatedSessionRecord) => void
   onRequireOtp: (challenge: LoginOtpChallenge, pendingSession?: AuthenticatedSessionRecord) => void
@@ -85,6 +88,7 @@ export function SignInScreen({
   onChangeLocale,
   onBackToGuest,
   onGoToForgotPassword,
+  onOpenLegalPage,
   onRequestBiometricUnlock,
   onAuthenticated,
   onRequireOtp,
@@ -438,6 +442,14 @@ export function SignInScreen({
             {"English  ·  العربية"}
           </AppText>
         </Pressable>
+
+        {onOpenLegalPage ? (
+          <LegalLinksFooter
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            onOpenLegalPage={onOpenLegalPage}
+          />
+        ) : null}
       </ScrollView>
     </View>
   )

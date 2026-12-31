@@ -63,6 +63,7 @@ export type AppRouteId =
   | "staff_permissions_access"
   | "staff_more"
   | "settings"
+  | "legal_document"
   | "diagnostics"
   | "design_system"
   | "store_assets"
@@ -252,6 +253,22 @@ export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestinat
       requiredAudience: "public",
     }
   }
+  if (
+    lowerHead === "legal" ||
+    lowerHead === "privacy-policy" ||
+    lowerHead === "terms" ||
+    lowerHead === "data-deletion"
+  ) {
+    const slug =
+      lowerHead === "legal" ? (second?.toLowerCase() || "privacy-policy") : lowerHead
+    return {
+      rawUrl: trimmed,
+      targetRoute: "legal_document",
+      entityId:
+        slug === "terms" || slug === "data-deletion" ? slug : "privacy-policy",
+      requiredAudience: "public",
+    }
+  }
   if (lowerHead === "diagnostics") {
     return {
       rawUrl: trimmed,
@@ -321,6 +338,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "auth_register" ||
     route === "notif_permission" ||
     route === "settings" ||
+    route === "legal_document" ||
     route === "diagnostics" ||
     route === "design_system" ||
     route === "store_assets" ||

@@ -18,6 +18,8 @@ import { FigmaActionButton, StickyActionBar } from "../components/navigation/Sti
 import { BottomSheet, StateBanner } from "../components/ui"
 import { AppIcon } from "../components/ui/AppIcon"
 import { AppText } from "../components/ui/AppText"
+import { LegalLinksFooter } from "../components/ui/LegalLinksFooter"
+import type { LegalPageKey } from "../portal/legalPagesCore"
 import type { AuthenticatedSessionRecord } from "../auth/authSessionCore"
 import {
   COUNTRY_DIAL_OPTIONS,
@@ -66,6 +68,7 @@ export interface RegisterCompanyScreenProps {
   onChangeThemeMode: (mode: ThemeMode) => void
   onBackToGuest: () => void
   onGoToSignIn: () => void
+  onOpenLegalPage?: (page: LegalPageKey) => void
   onRegistered: (session: AuthenticatedSessionRecord) => void
 }
 
@@ -77,6 +80,7 @@ export function RegisterCompanyScreen({
   resolvedTheme,
   onBackToGuest,
   onGoToSignIn,
+  onOpenLegalPage,
   onRegistered,
 }: RegisterCompanyScreenProps) {
   const palette = getPalette(resolvedTheme)
@@ -1291,6 +1295,14 @@ export function RegisterCompanyScreen({
             locale={locale}
             resolvedTheme={resolvedTheme}
             onPress={onGoToSignIn}
+          />
+        ) : null}
+
+        {onOpenLegalPage ? (
+          <LegalLinksFooter
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            onOpenLegalPage={onOpenLegalPage}
           />
         ) : null}
       </StickyActionBar>

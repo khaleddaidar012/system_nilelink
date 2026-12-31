@@ -1775,12 +1775,30 @@ export class NileLinkHttpClient {
     )
   }
 
-  /** MOB-040: Public unauthenticated Privacy Policy URL (`/{locale}/privacy`). */
-  getPublicPrivacyPolicyUrl(locale: "ar" | "en"): string {
-    return `${this.baseUrl}/${locale}/privacy`
+  /** MOB-057: Public unauthenticated legal document URL (`/{locale}/{privacy-policy|terms|data-deletion}`). */
+  getPublicLegalPageUrl(
+    locale: "ar" | "en",
+    page: "privacy-policy" | "terms" | "data-deletion",
+  ): string {
+    return `${this.baseUrl}/${locale}/${page}`
   }
 
-  /** MOB-040: Public unauthenticated Web Account Deletion URL (`/{locale}/delete-account`). */
+  /** MOB-040 & MOB-057: Public unauthenticated Privacy Policy URL (`/{locale}/privacy-policy`). */
+  getPublicPrivacyPolicyUrl(locale: "ar" | "en"): string {
+    return this.getPublicLegalPageUrl(locale, "privacy-policy")
+  }
+
+  /** MOB-057: Public unauthenticated Terms of Use URL (`/{locale}/terms`). */
+  getPublicTermsUrl(locale: "ar" | "en"): string {
+    return this.getPublicLegalPageUrl(locale, "terms")
+  }
+
+  /** MOB-057: Public unauthenticated Data Deletion Instructions URL (`/{locale}/data-deletion`). */
+  getPublicDataDeletionInstructionsUrl(locale: "ar" | "en"): string {
+    return this.getPublicLegalPageUrl(locale, "data-deletion")
+  }
+
+  /** MOB-040: Public unauthenticated Web Account Deletion Execution URL (`/{locale}/delete-account`). */
   getPublicDeleteAccountUrl(locale: "ar" | "en"): string {
     return `${this.baseUrl}/${locale}/delete-account`
   }

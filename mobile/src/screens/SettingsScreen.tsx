@@ -46,6 +46,11 @@ import type { PermissionState } from "../notifications/expoNotificationsRuntime"
 import { playApprovedStampPreview, stopSoundPreview } from "../notifications/soundPreview"
 import { openDeviceNotificationSettings } from "../notifications/deviceSettings"
 import { DeviceLink } from "./DeviceLink"
+import {
+  buildPublicLegalPagePath,
+  describeDataDeletionSeparation,
+  type LegalPageKey,
+} from "../portal/legalPagesCore"
 import type { NileLinkMobileApiClient } from "../services/apiClient"
 
 export interface SettingsScreenProps {
@@ -64,6 +69,7 @@ export interface SettingsScreenProps {
   onEnableBiometrics?: () => void
   onDisableBiometrics?: () => void
   onOpenSecurity?: () => void
+  onOpenLegalPage?: (page: LegalPageKey) => void
   onOpenDeleteAccount?: () => void
   onRefreshPermissionStatus?: () => Promise<void> | void
   onChangeLocale: (locale: AppLocale) => void
@@ -89,6 +95,7 @@ export function SettingsScreen({
   onEnableBiometrics,
   onDisableBiometrics,
   onOpenSecurity,
+  onOpenLegalPage,
   onOpenDeleteAccount,
   onRefreshPermissionStatus,
   onChangeLocale,
@@ -695,31 +702,100 @@ export function SettingsScreen({
           ) : null}
         </View>
 
-        {/* MOB-040: Privacy Policy & Shared Account Deletion */}
+        {/* MOB-057: Privacy Policy, Terms & Data Deletion Instructions (distinct from Account Deletion Execution!) */}
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
-            {ar ? "الخصوصية وحذف الحساب" : "Privacy & Account Deletion"}
-          </AppText>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void Linking.openURL(api.getPublicPrivacyPolicyUrl(locale))}
-            style={[
-              styles.linkRow,
-              { flexDirection: rowDirection, borderColor: palette.border, backgroundColor: palette.surface },
-            ]}
-          >
-            <AppIcon name="legal-documents" size={16} color={palette.accent} />
-            <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme} style={styles.flexOne}>
-              {ar ? "سياسة الخصوصية وحماية البيانات" : "Privacy Policy & Data Protection"}
-            </AppText>
-            <AppIcon
-              name={rtl ? "chevron-left" : "chevron-right"}
-              size={16}
-              color={palette.textTertiary}
-            />
-          </Pressable>
+          <View style={[styles.inlineRow, { flexDirection: rowDirection }]}>
+            <AppIcon name="legal-documents" size={18} color={palette.accent} />
+            <View style={styles.flexOne}>
+              <AppText variant="title" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                {ar ? "الخصوصية والشروط وحذف البيانات" : "Privacy, Terms & Data Deletion"}
+              </AppText>
+              <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {ar
+                  ? "المستندات القانونية الرسمية للموقع بمسار العربية أو الإنجليزية حسب لغتك"
+                  : "Official localized website legal pages (/ar or /en matching your language)"}
+              </AppText>
+            </View>
+          </View>
 
-          {onOpenDeleteAccount ? (
+          {(
+            [
+              {
+                page: "privacy-policy" as LegalPageKey,
+                icon: "shield-check" as const,
+                arTitle: "سياسة الخصوصية",
+                enTitle: "Privacy Policy",
+                arSub: "كيف نجمع ونستخدم ونحمي بياناتك ومحادثات واتساب",
+                enSub: "How we collect, use, and protect your data and WhatsApp chats",
+              },
+              {
+                page: "terms" as LegalPageKey,
+                icon: "file-text" as const,
+                arTitle: "شروط الاستخدام",
+                enTitle: "Terms of Use",
+                arSub: "ضوابط البوابة وعروض الأسعار والتتبع والفواتير",
+                enSub: "Portal terms, quotations, tracking, and billing guidelines",
+              },
+              {
+                page: "data-deletion" as LegalPageKey,
+                icon: "info" as const,
+                arTitle: "تعليمات طلب حذف البيانات",
+                enTitle: "Data Deletion Instructions",
+                arSub: "إرشادات طلب حذف محادثة أو سجل بالبريد (لا ينفّذ حذفًا فوريًا للحساب)",
+                enSub: "Guide to request record removal by email (does not delete account immediately)",
+              },
+            ] as const
+          ).map((item) => (
+            <Pressable
+              key={item.page}
+              accessibilityRole="button"
+              onPress={() => {
+                if (onOpenLegalPage) {
+                  onOpenLegalPage(item.page)
+                } else {
+                  void Linking.openURL(api.getPublicLegalPageUrl(locale, item.page)).catch(() => {})
+                }
+              }}
+              style={[
+                styles.linkRow,
+                { flexDirection: rowDirection, borderColor: palette.border, backgroundColor: palette.surface },
+              ]}
+            >
+              <AppIcon name={item.icon} size={16} color={palette.accent} />
+              <View style={styles.flexOne}>
+                <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                  {ar ? item.arTitle : item.enTitle}
+                </AppText>
+                <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                  {ar ? item.arSub : item.enSub}
+                </AppText>
+                <AppText variant="caption" tone="tertiary" locale="en" resolvedTheme={resolvedTheme} style={{ fontSize: 11 }}>
+                  {buildPublicLegalPagePath(locale, item.page)}
+                </AppText>
+              </View>
+              <AppIcon
+                name={rtl ? "chevron-left" : "chevron-right"}
+                size={16}
+                color={palette.textTertiary}
+              />
+            </Pressable>
+          ))}
+        </View>
+
+        {/* MOB-040: Preserved In-App Account Deletion Execution (Strictly Separate from Instructions Above!) */}
+        {onOpenDeleteAccount ? (
+          <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.danger }]}>
+            <View style={[styles.inlineRow, { flexDirection: rowDirection }]}>
+              <AppIcon name="log-out" size={18} color={palette.danger} />
+              <View style={styles.flexOne}>
+                <AppText variant="bodyStrong" tone="danger" locale={locale} resolvedTheme={resolvedTheme}>
+                  {describeDataDeletionSeparation(locale).executionTitle}
+                </AppText>
+                <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                  {describeDataDeletionSeparation(locale).executionSummary}
+                </AppText>
+              </View>
+            </View>
             <Pressable
               accessibilityRole="button"
               onPress={onOpenDeleteAccount}
@@ -730,7 +806,7 @@ export function SettingsScreen({
             >
               <AppIcon name="log-out" size={16} color={palette.danger} />
               <AppText variant="bodyStrong" tone="danger" locale={locale} resolvedTheme={resolvedTheme} style={styles.flexOne}>
-                {ar ? "حذف الحساب نهائيًا (الهاتف والموقع)" : "Delete Account (Mobile & Website)"}
+                {ar ? "حذف الحساب نهائيًا (الهاتف والموقع)" : "Delete Account Permanently (Mobile & Web)"}
               </AppText>
               <AppIcon
                 name={rtl ? "chevron-left" : "chevron-right"}
@@ -738,8 +814,8 @@ export function SettingsScreen({
                 color={palette.danger}
               />
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   )

@@ -35,6 +35,7 @@ import {
   type AccountDeletionReceipt,
   type DeleteAccountPreviewSim,
 } from "../portal/accountDeletionCore"
+import type { LegalPageKey } from "../portal/legalPagesCore"
 import type { NileLinkMobileApiClient } from "../services/apiClient"
 import { NileLinkApiError } from "../services/apiContract"
 import {
@@ -55,6 +56,7 @@ export interface DeleteAccountScreenProps {
   onChangeLocale: (locale: AppLocale) => void
   onChangeThemeMode: (mode: ThemeMode) => void
   onBack: () => void
+  onOpenLegalPage?: (page: LegalPageKey) => void
   onAccountDeletedAndWiped: (receipt: AccountDeletionReceipt) => Promise<void> | void
   onSessionExpired?: () => void
 }
@@ -68,6 +70,7 @@ export function DeleteAccountScreen({
   onChangeLocale,
   onChangeThemeMode,
   onBack,
+  onOpenLegalPage,
   onAccountDeletedAndWiped,
   onSessionExpired,
 }: DeleteAccountScreenProps) {
@@ -576,23 +579,46 @@ export function DeleteAccountScreen({
             </Pressable>
           </View>
 
-          {/* Public Web Privacy & Deletion Links */}
-          <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border, gap: 8 }]}>
+          {/* Public Web Privacy, Terms & Data Deletion Instructions (distinct from this execution screen) */}
+          <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border, gap: 10 }]}>
             <Pressable
-              onPress={() => void Linking.openURL(apiClient.getPublicPrivacyPolicyUrl(locale))}
+              onPress={() =>
+                onOpenLegalPage
+                  ? onOpenLegalPage("privacy-policy")
+                  : void Linking.openURL(apiClient.getPublicPrivacyPolicyUrl(locale)).catch(() => {})
+              }
               style={[styles.rowBetween, { flexDirection: rowDirection }]}
             >
               <AppText variant="caption" tone="accent" locale={locale} resolvedTheme={resolvedTheme} style={{ fontWeight: "700" }}>
-                {ar ? "قراءة سياسة الخصوصية الكاملة (بدون تسجيل دخول)" : "Read Full Privacy Policy (Public Web)"}
+                {ar ? "قراءة سياسة الخصوصية الكاملة (/ar/privacy-policy)" : "Read Full Privacy Policy (/en/privacy-policy)"}
               </AppText>
               <AppIcon name={rtl ? "chevron-left" : "chevron-right"} size={16} color={palette.accent} />
             </Pressable>
             <Pressable
-              onPress={() => void Linking.openURL(apiClient.getPublicDeleteAccountUrl(locale))}
+              onPress={() =>
+                onOpenLegalPage
+                  ? onOpenLegalPage("terms")
+                  : void Linking.openURL(apiClient.getPublicTermsUrl(locale)).catch(() => {})
+              }
               style={[styles.rowBetween, { flexDirection: rowDirection }]}
             >
               <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
-                {ar ? "رابط حذف الحساب على الويب (حتى بعد إزالة التطبيق)" : "Public Web Deletion Link (Available After Uninstall)"}
+                {ar ? "شروط الاستخدام (/ar/terms)" : "Terms of Use (/en/terms)"}
+              </AppText>
+              <AppIcon name={rtl ? "chevron-left" : "chevron-right"} size={16} color={palette.textSecondary} />
+            </Pressable>
+            <Pressable
+              onPress={() =>
+                onOpenLegalPage
+                  ? onOpenLegalPage("data-deletion")
+                  : void Linking.openURL(apiClient.getPublicDataDeletionInstructionsUrl(locale)).catch(() => {})
+              }
+              style={[styles.rowBetween, { flexDirection: rowDirection }]}
+            >
+              <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme}>
+                {ar
+                  ? "تعليمات طلب حذف البيانات بالبريد (للمحادثات دون تسجيل دخول)"
+                  : "Data Deletion Email Instructions (for chats/enquiries without sign-in)"}
               </AppText>
               <AppIcon name={rtl ? "chevron-left" : "chevron-right"} size={16} color={palette.textSecondary} />
             </Pressable>

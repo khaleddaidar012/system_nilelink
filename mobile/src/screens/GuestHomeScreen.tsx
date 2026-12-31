@@ -18,6 +18,8 @@ import { GuestHeader } from "../components/navigation/GuestHeader"
 import { FigmaActionButton } from "../components/navigation/StickyActionBar"
 import { AppIcon } from "../components/ui/AppIcon"
 import { AppText } from "../components/ui/AppText"
+import { LegalLinksFooter } from "../components/ui/LegalLinksFooter"
+import type { LegalPageKey } from "../portal/legalPagesCore"
 import {
   getPublishedServicesCatalog,
   type PortalRequestServiceKey,
@@ -53,6 +55,7 @@ export interface GuestHomeScreenProps {
   onGoToSignIn: () => void
   onGoToRegister: () => void
   onOpenSettings: () => void
+  onOpenLegalPage?: (page: LegalPageKey) => void
 }
 
 export function GuestHomeScreen({
@@ -68,6 +71,7 @@ export function GuestHomeScreen({
   onOpenTrackShipment,
   onGoToSignIn,
   onGoToRegister,
+  onOpenLegalPage,
 }: GuestHomeScreenProps) {
   const palette = getPalette(resolvedTheme)
   const rtl = isRtlLocale(locale)
@@ -340,6 +344,14 @@ export function GuestHomeScreen({
             color={palette.textTertiary}
           />
         </Pressable>
+
+        {onOpenLegalPage ? (
+          <LegalLinksFooter
+            locale={locale}
+            resolvedTheme={resolvedTheme}
+            onOpenLegalPage={onOpenLegalPage}
+          />
+        ) : null}
       </ScrollView>
 
       <GuestBottomNav

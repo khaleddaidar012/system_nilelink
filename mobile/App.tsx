@@ -107,6 +107,13 @@ import {
 import { StaffPermissionsAccessScreen } from "./src/screens/StaffPermissionsAccessScreen"
 import { CompanySubAccountsScreen } from "./src/screens/CompanySubAccountsScreen"
 import { StaffWhatsAppInboxScreen } from "./src/screens/StaffWhatsAppInboxScreen"
+import { StaffMailboxScreen } from "./src/screens/StaffMailboxScreen"
+import {
+  MAILBOX_POLL_INTERVAL_MS,
+  parseMailboxStatusResponse,
+  type MailboxPreviewSim,
+  type MailboxViewMode,
+} from "./src/staff/mailboxCore"
 import type {
   PermissionsPreviewRolePreset,
   SubAccountPreviewSim,
@@ -305,6 +312,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_create_quote",
   "staff_accounting",
   "staff_whatsapp_inbox",
+  "staff_mailbox",
   "staff_permissions_access",
   "staff_more",
   "settings",
@@ -454,6 +462,15 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "mob-044"
     ) {
       return "staff_whatsapp_inbox"
+    }
+    if (
+      raw === "staff_mailbox" ||
+      raw === "team_mailbox" ||
+      raw === "mailbox" ||
+      raw === "email" ||
+      raw === "mob-051"
+    ) {
+      return "staff_mailbox"
     }
     if (
       raw === "staff_permissions" ||
@@ -673,6 +690,16 @@ export default function App() {
   const [whatsAppUnreadCount, setWhatsAppUnreadCount] = useState<number>(
     Platform.OS === "web" ? 4 : 0,
   )
+  const [mailboxReturnRoute, setMailboxReturnRoute] = useState<"staff_home" | "staff_more">(
+    "staff_home",
+  )
+  const [mailboxUnreadCount, setMailboxUnreadCount] = useState<number>(
+    Platform.OS === "web" ? 2 : 0,
+  )
+  const [previewMailboxSim, setPreviewMailboxSim] = useState<MailboxPreviewSim>("connected")
+  const [previewMailboxFolder, setPreviewMailboxFolder] = useState<string>("INBOX")
+  const [previewMailboxMode, setPreviewMailboxMode] = useState<MailboxViewMode>("chat")
+  const [previewMailboxSettings, setPreviewMailboxSettings] = useState<boolean>(false)
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
   const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
@@ -1156,6 +1183,62 @@ export default function App() {
           accountStatus: "active",
         })
         setActiveRoute("staff_whatsapp_inbox")
+        return
+      }
+
+      // MOB-051 direct preview shortcuts for Employee Mailbox
+      // (`?screen=staff_mailbox&sim=connected|disconnected|needs_setup|empty|unauthorized&folder=INBOX|Sent%20Items|Deleted%20Items&mode=chat|single&settings=1`)
+      if (
+        rawScreenParam === "staff_mailbox" ||
+        rawScreenParam === "team_mailbox" ||
+        rawScreenParam === "mailbox" ||
+        rawScreenParam === "email" ||
+        rawScreenParam === "mob-051"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        if (roleParam === "customer") {
+          setSession({
+            status: "authenticated",
+            role: "customer_admin",
+            userName: "معاذ الزناتي",
+            companyName: "شركة الزناتي للاستيراد والتصدير",
+            accountStatus: "active",
+          })
+          setDeniedReason("unauthorized_role_link")
+          setActiveRoute("customer_home")
+          return
+        }
+        const simParam = params?.get("sim")
+        const resolvedSim: MailboxPreviewSim =
+          simParam === "disconnected" ||
+          simParam === "needs_setup" ||
+          simParam === "empty" ||
+          simParam === "unauthorized"
+            ? simParam
+            : "connected"
+        const folderParam = params?.get("folder")
+        const modeParam = params?.get("mode")
+        const settingsParam = params?.get("settings")
+        setPreviewMailboxSim(resolvedSim)
+        setPreviewMailboxFolder(folderParam && folderParam.trim() ? folderParam.trim() : "INBOX")
+        setPreviewMailboxMode(modeParam === "single" ? "single" : "chat")
+        setPreviewMailboxSettings(settingsParam === "1" || settingsParam === "true")
+        setMailboxReturnRoute("staff_home")
+        setDeniedReason(null)
+        setSession({
+          status: "authenticated",
+          role: roleParam === "super_admin" ? "super_admin" : "staff",
+          userName: roleParam === "super_admin" ? "محمد الزناتي" : "أحمد طارق",
+          companyName: "NileLink Logistics",
+          accountStatus: "active",
+        })
+        setActiveRoute("staff_mailbox")
         return
       }
 
@@ -2340,6 +2423,44 @@ export default function App() {
     }
   }, [apiClient, session.role, session.status])
 
+  // MOB-051: Sync live own-mailbox unread count on staff sign-in, foreground resume, and 60s cadence.
+  useEffect(() => {
+    if (
+      Platform.OS === "web" ||
+      session.status !== "authenticated" ||
+      (session.role !== "staff" && session.role !== "super_admin")
+    ) {
+      return
+    }
+    let disposed = false
+    let inflight = false
+    const syncMailboxStatus = async () => {
+      if (disposed || inflight || appStateRef.current !== "active") return
+      inflight = true
+      try {
+        const raw = await apiClient.getMailboxStatus()
+        const status = parseMailboxStatusResponse(raw)
+        if (!disposed) {
+          setMailboxUnreadCount(status.connected ? Math.max(0, status.unread) : 0)
+        }
+      } catch {
+        if (!disposed) setMailboxUnreadCount(0)
+      } finally {
+        inflight = false
+      }
+    }
+    void syncMailboxStatus()
+    const timer = setInterval(() => void syncMailboxStatus(), MAILBOX_POLL_INTERVAL_MS)
+    const appSub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") void syncMailboxStatus()
+    })
+    return () => {
+      disposed = true
+      clearInterval(timer)
+      appSub.remove()
+    }
+  }, [apiClient, session.role, session.status])
+
   // MOB-015: Listen for OS FCM/APNs push token rotation while authenticated.
   useEffect(() => {
     if (Platform.OS === "web" || !activeAuthRecord?.userId) return
@@ -2421,6 +2542,11 @@ export default function App() {
       if (parsed.entityType === "message" && !parsed.entityId) {
         setPreviewMessagesSim("normal")
         setActiveRoute("portal_messages")
+        return
+      }
+      if (parsed.targetRoute === "staff_mailbox") {
+        setMailboxReturnRoute("staff_home")
+        setActiveRoute("staff_mailbox")
         return
       }
       setActiveNotificationDeepLink(parsed.rawUrl)
@@ -2585,6 +2711,7 @@ export default function App() {
         setPreservedTeamRequests(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
         setPreservedWhatsAppInbox(INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT)
         setWhatsAppUnreadCount(0)
+        setMailboxUnreadCount(0)
         setDirectStageAttemptParam(null)
         setActiveReviewDocument(null)
         setProcessedReviewDocIds([])
@@ -4141,6 +4268,15 @@ export default function App() {
               ? 0
               : whatsAppUnreadCount
           }
+          onOpenMailbox={() => {
+            setMailboxReturnRoute("staff_home")
+            setPreviewMailboxSim("connected")
+            setPreviewMailboxFolder("INBOX")
+            setPreviewMailboxMode("chat")
+            setPreviewMailboxSettings(false)
+            navigateTo("staff_mailbox")
+          }}
+          mailboxUnreadCount={mailboxUnreadCount}
           onOpenMore={() => navigateTo("staff_more")}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
@@ -4604,6 +4740,61 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "staff_mailbox") {
+      return (
+        <StaffMailboxScreen
+          apiClient={apiClient}
+          session={session}
+          staffOverview={cachedStaffOverview}
+          whatsAppUnreadCount={
+            Platform.OS === "web" && previewTeamRolePreset === "designer"
+              ? 0
+              : whatsAppUnreadCount
+          }
+          onUnreadCountChange={setMailboxUnreadCount}
+          initialPreviewSim={previewMailboxSim}
+          initialFolder={previewMailboxFolder}
+          initialViewMode={previewMailboxMode}
+          initialSettingsOpen={previewMailboxSettings}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo(mailboxReturnRoute)}
+          onGoHome={() => navigateTo("staff_home")}
+          onSelectBottomTab={(tab) => {
+            if (tab === "staff_home") {
+              navigateTo("staff_home")
+              return
+            }
+            if (tab === "staff_requests") {
+              navigateTo("staff_requests")
+              return
+            }
+            if (tab === "staff_documents") {
+              navigateTo("staff_documents")
+              return
+            }
+            if (tab === "staff_customers") {
+              navigateTo("staff_customers")
+              return
+            }
+            if (tab === "staff_accounting") {
+              navigateTo("staff_accounting")
+              return
+            }
+            navigateTo("staff_more")
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => navigateTo(getHomeRouteForRole(session.role))}
+        />
+      )
+    }
+
     if (activeRoute === "staff_permissions_access") {
       return (
         <StaffPermissionsAccessScreen
@@ -4718,6 +4909,15 @@ export default function App() {
               ? 0
               : whatsAppUnreadCount
           }
+          onOpenMailbox={() => {
+            setMailboxReturnRoute("staff_more")
+            setPreviewMailboxSim("connected")
+            setPreviewMailboxFolder("INBOX")
+            setPreviewMailboxMode("chat")
+            setPreviewMailboxSettings(false)
+            navigateTo("staff_mailbox")
+          }}
+          mailboxUnreadCount={mailboxUnreadCount}
           onOpenPermissionsAccess={() => {
             setPreviewPermissionsRole(
               previewTeamRolePreset === "super_admin"

@@ -72,6 +72,8 @@ export interface TeamMoreScreenProps {
   onOpenAccounting?: () => void
   onOpenWhatsAppInbox?: () => void
   whatsAppUnreadCount?: number | null
+  onOpenMailbox?: () => void
+  mailboxUnreadCount?: number | null
   onOpenPermissionsAccess?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
@@ -94,6 +96,8 @@ function iconForDestination(key: TeamDestinationKey): AppIconName {
       return "wallet"
     case "staff_whatsapp_inbox":
       return "whatsapp"
+    case "staff_mailbox":
+      return "mail"
     case "staff_requests":
       return "send"
     case "staff_documents":
@@ -191,6 +195,8 @@ export function TeamMoreScreen({
   onOpenAccounting,
   onOpenWhatsAppInbox,
   whatsAppUnreadCount = null,
+  onOpenMailbox,
+  mailboxUnreadCount = null,
   onOpenPermissionsAccess,
   onOpenMessages,
   onOpenNotifications,
@@ -319,8 +325,14 @@ export function TeamMoreScreen({
   )
 
   const destinations = useMemo(
-    () => getVisibleTeamMoreDestinations(capabilities, snapshot?.workQueues, whatsAppUnreadCount),
-    [capabilities, snapshot?.workQueues, whatsAppUnreadCount],
+    () =>
+      getVisibleTeamMoreDestinations(
+        capabilities,
+        snapshot?.workQueues,
+        whatsAppUnreadCount,
+        mailboxUnreadCount,
+      ),
+    [capabilities, mailboxUnreadCount, snapshot?.workQueues, whatsAppUnreadCount],
   )
 
   const financeItems = useMemo(
@@ -361,6 +373,10 @@ export function TeamMoreScreen({
     }
     if (item.key === "staff_whatsapp_inbox" && onOpenWhatsAppInbox) {
       onOpenWhatsAppInbox()
+      return
+    }
+    if (item.key === "staff_mailbox" && onOpenMailbox) {
+      onOpenMailbox()
       return
     }
     if (item.key === "staff_permissions_access" && onOpenPermissionsAccess) {

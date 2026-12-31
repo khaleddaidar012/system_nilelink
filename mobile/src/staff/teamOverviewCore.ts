@@ -105,6 +105,7 @@ export type TeamDestinationKey =
   | "staff_customers"
   | "staff_accounting"
   | "staff_whatsapp_inbox"
+  | "staff_mailbox"
   | "staff_messages"
   | "staff_permissions_access"
   | "staff_more"
@@ -367,6 +368,8 @@ export function canStaffAccessDestination(
             capabilities.staffCategory !== "designer" &&
             capabilities.canAccessWhatsApp !== false),
       )
+    case "staff_mailbox":
+      return isStaffRole(capabilities.role)
     default:
       return false
   }
@@ -380,6 +383,7 @@ export function getVisibleTeamMoreDestinations(
   capabilities: StaffCapabilities,
   queues?: StaffOverviewSnapshot["workQueues"] | null,
   whatsAppUnreadCount?: number | null,
+  mailboxUnreadCount?: number | null,
 ): TeamMenuDestination[] {
   if (!isStaffRole(capabilities.role)) return []
   const items: TeamMenuDestination[] = []
@@ -404,6 +408,18 @@ export function getVisibleTeamMoreDestinations(
       arSubtitle: "محادثات عملاء واتساب حسب القسم، الفلاتر الستة وحالة التعيين (منفصل عن محادثات البوابة)",
       enSubtitle: "Department WhatsApp conversations, 6 queue filters & assignment (separate from portal chat)",
       badgeCount: whatsAppUnreadCount && whatsAppUnreadCount > 0 ? whatsAppUnreadCount : null,
+      section: "workspace",
+    })
+  }
+
+  if (canStaffAccessDestination("staff_mailbox", capabilities)) {
+    items.push({
+      key: "staff_mailbox",
+      arTitle: "صندوق بريد الموظف",
+      enTitle: "Employee Mailbox",
+      arSubtitle: "ربط بريد العمل، الوارد والمرسل والمحذوفات، عرض المحادثات والعرض الفردي والويب ميل",
+      enSubtitle: "Connect work email, deduplicated folders, thread & single views, and webmail",
+      badgeCount: mailboxUnreadCount && mailboxUnreadCount > 0 ? mailboxUnreadCount : null,
       section: "workspace",
     })
   }

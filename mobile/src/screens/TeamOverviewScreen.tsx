@@ -76,6 +76,9 @@ export interface TeamOverviewScreenProps {
   onOpenWhatsAppInbox?: () => void
   /** MOB-045: Live per-user unread WhatsApp count shown on WhatsApp entry & Team bar. */
   whatsAppUnreadCount?: number | null
+  /** MOB-051: Employee Mailbox shortcut & live unread count. */
+  onOpenMailbox?: () => void
+  mailboxUnreadCount?: number | null
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -163,6 +166,8 @@ export function TeamOverviewScreen({
   onOpenAccounting,
   onOpenWhatsAppInbox,
   whatsAppUnreadCount = null,
+  onOpenMailbox,
+  mailboxUnreadCount = null,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -353,6 +358,10 @@ export function TeamOverviewScreen({
       onOpenWhatsAppInbox?.()
       return
     }
+    if (dest === "staff_mailbox") {
+      onOpenMailbox?.()
+      return
+    }
     if (dest === "settings") {
       onOpenSettings()
       return
@@ -504,6 +513,15 @@ export function TeamOverviewScreen({
         icon: "whatsapp",
         ar: "واتساب الشركة",
         en: "WhatsApp",
+        highlight: true,
+      })
+    }
+    if (canStaffAccessDestination("staff_mailbox", capabilities)) {
+      items.push({
+        key: "staff_mailbox",
+        icon: "mail",
+        ar: "البريد الإلكتروني",
+        en: "Mailbox",
         highlight: true,
       })
     }
@@ -947,7 +965,11 @@ export function TeamOverviewScreen({
             <View style={[styles.shortcutsGrid, { flexDirection: rowDirection }]}>
               {quickShortcuts.map((sc) => {
                 const isWa = sc.key === "staff_whatsapp_inbox"
+                const isMail = sc.key === "staff_mailbox"
                 const waCount = isWa && whatsAppUnreadCount && whatsAppUnreadCount > 0 ? whatsAppUnreadCount : 0
+                const mailCount = isMail && mailboxUnreadCount && mailboxUnreadCount > 0 ? mailboxUnreadCount : 0
+                const badgeCount = isWa ? waCount : mailCount
+                const badgeBg = isWa ? "#087754" : palette.accent
                 return (
                   <Pressable
                     key={sc.key}
@@ -970,16 +992,16 @@ export function TeamOverviewScreen({
                       },
                     ]}
                   >
-                    {waCount > 0 ? (
+                    {badgeCount > 0 ? (
                       <View
                         style={[
                           styles.bellBadge,
                           rtl ? { top: 8, left: 8 } : { top: 8, right: 8 },
-                          { backgroundColor: "#087754" },
+                          { backgroundColor: badgeBg },
                         ]}
                       >
                         <AppText variant="caption" locale="en" resolvedTheme="dark" style={styles.bellBadgeText}>
-                          {waCount > 99 ? "99+" : String(waCount)}
+                          {badgeCount > 99 ? "99+" : String(badgeCount)}
                         </AppText>
                       </View>
                     ) : null}

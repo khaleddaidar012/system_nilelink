@@ -2136,12 +2136,97 @@ export class NileLinkHttpClient {
     )
   }
 
-  /** MOB-043: Read-only Employee Mailbox connection status (`GET /api/admin/mailbox?action=status`). */
+  /** MOB-043 / MOB-051: Employee Mailbox connection status (`GET /api/admin/mailbox?action=status`). */
   async getMailboxStatus(): Promise<Record<string, unknown>> {
     return this.execute<Record<string, unknown>>(
       "/api/admin/mailbox?action=status",
       { method: "GET" },
       { operation: "admin.mailbox.status" },
+    )
+  }
+
+  /** MOB-051: Connect employee's own `@nilelinklogistics.com` work mailbox (`POST /api/admin/mailbox`). */
+  async connectMailbox(params: {
+    email: string
+    password: string
+  }): Promise<{ success?: boolean; connected?: boolean; email?: string }> {
+    return this.execute<{ success?: boolean; connected?: boolean; email?: string }>(
+      "/api/admin/mailbox",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          action: "connect",
+          email: params.email,
+          password: params.password,
+        }),
+      },
+      { operation: "admin.mailbox.connect", isFinancialDecision: true },
+    )
+  }
+
+  /** MOB-051: Disconnect employee's own work mailbox (`POST /api/admin/mailbox`). */
+  async disconnectMailbox(): Promise<{ success?: boolean; connected?: boolean }> {
+    return this.execute<{ success?: boolean; connected?: boolean }>(
+      "/api/admin/mailbox",
+      {
+        method: "POST",
+        body: JSON.stringify({ action: "disconnect" }),
+      },
+      { operation: "admin.mailbox.disconnect", isFinancialDecision: true },
+    )
+  }
+
+  /** MOB-051: List messages & folders in the employee's mailbox (`GET /api/admin/mailbox?action=list`). */
+  async listMailboxMessages(
+    params: { folder?: string; page?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    const query = new URLSearchParams()
+    query.set("action", "list")
+    query.set("folder", params.folder || "INBOX")
+    query.set("page", String(Math.max(0, params.page ?? 0)))
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/mailbox?${query.toString()}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
+      { operation: "admin.mailbox.list" },
+    )
+  }
+
+  /** MOB-051: Fetch a single email message (`GET /api/admin/mailbox?action=message`). */
+  async getMailboxMessage(
+    params: { folder: string; uid: number; uidValidity: string },
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    const query = new URLSearchParams()
+    query.set("action", "message")
+    query.set("folder", params.folder)
+    query.set("uid", String(params.uid))
+    query.set("uidValidity", params.uidValidity)
+    return this.execute<Record<string, unknown>>(
+      `/api/admin/mailbox?${query.toString()}`,
+      { method: "GET", ...(signal ? { signal } : {}) },
+      { operation: "admin.mailbox.message" },
+    )
+  }
+
+  /** MOB-051: Mark a mailbox message read (`POST /api/admin/mailbox` `{ action: "read" }`). */
+  async markMailboxMessageRead(params: {
+    folder: string
+    uid: number
+    uidValidity: string
+  }): Promise<{ unread?: number }> {
+    return this.execute<{ unread?: number }>(
+      "/api/admin/mailbox",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          action: "read",
+          folder: params.folder,
+          uid: params.uid,
+          uidValidity: params.uidValidity,
+        }),
+      },
+      { operation: "admin.mailbox.read" },
     )
   }
 

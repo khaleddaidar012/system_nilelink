@@ -657,6 +657,7 @@ export default function App() {
   const [previewWhatsAppOpenId, setPreviewWhatsAppOpenId] = useState<string | null>(null)
   const [previewWhatsAppReplySim, setPreviewWhatsAppReplySim] =
     useState<WhatsAppReplyPreviewSim>("normal")
+  const [previewWhatsAppDiagMsgId, setPreviewWhatsAppDiagMsgId] = useState<number | null>(null)
   const [whatsAppReturnRoute, setWhatsAppReturnRoute] = useState<"staff_home" | "staff_more">(
     "staff_home",
   )
@@ -1089,6 +1090,8 @@ export default function App() {
         const qParam = params?.get("q") ?? ""
         const openParam = params?.get("open")
         const replySimParam = params?.get("reply_sim")
+        const diagMsgParam = params?.get("diag_msg")
+        const parsedDiagMsgId = diagMsgParam && /^\d+$/.test(diagMsgParam) ? Number(diagMsgParam) : null
         setPreviewWhatsAppSim(resolvedSim)
         setPreviewWhatsAppOpenId(openParam && openParam.trim() ? openParam.trim() : null)
         setPreviewWhatsAppReplySim(
@@ -1098,6 +1101,7 @@ export default function App() {
             ? replySimParam
             : "normal",
         )
+        setPreviewWhatsAppDiagMsgId(parsedDiagMsgId)
         setPreservedWhatsAppInbox({
           ...INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT,
           filter: isValidWhatsAppFilter(filterParam) ? filterParam : "all",
@@ -4519,6 +4523,7 @@ export default function App() {
           initialPreviewSim={previewWhatsAppSim}
           initialOpenConversationId={previewWhatsAppOpenId}
           initialReplyPreviewSim={previewWhatsAppReplySim}
+          initialDiagnosticMessageId={previewWhatsAppDiagMsgId}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}

@@ -16,6 +16,7 @@
 
 import type { AppLocale } from "../i18n/translations"
 import { enforceLatinNumerals } from "../theme/formatting"
+import type { ResolvedTheme } from "../theme/tokens"
 import type { StaffCapabilities } from "./teamOverviewCore"
 import { isStaffRole } from "../navigation/routingCore"
 
@@ -528,6 +529,7 @@ export function createIsolatedWebPreviewWhatsAppDetail(
   const allRows = createPreviewDataset(locale)
   const row = allRows.find((r) => r.id === id) ?? allRows[0]!
   const now = Date.now()
+  const baseTs = row.updatedAt
   return {
     id: row.id,
     department: row.department,
@@ -542,13 +544,84 @@ export function createIsolatedWebPreviewWhatsAppDetail(
     more: false,
     messages: [
       {
-        messageId: 103,
+        messageId: 107,
         direction: row.direction ?? "in",
         kind: row.kind,
         body: row.preview,
-        sentAt: row.updatedAt,
+        sentAt: baseTs,
         delivery: row.delivery,
-        events: [],
+        events:
+          row.direction === "out" && row.delivery
+            ? [
+                { state: "queued", at: baseTs - 3_000 },
+                { state: "accepted", at: baseTs - 2_000 },
+                { state: "sent", at: baseTs - 1_500 },
+                ...(row.delivery === "delivered" || row.delivery === "read"
+                  ? [{ state: "delivered", at: baseTs - 800 }]
+                  : []),
+                ...(row.delivery === "read" ? [{ state: "read", at: baseTs }] : []),
+              ]
+            : [],
+      },
+      {
+        messageId: 106,
+        direction: "out",
+        kind: "text",
+        body: ar
+          ? "تم إرسال إشعار الإفراج المبدئي — بانتظار تأكيد التسليم من الشبكة."
+          : "Preliminary clearance notice submitted — awaiting delivery confirmation.",
+        sentAt: baseTs - 3 * 60_000,
+        delivery: "accepted",
+        events: [
+          { state: "queued", at: baseTs - 3 * 60_000 - 1_500 },
+          { state: "accepted", at: baseTs - 3 * 60_000 },
+        ],
+      },
+      {
+        messageId: 105,
+        direction: "out",
+        kind: "text",
+        body: ar
+          ? "تم إرسال نسخة مسودة البيان الجمركي للمراجعة."
+          : "Draft customs declaration sent for review.",
+        sentAt: baseTs - 7 * 60_000,
+        delivery: "failed",
+        events: [
+          { state: "queued", at: baseTs - 7 * 60_000 - 3_000 },
+          { state: "accepted", at: baseTs - 7 * 60_000 - 1_500 },
+          { state: "failed", at: baseTs - 7 * 60_000, code: "131047" },
+        ],
+      },
+      {
+        messageId: 104,
+        direction: "out",
+        kind: "text",
+        body: ar
+          ? "جاري مطابقة أرقام الحاويات مع وكيل الخط الملاحي."
+          : "Matching container numbers with the shipping line agent.",
+        sentAt: baseTs - 11 * 60_000,
+        delivery: "sent",
+        events: [
+          { state: "queued", at: baseTs - 11 * 60_000 - 2_000 },
+          { state: "accepted", at: baseTs - 11 * 60_000 - 1_000 },
+          { state: "sent", at: baseTs - 11 * 60_000 },
+        ],
+      },
+      {
+        messageId: 103,
+        direction: "out",
+        kind: "text",
+        body: ar
+          ? "تم تسجيل البوليصة في نظام التخليص، وسيصلك رقم ACI فور الاعتماد."
+          : "Bill of Lading logged in customs clearance; ACI reference follows shortly.",
+        sentAt: baseTs - 16 * 60_000,
+        delivery: "delivered",
+        events: [
+          { state: "queued", at: baseTs - 16 * 60_000 - 4_000 },
+          { state: "accepted", at: baseTs - 16 * 60_000 - 3_000 },
+          { state: "sent", at: baseTs - 16 * 60_000 - 2_000 },
+          { state: "delivered", at: baseTs - 16 * 60_000 },
+        ],
       },
       {
         messageId: 102,
@@ -557,9 +630,15 @@ export function createIsolatedWebPreviewWhatsAppDetail(
         body: ar
           ? "أهلًا بك في نايل لينك لوجستكس، جاري مراجعة رقم الشحنة وتحديثك بالتفاصيل فورًا."
           : "Welcome to NileLink Logistics. We are checking your shipment reference and will update you shortly.",
-        sentAt: row.updatedAt - 18 * 60_000,
+        sentAt: baseTs - 22 * 60_000,
         delivery: "read",
-        events: [],
+        events: [
+          { state: "queued", at: baseTs - 22 * 60_000 - 5_000 },
+          { state: "accepted", at: baseTs - 22 * 60_000 - 4_000 },
+          { state: "sent", at: baseTs - 22 * 60_000 - 3_000 },
+          { state: "delivered", at: baseTs - 22 * 60_000 - 2_000 },
+          { state: "read", at: baseTs - 22 * 60_000 },
+        ],
         quotedReply: {
           messageId: 101,
           direction: "in",
@@ -575,7 +654,7 @@ export function createIsolatedWebPreviewWhatsAppDetail(
         body: ar
           ? "السلام عليكم، بخصوص الشحنة رقم NL-2026-0049 بميناء الإسكندرية."
           : "Hello, following up on shipment NL-2026-0049 at Alexandria port.",
-        sentAt: row.updatedAt - 35 * 60_000,
+        sentAt: baseTs - 35 * 60_000,
         delivery: null,
         events: [],
       },
@@ -1068,5 +1147,247 @@ export class WhatsAppReplyController {
       shouldClearQuote: clearComposer,
       autoRetried: false,
     }
+  }
+}
+
+// ── MOB-047: Delivery Marks, Confirmed Status Rules, English Diagnostics & Secret Redaction ──
+
+export type WhatsAppDeliveryState =
+  | "queued"
+  | "accepted"
+  | "sent"
+  | "delivered"
+  | "read"
+  | "failed"
+  | "unknown"
+
+export type WhatsAppDeliveryMarkIcon =
+  | "clock"
+  | "check"
+  | "check-check"
+  | "alert-circle"
+  | "alert-triangle"
+
+export interface WhatsAppDeliveryMarkMeta {
+  state: WhatsAppDeliveryState
+  icon: WhatsAppDeliveryMarkIcon
+  color: string
+  label: string
+  /** Strictly true ONLY for confirmed `delivered` or `read` (Meta `accepted` alone NEVER proves delivery!). */
+  provesDelivery: boolean
+}
+
+export interface WhatsAppDiagnosticTimelineItem {
+  state: WhatsAppDeliveryState
+  stageLabelEn: string
+  at: number
+  isoTimestamp: string
+  safeCode: string | null
+}
+
+export interface WhatsAppDeliveryDiagnostics {
+  state: WhatsAppDeliveryState
+  title: "Message details"
+  summary: string
+  provesDelivery: boolean
+  hasMetaAcceptance: boolean
+  faultCode: string | null
+  advisory: string | null
+  timeline: WhatsAppDiagnosticTimelineItem[]
+  plainTextReport: string
+}
+
+const VALID_DELIVERY_STATES = new Set<WhatsAppDeliveryState>([
+  "queued",
+  "accepted",
+  "sent",
+  "delivered",
+  "read",
+  "failed",
+  "unknown",
+])
+
+const DELIVERY_STAGE_LABELS_EN: Record<WhatsAppDeliveryState, string> = {
+  queued: "Request queued",
+  accepted: "Accepted by Meta",
+  sent: "Sent by WhatsApp",
+  delivered: "Delivered to recipient",
+  read: "Read by recipient",
+  failed: "Delivery failed",
+  unknown: "Uncertain outcome",
+}
+
+const DELIVERY_SHORT_LABELS: Record<WhatsAppDeliveryState, readonly [string, string]> = {
+  queued: ["جارٍ الإرسال", "Sending"],
+  accepted: ["قبلت Meta الرسالة", "Accepted by Meta"],
+  sent: ["تم الإرسال", "Sent"],
+  delivered: ["تم التسليم", "Delivered"],
+  read: ["تمت القراءة", "Read"],
+  failed: ["فشل الإرسال", "Failed"],
+  unknown: [
+    "الإرسال غير مؤكد. راجع الحالة قبل الرد مجددًا.",
+    "Delivery uncertain. Check the status before replying.",
+  ],
+}
+
+const SENSITIVE_DIAGNOSTIC_PATTERN =
+  /bearer\s+\S+|EAA[A-Za-z0-9_-]{8,}|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|(?:access_?token|api_?key|secret|password|authorization|cookie|set-cookie|x-api-key)\s*[:=]|https?:\/\/|\b(?:SELECT|INSERT|UPDATE|DELETE)\b.+\bFROM\b|\sat\s+\S+\s*\(/i
+
+const SAFE_ERROR_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_.:-]{0,47}$/i
+
+/**
+ * Strictly redacts any access token, JWT, header, URL, SQL fragment, or raw log line
+ * so MOB-047 diagnostic timelines NEVER leak credentials or sensitive internal logs.
+ */
+export function sanitizeWhatsAppDiagnosticCode(rawCode?: string | null): string | null {
+  if (typeof rawCode !== "string") return null
+  const trimmed = rawCode.trim()
+  if (!trimmed) return null
+  if (trimmed.length > 64 || /[\r\n]/.test(trimmed) || SENSITIVE_DIAGNOSTIC_PATTERN.test(trimmed)) {
+    return "[REDACTED]"
+  }
+  if (!SAFE_ERROR_CODE_PATTERN.test(trimmed)) {
+    return "[REDACTED]"
+  }
+  return trimmed
+}
+
+export function normalizeWhatsAppDeliveryState(
+  rawStatus?: string | null,
+): WhatsAppDeliveryState {
+  if (typeof rawStatus === "string" && VALID_DELIVERY_STATES.has(rawStatus as WhatsAppDeliveryState)) {
+    return rawStatus as WhatsAppDeliveryState
+  }
+  return "unknown"
+}
+
+/**
+ * Exact `v1.0` (`ReplyBox.tsx` + `whatsapp.css`) delivery icon & color mapping:
+ * - `queued` / `accepted` -> gray Clock (`accepted` NEVER shows checkmarks or proves delivery!)
+ * - `sent` -> gray single Check
+ * - `delivered` -> gray double Check
+ * - `read` -> blue double Check (`#006ac4` light / `#57c8ff` dark)
+ * - `failed` -> red AlertCircle (`#b91c1c` light / `#ff9090` dark)
+ * - `unknown` -> amber AlertTriangle (`#a44800` light / `#ffba71` dark)
+ */
+export function resolveWhatsAppDeliveryMark(
+  rawStatus: string | null | undefined,
+  resolvedTheme: ResolvedTheme,
+  locale: AppLocale,
+): WhatsAppDeliveryMarkMeta {
+  const state = normalizeWhatsAppDeliveryState(rawStatus)
+  const dark = resolvedTheme === "dark"
+  const neutralColor = dark ? "#bec9ce" : "#58666c"
+
+  const iconMap: Record<WhatsAppDeliveryState, WhatsAppDeliveryMarkIcon> = {
+    queued: "clock",
+    accepted: "clock",
+    sent: "check",
+    delivered: "check-check",
+    read: "check-check",
+    failed: "alert-circle",
+    unknown: "alert-triangle",
+  }
+
+  const colorMap: Record<WhatsAppDeliveryState, string> = {
+    queued: neutralColor,
+    accepted: neutralColor,
+    sent: neutralColor,
+    delivered: neutralColor,
+    read: dark ? "#57c8ff" : "#006ac4",
+    failed: dark ? "#ff9090" : "#b91c1c",
+    unknown: dark ? "#ffba71" : "#a44800",
+  }
+
+  return {
+    state,
+    icon: iconMap[state],
+    color: colorMap[state],
+    label: DELIVERY_SHORT_LABELS[state][locale === "ar" ? 0 : 1],
+    provesDelivery: state === "delivered" || state === "read",
+  }
+}
+
+/**
+ * Builds the strictly English (`lang="en"`, `dir="ltr"`) diagnostic timeline & copyable report
+ * matching `ReplyBox.tsx` lines 28-36, with mandatory redaction of any sensitive token/log strings.
+ */
+export function buildWhatsAppDeliveryDiagnostics(
+  message: Pick<WhatsAppMessageItem, "delivery" | "events" | "sentAt">,
+): WhatsAppDeliveryDiagnostics {
+  const state = normalizeWhatsAppDeliveryState(message.delivery)
+  const rawEvents = Array.isArray(message.events) ? message.events : []
+
+  const timeline: WhatsAppDiagnosticTimelineItem[] = [...rawEvents]
+    .filter((e) => e && typeof e.at === "number" && Number.isFinite(e.at))
+    .sort((a, b) => a.at - b.at)
+    .map((e) => {
+      const normalizedState = normalizeWhatsAppDeliveryState(e.state)
+      const safeCode = sanitizeWhatsAppDiagnosticCode(e.code)
+      return {
+        state: normalizedState,
+        stageLabelEn: DELIVERY_STAGE_LABELS_EN[normalizedState],
+        at: e.at,
+        isoTimestamp: new Date(e.at).toISOString(),
+        safeCode,
+      }
+    })
+
+  const faultCode = timeline.find((item) => item.safeCode)?.safeCode ?? null
+  const hasMetaAcceptance = timeline.some((e) =>
+    e.state === "accepted" || e.state === "sent" || e.state === "delivered" || e.state === "read",
+  )
+
+  let summary: string
+  if (state === "failed") {
+    if (hasMetaAcceptance) {
+      summary = "Meta accepted the message, then reported delivery failure."
+    } else if (faultCode?.startsWith("UPLOAD:")) {
+      summary = "Meta rejected the media upload. Message not submitted."
+    } else if (faultCode?.startsWith("SEND:")) {
+      summary = "Meta rejected the send request."
+    } else if (faultCode === "MEDIA_PREPARATION_FAILED") {
+      summary = "Media preparation failed before message submission."
+    } else {
+      summary = "Delivery failed. Check the provider status."
+    }
+  } else if (state === "unknown") {
+    summary = "No confirmed outcome. Check before retrying."
+  } else if (state === "queued") {
+    summary = "Queued locally. Waiting for confirmation."
+  } else if (state === "accepted") {
+    summary = "Accepted by Meta. Waiting for delivery confirmation."
+  } else {
+    summary = DELIVERY_SHORT_LABELS[state][1]
+  }
+
+  const advisory =
+    faultCode || state === "failed" || state === "unknown"
+      ? "Check the code in Meta diagnostics. Avoid duplicate sends."
+      : null
+
+  const lines = [
+    "Message details",
+    summary,
+    ...timeline.map(
+      (item) =>
+        `${item.isoTimestamp}  ${item.state}${item.safeCode ? `  Code: ${item.safeCode}` : ""}`,
+    ),
+    ...(timeline.length === 0
+      ? [`${new Date(message.sentAt || 0).toISOString()}  ${state}  (no provider receipt yet)`]
+      : []),
+    ...(advisory ? [advisory] : []),
+  ]
+
+  return {
+    state,
+    title: "Message details",
+    summary,
+    provesDelivery: state === "delivered" || state === "read",
+    hasMetaAcceptance: hasMetaAcceptance || state === "accepted",
+    faultCode,
+    advisory,
+    timeline,
+    plainTextReport: lines.join("\n"),
   }
 }

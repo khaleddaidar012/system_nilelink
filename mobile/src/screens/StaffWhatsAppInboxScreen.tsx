@@ -47,6 +47,7 @@ import {
 import {
   applyConfirmedReadToQueue,
   applyIncomingMessageWithoutDuplicate,
+  buildWhatsAppDeliveryDiagnostics,
   buildWhatsAppQuoteTarget,
   canQuoteWhatsAppMessage,
   createIsolatedWebPreviewWhatsAppDetail,
@@ -65,6 +66,7 @@ import {
   PerUserWhatsAppReadTracker,
   resolveWhatsAppAssigneeLabel,
   resolveWhatsAppConversationStatusMeta,
+  resolveWhatsAppDeliveryMark,
   resolveWhatsAppReplyBlockReason,
   shouldShowWhatsAppShortcut,
   validateWhatsAppReplyText,
@@ -111,6 +113,7 @@ export interface StaffWhatsAppInboxScreenProps {
   initialPreviewSim?: WhatsAppInboxPreviewSim
   initialOpenConversationId?: string | null
   initialReplyPreviewSim?: WhatsAppReplyPreviewSim
+  initialDiagnosticMessageId?: number | null
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -164,6 +167,7 @@ export function StaffWhatsAppInboxScreen({
   initialPreviewSim = "authorized",
   initialOpenConversationId = null,
   initialReplyPreviewSim = "normal",
+  initialDiagnosticMessageId = null,
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -227,6 +231,9 @@ export function StaffWhatsAppInboxScreen({
     tone: "positive" | "warning" | "danger" | "info"
     message: string
   } | null>(null)
+  const [diagnosticMessage, setDiagnosticMessage] = useState<WhatsAppMessageItem | null>(null)
+  const [copiedDiagnosticReport, setCopiedDiagnosticReport] = useState<boolean>(false)
+  const initialDiagAppliedRef = useRef<number | null>(null)
 
   const listScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const threadScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
@@ -673,9 +680,28 @@ export function StaffWhatsAppInboxScreen({
     shouldRestoreScrollRef.current = true
     setOpenConversationId(null)
     setDetailsSheetOpen(false)
+    setDiagnosticMessage(null)
+    setCopiedDiagnosticReport(false)
     setThreadError(null)
     setQuotedTarget(null)
     setReplyNotice(null)
+  }
+
+  const handleOpenDiagnostics = (msg: WhatsAppMessageItem) => {
+    setCopiedDiagnosticReport(false)
+    setDiagnosticMessage(msg)
+  }
+
+  const handleCopyDiagnosticReport = async (reportText: string) => {
+    try {
+      const nav = (globalThis as unknown as { navigator?: { clipboard?: { writeText?: (t: string) => Promise<void> } } }).navigator
+      if (nav?.clipboard?.writeText) {
+        await nav.clipboard.writeText(reportText)
+      }
+      setCopiedDiagnosticReport(true)
+    } catch {
+      setCopiedDiagnosticReport(false)
+    }
   }
 
   // Load thread automatically when opened directly via preview `?open=<conversationId>`
@@ -872,6 +898,28 @@ export function StaffWhatsAppInboxScreen({
   const chronologicalMessages = useMemo(
     () => (effectiveThreadDetail ? [...effectiveThreadDetail.messages].reverse() : []),
     [effectiveThreadDetail],
+  )
+
+  // Support direct preview URL `?diag_msg=<id>` for MOB-047 English diagnostics timeline inspection
+  useEffect(() => {
+    if (
+      initialDiagnosticMessageId &&
+      effectiveThreadDetail &&
+      initialDiagAppliedRef.current !== initialDiagnosticMessageId
+    ) {
+      const match = effectiveThreadDetail.messages.find(
+        (m) => m.messageId === initialDiagnosticMessageId && m.direction === "out",
+      )
+      if (match) {
+        initialDiagAppliedRef.current = initialDiagnosticMessageId
+        setDiagnosticMessage(match)
+      }
+    }
+  }, [effectiveThreadDetail, initialDiagnosticMessageId])
+
+  const activeDiagnostics = useMemo(
+    () => (diagnosticMessage ? buildWhatsAppDeliveryDiagnostics(diagnosticMessage) : null),
+    [diagnosticMessage],
   )
 
   // ── Thread View ─────────────────────────────────────────────────────────────
@@ -1232,17 +1280,6 @@ export function StaffWhatsAppInboxScreen({
                         )}
 
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                          {outgoing && msg.delivery === "unknown" ? (
-                            <AppText
-                              variant="caption"
-                              tone="warning"
-                              locale={locale}
-                              resolvedTheme={resolvedTheme}
-                              style={{ fontSize: 11, fontWeight: "700" }}
-                            >
-                              {ar ? "غير مؤكد" : "Uncertain"}
-                            </AppText>
-                          ) : null}
                           <AppText
                             variant="caption"
                             tone="tertiary"
@@ -1252,6 +1289,64 @@ export function StaffWhatsAppInboxScreen({
                           >
                             {formatWhatsAppTimeLabel(msg.sentAt, locale, false)}
                           </AppText>
+                          {outgoing
+                            ? (() => {
+                                const mark = resolveWhatsAppDeliveryMark(
+                                  msg.delivery,
+                                  resolvedTheme,
+                                  locale,
+                                )
+                                return (
+                                  <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={mark.label}
+                                    onPress={() => handleOpenDiagnostics(msg)}
+                                    style={[
+                                      styles.deliveryMarkBtn,
+                                      {
+                                        backgroundColor:
+                                          mark.state === "failed"
+                                            ? resolvedTheme === "dark"
+                                              ? "rgba(255, 144, 144, 0.14)"
+                                              : "rgba(185, 28, 28, 0.08)"
+                                            : mark.state === "unknown"
+                                              ? resolvedTheme === "dark"
+                                                ? "rgba(255, 186, 113, 0.14)"
+                                                : "rgba(164, 72, 0, 0.08)"
+                                              : "transparent",
+                                      },
+                                    ]}
+                                  >
+                                    <AppIcon
+                                      name={mark.icon}
+                                      size={15}
+                                      color={mark.color}
+                                      strokeWidth={2.2}
+                                    />
+                                    {mark.state === "failed" || mark.state === "unknown" ? (
+                                      <AppText
+                                        variant="caption"
+                                        locale={locale}
+                                        resolvedTheme={resolvedTheme}
+                                        style={{
+                                          fontSize: 11,
+                                          color: mark.color,
+                                          fontWeight: "700",
+                                        }}
+                                      >
+                                        {mark.state === "failed"
+                                          ? ar
+                                            ? "فشل"
+                                            : "Failed"
+                                          : ar
+                                            ? "غير مؤكد"
+                                            : "Uncertain"}
+                                      </AppText>
+                                    ) : null}
+                                  </Pressable>
+                                )
+                              })()
+                            : null}
                         </View>
                       </View>
                     </View>
@@ -1510,6 +1605,251 @@ export function StaffWhatsAppInboxScreen({
               </View>
             </View>
           ) : null}
+        </BottomSheet>
+
+        {/* MOB-047: Strictly English LTR Message Delivery & Error Diagnostics Sheet */}
+        <BottomSheet
+          visible={Boolean(activeDiagnostics)}
+          title="Message details"
+          onClose={() => {
+            setDiagnosticMessage(null)
+            setCopiedDiagnosticReport(false)
+          }}
+          locale="en"
+          resolvedTheme={resolvedTheme}
+        >
+          {activeDiagnostics
+            ? (() => {
+                const headerMark = resolveWhatsAppDeliveryMark(
+                  activeDiagnostics.state,
+                  resolvedTheme,
+                  "en",
+                )
+                return (
+                  <View style={{ gap: 12 }}>
+                    {/* Summary Headline Card (English LTR) */}
+                    <View
+                      style={[
+                        styles.diagSummaryCard,
+                        {
+                          backgroundColor: palette.surface,
+                          borderColor:
+                            activeDiagnostics.state === "failed"
+                              ? palette.danger
+                              : activeDiagnostics.state === "unknown"
+                                ? palette.warning
+                                : palette.border,
+                        },
+                      ]}
+                    >
+                      <View style={styles.diagSummaryHeader}>
+                        <AppIcon
+                          name={headerMark.icon}
+                          size={18}
+                          color={headerMark.color}
+                          strokeWidth={2.2}
+                        />
+                        <AppText
+                          variant="bodyStrong"
+                          locale="en"
+                          resolvedTheme={resolvedTheme}
+                          align="left"
+                          style={{ color: headerMark.color, flex: 1 }}
+                        >
+                          {activeDiagnostics.summary}
+                        </AppText>
+                      </View>
+                      {!activeDiagnostics.provesDelivery && activeDiagnostics.hasMetaAcceptance ? (
+                        <AppText
+                          variant="caption"
+                          tone="secondary"
+                          locale="en"
+                          resolvedTheme={resolvedTheme}
+                          align="left"
+                        >
+                          Meta acceptance alone does not confirm handset delivery.
+                        </AppText>
+                      ) : null}
+                    </View>
+
+                    {/* Chronological English Delivery Timeline */}
+                    <View
+                      style={[
+                        styles.diagTimelineCard,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                      ]}
+                    >
+                      <AppText
+                        variant="caption"
+                        tone="tertiary"
+                        locale="en"
+                        resolvedTheme={resolvedTheme}
+                        align="left"
+                        style={{ fontWeight: "700", letterSpacing: 0.4 }}
+                      >
+                        DELIVERY TIMELINE (UTC)
+                      </AppText>
+
+                      {activeDiagnostics.timeline.length === 0 ? (
+                        <AppText
+                          variant="caption"
+                          tone="secondary"
+                          locale="en"
+                          resolvedTheme={resolvedTheme}
+                          align="left"
+                        >
+                          No provider confirmation receipt recorded yet.
+                        </AppText>
+                      ) : (
+                        activeDiagnostics.timeline.map((step, idx) => {
+                          const stepMark = resolveWhatsAppDeliveryMark(
+                            step.state,
+                            resolvedTheme,
+                            "en",
+                          )
+                          const isLast = idx === activeDiagnostics.timeline.length - 1
+                          return (
+                            <View key={`${step.state}-${step.at}-${idx}`} style={styles.diagStepRow}>
+                              <View style={styles.diagRailCol}>
+                                <View
+                                  style={[
+                                    styles.diagStepIconWrap,
+                                    {
+                                      borderColor: stepMark.color,
+                                      backgroundColor: palette.card,
+                                    },
+                                  ]}
+                                >
+                                  <AppIcon
+                                    name={stepMark.icon}
+                                    size={12}
+                                    color={stepMark.color}
+                                    strokeWidth={2.2}
+                                  />
+                                </View>
+                                {!isLast ? (
+                                  <View
+                                    style={[styles.diagRailLine, { backgroundColor: palette.borderStrong }]}
+                                  />
+                                ) : null}
+                              </View>
+                              <View style={{ flex: 1, paddingBottom: isLast ? 0 : 10, gap: 2 }}>
+                                <AppText
+                                  variant="bodyStrong"
+                                  tone="primary"
+                                  locale="en"
+                                  resolvedTheme={resolvedTheme}
+                                  align="left"
+                                  style={{ fontSize: 13 }}
+                                >
+                                  {step.stageLabelEn}
+                                </AppText>
+                                <AppText
+                                  variant="caption"
+                                  tone="tertiary"
+                                  locale="en"
+                                  resolvedTheme={resolvedTheme}
+                                  latinDigits
+                                  align="left"
+                                >
+                                  {step.isoTimestamp}
+                                </AppText>
+                                {step.safeCode ? (
+                                  <View
+                                    style={[
+                                      styles.diagErrorPill,
+                                      {
+                                        backgroundColor: palette.dangerSoft,
+                                        borderColor: palette.danger,
+                                      },
+                                    ]}
+                                  >
+                                    <AppText
+                                      variant="caption"
+                                      tone="danger"
+                                      locale="en"
+                                      resolvedTheme={resolvedTheme}
+                                      latinDigits
+                                      align="left"
+                                      style={{ fontWeight: "700" }}
+                                    >
+                                      {`Code: ${step.safeCode}`}
+                                    </AppText>
+                                  </View>
+                                ) : null}
+                              </View>
+                            </View>
+                          )
+                        })
+                      )}
+                    </View>
+
+                    {activeDiagnostics.advisory ? (
+                      <StateBanner
+                        tone={activeDiagnostics.state === "failed" ? "danger" : "warning"}
+                        message={activeDiagnostics.advisory}
+                        locale="en"
+                        resolvedTheme={resolvedTheme}
+                      />
+                    ) : null}
+
+                    {/* Actions: Copy sanitized English report & Close */}
+                    <View style={styles.diagActionsRow}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Copy details"
+                        onPress={() =>
+                          void handleCopyDiagnosticReport(activeDiagnostics.plainTextReport)
+                        }
+                        style={[
+                          styles.diagActionBtn,
+                          {
+                            backgroundColor: "rgba(22, 163, 108, 0.14)",
+                            borderColor: WHATSAPP_BRAND_GREEN,
+                          },
+                        ]}
+                      >
+                        <AppIcon name="copy" size={14} color={WHATSAPP_BRAND_GREEN} />
+                        <AppText
+                          variant="caption"
+                          locale="en"
+                          resolvedTheme={resolvedTheme}
+                          style={{ color: WHATSAPP_BRAND_GREEN, fontWeight: "700" }}
+                        >
+                          {copiedDiagnosticReport ? "Copied" : "Copy details"}
+                        </AppText>
+                      </Pressable>
+
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Close"
+                        onPress={() => {
+                          setDiagnosticMessage(null)
+                          setCopiedDiagnosticReport(false)
+                        }}
+                        style={[
+                          styles.diagActionBtn,
+                          {
+                            backgroundColor: palette.card,
+                            borderColor: palette.borderStrong,
+                          },
+                        ]}
+                      >
+                        <AppText
+                          variant="caption"
+                          tone="primary"
+                          locale="en"
+                          resolvedTheme={resolvedTheme}
+                          style={{ fontWeight: "700" }}
+                        >
+                          Close
+                        </AppText>
+                      </Pressable>
+                    </View>
+                  </View>
+                )
+              })()
+            : null}
         </BottomSheet>
       </KeyboardAvoidingView>
     )
@@ -1960,8 +2300,25 @@ export function StaffWhatsAppInboxScreen({
                       </View>
                     </View>
 
-                    {/* Message Preview Line + Unread Count */}
+                    {/* Message Preview Line + Outgoing Delivery Mark + Unread Count */}
                     <View style={[styles.previewRow, { flexDirection: rowDirection }]}>
+                      {row.direction === "out"
+                        ? (() => {
+                            const rowMark = resolveWhatsAppDeliveryMark(
+                              row.delivery,
+                              resolvedTheme,
+                              locale,
+                            )
+                            return (
+                              <AppIcon
+                                name={rowMark.icon}
+                                size={14}
+                                color={rowMark.color}
+                                strokeWidth={2.2}
+                              />
+                            )
+                          })()
+                        : null}
                       <AppText
                         variant="body"
                         tone={row.unread > 0 ? "primary" : "secondary"}
@@ -2330,5 +2687,76 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 12,
     gap: 4,
+  },
+  deliveryMarkBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: RADIUS.pill,
+  },
+  diagSummaryCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+    gap: 6,
+  },
+  diagSummaryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  diagTimelineCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+    gap: 8,
+  },
+  diagStepRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  diagRailCol: {
+    width: 24,
+    alignItems: "center",
+  },
+  diagStepIconWrap: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  diagRailLine: {
+    width: 2,
+    minHeight: 20,
+    flex: 1,
+    marginTop: 2,
+  },
+  diagErrorPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    marginTop: 3,
+  },
+  diagActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  diagActionBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
   },
 })

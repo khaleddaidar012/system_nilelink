@@ -58,6 +58,11 @@ export type AppIconName =
   | "wallet"
   | "log-out"
   | "lock"
+  | "check"
+  | "check-check"
+  | "alert-circle"
+  | "alert-triangle"
+  | "copy"
 
 type IconNode = readonly ["path" | "circle" | "rect" | "line" | "polyline" | "polygon", Record<string, string | number>]
 
@@ -1052,6 +1057,95 @@ const ICON_NODES: Record<AppIconName, readonly IconNode[]> = {
       "path",
       {
         "d": "M7 11V7a5 5 0 0 1 10 0v4"
+      }
+    ]
+  ],
+  "check": [
+    [
+      "path",
+      {
+        "d": "M20 6 9 17l-5-5"
+      }
+    ]
+  ],
+  "check-check": [
+    [
+      "path",
+      {
+        "d": "M18 6 7 17l-5-5"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "m22 10-7.5 7.5L13 16"
+      }
+    ]
+  ],
+  "alert-circle": [
+    [
+      "circle",
+      {
+        "cx": "12",
+        "cy": "12",
+        "r": "10"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "12",
+        "x2": "12",
+        "y1": "8",
+        "y2": "12"
+      }
+    ],
+    [
+      "line",
+      {
+        "x1": "12",
+        "x2": "12.01",
+        "y1": "16",
+        "y2": "16"
+      }
+    ]
+  ],
+  "alert-triangle": [
+    [
+      "path",
+      {
+        "d": "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M12 9v4"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M12 17h.01"
+      }
+    ]
+  ],
+  "copy": [
+    [
+      "rect",
+      {
+        "width": "14",
+        "height": "14",
+        "x": "8",
+        "y": "8",
+        "rx": "2",
+        "ry": "2"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
       }
     ]
   ]

@@ -104,6 +104,12 @@ import {
   TeamAccountingScreen,
   type AccountingSubView,
 } from "./src/screens/TeamAccountingScreen"
+import { StaffPermissionsAccessScreen } from "./src/screens/StaffPermissionsAccessScreen"
+import { CompanySubAccountsScreen } from "./src/screens/CompanySubAccountsScreen"
+import type {
+  PermissionsPreviewRolePreset,
+  SubAccountPreviewSim,
+} from "./src/staff/teamPermissionsCore"
 import type {
   AccountingCategory,
   AccountingRolePreset,
@@ -275,6 +281,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "portal_company_info",
   "portal_security",
   "portal_communication_channels",
+  "portal_sub_accounts",
   "portal_delete_account",
   "customer_home",
   "staff_home",
@@ -285,6 +292,7 @@ const VALID_QUERY_ROUTES = new Set<AppRouteId>([
   "staff_customers",
   "staff_create_quote",
   "staff_accounting",
+  "staff_permissions_access",
   "staff_more",
   "settings",
   "diagnostics",
@@ -424,6 +432,22 @@ function readRequestedWebRoute(): AppRouteId | null {
       raw === "staff_accounting"
     ) {
       return "staff_accounting"
+    }
+    if (
+      raw === "staff_permissions" ||
+      raw === "staff_permissions_access" ||
+      raw === "team_permissions" ||
+      raw === "permissions" ||
+      raw === "mob-043"
+    ) {
+      return "staff_permissions_access"
+    }
+    if (
+      raw === "sub_accounts" ||
+      raw === "sub-accounts" ||
+      raw === "portal_sub_accounts"
+    ) {
+      return "portal_sub_accounts"
     }
     if (raw === "team_more" || raw === "staff_more") {
       return "staff_more"
@@ -603,6 +627,10 @@ export default function App() {
   const [cachedStaffOverview, setCachedStaffOverview] = useState<StaffOverviewSnapshot | null>(null)
   const [previewTeamRolePreset, setPreviewTeamRolePreset] =
     useState<TeamPreviewRolePreset>("super_admin")
+  const [previewPermissionsRole, setPreviewPermissionsRole] =
+    useState<PermissionsPreviewRolePreset>("ops_wa_agent")
+  const [previewSubAccountsSim, setPreviewSubAccountsSim] =
+    useState<SubAccountPreviewSim>("main")
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
   const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
@@ -998,6 +1026,60 @@ export default function App() {
         setPreviewDeleteAccountSim(mapped)
         setSession(previewCustomerSession("active"))
         setActiveRoute("portal_delete_account")
+        return
+      }
+
+      // MOB-043 direct preview shortcuts for Staff Permissions & Access Matrix
+      // (`?screen=staff_permissions_access&role=super_admin|ops_wa_agent|accounts_staff|external_quotes_staff|designer_ro|customer_sub`)
+      if (
+        rawScreenParam === "staff_permissions_access" ||
+        rawScreenParam === "staff_permissions" ||
+        rawScreenParam === "team_permissions" ||
+        rawScreenParam === "permissions" ||
+        rawScreenParam === "mob-043"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const roleParam = params?.get("role")
+        const resolvedRole: PermissionsPreviewRolePreset =
+          roleParam === "super_admin" ||
+          roleParam === "ops_wa_agent" ||
+          roleParam === "accounts_staff" ||
+          roleParam === "external_quotes_staff" ||
+          roleParam === "designer_ro" ||
+          roleParam === "customer_sub"
+            ? roleParam
+            : "ops_wa_agent"
+        setPreviewPermissionsRole(resolvedRole)
+        setDeniedReason(null)
+        setSession({
+          status: "authenticated",
+          role:
+            resolvedRole === "super_admin"
+              ? "super_admin"
+              : resolvedRole === "customer_sub"
+                ? "customer"
+                : "staff",
+          userName:
+            resolvedRole === "super_admin"
+              ? "محمد الزناتي"
+              : resolvedRole === "accounts_staff"
+                ? "كريم عادل"
+                : resolvedRole === "external_quotes_staff"
+                  ? "ندى شريف"
+                  : resolvedRole === "designer_ro"
+                    ? "يوسف حسام"
+                    : resolvedRole === "customer_sub"
+                      ? "سلمى محمود"
+                      : "أحمد طارق",
+          companyName: resolvedRole === "customer_sub" ? "شركة الزناتي للاستيراد والتصدير" : "NileLink Logistics",
+          accountStatus: "active",
+        })
+        setActiveRoute("staff_permissions_access")
         return
       }
 
@@ -1443,6 +1525,35 @@ export default function App() {
         setActiveRoute("portal_account")
         return
       }
+      // MOB-043 direct preview shortcut for Company Employee Sub-Accounts
+      // (`?screen=portal_sub_accounts&sim=main|sub_account|empty`)
+      if (
+        rawScreenParam === "portal_sub_accounts" ||
+        rawScreenParam === "sub_accounts" ||
+        rawScreenParam === "sub-accounts"
+      ) {
+        const params =
+          Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
+            ? new URLSearchParams(
+                ((globalThis as unknown as { location?: { search?: string } }).location?.search ?? ""),
+              )
+            : null
+        const sim = params?.get("sim")
+        const mapped: SubAccountPreviewSim =
+          sim === "sub_account" || sim === "empty" ? sim : "main"
+        setPreviewSubAccountsSim(mapped)
+        setCachedProfileForCompany(null)
+        setSession({
+          status: "authenticated",
+          role: mapped === "sub_account" ? "customer" : "customer_admin",
+          userName: mapped === "sub_account" ? "سلمى محمود" : "معاذ الزناتي",
+          companyName: "شركة الزناتي للاستيراد والتصدير",
+          accountStatus: "active",
+        })
+        setActiveRoute("portal_sub_accounts")
+        return
+      }
+
       if (rawScreenParam === "company_info" || rawScreenParam === "company" || rawScreenParam === "portal_company_info") {
         const params =
           Platform.OS === "web" && typeof globalThis !== "undefined" && "location" in globalThis
@@ -3585,6 +3696,13 @@ export default function App() {
             )
             navigateTo("portal_company_info")
           }}
+          onOpenSubAccounts={(profileData) => {
+            setCachedProfileForCompany(profileData)
+            setPreviewSubAccountsSim(
+              profileData?.user.isSubAccount ? "sub_account" : "main",
+            )
+            navigateTo("portal_sub_accounts")
+          }}
           onOpenSecurity={() => navigateTo("portal_security")}
           onOpenCommunicationChannels={() => {
             setPreviewChannelsSim("normal")
@@ -4210,6 +4328,75 @@ export default function App() {
       )
     }
 
+    if (activeRoute === "portal_sub_accounts") {
+      return (
+        <CompanySubAccountsScreen
+          apiClient={apiClient}
+          companyName={cachedProfileForCompany?.customer?.companyName ?? session.companyName}
+          actorIsSubAccount={Boolean(activeAuthRecord?.isSubAccount ?? cachedProfileForCompany?.user.isSubAccount)}
+          initialPreviewSim={previewSubAccountsSim}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo("portal_account")}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+        />
+      )
+    }
+
+    if (activeRoute === "staff_permissions_access") {
+      return (
+        <StaffPermissionsAccessScreen
+          apiClient={apiClient}
+          session={session}
+          initialPreviewRole={previewPermissionsRole}
+          locale={prefs.locale}
+          themeMode={prefs.themeMode}
+          resolvedTheme={resolvedTheme}
+          onChangeLocale={handleChangeLocale}
+          onChangeThemeMode={handleChangeThemeMode}
+          onBack={() => navigateTo("staff_more")}
+          onOpenSubAccountsPreview={() => {
+            setPreviewSubAccountsSim("main")
+            navigateTo("portal_sub_accounts")
+          }}
+          onSelectBottomTab={(tab) => {
+            if (tab === "staff_home") {
+              navigateTo("staff_home")
+              return
+            }
+            if (tab === "staff_requests") {
+              navigateTo("staff_requests")
+              return
+            }
+            if (tab === "staff_documents") {
+              navigateTo("staff_documents")
+              return
+            }
+            if (tab === "staff_customers") {
+              navigateTo("staff_customers")
+              return
+            }
+            if (tab === "staff_accounting") {
+              navigateTo("staff_accounting")
+              return
+            }
+            navigateTo("staff_more")
+          }}
+          onSessionExpired={() => {
+            setSession({ status: "unauthenticated", role: null })
+            navigateTo("auth_signin")
+          }}
+          onUnauthorizedAccess={() => navigateTo(getHomeRouteForRole(session.role))}
+        />
+      )
+    }
+
     if (activeRoute === "staff_more") {
       return (
         <TeamMoreScreen
@@ -4258,6 +4445,18 @@ export default function App() {
                     : "super_admin",
             )
             navigateTo("staff_accounting")
+          }}
+          onOpenPermissionsAccess={() => {
+            setPreviewPermissionsRole(
+              previewTeamRolePreset === "super_admin"
+                ? "super_admin"
+                : previewTeamRolePreset === "accounts_staff"
+                  ? "accounts_staff"
+                  : previewTeamRolePreset === "designer"
+                    ? "designer_ro"
+                    : "ops_wa_agent",
+            )
+            navigateTo("staff_permissions_access")
           }}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")

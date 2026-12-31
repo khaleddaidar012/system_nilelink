@@ -6,6 +6,7 @@
  */
 
 import Constants from "expo-constants"
+import { Platform } from "react-native"
 import {
   DEFAULT_ALLOWED_API_HOSTS,
   validateApprovedApiBaseUrl,
@@ -42,12 +43,14 @@ export class NileLinkMobileApiClient extends NileLinkHttpClient {
     fetchImpl?: typeof fetch
     getAuthToken?: () => Promise<string | null>
     scopeGuard?: AccountScopeGuard
+    isNativeClient?: boolean
   } = {}) {
     super({
       baseUrl: options.baseUrl ?? resolveMobileApiConfig().baseUrl,
       fetchImpl: options.fetchImpl,
       getAuthToken: options.getAuthToken,
       scopeGuard: options.scopeGuard,
+      isNativeClient: options.isNativeClient ?? Platform.OS !== "web",
     })
   }
 }

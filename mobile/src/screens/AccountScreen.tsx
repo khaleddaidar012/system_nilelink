@@ -72,6 +72,7 @@ export interface AccountScreenProps {
   onChangeThemeMode: (mode: ThemeMode) => void
   onSelectBottomTab: (tab: CustomerTabKey) => void
   onOpenCompanyInfo: (profile: PortalProfileBundle | null) => void
+  onOpenSubAccounts?: (profile: PortalProfileBundle | null) => void
   onOpenSecurity?: () => void
   onOpenCommunicationChannels?: () => void
   onOpenMessages: () => void
@@ -97,6 +98,7 @@ export function AccountScreen({
   onChangeThemeMode,
   onSelectBottomTab,
   onOpenCompanyInfo,
+  onOpenSubAccounts,
   onOpenSecurity,
   onOpenCommunicationChannels,
   onOpenMessages,
@@ -762,6 +764,49 @@ export function AccountScreen({
                     size={18}
                     color={palette.textTertiary}
                   />
+                </Pressable>
+              ) : null}
+
+              {onOpenSubAccounts && profile.customer ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => onOpenSubAccounts(profile)}
+                  style={[
+                    styles.menuRow,
+                    { flexDirection: rowDirection, borderColor: palette.border },
+                  ]}
+                >
+                  <View style={[styles.menuIconTile, { backgroundColor: palette.infoSoft }]}>
+                    <AppIcon name="users" size={18} color={palette.info} />
+                  </View>
+                  <View style={styles.flexOne}>
+                    <AppText variant="bodyStrong" tone="primary" locale={locale} resolvedTheme={resolvedTheme}>
+                      {ar ? "الحسابات الفرعية للموظفين" : "Employee sub-accounts"}
+                    </AppText>
+                    <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} numberOfLines={1}>
+                      {profile.user.isSubAccount
+                        ? ar
+                          ? "حساب فرعي — الإدارة للحساب الرئيسي فقط"
+                          : "Sub-account — managed by main company account"
+                        : ar
+                          ? "إضافة وتوثيق وإدارة موظفي شركتك"
+                          : "Create, verify & manage company employee accounts"}
+                    </AppText>
+                  </View>
+                  {profile.user.isSubAccount ? (
+                    <StatusBadge
+                      label={ar ? "فرعي" : "Sub"}
+                      tone="neutral"
+                      locale={locale}
+                      resolvedTheme={resolvedTheme}
+                    />
+                  ) : (
+                    <AppIcon
+                      name={rtl ? "chevron-left" : "chevron-right"}
+                      size={18}
+                      color={palette.textTertiary}
+                    />
+                  )}
                 </Pressable>
               ) : null}
 

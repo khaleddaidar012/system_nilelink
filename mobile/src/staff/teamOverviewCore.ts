@@ -31,6 +31,11 @@ export interface StaffCapabilities {
   canSendAlerts: boolean
   canManageBackups: boolean
   canManageStaff: boolean
+  /** MOB-043: Extended v1.0 read/reply capabilities (default-safe for existing callers). */
+  canReplyExternalQuotes?: boolean
+  canMarkReadyForAccounts?: boolean
+  canAccessMailbox?: boolean
+  canPrepareQuotation?: boolean
 }
 
 export interface StaffDocumentsQueueSummary {
@@ -99,6 +104,7 @@ export type TeamDestinationKey =
   | "staff_customers"
   | "staff_accounting"
   | "staff_messages"
+  | "staff_permissions_access"
   | "staff_more"
   | "settings"
 
@@ -145,6 +151,10 @@ export function resolveStaffCapabilities(params: {
       canSendAlerts: false,
       canManageBackups: false,
       canManageStaff: false,
+      canReplyExternalQuotes: false,
+      canMarkReadyForAccounts: false,
+      canAccessMailbox: false,
+      canPrepareQuotation: false,
     }
   }
 
@@ -186,6 +196,14 @@ export function resolveStaffCapabilities(params: {
     canSendAlerts: isSuperAdmin || (!readOnly && p.canSendAlerts === true),
     canManageBackups: isSuperAdmin || p.canManageBackups === true,
     canManageStaff: isSuperAdmin,
+    canReplyExternalQuotes: isSuperAdmin || (!readOnly && p.canReplyExternalQuotes === true),
+    canMarkReadyForAccounts:
+      isSuperAdmin ||
+      (!readOnly &&
+        (p.canMarkReadyForAccounts === true ||
+          (p.canMarkReadyForAccounts === undefined && staffCategory === "operations"))),
+    canAccessMailbox: true,
+    canPrepareQuotation: !readOnly,
   }
 }
 
@@ -319,6 +337,7 @@ export function canStaffAccessDestination(
     case "staff_home":
     case "staff_more":
     case "staff_messages":
+    case "staff_permissions_access":
     case "settings":
       return true
     case "staff_requests":
@@ -402,6 +421,14 @@ export function getVisibleTeamMoreDestinations(
   }
 
   items.push(
+    {
+      key: "staff_permissions_access",
+      arTitle: "الصلاحيات وحالة الربط",
+      enTitle: "Permissions & Access Matrix",
+      arSubtitle: "مراجعة صلاحيات القراءة والرد لواتساب والبريد والعروض والحسابات",
+      enSubtitle: "Live read/reply matrix for WhatsApp, Mailbox, Quotes & API Origin",
+      section: "account",
+    },
     {
       key: "staff_messages",
       arTitle: "المحادثات الداخلية والعملاء",

@@ -70,6 +70,7 @@ export interface TeamMoreScreenProps {
   onOpenDocuments?: () => void
   onOpenCustomers?: () => void
   onOpenAccounting?: () => void
+  onOpenPermissionsAccess?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -97,6 +98,8 @@ function iconForDestination(key: TeamDestinationKey): AppIconName {
       return "users"
     case "staff_messages":
       return "message-square"
+    case "staff_permissions_access":
+      return "shield-check"
     case "settings":
       return "settings"
     default:
@@ -182,6 +185,7 @@ export function TeamMoreScreen({
   onOpenDocuments,
   onOpenCustomers,
   onOpenAccounting,
+  onOpenPermissionsAccess,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -347,6 +351,10 @@ export function TeamMoreScreen({
     }
     if (item.key === "staff_accounting" && onOpenAccounting) {
       onOpenAccounting()
+      return
+    }
+    if (item.key === "staff_permissions_access" && onOpenPermissionsAccess) {
+      onOpenPermissionsAccess()
       return
     }
     if (item.key === "staff_messages") {

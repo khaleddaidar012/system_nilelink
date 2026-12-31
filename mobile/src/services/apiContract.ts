@@ -273,6 +273,9 @@ export interface ActiveAccountScope {
   userId: string
   customerId: string | null
   role: MobileUserRole
+  /** MOB-043: Track sub-account flag & permission fingerprint so role/permission changes wipe caches immediately. */
+  isSubAccount?: boolean
+  permissionsHash?: string
 }
 
 /**
@@ -300,7 +303,9 @@ export class AccountScopeGuard {
       this.scope !== null &&
       this.scope.userId === next.userId &&
       this.scope.customerId === next.customerId &&
-      this.scope.role === next.role
+      this.scope.role === next.role &&
+      Boolean(this.scope.isSubAccount) === Boolean(next.isSubAccount) &&
+      (this.scope.permissionsHash ?? "") === (next.permissionsHash ?? "")
 
     if (sameAccount) {
       return { switched: false, clearedCacheEntries: 0 }
@@ -360,13 +365,16 @@ export interface AuthMeUser {
   role: MobileUserRole
   firstName: string
   lastName: string
+  jobTitle?: string
   phone?: string
   avatarUrl?: string
   hasCompletedOnboarding?: boolean
   status?: string
-  staffPermissions?: Record<string, boolean>
+  staffPermissions?: Record<string, unknown>
   emailVerified?: boolean
   whatsappVerified?: boolean
+  isSubAccount?: boolean
+  verifiedByCompany?: boolean
 }
 
 export interface AuthMeCustomer {
@@ -392,7 +400,7 @@ export interface AuthMeResponse {
 export interface ApiContractOperationSpec {
   id: string
   group: "auth" | "customer_portal" | "staff_admin" | "accounting" | "mobile_push"
-  method: "GET" | "POST" | "PUT" | "DELETE"
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
   path: string
   roles: ("public" | "authenticated" | "customer" | "staff" | "super_admin")[]
   requiresIdempotencyKey: boolean
@@ -643,5 +651,71 @@ export const MOBILE_API_CONTRACT_CATALOG: readonly ApiContractOperationSpec[] = 
     isFinancialDecision: false,
     tenantScoped: true,
     statusOnCurrentBranch: "verified_in_d1",
+  },
+  {
+    id: "portal.subAccounts.list",
+    group: "customer_portal",
+    method: "GET",
+    path: "/api/portal/sub-accounts",
+    roles: ["customer", "authenticated"],
+    requiresIdempotencyKey: false,
+    isFinancialDecision: false,
+    tenantScoped: true,
+    statusOnCurrentBranch: "verified_in_d1",
+  },
+  {
+    id: "portal.subAccounts.create",
+    group: "customer_portal",
+    method: "POST",
+    path: "/api/portal/sub-accounts",
+    roles: ["customer", "authenticated"],
+    requiresIdempotencyKey: true,
+    isFinancialDecision: false,
+    tenantScoped: true,
+    statusOnCurrentBranch: "verified_in_d1",
+  },
+  {
+    id: "portal.subAccounts.patch",
+    group: "customer_portal",
+    method: "PATCH",
+    path: "/api/portal/sub-accounts",
+    roles: ["customer", "authenticated"],
+    requiresIdempotencyKey: true,
+    isFinancialDecision: false,
+    tenantScoped: true,
+    statusOnCurrentBranch: "verified_in_d1",
+  },
+  {
+    id: "admin.whatsapp.summary",
+    group: "staff_admin",
+    method: "GET",
+    path: "/api/admin/whatsapp/conversations?summary=1",
+    roles: ["staff", "super_admin"],
+    requiresIdempotencyKey: false,
+    isFinancialDecision: false,
+    tenantScoped: false,
+    statusOnCurrentBranch: "production_accounting_branch",
+  },
+  {
+    id: "admin.mailbox.status",
+    group: "staff_admin",
+    method: "GET",
+    path: "/api/admin/mailbox?action=status",
+    roles: ["staff", "super_admin"],
+    requiresIdempotencyKey: false,
+    isFinancialDecision: false,
+    tenantScoped: true,
+    statusOnCurrentBranch: "production_accounting_branch",
+  },
+  {
+    id: "admin.externalQuotations.count",
+    group: "staff_admin",
+    method: "GET",
+    path: "/api/admin/external-quotations?count=1",
+    roles: ["staff", "super_admin"],
+    requiresIdempotencyKey: false,
+    isFinancialDecision: false,
+    tenantScoped: false,
+    statusOnCurrentBranch: "production_accounting_branch",
   },
 ] as const

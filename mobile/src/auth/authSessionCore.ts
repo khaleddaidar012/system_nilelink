@@ -50,6 +50,9 @@ export interface AuthenticatedSessionRecord {
   customerId: string | null
   companyName: string | null
   accountStatus: string | null
+  isSubAccount?: boolean
+  verifiedByCompany?: boolean
+  staffPermissions?: Record<string, unknown> | null
 }
 
 export type SignInOutcome =
@@ -212,6 +215,9 @@ export function extractSessionFromAuthMe(me: AuthMeResponse): AuthenticatedSessi
     customerId: me.customer?.id ?? null,
     companyName: me.customer?.companyName ?? null,
     accountStatus: me.customer?.accountStatus ?? null,
+    isSubAccount: Boolean(me.user.isSubAccount),
+    verifiedByCompany: Boolean(me.user.verifiedByCompany),
+    staffPermissions: me.user.staffPermissions ?? null,
   }
 }
 

@@ -46,6 +46,7 @@ export type AppRouteId =
   | "portal_company_info"
   | "portal_security"
   | "portal_communication_channels"
+  | "portal_sub_accounts"
   | "portal_delete_account"
   | "customer_home"
   | "staff_home"
@@ -56,6 +57,7 @@ export type AppRouteId =
   | "staff_customers"
   | "staff_create_quote"
   | "staff_accounting"
+  | "staff_permissions_access"
   | "staff_more"
   | "settings"
   | "diagnostics"
@@ -123,12 +125,29 @@ export function parseDeepLinkDestination(rawUrl: string): ParsedDeepLinkDestinat
   const lowerHead = head.toLowerCase()
 
   if (lowerHead === "admin" || lowerHead === "staff") {
+    const subTarget = second?.toLowerCase()
+    if (subTarget === "permissions" || subTarget === "access") {
+      return {
+        rawUrl: trimmed,
+        targetRoute: "staff_permissions_access",
+        entityType: "admin",
+        entityId: third,
+        requiredAudience: "staff",
+      }
+    }
     return {
       rawUrl: trimmed,
       targetRoute: "staff_home",
       entityType: "admin",
       entityId: third ?? second,
       requiredAudience: "staff",
+    }
+  }
+  if (lowerHead === "account" && second?.toLowerCase() === "sub-accounts") {
+    return {
+      rawUrl: trimmed,
+      targetRoute: "portal_sub_accounts",
+      requiredAudience: "customer",
     }
   }
   if (lowerHead === "accounting") {
@@ -296,7 +315,8 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "portal_account" ||
     route === "portal_company_info" ||
     route === "portal_security" ||
-    route === "portal_communication_channels"
+    route === "portal_communication_channels" ||
+    route === "portal_sub_accounts"
   ) {
     return isCustomerRole(role)
   }
@@ -317,6 +337,7 @@ export function canAccessRoute(route: AppRouteId, role: MobileUserRole | null): 
     route === "staff_customers" ||
     route === "staff_create_quote" ||
     route === "staff_accounting" ||
+    route === "staff_permissions_access" ||
     route === "staff_more"
   ) {
     return isStaffRole(role)

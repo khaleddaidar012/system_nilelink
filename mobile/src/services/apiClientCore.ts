@@ -12,9 +12,11 @@
 import { HEALTH_PROBE_ENDPOINT } from "../config/environmentCore"
 import type { SoundChoice } from "../notifications/soundConfig"
 import type { AppLocale } from "../i18n/translations"
+import { buildMobileOriginCompatibilityHeaders } from "../staff/teamPermissionsCore"
 import {
   AccountScopeGuard,
   buildDeterministicIdempotencyKey,
+  canonicalJson,
   classifyHttpError,
   classifyTransportError,
   type AuthMeResponse,
@@ -33,6 +35,7 @@ export class NileLinkHttpClient {
   protected readonly baseUrl: string
   protected readonly fetchImpl: typeof fetch
   protected readonly getAuthToken: () => Promise<string | null>
+  protected readonly isNativeClient: boolean
   readonly scopeGuard: AccountScopeGuard
 
   constructor(options: {
@@ -40,10 +43,13 @@ export class NileLinkHttpClient {
     fetchImpl?: typeof fetch
     getAuthToken?: () => Promise<string | null>
     scopeGuard?: AccountScopeGuard
+    /** MOB-043: True on native iOS/Android so non-GET writes attach approved Origin without altering Web CSRF. */
+    isNativeClient?: boolean
   }) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "")
     this.fetchImpl = options.fetchImpl ?? fetch
     this.getAuthToken = options.getAuthToken ?? (async () => null)
+    this.isNativeClient = options.isNativeClient ?? false
     this.scopeGuard = options.scopeGuard ?? new AccountScopeGuard()
   }
 
@@ -54,10 +60,16 @@ export class NileLinkHttpClient {
     isRetryAfterRefresh = false,
   ): Promise<T> {
     const token = await this.getAuthToken()
+    const originCompatHeaders = buildMobileOriginCompatibilityHeaders({
+      baseUrl: this.baseUrl,
+      method: init.method ?? "GET",
+      isNativeClient: this.isNativeClient,
+    })
     const headers: Record<string, string> = {
       accept: "application/json",
       ...(init.body ? { "content-type": "application/json" } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...originCompatHeaders,
     }
 
     if (meta.idempotencyPayload !== undefined) {
@@ -132,6 +144,10 @@ export class NileLinkHttpClient {
         userId: data.user.id,
         customerId: data.customer?.id ?? null,
         role: data.user.role,
+        isSubAccount: Boolean(data.user.isSubAccount),
+        permissionsHash: data.user.staffPermissions
+          ? canonicalJson(data.user.staffPermissions)
+          : "",
       })
     } else {
       this.scopeGuard.clearScope()
@@ -1753,6 +1769,116 @@ export class NileLinkHttpClient {
   /** MOB-040: Public unauthenticated Web Account Deletion URL (`/{locale}/delete-account`). */
   getPublicDeleteAccountUrl(locale: "ar" | "en"): string {
     return `${this.baseUrl}/${locale}/delete-account`
+  }
+
+  /** MOB-043: List employee sub-accounts for the main company account (`GET /api/portal/sub-accounts`). */
+  async listPortalSubAccounts(): Promise<{ success?: boolean; subAccounts?: Record<string, unknown>[] }> {
+    return this.execute<{ success?: boolean; subAccounts?: Record<string, unknown>[] }>(
+      "/api/portal/sub-accounts",
+      { method: "GET" },
+      { operation: "portal.subAccounts.list" },
+    )
+  }
+
+  /** MOB-043: Create a company employee sub-account (`POST /api/portal/sub-accounts`). Main company account only. */
+  async createPortalSubAccount(payload: {
+    firstName: string
+    lastName: string
+    email: string
+    phone?: string
+    jobTitle?: string
+    password: string
+    verifyNow?: boolean
+  }): Promise<{ success?: boolean; subAccount?: Record<string, unknown> }> {
+    if (this.scopeGuard.getScope()?.isSubAccount) {
+      throw new NileLinkApiError({
+        code: "forbidden",
+        httpStatus: 403,
+        serverMessage: "Only the main company account can manage employee sub-accounts",
+        retryable: false,
+        allowAutoRetry: false,
+        operation: "portal.subAccounts.create",
+      })
+    }
+    return this.execute<{ success?: boolean; subAccount?: Record<string, unknown> }>(
+      "/api/portal/sub-accounts",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      {
+        operation: "portal.subAccounts.create",
+        idempotencyPayload: { email: payload.email.trim().toLowerCase() },
+      },
+    )
+  }
+
+  /** MOB-043: Verify/unverify/activate/suspend/update a company employee sub-account (`PATCH /api/portal/sub-accounts`). */
+  async updatePortalSubAccount(payload: {
+    subAccountId: string
+    action: "verify" | "unverify" | "activate" | "suspend" | "update"
+    firstName?: string
+    lastName?: string
+    phone?: string
+    jobTitle?: string
+  }): Promise<{ success?: boolean; subAccount?: Record<string, unknown> }> {
+    if (this.scopeGuard.getScope()?.isSubAccount) {
+      throw new NileLinkApiError({
+        code: "forbidden",
+        httpStatus: 403,
+        serverMessage: "Only the main company account can manage employee sub-accounts",
+        retryable: false,
+        allowAutoRetry: false,
+        operation: "portal.subAccounts.patch",
+      })
+    }
+    return this.execute<{ success?: boolean; subAccount?: Record<string, unknown> }>(
+      "/api/portal/sub-accounts",
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+      {
+        operation: "portal.subAccounts.patch",
+        idempotencyPayload: payload,
+      },
+    )
+  }
+
+  /** MOB-043: Read-only Company WhatsApp inbox summary & membership probe (`GET /api/admin/whatsapp/conversations?summary=1`). */
+  async getWhatsAppInboxSummary(): Promise<{ connected?: number; unread?: number }> {
+    return this.execute<{ connected?: number; unread?: number }>(
+      "/api/admin/whatsapp/conversations?summary=1",
+      { method: "GET" },
+      { operation: "admin.whatsapp.summary" },
+    )
+  }
+
+  /** MOB-043: Read-only Employee Mailbox connection status (`GET /api/admin/mailbox?action=status`). */
+  async getMailboxStatus(): Promise<Record<string, unknown>> {
+    return this.execute<Record<string, unknown>>(
+      "/api/admin/mailbox?action=status",
+      { method: "GET" },
+      { operation: "admin.mailbox.status" },
+    )
+  }
+
+  /** MOB-043: Read-only External Quotations per-staff unseen counter (`GET /api/admin/external-quotations?count=1`). */
+  async getExternalQuotationsCount(): Promise<{ unread?: number }> {
+    return this.execute<{ unread?: number }>(
+      "/api/admin/external-quotations?count=1",
+      { method: "GET" },
+      { operation: "admin.externalQuotations.count" },
+    )
+  }
+
+  /** MOB-043: Read-only Staff list for permission auditing (`GET /api/admin/staff`). */
+  async getAdminStaffList(): Promise<{ success?: boolean; staff?: Record<string, unknown>[]; totalCount?: number }> {
+    return this.execute<{ success?: boolean; staff?: Record<string, unknown>[]; totalCount?: number }>(
+      "/api/admin/staff",
+      { method: "GET" },
+      { operation: "admin.staff.list" },
+    )
   }
 
   /** Read-only public probe used by MOB-001 diagnostics without user credentials. */

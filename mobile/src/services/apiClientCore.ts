@@ -2246,6 +2246,63 @@ export class NileLinkHttpClient {
     return `${this.baseUrl}/api/admin/mailbox?${query.toString()}`
   }
 
+  /**
+   * MOB-053: Send new email, quick reply, full reply, or Reply All (`POST /api/admin/mailbox` `{ action: "send" }`).
+   * Strictly single-attempt with a stable UUID `requestId` — NEVER auto-retries on ambiguous/uncertain
+   * network or server errors so outgoing customer emails can never be duplicated!
+   */
+  async sendMailboxEmail(payload: {
+    requestId: string
+    to: string[]
+    cc: string[]
+    subject: string
+    text: string
+    quote?: string
+    includeSignature: boolean
+    includePersonal?: boolean
+    locale: "ar" | "en"
+    reply?: { folder: string; uid: number; uidValidity: string }
+    attachments: { name: string; contentType: string; base64: string }[]
+  }): Promise<{
+    success?: boolean
+    accepted?: boolean
+    partialDelivery?: boolean
+    sentCopySaved?: boolean
+    sentBody?: { text: string; html?: string }
+  }> {
+    return this.execute<{
+      success?: boolean
+      accepted?: boolean
+      partialDelivery?: boolean
+      sentCopySaved?: boolean
+      sentBody?: { text: string; html?: string }
+    }>(
+      "/api/admin/mailbox",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          action: "send",
+          requestId: payload.requestId,
+          to: payload.to,
+          cc: payload.cc,
+          subject: payload.subject,
+          text: payload.text,
+          ...(payload.quote ? { quote: payload.quote } : {}),
+          includeSignature: payload.includeSignature,
+          includePersonal: Boolean(payload.includePersonal),
+          locale: payload.locale,
+          ...(payload.reply ? { reply: payload.reply } : {}),
+          attachments: payload.attachments,
+        }),
+      },
+      {
+        operation: "admin.mailbox.send",
+        isFinancialDecision: true,
+        skipSessionRefresh: true,
+      },
+    )
+  }
+
   /** MOB-043: Read-only External Quotations per-staff unseen counter (`GET /api/admin/external-quotations?count=1`). */
   async getExternalQuotationsCount(): Promise<{ unread?: number }> {
     return this.execute<{ unread?: number }>(

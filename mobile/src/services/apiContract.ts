@@ -873,6 +873,17 @@ export const MOBILE_API_CONTRACT_CATALOG: readonly ApiContractOperationSpec[] = 
     statusOnCurrentBranch: "production_accounting_branch",
   },
   {
+    id: "admin.mailbox.send",
+    group: "staff_admin",
+    method: "POST",
+    path: "/api/admin/mailbox",
+    roles: ["staff", "super_admin"],
+    requiresIdempotencyKey: true,
+    isFinancialDecision: true,
+    tenantScoped: true,
+    statusOnCurrentBranch: "production_accounting_branch",
+  },
+  {
     id: "admin.externalQuotations.count",
     group: "staff_admin",
     method: "GET",

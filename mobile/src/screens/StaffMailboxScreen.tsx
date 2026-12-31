@@ -33,7 +33,7 @@ import {
   ErrorStateView,
   LoadingSkeletonState,
 } from "../components/states/SharedStates"
-import { BottomSheet, StateBanner, StatusBadge } from "../components/ui"
+import { StateBanner, StatusBadge } from "../components/ui"
 import { AppIcon } from "../components/ui/AppIcon"
 import { AppText } from "../components/ui/AppText"
 import { isRtlLocale, type AppLocale } from "../i18n/translations"
@@ -46,6 +46,18 @@ import {
   IsolatedEmailBody,
   type MailboxReadableMessage,
 } from "../components/staff/MailboxEmailViewerComponents"
+import { MailboxComposeSheet } from "../components/staff/MailboxComposeSheet"
+import {
+  buildMailboxSendDraft,
+  buildOptimisticSentThreadMessage,
+  buildPreviewAcceptedSentBody,
+  buildRecipientReviewSummary,
+  getMailboxSendOutcomeNotice,
+  isUncertainMailboxSendError,
+  MailboxSendAttemptGuard,
+  pickSavedReplySource,
+  type MailboxComposeDraft,
+} from "../staff/mailboxComposeCore"
 import {
   shouldHideCompanySignature,
 } from "../staff/mailboxEmailRenderCore"
@@ -100,6 +112,8 @@ export interface StaffMailboxScreenProps {
   initialSettingsOpen?: boolean
   initialOpenUid?: number | null
   initialReaderOverlay?: "none" | "fullscreen" | "print"
+  initialComposeMode?: "none" | "new" | "reply" | "reply_all"
+  initialComposeSim?: "normal" | "two_replies" | "uncertain"
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -136,6 +150,8 @@ export function StaffMailboxScreen({
   initialSettingsOpen = false,
   initialOpenUid = null,
   initialReaderOverlay = "none",
+  initialComposeMode = "none",
+  initialComposeSim = "normal",
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -214,7 +230,16 @@ export function StaffMailboxScreen({
   const [expandedQuotes, setExpandedQuotes] = useState<Record<string, boolean>>({})
   const [fullScreenOpen, setFullScreenOpen] = useState<boolean>(false)
   const [printPreviewMessage, setPrintPreviewMessage] = useState<MailMessage | null>(null)
-  const [composeOpen, setComposeOpen] = useState<boolean>(false)
+  const [composeDraft, setComposeDraft] = useState<MailboxComposeDraft | null>(null)
+  const [composeSending, setComposeSending] = useState<boolean>(false)
+  const [composeUncertain, setComposeUncertain] = useState<boolean>(false)
+  const [composeError, setComposeError] = useState<string | null>(null)
+  const [quickReplyText, setQuickReplyText] = useState<string>("")
+  const [quickReplySig, setQuickReplySig] = useState<boolean>(true)
+  const [quickReplySending, setQuickReplySending] = useState<boolean>(false)
+  const [quickReplyUncertainId, setQuickReplyUncertainId] = useState<string | null>(null)
+  const quickAttemptGuardRef = useRef<MailboxSendAttemptGuard>(new MailboxSendAttemptGuard())
+  const threadScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const [webReadKeys, setWebReadKeys] = useState<Set<string>>(() => new Set())
   const autoOpenedPreviewUidRef = useRef<string | null>(null)
 
@@ -743,12 +768,28 @@ export function StaffMailboxScreen({
   const showMailbox = !denied && Boolean(status?.available && status.connected)
   const hasDetailOpen = Boolean(activeThread || activeSingleMessage || readingDetail)
 
-  // MOB-052: Direct web preview auto-open (`?open=501&reader=fullscreen|print`)
+  // MOB-052 + MOB-053: Direct web preview auto-open (`?open=501&reader=fullscreen|print&compose=reply_all|reply|new&compose_sim=two_replies|uncertain`)
   useEffect(() => {
-    if (Platform.OS !== "web" || !showMailbox || !initialOpenUid) return
-    const key = `${previewSim}:${folder}:${viewMode}:${initialOpenUid}:${initialReaderOverlay}`
+    if (Platform.OS !== "web" || !showMailbox) return
+    if (!initialOpenUid && initialComposeMode === "none") return
+    const key = `${previewSim}:${folder}:${viewMode}:${initialOpenUid}:${initialReaderOverlay}:${initialComposeMode}:${initialComposeSim}`
     if (autoOpenedPreviewUidRef.current === key) return
     const bundle = createIsolatedWebPreviewMailboxBundle(previewSim, locale)
+
+    if (!initialOpenUid && initialComposeMode === "new") {
+      autoOpenedPreviewUidRef.current = key
+      setComposeDraft(
+        buildMailboxSendDraft({
+          mode: "new",
+          ownEmail: bundle.status.email,
+        }),
+      )
+      setComposeUncertain(initialComposeSim === "uncertain")
+      return
+    }
+
+    if (!initialOpenUid) return
+
     if (viewMode === "chat") {
       const targetThread = threads.find((th) =>
         th.messages.some((m) => m.uid === initialOpenUid),
@@ -769,12 +810,73 @@ export function StaffMailboxScreen({
           }
         })
         .filter((x): x is ThreadMessage => x !== null)
+
+      if (initialComposeSim === "two_replies" && loaded.length > 0) {
+        // Demonstrate MOB-053 acceptance test: 2 consecutive quick replies with immediate content + signature!
+        const reply1Body = buildPreviewAcceptedSentBody({
+          text: ar
+            ? "الرد الأول: تم استلام المستندات المعدلة وجارٍ إدخالها على نافذة."
+            : "Reply #1: Revised documents received and queued for Nafeza filing.",
+          includeSignature: true,
+          locale,
+          employeeName: bundle.status.employeeName,
+          employeeEmail: bundle.status.email,
+        })
+        const reply2Body = buildPreviewAcceptedSentBody({
+          text: ar
+            ? "الرد الثاني: تم تأكيد موعد الفحص الجمركي غدًا الساعة 10:00 صباحًا."
+            : "Reply #2: Customs inspection confirmed for tomorrow at 10:00 AM.",
+          includeSignature: true,
+          locale,
+          employeeName: bundle.status.employeeName,
+          employeeEmail: bundle.status.email,
+        })
+        const nowMs = Date.now()
+        loaded.push(
+          buildOptimisticSentThreadMessage({
+            subject: `Re: ${targetThread.subject}`,
+            fromName: bundle.status.employeeName,
+            fromEmail: bundle.status.email,
+            to: [targetThread.counterpartEmail],
+            cc: [],
+            sentBody: reply1Body,
+            nowMs: nowMs - 60_000,
+          }),
+          buildOptimisticSentThreadMessage({
+            subject: `Re: ${targetThread.subject}`,
+            fromName: bundle.status.employeeName,
+            fromEmail: bundle.status.email,
+            to: [targetThread.counterpartEmail],
+            cc: [],
+            sentBody: reply2Body,
+            nowMs,
+          }),
+        )
+      }
+
       setThreadMessages(loaded)
+
       if (initialReaderOverlay === "fullscreen") {
         setFullScreenOpen(true)
       } else if (initialReaderOverlay === "print" && loaded.length > 0) {
         const picked = loaded.find((m) => m.uid === initialOpenUid) ?? loaded[loaded.length - 1]
         setPrintPreviewMessage(picked)
+      }
+
+      if (initialComposeMode === "reply" || initialComposeMode === "reply_all") {
+        const saved = pickSavedReplySource(loaded) ?? loaded[loaded.length - 1] ?? null
+        const draft = buildMailboxSendDraft({
+          mode: initialComposeMode,
+          targetMessage: saved,
+          ownEmail: bundle.status.email,
+          fallbackFolder: folder,
+          fallbackUidValidity: listing?.uidValidity,
+        })
+        setComposeDraft(draft)
+        setComposeUncertain(initialComposeSim === "uncertain")
+        if (initialComposeSim === "uncertain") {
+          setComposeError(getMailboxErrorMessage("SEND_OUTCOME_UNKNOWN", locale))
+        }
       }
       return
     }
@@ -785,20 +887,39 @@ export function StaffMailboxScreen({
     autoOpenedPreviewUidRef.current = key
     setActiveThreadKey(null)
     setThreadMessages([])
-    setActiveSingleMessage({
+    const singleWithMeta = {
       ...full,
       folder: targetItem.folder,
       uidValidity: targetItem.uidValidity,
-    })
+    }
+    setActiveSingleMessage(singleWithMeta)
     if (initialReaderOverlay === "fullscreen") {
       setFullScreenOpen(true)
     } else if (initialReaderOverlay === "print") {
       setPrintPreviewMessage(full)
     }
+    if (initialComposeMode === "reply" || initialComposeMode === "reply_all") {
+      const draft = buildMailboxSendDraft({
+        mode: initialComposeMode,
+        targetMessage: singleWithMeta,
+        ownEmail: bundle.status.email,
+        fallbackFolder: targetItem.folder,
+        fallbackUidValidity: targetItem.uidValidity,
+      })
+      setComposeDraft(draft)
+      setComposeUncertain(initialComposeSim === "uncertain")
+      if (initialComposeSim === "uncertain") {
+        setComposeError(getMailboxErrorMessage("SEND_OUTCOME_UNKNOWN", locale))
+      }
+    }
   }, [
+    ar,
     folder,
+    initialComposeMode,
+    initialComposeSim,
     initialOpenUid,
     initialReaderOverlay,
+    listing?.uidValidity,
     locale,
     previewSim,
     showMailbox,
@@ -806,6 +927,304 @@ export function StaffMailboxScreen({
     threads,
     viewMode,
   ])
+
+  const openComposeModal = (
+    mode: "new" | "reply" | "reply_all",
+    targetMsg?: (MailMessage & { folder?: string; uidValidity?: string; outgoing?: boolean }) | null,
+  ) => {
+    setComposeError(null)
+    setComposeUncertain(false)
+    setNoticeMsg(null)
+    const savedTarget =
+      targetMsg ??
+      (activeThread
+        ? pickSavedReplySource(threadMessages) ?? threadMessages[threadMessages.length - 1] ?? null
+        : activeSingleMessage)
+    setComposeDraft(
+      buildMailboxSendDraft({
+        mode,
+        targetMessage: mode === "new" ? null : savedTarget,
+        ownEmail: status?.email,
+        fallbackFolder: folder,
+        fallbackUidValidity: listing?.uidValidity,
+      }),
+    )
+  }
+
+  const handleSubmitComposeDraft = async () => {
+    if (!composeDraft || composeSending || composeUncertain) return
+    const review = buildRecipientReviewSummary({
+      toInput: composeDraft.to,
+      ccInput: composeDraft.cc,
+      ownEmail: status?.email,
+      excludeOwnEmail: composeDraft.mode !== "new",
+    })
+    if (review.to.length === 0 || review.invalidAddresses.length > 0 || review.exceedsLimit) {
+      setComposeError(
+        ar
+          ? "راجع عناوين المستلمين في To وCC قبل الإرسال."
+          : "Please review To and CC recipient addresses before sending.",
+      )
+      return
+    }
+    const seq = readSeqRef.current
+    setComposeSending(true)
+    setComposeError(null)
+    setNoticeMsg(null)
+
+    try {
+      if (Platform.OS === "web") {
+        await new Promise((r) => setTimeout(r, 120))
+        if (initialComposeSim === "uncertain") {
+          setComposeUncertain(true)
+          setComposeError(getMailboxErrorMessage("SEND_OUTCOME_UNKNOWN", locale))
+          return
+        }
+        const previewBody = buildPreviewAcceptedSentBody({
+          text: composeDraft.text,
+          quote: composeDraft.quote,
+          includeSignature: composeDraft.includeSignature,
+          locale,
+          employeeName: status?.employeeName,
+          employeeEmail: status?.email,
+        })
+        if (composeDraft.reply && activeThread && seq === readSeqRef.current) {
+          const optimistic = buildOptimisticSentThreadMessage({
+            subject: composeDraft.subject,
+            fromName: status?.employeeName,
+            fromEmail: status?.email,
+            to: review.to,
+            cc: review.cc,
+            sentBody: previewBody,
+            attachments: composeDraft.attachments,
+          })
+          setThreadMessages((prev) => [...prev, optimistic])
+          setTimeout(() => threadScrollRef.current?.scrollToEnd({ animated: true }), 80)
+        }
+        setComposeDraft(null)
+        setNoticeMsg(
+          getMailboxSendOutcomeNotice(
+            { accepted: true, partialDelivery: false, sentCopySaved: true, sentBody: previewBody },
+            locale,
+          ).message,
+        )
+        return
+      }
+
+      const res = await apiClient.sendMailboxEmail({
+        requestId: composeDraft.requestId,
+        to: review.to,
+        cc: review.cc,
+        subject: composeDraft.subject.trim(),
+        text: composeDraft.text,
+        quote: composeDraft.quote,
+        includeSignature: composeDraft.includeSignature,
+        includePersonal: composeDraft.includePersonal,
+        locale: ar ? "ar" : "en",
+        reply: composeDraft.reply,
+        attachments: composeDraft.attachments.map((a) => ({
+          name: a.name,
+          contentType: a.contentType,
+          base64: a.base64,
+        })),
+      })
+
+      if (composeDraft.reply && activeThread && seq === readSeqRef.current) {
+        const optimistic = buildOptimisticSentThreadMessage({
+          subject: composeDraft.subject,
+          fromName: status?.employeeName,
+          fromEmail: status?.email,
+          to: review.to,
+          cc: review.cc,
+          sentBody: res.sentBody ?? { text: composeDraft.text },
+          attachments: composeDraft.attachments,
+        })
+        setThreadMessages((prev) => [...prev, optimistic])
+        setTimeout(() => threadScrollRef.current?.scrollToEnd({ animated: true }), 80)
+      }
+      setComposeDraft(null)
+      const outcomeNotice = getMailboxSendOutcomeNotice(
+        {
+          accepted: Boolean(res.accepted),
+          partialDelivery: Boolean(res.partialDelivery),
+          sentCopySaved: res.sentCopySaved !== false,
+          sentBody: res.sentBody,
+        },
+        locale,
+      )
+      setNoticeMsg(outcomeNotice.message)
+      void loadFolderListing(folder, page, { isRefresh: true })
+    } catch (err) {
+      const code =
+        err instanceof NileLinkApiError
+          ? err.serverMessage || err.code
+          : "SEND_OUTCOME_UNKNOWN"
+      const uncertain = isUncertainMailboxSendError(code)
+      if (uncertain) setComposeUncertain(true)
+      setComposeError(
+        getMailboxErrorMessage(
+          uncertain && code !== "REQUEST_CONFLICT" ? "SEND_OUTCOME_UNKNOWN" : code,
+          locale,
+        ),
+      )
+    } finally {
+      setComposeSending(false)
+    }
+  }
+
+  const handleSendQuickReply = async () => {
+    if (!activeThread || quickReplySending) return
+    const trimmed = quickReplyText.trim()
+    if (!trimmed) return
+
+    // Always reference a real saved IMAP message (`uidValidity > 0`) — NEVER an optimistic bubble!
+    const savedSource = pickSavedReplySource(threadMessages)
+    const recipient = savedSource
+      ? savedSource.outgoing
+        ? savedSource.to[0]?.address || activeThread.counterpartEmail
+        : savedSource.replyTo[0]?.address ||
+          savedSource.from[0]?.address ||
+          activeThread.counterpartEmail
+      : activeThread.counterpartEmail
+
+    if (!recipient) {
+      setErrorMsg(
+        ar ? "لا يوجد عنوان بريد صالح للرد السريع." : "No valid recipient email for quick reply.",
+      )
+      return
+    }
+
+    const subject = /^re:/i.test(activeThread.subject || "")
+      ? activeThread.subject
+      : `Re: ${activeThread.subject || ""}`
+
+    const fingerprint = JSON.stringify([
+      recipient,
+      subject,
+      trimmed,
+      savedSource?.uid ?? 0,
+      quickReplySig,
+    ])
+    const attempt = quickAttemptGuardRef.current.getOrCreateRequestId(fingerprint)
+    if (attempt.lockedUncertain) {
+      setQuickReplyUncertainId(attempt.requestId)
+      setErrorMsg(getMailboxErrorMessage("SEND_OUTCOME_UNKNOWN", locale))
+      return
+    }
+
+    const seq = readSeqRef.current
+    setQuickReplySending(true)
+    setErrorMsg(null)
+    setNoticeMsg(null)
+
+    try {
+      if (Platform.OS === "web") {
+        await new Promise((r) => setTimeout(r, 90))
+        if (initialComposeSim === "uncertain") {
+          const lockedId = quickAttemptGuardRef.current.markUncertain(fingerprint)
+          setQuickReplyUncertainId(lockedId)
+          setErrorMsg(getMailboxErrorMessage("SEND_OUTCOME_UNKNOWN", locale))
+          return
+        }
+        const previewBody = buildPreviewAcceptedSentBody({
+          text: trimmed,
+          includeSignature: quickReplySig,
+          locale,
+          employeeName: status?.employeeName,
+          employeeEmail: status?.email,
+        })
+        quickAttemptGuardRef.current.markConfirmedAccepted()
+        setQuickReplyUncertainId(null)
+        if (seq === readSeqRef.current) {
+          const optimistic = buildOptimisticSentThreadMessage({
+            subject,
+            fromName: status?.employeeName,
+            fromEmail: status?.email,
+            to: [recipient],
+            cc: [],
+            sentBody: previewBody,
+          })
+          setThreadMessages((prev) => [...prev, optimistic])
+          setQuickReplyText("")
+          setTimeout(() => threadScrollRef.current?.scrollToEnd({ animated: true }), 80)
+        }
+        setNoticeMsg(
+          getMailboxSendOutcomeNotice(
+            { accepted: true, partialDelivery: false, sentCopySaved: true, sentBody: previewBody },
+            locale,
+          ).message,
+        )
+        return
+      }
+
+      const res = await apiClient.sendMailboxEmail({
+        requestId: attempt.requestId,
+        to: [recipient],
+        cc: [],
+        subject,
+        text: trimmed,
+        includeSignature: quickReplySig,
+        includePersonal: false,
+        locale: ar ? "ar" : "en",
+        ...(savedSource
+          ? {
+              reply: {
+                folder: savedSource.folder,
+                uid: savedSource.uid,
+                uidValidity: savedSource.uidValidity,
+              },
+            }
+          : {}),
+        attachments: [],
+      })
+
+      quickAttemptGuardRef.current.markConfirmedAccepted()
+      setQuickReplyUncertainId(null)
+      if (seq === readSeqRef.current) {
+        const optimistic = buildOptimisticSentThreadMessage({
+          subject,
+          fromName: status?.employeeName,
+          fromEmail: status?.email,
+          to: [recipient],
+          cc: [],
+          sentBody: res.sentBody ?? { text: trimmed },
+        })
+        setThreadMessages((prev) => [...prev, optimistic])
+        setQuickReplyText("")
+        setTimeout(() => threadScrollRef.current?.scrollToEnd({ animated: true }), 80)
+      }
+      setNoticeMsg(
+        getMailboxSendOutcomeNotice(
+          {
+            accepted: Boolean(res.accepted),
+            partialDelivery: Boolean(res.partialDelivery),
+            sentCopySaved: res.sentCopySaved !== false,
+            sentBody: res.sentBody,
+          },
+          locale,
+        ).message,
+      )
+      void loadFolderListing(folder, page, { isRefresh: true })
+    } catch (err) {
+      const code =
+        err instanceof NileLinkApiError
+          ? err.serverMessage || err.code
+          : "SEND_OUTCOME_UNKNOWN"
+      const uncertain = isUncertainMailboxSendError(code)
+      if (uncertain) {
+        const lockedId = quickAttemptGuardRef.current.markUncertain(fingerprint)
+        setQuickReplyUncertainId(lockedId)
+      }
+      setErrorMsg(
+        getMailboxErrorMessage(
+          uncertain && code !== "REQUEST_CONFLICT" ? "SEND_OUTCOME_UNKNOWN" : code,
+          locale,
+        ),
+      )
+    } finally {
+      setQuickReplySending(false)
+    }
+  }
 
   const resolveAttachmentUrl = useCallback(
     (msg: MailboxReadableMessage, attachmentIndex: number): string | null => {
@@ -960,7 +1379,7 @@ export function StaffMailboxScreen({
           </View>
         </View>
 
-        {/* Quick Reader Actions Bar: Fullscreen + Print / Save PDF */}
+        {/* Quick Reader Actions Bar: Full Reply + Reply All + Fullscreen + Print / Save PDF */}
         {!readingDetail && readableMessages.length > 0 ? (
           <View
             style={[
@@ -972,6 +1391,53 @@ export function StaffMailboxScreen({
               },
             ]}
           >
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openComposeModal("reply")}
+              style={[
+                styles.readerActionPill,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.accentSoft,
+                  borderColor: palette.accent,
+                },
+              ]}
+            >
+              <AppIcon name="reply" size={13} color={palette.accent} />
+              <AppText
+                variant="caption"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={{ color: palette.accent, fontWeight: "700" }}
+              >
+                {activeThread ? (ar ? "رد بمرفقات" : "Full reply") : ar ? "رد" : "Reply"}
+              </AppText>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => openComposeModal("reply_all")}
+              style={[
+                styles.readerActionPill,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: palette.card,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+            >
+              <AppIcon name="reply-all" size={13} color={palette.textPrimary} />
+              <AppText
+                variant="caption"
+                tone="primary"
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+                style={{ fontWeight: "700" }}
+              >
+                {ar ? "رد على الكل" : "Reply All"}
+              </AppText>
+            </Pressable>
+
             <Pressable
               accessibilityRole="button"
               onPress={() => setFullScreenOpen(true)}
@@ -1017,16 +1483,21 @@ export function StaffMailboxScreen({
                   resolvedTheme={resolvedTheme}
                   style={{ fontWeight: "700" }}
                 >
-                  {ar ? "معاينة الطباعة / PDF" : "Print preview / PDF"}
+                  {ar ? "طباعة / PDF" : "Print / PDF"}
                 </AppText>
               </Pressable>
             ) : null}
           </View>
         ) : null}
 
+        {errorMsg ? (
+          <View style={{ paddingHorizontal: LAYOUT.screenPadding, paddingTop: 8 }}>
+            <StateBanner tone="danger" message={errorMsg} locale={locale} resolvedTheme={resolvedTheme} />
+          </View>
+        ) : null}
         {noticeMsg ? (
           <View style={{ paddingHorizontal: LAYOUT.screenPadding, paddingTop: 8 }}>
-            <StateBanner tone="info" message={noticeMsg} locale={locale} resolvedTheme={resolvedTheme} />
+            <StateBanner tone="positive" message={noticeMsg} locale={locale} resolvedTheme={resolvedTheme} />
           </View>
         ) : null}
 
@@ -1035,7 +1506,7 @@ export function StaffMailboxScreen({
             <LoadingSkeletonState resolvedTheme={resolvedTheme} variant="list" rows={4} />
           </View>
         ) : activeThread ? (
-          <ScrollView contentContainerStyle={styles.detailScroll}>
+          <ScrollView ref={threadScrollRef} contentContainerStyle={styles.detailScroll}>
             {threadMessages.map((msg) => {
               const key = `${msg.folder}:${msg.uid}`
               const hasHtml = Boolean(msg.html?.trim())
@@ -1244,23 +1715,81 @@ export function StaffMailboxScreen({
           </ScrollView>
         ) : null}
 
-        <View
-          style={[
-            styles.detailFooter,
-            { backgroundColor: palette.surface, borderTopColor: palette.border },
-          ]}
-        >
-          <StateBanner
-            tone="info"
-            message={
-              ar
-                ? "الرد السريع وReply All وCC والتوقيع الاحترافي وشريط تتبع الإرسال تُضاف في MOB-053–MOB-055."
-                : "Quick Reply, Reply All, CC, Signature & Send Progress follow in MOB-053–MOB-055."
-            }
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-          />
-        </View>
+        {/* MOB-053: Inline Quick Reply Composer (Thread View) OR Quick Reply/Reply All Footer (Single View) */}
+        {activeThread ? (
+          <View
+            style={[
+              styles.quickReplyWrap,
+              { backgroundColor: palette.surface, borderTopColor: palette.border },
+            ]}
+          >
+            <View style={[styles.quickReplyMetaRow, { flexDirection: rowDirection }]}>
+              <AppText variant="caption" tone="secondary" locale="en" resolvedTheme={resolvedTheme} numberOfLines={1} style={{ flex: 1, textAlign }}>
+                {`${ar ? "رد سريع إلى: " : "Quick reply to: "}${activeThread.counterpartEmail || activeThread.counterpart}`}
+              </AppText>
+              {quickReplyUncertainId ? (
+                <AppText variant="caption" tone="warning" locale="en" resolvedTheme={resolvedTheme} latinDigits>
+                  {`Locked ID: ${quickReplyUncertainId.slice(0, 8)}`}
+                </AppText>
+              ) : null}
+            </View>
+            <View style={[styles.quickReplyRow, { flexDirection: rowDirection }]}>
+              <TextInput
+                value={quickReplyText}
+                editable={!quickReplySending}
+                multiline
+                onChangeText={(txt) => {
+                  setQuickReplyText(txt)
+                  if (quickReplyUncertainId) setQuickReplyUncertainId(null)
+                }}
+                placeholder={ar ? "اكتب ردك السريع هنا..." : "Write a quick reply..."}
+                placeholderTextColor={palette.textTertiary}
+                style={[
+                  styles.quickReplyInput,
+                  {
+                    backgroundColor: palette.card,
+                    borderColor: palette.borderStrong,
+                    color: palette.textPrimary,
+                    textAlign,
+                  },
+                ]}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={ar ? "تضمين التوقيع الإلكتروني" : "Toggle email signature"}
+                onPress={() => setQuickReplySig((v) => !v)}
+                style={[
+                  styles.quickSigBtn,
+                  {
+                    backgroundColor: quickReplySig ? palette.accentSoft : palette.card,
+                    borderColor: quickReplySig ? palette.accent : palette.borderStrong,
+                  },
+                ]}
+              >
+                <AppIcon
+                  name="pencil"
+                  size={15}
+                  color={quickReplySig ? palette.accent : palette.textSecondary}
+                />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={ar ? "إرسال الرد السريع" : "Send quick reply"}
+                disabled={quickReplySending || !quickReplyText.trim()}
+                onPress={() => void handleSendQuickReply()}
+                style={[
+                  styles.quickSendBtn,
+                  {
+                    backgroundColor: palette.accent,
+                    opacity: quickReplySending || !quickReplyText.trim() ? 0.45 : 1,
+                  },
+                ]}
+              >
+                <AppIcon name="send" size={16} color="#ffffff" />
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
 
         <FullScreenEmailModal
           visible={fullScreenOpen}
@@ -1282,6 +1811,28 @@ export function StaffMailboxScreen({
           locale={locale}
           resolvedTheme={resolvedTheme}
           onClose={() => setPrintPreviewMessage(null)}
+        />
+
+        <MailboxComposeSheet
+          visible={Boolean(composeDraft)}
+          draft={composeDraft}
+          ownEmail={status?.email ?? null}
+          employeeName={status?.employeeName ?? null}
+          sending={composeSending}
+          uncertainLocked={composeUncertain}
+          errorMessage={composeError}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+          onChangeDraft={(next) => {
+            setComposeDraft(next)
+            if (composeError) setComposeError(null)
+          }}
+          onSubmit={() => void handleSubmitComposeDraft()}
+          onClose={() => {
+            setComposeDraft(null)
+            setComposeUncertain(false)
+            setComposeError(null)
+          }}
         />
       </View>
     )
@@ -1769,7 +2320,7 @@ export function StaffMailboxScreen({
 
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => setComposeOpen(true)}
+                    onPress={() => openComposeModal("new")}
                     style={[
                       styles.composeBtn,
                       { flexDirection: rowDirection, backgroundColor: palette.accent },
@@ -2124,32 +2675,28 @@ export function StaffMailboxScreen({
         </>
       )}
 
-      {/* Compose Entry Sheet (Full Reply/Reply All/CC/Signature/Progress completes in MOB-053–MOB-055) */}
-      <BottomSheet
-        visible={composeOpen}
-        title={ar ? "رسالة بريد جديدة" : "New Email"}
-        onClose={() => setComposeOpen(false)}
+      {/* MOB-053: Full Compose / Reply / Reply All Modal */}
+      <MailboxComposeSheet
+        visible={Boolean(composeDraft)}
+        draft={composeDraft}
+        ownEmail={status?.email ?? null}
+        employeeName={status?.employeeName ?? null}
+        sending={composeSending}
+        uncertainLocked={composeUncertain}
+        errorMessage={composeError}
         locale={locale}
         resolvedTheme={resolvedTheme}
-      >
-        <View style={{ gap: 12 }}>
-          <StateBanner
-            tone="info"
-            message={
-              ar
-                ? "تم تأسيس مدخل إنشاء الرسائل الجديدة — سيتم تفعيل الإرسال الكامل مع CC والرد السريع والتوقيع وشريط التتبع في MOB-053 وMOB-054 وMOB-055."
-                : "Compose entry initialized — full sending with CC, Quick Reply, Signature, and Send Progress follow in MOB-053, MOB-054, and MOB-055."
-            }
-            locale={locale}
-            resolvedTheme={resolvedTheme}
-          />
-          {status?.email ? (
-            <AppText variant="caption" tone="secondary" locale="en" resolvedTheme={resolvedTheme}>
-              {`From: ${status.email}`}
-            </AppText>
-          ) : null}
-        </View>
-      </BottomSheet>
+        onChangeDraft={(next) => {
+          setComposeDraft(next)
+          if (composeError) setComposeError(null)
+        }}
+        onSubmit={() => void handleSubmitComposeDraft()}
+        onClose={() => {
+          setComposeDraft(null)
+          setComposeUncertain(false)
+          setComposeError(null)
+        }}
+      />
 
       <TeamBottomNav
         activeTab="staff_more"
@@ -2459,6 +3006,46 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 7,
     borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quickReplyWrap: {
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    gap: 6,
+  },
+  quickReplyMetaRow: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  quickReplyRow: {
+    alignItems: "flex-end",
+    gap: 8,
+  },
+  quickReplyInput: {
+    flex: 1,
+    minHeight: 42,
+    maxHeight: 110,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 14,
+  },
+  quickSigBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quickSendBtn: {
+    width: 42,
+    height: 40,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
   },

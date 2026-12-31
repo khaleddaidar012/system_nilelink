@@ -702,6 +702,8 @@ export default function App() {
   const [previewMailboxSettings, setPreviewMailboxSettings] = useState<boolean>(false)
   const [previewMailboxOpenUid, setPreviewMailboxOpenUid] = useState<number | null>(null)
   const [previewMailboxReader, setPreviewMailboxReader] = useState<"none" | "fullscreen" | "print">("none")
+  const [previewMailboxCompose, setPreviewMailboxCompose] = useState<"none" | "new" | "reply" | "reply_all">("none")
+  const [previewMailboxComposeSim, setPreviewMailboxComposeSim] = useState<"normal" | "two_replies" | "uncertain">("normal")
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
   const [activeTeamManageRequestId, setActiveTeamManageRequestId] =
@@ -1229,6 +1231,8 @@ export default function App() {
         const settingsParam = params?.get("settings")
         const openParam = params?.get("open")
         const readerParam = params?.get("reader")
+        const composeParam = params?.get("compose")
+        const composeSimParam = params?.get("compose_sim")
         setPreviewMailboxSim(resolvedSim)
         setPreviewMailboxFolder(folderParam && folderParam.trim() ? folderParam.trim() : "INBOX")
         setPreviewMailboxMode(modeParam === "single" ? "single" : "chat")
@@ -1236,6 +1240,16 @@ export default function App() {
         setPreviewMailboxOpenUid(openParam && /^\d+$/.test(openParam.trim()) ? Number(openParam.trim()) : null)
         setPreviewMailboxReader(
           readerParam === "fullscreen" || readerParam === "print" ? readerParam : "none",
+        )
+        setPreviewMailboxCompose(
+          composeParam === "new" || composeParam === "reply" || composeParam === "reply_all"
+            ? composeParam
+            : "none",
+        )
+        setPreviewMailboxComposeSim(
+          composeSimParam === "two_replies" || composeSimParam === "uncertain"
+            ? composeSimParam
+            : "normal",
         )
         setMailboxReturnRoute("staff_home")
         setDeniedReason(null)
@@ -4284,6 +4298,8 @@ export default function App() {
             setPreviewMailboxSettings(false)
             setPreviewMailboxOpenUid(null)
             setPreviewMailboxReader("none")
+            setPreviewMailboxCompose("none")
+            setPreviewMailboxComposeSim("normal")
             navigateTo("staff_mailbox")
           }}
           mailboxUnreadCount={mailboxUnreadCount}
@@ -4768,6 +4784,8 @@ export default function App() {
           initialSettingsOpen={previewMailboxSettings}
           initialOpenUid={previewMailboxOpenUid}
           initialReaderOverlay={previewMailboxReader}
+          initialComposeMode={previewMailboxCompose}
+          initialComposeSim={previewMailboxComposeSim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
@@ -4929,6 +4947,8 @@ export default function App() {
             setPreviewMailboxSettings(false)
             setPreviewMailboxOpenUid(null)
             setPreviewMailboxReader("none")
+            setPreviewMailboxCompose("none")
+            setPreviewMailboxComposeSim("normal")
             navigateTo("staff_mailbox")
           }}
           mailboxUnreadCount={mailboxUnreadCount}

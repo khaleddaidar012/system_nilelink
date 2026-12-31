@@ -1186,10 +1186,16 @@ export default function App() {
             : "normal",
         )
         setPreviewWhatsAppAttachSim(
-          attachSimParam === "staged_pdf" ||
+          attachSimParam === "rich_thread" ||
+            attachSimParam === "staged_pdf" ||
             attachSimParam === "staged_image" ||
+            attachSimParam === "staged_video" ||
+            attachSimParam === "staged_sticker" ||
+            attachSimParam === "staged_audio" ||
+            attachSimParam === "uploading" ||
             attachSimParam === "rejected_file" ||
             attachSimParam === "preview_image" ||
+            attachSimParam === "preview_video" ||
             attachSimParam === "network_error"
             ? attachSimParam
             : "normal",

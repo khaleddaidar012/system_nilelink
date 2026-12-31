@@ -20,6 +20,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   TextInput,
   View,
@@ -48,6 +49,12 @@ import {
   WhatsAppMediaPreviewSheet,
   WhatsAppStagedAttachmentBar,
 } from "../components/staff/WhatsAppAttachmentComponents"
+import { WhatsAppExtendedMessageBubble } from "../components/staff/WhatsAppExtendedMessageCards"
+import {
+  buildVCardFromParsedContact,
+  createExtendedWhatsAppPreviewMessages,
+  type WhatsAppParsedContactCard,
+} from "../staff/whatsappExtendedMessagesCore"
 import {
   EmptyStateView,
   ErrorStateView,
@@ -132,13 +139,17 @@ import {
   type WhatsAppVoiceRecorderSnapshot,
 } from "../staff/whatsappVoiceCore"
 import {
+  createSampleValidMp3Bytes,
+  createSampleValidMp4VideoBytes,
   createSampleValidPdfBytes,
   createSampleValidPngBytes,
+  createSampleValidWebpStickerBytes,
   getWhatsAppAttachmentErrorMessage,
   validateWhatsAppAttachment,
   WhatsAppAttachmentSendController,
   type WhatsAppAttachmentPreviewSim,
   type WhatsAppSelectedAttachment,
+  type WhatsAppTransferProgress,
 } from "../staff/whatsappAttachmentCore"
 import { isStaffRole, type SessionBootstrapSnapshot } from "../navigation/routingCore"
 import { isRtlLocale, type AppLocale } from "../i18n/translations"
@@ -313,9 +324,8 @@ export function StaffWhatsAppInboxScreen({
 
   // MOB-048: Voice recorder state machine + native expo-audio recorder
   const audioRecorder = useAudioRecorder(WHATSAPP_NATIVE_RECORDING_OPTIONS)
-  const voiceMachineRef = useRef(new WhatsAppVoiceRecorderStateMachine())
-  const [voiceState, setVoiceState] = useState<WhatsAppVoiceRecorderSnapshot>(() => {
-    const m = voiceMachineRef.current
+  const [voiceMachine] = useState(() => {
+    const m = new WhatsAppVoiceRecorderStateMachine()
     if (Platform.OS === "web") {
       if (initialVoicePreviewSim === "recording") {
         m.startRecording()
@@ -350,12 +360,16 @@ export function StaffWhatsAppInboxScreen({
         })
       }
     }
-    return m.getSnapshot()
+    return m
   })
+  const voiceMachineRef = useRef(voiceMachine)
+  const [voiceState, setVoiceState] = useState<WhatsAppVoiceRecorderSnapshot>(() =>
+    voiceMachine.getSnapshot(),
+  )
   const [sendingVoice, setSendingVoice] = useState<boolean>(false)
   const webWavePhaseRef = useRef<number>(0)
 
-  // MOB-049: Staged attachment, picker sheet, media preview modal & upload state
+  // MOB-049 & MOB-061: Staged attachment, picker sheet, media preview modal, upload/download progress & consent state
   const [stagedAttachment, setStagedAttachment] = useState<WhatsAppSelectedAttachment | null>(() => {
     if (Platform.OS !== "web") return null
     if (initialAttachmentPreviewSim === "staged_pdf") {
@@ -374,10 +388,54 @@ export function StaffWhatsAppInboxScreen({
       })
       return r.valid ? r.attachment : null
     }
+    if (initialAttachmentPreviewSim === "staged_video" || initialAttachmentPreviewSim === "uploading") {
+      const r = validateWhatsAppAttachment({
+        name: "Container_Inspection_Alex.mp4",
+        mimeType: "video/mp4",
+        bytes: createSampleValidMp4VideoBytes(3_400_000),
+      })
+      return r.valid ? r.attachment : null
+    }
+    if (initialAttachmentPreviewSim === "staged_sticker") {
+      const r = validateWhatsAppAttachment({
+        name: "nilelink_approved.webp",
+        mimeType: "image/webp",
+        bytes: createSampleValidWebpStickerBytes(38 * 1024),
+      })
+      return r.valid ? r.attachment : null
+    }
+    if (initialAttachmentPreviewSim === "staged_audio") {
+      const r = validateWhatsAppAttachment({
+        name: "Gate_Clearance_Note.mp3",
+        mimeType: "audio/mpeg",
+        bytes: createSampleValidMp3Bytes(640 * 1024),
+      })
+      return r.valid ? r.attachment : null
+    }
     return null
   })
   const [attachmentPickerOpen, setAttachmentPickerOpen] = useState<boolean>(false)
-  const [sendingAttachment, setSendingAttachment] = useState<boolean>(false)
+  const [sendingAttachment, setSendingAttachment] = useState<boolean>(
+    Platform.OS === "web" && initialAttachmentPreviewSim === "uploading",
+  )
+  const [uploadProgress, setUploadProgress] = useState<WhatsAppTransferProgress | null>(
+    Platform.OS === "web" && initialAttachmentPreviewSim === "uploading"
+      ? { loaded: 2_176_000, total: 3_400_000, percent: 64 }
+      : null,
+  )
+  const [downloadingMedia, setDownloadingMedia] = useState<boolean>(false)
+  const [downloadProgress, setDownloadProgress] = useState<WhatsAppTransferProgress | null>(null)
+  const [pendingContactConsent, setPendingContactConsent] = useState<{
+    type: "call" | "email" | "save_vcard"
+    card: WhatsAppParsedContactCard
+    value?: string
+  } | null>(null)
+  const [richPreviewEnabled, setRichPreviewEnabled] = useState<boolean>(
+    Platform.OS === "web" &&
+      (initialAttachmentPreviewSim === "rich_thread" || initialAttachmentPreviewSim === "preview_video"),
+  )
+  const uploadAbortRef = useRef<AbortController | null>(null)
+  const downloadAbortRef = useRef<AbortController | null>(null)
   const [mediaPreviewTarget, setMediaPreviewTarget] = useState<{
     message: WhatsAppMessageItem
     url: string
@@ -459,13 +517,35 @@ export function StaffWhatsAppInboxScreen({
     return () => clearTimeout(timer)
   }, [searchInput])
 
-  // Abort pending requests on unmount
+  // Abort pending requests & clean up temporary preview blob URLs on unmount
   useEffect(() => {
     const guard = requestGuardRef.current
     return () => {
       guard.abortAll()
+      uploadAbortRef.current?.abort()
+      downloadAbortRef.current?.abort()
     }
   }, [])
+
+  const releaseAttachmentTempUri = useCallback((att: WhatsAppSelectedAttachment | null) => {
+    if (att?.isObjectUrl && att.previewUri && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+      try {
+        URL.revokeObjectURL(att.previewUri)
+      } catch {
+        // Ignore blob cleanup errors
+      }
+    }
+  }, [])
+
+  const replaceStagedAttachment = useCallback(
+    (next: WhatsAppSelectedAttachment | null) => {
+      setStagedAttachment((prev) => {
+        if (prev && prev !== next) releaseAttachmentTempUri(prev)
+        return next
+      })
+    },
+    [releaseAttachmentTempUri],
+  )
 
   // Track foreground/background state so auto-sync pauses in background & resumes immediately
   useEffect(() => {
@@ -477,8 +557,9 @@ export function StaffWhatsAppInboxScreen({
 
   // Reset per-user read cursors cleanly if active user changes
   useEffect(() => {
+    const tracker = readTrackerRef.current
     return () => {
-      readTrackerRef.current.clearUser(activeUserId)
+      tracker.clearUser(activeUserId)
     }
   }, [activeUserId])
 
@@ -640,7 +721,16 @@ export function StaffWhatsAppInboxScreen({
           await new Promise((r) => setTimeout(r, 80))
         }
         const built = createIsolatedWebPreviewWhatsAppDetail(convId, locale)
-        setThreadDetail((prev) => mergeWhatsAppConversationPages(prev, built))
+        const withRich = richPreviewEnabled
+          ? {
+              ...built,
+              messages: dedupeWhatsAppMessages([
+                ...createExtendedWhatsAppPreviewMessages(Date.now(), locale),
+                ...built.messages,
+              ]),
+            }
+          : built
+        setThreadDetail((prev) => mergeWhatsAppConversationPages(prev, withRich))
         setLastSyncAtMs(Date.now())
         setLoadingThread(false)
         return
@@ -693,7 +783,7 @@ export function StaffWhatsAppInboxScreen({
         setLoadingOlder(false)
       }
     },
-    [apiClient, ar, locale, onSessionExpired],
+    [apiClient, ar, locale, onSessionExpired, richPreviewEnabled],
   )
 
   // MOB-045: Live background auto-sync while screen is open (`4s` list, `2s` open thread)
@@ -845,7 +935,14 @@ export function StaffWhatsAppInboxScreen({
       void audioRecorder.stop().catch(() => {})
     }
     setVoiceState(voiceMachineRef.current.discard())
-    setStagedAttachment(null)
+    uploadAbortRef.current?.abort()
+    downloadAbortRef.current?.abort()
+    replaceStagedAttachment(null)
+    setUploadProgress(null)
+    setSendingAttachment(false)
+    setDownloadingMedia(false)
+    setDownloadProgress(null)
+    setPendingContactConsent(null)
     setAttachmentPickerOpen(false)
     setMediaPreviewTarget(null)
     setCorrectionTarget(null)
@@ -964,7 +1061,18 @@ export function StaffWhatsAppInboxScreen({
     () =>
       new WhatsAppAttachmentSendController(async (params) => {
         if (Platform.OS === "web") {
-          await new Promise((r) => setTimeout(r, 150))
+          const total = params.bytes.byteLength
+          for (const pct of [25, 65, 100]) {
+            if (params.signal?.aborted) {
+              throw Object.assign(new Error("Aborted"), { name: "AbortError" })
+            }
+            params.onProgress?.({
+              loaded: Math.round((total * pct) / 100),
+              total,
+              percent: pct,
+            })
+            await new Promise((r) => setTimeout(r, 70))
+          }
           if (
             replyPreviewSim === "uncertain_network" ||
             initialAttachmentPreviewSim === "network_error"
@@ -980,19 +1088,40 @@ export function StaffWhatsAppInboxScreen({
     [apiClient, initialAttachmentPreviewSim, replyPreviewSim],
   )
 
+  const handleCancelStagedOrUploadingAttachment = () => {
+    if (sendingAttachment) {
+      uploadAbortRef.current?.abort()
+      uploadAbortRef.current = null
+      setSendingAttachment(false)
+      setUploadProgress(null)
+      setReplyNotice({
+        tone: "info",
+        message: getWhatsAppAttachmentErrorMessage("cancelled", locale),
+      })
+      return
+    }
+    replaceStagedAttachment(null)
+    setUploadProgress(null)
+  }
+
   const handleSendStagedAttachment = async () => {
     if (!effectiveThreadDetail || !stagedAttachment || sendingAttachment || sendingReply || sendingVoice) {
       return
     }
     const activeQuote = quotedTarget
     const activeFile = stagedAttachment
+    const controller = new AbortController()
+    uploadAbortRef.current = controller
     setSendingAttachment(true)
+    setUploadProgress({ loaded: 0, total: activeFile.sizeBytes, percent: 0 })
     setReplyNotice(null)
     try {
       const submission = await attachmentSendController.submit({
         detail: effectiveThreadDetail,
         attachment: activeFile,
         quote: activeQuote,
+        signal: controller.signal,
+        onProgress: (p) => setUploadProgress(p),
       })
 
       if ("blocked" in submission) {
@@ -1006,14 +1135,26 @@ export function StaffWhatsAppInboxScreen({
         if (submission.invalid !== "busy") {
           setReplyNotice({
             tone: "danger",
-            message: getWhatsAppAttachmentErrorMessage(submission.invalid, locale),
+            message: getWhatsAppAttachmentErrorMessage(
+              submission.invalid,
+              locale,
+              submission.details,
+            ),
           })
         }
         return
       }
 
+      if (submission.outcome === "cancelled") {
+        setReplyNotice({
+          tone: "info",
+          message: getWhatsAppAttachmentErrorMessage("cancelled", locale),
+        })
+        return
+      }
+
       if (submission.shouldClearAttachment) {
-        setStagedAttachment(null)
+        replaceStagedAttachment(null)
       }
       if (submission.shouldClearQuote) {
         setQuotedTarget(null)
@@ -1084,14 +1225,27 @@ export function StaffWhatsAppInboxScreen({
         message: getWhatsAppReplyStatusLabel(submission.outcome, locale),
       })
     } finally {
+      uploadAbortRef.current = null
       setSendingAttachment(false)
+      setUploadProgress(null)
     }
   }
 
-  const handleMediaDownloadOrOpen = (
+  const handleCancelMediaDownload = () => {
+    downloadAbortRef.current?.abort()
+    downloadAbortRef.current = null
+    setDownloadingMedia(false)
+    setDownloadProgress(null)
+    setReplyNotice({
+      tone: "info",
+      message: getWhatsAppAttachmentErrorMessage("cancelled", locale),
+    })
+  }
+
+  const handleMediaDownloadOrOpen = async (
     msg: WhatsAppMessageItem,
     url: string,
-    action: "download" | "open",
+    action: "download" | "open" | "share",
   ) => {
     if (denied || !authorizedForShortcut) {
       setReplyNotice({
@@ -1100,17 +1254,85 @@ export function StaffWhatsAppInboxScreen({
       })
       return
     }
+    if (action === "download") {
+      const controller = new AbortController()
+      downloadAbortRef.current = controller
+      setDownloadingMedia(true)
+      setDownloadProgress({ loaded: 0, total: 100, percent: 15 })
+      try {
+        if (Platform.OS === "web") {
+          for (const pct of [40, 80, 100]) {
+            if (controller.signal.aborted) return
+            setDownloadProgress({ loaded: pct, total: 100, percent: pct })
+            await new Promise((r) => setTimeout(r, 70))
+          }
+          setReplyNotice({
+            tone: "positive",
+            message: ar
+              ? `معاينة محلية: اكتمل تنزيل المرفق المؤمّن (${msg.body || "ملف"}) للموظف المصرح له.`
+              : `Local preview: authorized download completed for ${msg.body || "file"}.`,
+          })
+          return
+        }
+        await apiClient.downloadWhatsAppMedia({
+          conversationId: effectiveThreadDetail?.id ?? "",
+          messageId: msg.messageId,
+          queryKey: msg.kind === "audio" ? "audio" : "media",
+          signal: controller.signal,
+          onProgress: (p) => setDownloadProgress(p),
+        })
+        await Linking.openURL(url).catch(() => {})
+        setReplyNotice({
+          tone: "positive",
+          message: ar ? "تم تنزيل المرفق المؤمّن بنجاح." : "Authorized attachment downloaded.",
+        })
+      } catch (err) {
+        if (controller.signal.aborted) {
+          setReplyNotice({
+            tone: "info",
+            message: getWhatsAppAttachmentErrorMessage("cancelled", locale),
+          })
+        } else if (err instanceof NileLinkApiError && err.httpStatus === 403) {
+          setReplyNotice({
+            tone: "danger",
+            message: getWhatsAppAttachmentErrorMessage("unauthorized", locale),
+          })
+        } else {
+          setReplyNotice({
+            tone: "danger",
+            message: getWhatsAppAttachmentErrorMessage("download_failed", locale),
+          })
+        }
+      } finally {
+        downloadAbortRef.current = null
+        setDownloadingMedia(false)
+        setDownloadProgress(null)
+      }
+      return
+    }
+    if (action === "share") {
+      if (Platform.OS === "web") {
+        setReplyNotice({
+          tone: "info",
+          message: ar
+            ? `معاينة محلية: تم تجهيز مشاركة المرفق المؤمّن (${msg.body || "ملف"}) عبر نظام الجهاز.`
+            : `Local preview: system share ready for authorized attachment (${msg.body || "file"}).`,
+        })
+        return
+      }
+      void Share.share({
+        title: msg.body || "NileLink Media",
+        message: `${msg.body || "NileLink Media"}\n${url}`,
+        url,
+      }).catch(() => {})
+      return
+    }
     if (Platform.OS === "web") {
       setReplyNotice({
         tone: "info",
-        message:
-          action === "download"
-            ? ar
-              ? `معاينة محلية: تم تجهيز تنزيل المرفق المؤمّن (${msg.body || "ملف"}) للموظف المصرح له.`
-              : `Local preview: authorized download ready for ${msg.body || "file"}.`
-            : ar
-              ? `معاينة محلية: فتح المرفق المؤمّن (${msg.body || "ملف"}) بنجاح.`
-              : `Local preview: opened authorized attachment ${msg.body || "file"}.`,
+        message: ar
+          ? `معاينة محلية: فتح المرفق المؤمّن (${msg.body || "ملف"}) بنجاح.`
+          : `Local preview: opened authorized attachment ${msg.body || "file"}.`,
       })
       return
     }
@@ -1120,6 +1342,72 @@ export function StaffWhatsAppInboxScreen({
         message: getWhatsAppAttachmentErrorMessage("download_failed", locale),
       })
     })
+  }
+
+  const handleOpenLocationMaps = (mapsUrl: string, coordsText: string) => {
+    if (Platform.OS === "web") {
+      setReplyNotice({
+        tone: "info",
+        message: ar
+          ? `معاينة محلية: فتح الموقع الجغرافي (${coordsText}) في تطبيق الخرائط.`
+          : `Local preview: opening location (${coordsText}) in Maps app.`,
+      })
+      return
+    }
+    const nativeUrl =
+      Platform.OS === "ios"
+        ? `https://maps.apple.com/?q=${encodeURIComponent(coordsText)}`
+        : mapsUrl
+    void Linking.openURL(nativeUrl).catch(() => {
+      void Linking.openURL(mapsUrl).catch(() => {})
+    })
+  }
+
+  const handleConfirmContactConsentAction = async () => {
+    if (!pendingContactConsent) return
+    const action = pendingContactConsent
+    setPendingContactConsent(null)
+    if (action.type === "call" && action.value) {
+      const cleanTel = action.value.replace(/[^\d+]/g, "")
+      if (Platform.OS === "web") {
+        setReplyNotice({
+          tone: "info",
+          message: ar
+            ? `بعد موافقتك: فتح تطبيق الهاتف للاتصال بـ ${cleanTel}.`
+            : `Confirmed: opening phone dialer for ${cleanTel}.`,
+        })
+        return
+      }
+      void Linking.openURL(`tel:${cleanTel}`).catch(() => {})
+      return
+    }
+    if (action.type === "email" && action.value) {
+      if (Platform.OS === "web") {
+        setReplyNotice({
+          tone: "info",
+          message: ar
+            ? `بعد موافقتك: فتح تطبيق البريد لـ ${action.value}.`
+            : `Confirmed: opening mail client for ${action.value}.`,
+        })
+        return
+      }
+      void Linking.openURL(`mailto:${action.value}`).catch(() => {})
+      return
+    }
+    const vcard = buildVCardFromParsedContact(action.card)
+    if (Platform.OS === "web") {
+      setReplyNotice({
+        tone: "positive",
+        message: ar
+          ? `تم تجهيز بطاقة جهة الاتصال (${action.card.name}) للحفظ بعد موافقتك.`
+          : `Prepared vCard for ${action.card.name} after your confirmation.`,
+      })
+      return
+    }
+    void Share.share({
+      title: `${action.card.name}.vcf`,
+      message: vcard,
+    }).catch(() => {})
   }
 
   // MOB-048: Handle OS call / background interruption gracefully while recording
@@ -1694,6 +1982,15 @@ export function StaffWhatsAppInboxScreen({
           url: apiClient.getWhatsAppMediaUrl(effectiveThreadDetail.id, imgMsg.messageId),
         })
       }
+    } else if (initialAttachmentPreviewSim === "preview_video") {
+      const vidMsg = effectiveThreadDetail.messages.find((m) => m.kind === "video")
+      if (vidMsg) {
+        initialAttachSimAppliedRef.current = true
+        setMediaPreviewTarget({
+          message: vidMsg,
+          url: apiClient.getWhatsAppMediaUrl(effectiveThreadDetail.id, vidMsg.messageId),
+        })
+      }
     } else if (initialAttachmentPreviewSim === "network_error") {
       initialAttachSimAppliedRef.current = true
       setReplyNotice({
@@ -1912,38 +2209,79 @@ export function StaffWhatsAppInboxScreen({
               },
             ]}
           >
-            {REPLY_SIM_OPTIONS.map((opt) => {
-              const active = replyPreviewSim === opt.id
-              return (
-                <Pressable
-                  key={opt.id}
-                  onPress={() => {
-                    setReplyPreviewSim(opt.id)
-                    setReplyNotice(null)
-                  }}
-                  style={[
-                    styles.replySimChip,
-                    {
-                      backgroundColor: active ? palette.accent : palette.card,
-                      borderColor: active ? palette.accent : palette.borderStrong,
-                    },
-                  ]}
-                >
-                  <AppText
-                    variant="caption"
-                    locale={locale}
-                    resolvedTheme={resolvedTheme}
-                    style={{
-                      fontSize: 11,
-                      color: active ? "#ffffff" : palette.textSecondary,
-                      fontWeight: active ? "700" : "500",
+              {REPLY_SIM_OPTIONS.map((opt) => {
+                const active = replyPreviewSim === opt.id
+                return (
+                  <Pressable
+                    key={opt.id}
+                    onPress={() => {
+                      setReplyPreviewSim(opt.id)
+                      setReplyNotice(null)
                     }}
+                    style={[
+                      styles.replySimChip,
+                      {
+                        backgroundColor: active ? palette.accent : palette.card,
+                        borderColor: active ? palette.accent : palette.borderStrong,
+                      },
+                    ]}
                   >
-                    {ar ? opt.ar : opt.en}
-                  </AppText>
-                </Pressable>
-              )
-            })}
+                    <AppText
+                      variant="caption"
+                      locale={locale}
+                      resolvedTheme={resolvedTheme}
+                      style={{
+                        fontSize: 11,
+                        color: active ? "#ffffff" : palette.textSecondary,
+                        fontWeight: active ? "700" : "500",
+                      }}
+                    >
+                      {ar ? opt.ar : opt.en}
+                    </AppText>
+                  </Pressable>
+                )
+              })}
+              <Pressable
+                onPress={() => {
+                  const nextRich = !richPreviewEnabled
+                  setRichPreviewEnabled(nextRich)
+                  if (openConversationId) {
+                    const built = createIsolatedWebPreviewWhatsAppDetail(openConversationId, locale)
+                    setThreadDetail(
+                      nextRich
+                        ? {
+                            ...built,
+                            messages: dedupeWhatsAppMessages([
+                              ...createExtendedWhatsAppPreviewMessages(Date.now(), locale),
+                              ...built.messages,
+                            ]),
+                          }
+                        : built,
+                    )
+                  }
+                }}
+                style={[
+                  styles.replySimChip,
+                  {
+                    backgroundColor: richPreviewEnabled ? WHATSAPP_BRAND_GREEN : palette.card,
+                    borderColor: richPreviewEnabled ? WHATSAPP_BRAND_GREEN : palette.borderStrong,
+                  },
+                ]}
+              >
+                <AppText
+                  variant="caption"
+                  locale={locale}
+                  resolvedTheme={resolvedTheme}
+                  latinDigits
+                  style={{
+                    fontSize: 11,
+                    color: richPreviewEnabled ? "#ffffff" : palette.textSecondary,
+                    fontWeight: richPreviewEnabled ? "700" : "500",
+                  }}
+                >
+                  {ar ? "كل الأنواع (13+)" : "All Types (13+)"}
+                </AppText>
+              </Pressable>
           </View>
         ) : null}
 
@@ -2020,19 +2358,25 @@ export function StaffWhatsAppInboxScreen({
                       style={[
                         styles.bubble,
                         {
-                          backgroundColor: isHiddenForMe
-                            ? palette.surface
-                            : outgoing
-                              ? resolvedTheme === "dark"
-                                ? "#16382b"
-                                : "#e7f7ef"
-                              : palette.card,
-                          borderColor: isBeingQuoted
-                            ? palette.accent
-                            : outgoing
-                              ? "rgba(22, 163, 108, 0.35)"
-                              : palette.border,
-                          borderWidth: isBeingQuoted ? 1.5 : 1,
+                          backgroundColor:
+                            msg.kind === "sticker"
+                              ? "transparent"
+                              : isHiddenForMe
+                                ? palette.surface
+                                : outgoing
+                                  ? resolvedTheme === "dark"
+                                    ? "#16382b"
+                                    : "#e7f7ef"
+                                  : palette.card,
+                          borderColor:
+                            msg.kind === "sticker"
+                              ? "transparent"
+                              : isBeingQuoted
+                                ? palette.accent
+                                : outgoing
+                                  ? "rgba(22, 163, 108, 0.35)"
+                                  : palette.border,
+                          borderWidth: msg.kind === "sticker" ? 0 : isBeingQuoted ? 1.5 : 1,
                         },
                       ]}
                     >
@@ -2101,6 +2445,7 @@ export function StaffWhatsAppInboxScreen({
                           messageId={msg.messageId}
                           apiClient={apiClient}
                           outgoing={outgoing}
+                          fileLabel={msg.body}
                           expired={
                             Platform.OS === "web" &&
                             initialVoicePreviewSim === "audio_expired" &&
@@ -2109,7 +2454,10 @@ export function StaffWhatsAppInboxScreen({
                           locale={locale}
                           resolvedTheme={resolvedTheme}
                         />
-                      ) : msg.kind === "image" || msg.kind === "document" ? (
+                      ) : msg.kind === "image" ||
+                        msg.kind === "video" ||
+                        msg.kind === "sticker" ||
+                        msg.kind === "document" ? (
                         <WhatsAppMediaBubble
                           baseUrl={apiClient.getBaseUrl()}
                           isAuthorizedStaff={authorizedForShortcut}
@@ -2122,9 +2470,11 @@ export function StaffWhatsAppInboxScreen({
                           onOpenPreview={(targetMsg, url) =>
                             setMediaPreviewTarget({ message: targetMsg, url })
                           }
-                          onDownloadOrOpen={handleMediaDownloadOrOpen}
+                          onDownloadOrOpen={(targetMsg, url, action) =>
+                            void handleMediaDownloadOrOpen(targetMsg, url, action)
+                          }
                         />
-                      ) : (
+                      ) : msg.kind === "text" ? (
                         <AppText
                           variant="body"
                           tone="primary"
@@ -2132,11 +2482,16 @@ export function StaffWhatsAppInboxScreen({
                           resolvedTheme={resolvedTheme}
                           align={textAlign}
                         >
-                          {formatWhatsAppPreviewLine(
-                            { kind: msg.kind, preview: msg.body },
-                            locale,
-                          )}
+                          {msg.body}
                         </AppText>
+                      ) : (
+                        <WhatsAppExtendedMessageBubble
+                          message={msg}
+                          locale={locale}
+                          resolvedTheme={resolvedTheme}
+                          onOpenMaps={handleOpenLocationMaps}
+                          onRequestContactAction={setPendingContactConsent}
+                        />
                       )}
 
                       <View style={[styles.bubbleFooterRow, { flexDirection: rowDirection }]}>
@@ -2485,10 +2840,12 @@ export function StaffWhatsAppInboxScreen({
               {stagedAttachment ? (
                 <WhatsAppStagedAttachmentBar
                   attachment={stagedAttachment}
+                  uploading={sendingAttachment}
+                  uploadProgress={uploadProgress}
                   disabled={anySending}
                   locale={locale}
                   resolvedTheme={resolvedTheme}
-                  onCancel={() => setStagedAttachment(null)}
+                  onCancel={handleCancelStagedOrUploadingAttachment}
                 />
               ) : null}
 
@@ -3052,14 +3409,14 @@ export function StaffWhatsAppInboxScreen({
             : null}
         </BottomSheet>
 
-        {/* MOB-049: Photo & Document Picker BottomSheet */}
+        {/* MOB-049 & MOB-061: Extended Media & Document Picker BottomSheet */}
         <WhatsAppAttachmentPickerSheet
           visible={attachmentPickerOpen}
           locale={locale}
           resolvedTheme={resolvedTheme}
           onClose={() => setAttachmentPickerOpen(false)}
           onSelectValidated={(attachment) => {
-            setStagedAttachment(attachment)
+            replaceStagedAttachment(attachment)
             setReplyNotice(null)
           }}
           onValidationError={(msg) => {
@@ -3067,16 +3424,105 @@ export function StaffWhatsAppInboxScreen({
           }}
         />
 
-        {/* MOB-049: Authorized Image/Attachment Preview Modal */}
+        {/* MOB-049 & MOB-061: Authorized Image Zoom / Fullscreen Video / Sticker / Document Preview Modal */}
         <WhatsAppMediaPreviewSheet
           visible={Boolean(mediaPreviewTarget)}
           message={mediaPreviewTarget?.message ?? null}
           mediaUrl={mediaPreviewTarget?.url ?? null}
+          downloading={downloadingMedia}
+          downloadProgress={downloadProgress}
           locale={locale}
           resolvedTheme={resolvedTheme}
           onClose={() => setMediaPreviewTarget(null)}
-          onDownloadOrOpen={handleMediaDownloadOrOpen}
+          onCancelDownload={handleCancelMediaDownload}
+          onDownloadOrOpen={(targetMsg, url, action) =>
+            void handleMediaDownloadOrOpen(targetMsg, url, action)
+          }
         />
+
+        {/* MOB-061: Explicit User Consent Sheet before Contact Call, Email, or vCard Save */}
+        <BottomSheet
+          visible={Boolean(pendingContactConsent)}
+          title={
+            pendingContactConsent?.type === "call"
+              ? ar
+                ? "تأكيد الاتصال الهاتفي"
+                : "Confirm Phone Call"
+              : pendingContactConsent?.type === "email"
+                ? ar
+                  ? "تأكيد مراسلة البريد"
+                  : "Confirm Email Action"
+                : ar
+                  ? "تأكيد حفظ جهة الاتصال"
+                  : "Confirm Save Contact"
+          }
+          onClose={() => setPendingContactConsent(null)}
+          locale={locale}
+          resolvedTheme={resolvedTheme}
+        >
+          {pendingContactConsent ? (
+            <View style={{ gap: 12 }}>
+              <StateBanner
+                tone="info"
+                message={
+                  pendingContactConsent.type === "call"
+                    ? ar
+                      ? `سيتم فتح تطبيق الهاتف للاتصال بـ ${pendingContactConsent.card.name} (${pendingContactConsent.value}) فقط بعد موافقتك.`
+                      : `Your phone dialer will open to call ${pendingContactConsent.card.name} (${pendingContactConsent.value}) only after your confirmation.`
+                    : pendingContactConsent.type === "email"
+                      ? ar
+                        ? `سيتم فتح تطبيق البريد لمراسلة ${pendingContactConsent.value}.`
+                        : `Your email app will open to compose to ${pendingContactConsent.value}.`
+                      : ar
+                        ? `سيتم تجهيز بطاقة vCard لحفظ «${pendingContactConsent.card.name}» في جهات اتصال جهازك بعد موافقتك.`
+                        : `A vCard for "${pendingContactConsent.card.name}" will be prepared to save to your device contacts after your confirmation.`
+                }
+                locale={locale}
+                resolvedTheme={resolvedTheme}
+              />
+              <View style={styles.diagActionsRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => void handleConfirmContactConsentAction()}
+                  style={[
+                    styles.diagActionBtn,
+                    {
+                      backgroundColor: WHATSAPP_BRAND_GREEN_DARK,
+                      borderColor: WHATSAPP_BRAND_GREEN_DARK,
+                    },
+                  ]}
+                >
+                  <AppText
+                    variant="caption"
+                    locale={locale}
+                    resolvedTheme="dark"
+                    style={{ color: "#ffffff", fontWeight: "700" }}
+                  >
+                    {ar ? "موافقة والمتابعة" : "Confirm & Continue"}
+                  </AppText>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setPendingContactConsent(null)}
+                  style={[
+                    styles.diagActionBtn,
+                    { backgroundColor: palette.card, borderColor: palette.borderStrong },
+                  ]}
+                >
+                  <AppText
+                    variant="caption"
+                    tone="primary"
+                    locale={locale}
+                    resolvedTheme={resolvedTheme}
+                    style={{ fontWeight: "700" }}
+                  >
+                    {ar ? "إلغاء" : "Cancel"}
+                  </AppText>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+        </BottomSheet>
 
         {/* MOB-050: Honest Hide-For-Me-Only Confirmation Sheet (Original stays with customer & audit log) */}
         <BottomSheet

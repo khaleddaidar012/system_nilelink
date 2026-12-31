@@ -1983,10 +1983,13 @@ export class NileLinkHttpClient {
   }
 
   /**
-   * MOB-049: Upload and send a Company WhatsApp image (JPEG/PNG <= 5 MB) or document
-   * (PDF/TXT/DOCX/XLSX/PPTX <= 10 MB) matching `lib/whatsapp/inbox.ts` binary upload headers:
+   * MOB-049 & MOB-061: Upload and send any server-accepted Company WhatsApp media attachment
+   * (`image/jpeg|png` <= 5 MB, `video/mp4|3gpp` <= 16 MB, `image/webp` <= 100 KB,
+   * `audio/mpeg|aac|amr` <= 4 MB, `application/pdf|text/plain|msword|ms-excel|ms-powerpoint|ooxml` <= 10 MB)
+   * matching `lib/whatsapp/inbox.ts` (`0246d4e`) binary upload headers:
    * `Content-Type`, `x-filename`, `x-nilelink-action: reply`, `x-reply-key`, `x-reply-last`,
    * optional `x-quote-id`, and native approved `Origin`.
+   * Supports real upload progress (`onProgress`) and `AbortSignal` cancellation.
    * Strictly disallows automatic retries on 401/5xx/network failure so files NEVER duplicate!
    */
   async sendWhatsAppAttachmentReply(params: {
@@ -1997,6 +2000,8 @@ export class NileLinkHttpClient {
     key: string
     lastMessageId: number
     quoteMessageId?: number
+    signal?: AbortSignal
+    onProgress?: (progress: { loaded: number; total: number; percent: number }) => void
   }): Promise<{ result?: string }> {
     const token = await this.getAuthToken()
     const originHeaders = buildMobileOriginCompatibilityHeaders({
@@ -2016,21 +2021,113 @@ export class NileLinkHttpClient {
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     }
 
-    const effectiveSignal = this.scopeGuard.getSignal()
+    const url = `${this.baseUrl}/api/admin/whatsapp/conversations/${encodeURIComponent(
+      params.conversationId,
+    )}`
     const bodyBlob = new Blob([params.bytes as BlobPart], { type: params.mimeType })
+    const totalBytes = params.bytes.byteLength
+
+    // Use XHR for real byte-level upload progress ONLY when running with default fetch & XHR is available
+    const canUseXhrProgress =
+      Boolean(params.onProgress) &&
+      this.fetchImpl === fetch &&
+      typeof XMLHttpRequest !== "undefined"
+
+    if (canUseXhrProgress) {
+      return new Promise<{ result?: string }>((resolve, reject) => {
+        if (params.signal?.aborted) {
+          reject(
+            classifyTransportError(Object.assign(new Error("Aborted"), { name: "AbortError" }), {
+              operation: "admin.whatsapp.conversations.replyAttachment",
+              isFinancialDecision: true,
+            }),
+          )
+          return
+        }
+        const xhr = new XMLHttpRequest()
+        xhr.open("POST", url, true)
+        xhr.withCredentials = true
+        for (const [k, v] of Object.entries(headers)) {
+          xhr.setRequestHeader(k, v)
+        }
+        const scopeSignal = this.scopeGuard.getSignal()
+        const onAbort = () => {
+          try {
+            xhr.abort()
+          } catch {
+            // Ignore abort errors
+          }
+        }
+        params.signal?.addEventListener("abort", onAbort, { once: true })
+        scopeSignal?.addEventListener("abort", onAbort, { once: true })
+
+        xhr.upload.onprogress = (ev) => {
+          const total = ev.lengthComputable && ev.total > 0 ? ev.total : totalBytes
+          const loaded = Math.min(total, Math.max(0, ev.loaded))
+          const percent = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0
+          params.onProgress?.({ loaded, total, percent })
+        }
+
+        const cleanup = () => {
+          params.signal?.removeEventListener("abort", onAbort)
+          scopeSignal?.removeEventListener("abort", onAbort)
+        }
+
+        xhr.onabort = () => {
+          cleanup()
+          reject(
+            classifyTransportError(Object.assign(new Error("Aborted"), { name: "AbortError" }), {
+              operation: "admin.whatsapp.conversations.replyAttachment",
+              isFinancialDecision: true,
+            }),
+          )
+        }
+        xhr.onerror = () => {
+          cleanup()
+          reject(
+            classifyTransportError(new Error("Network error during WhatsApp upload"), {
+              operation: "admin.whatsapp.conversations.replyAttachment",
+              isFinancialDecision: true,
+            }),
+          )
+        }
+        xhr.onload = () => {
+          cleanup()
+          let body: unknown = null
+          try {
+            body = xhr.responseText ? JSON.parse(xhr.responseText) : null
+          } catch {
+            body = null
+          }
+          if (xhr.status < 200 || xhr.status >= 300) {
+            reject(
+              classifyHttpError(xhr.status, body, xhr.getResponseHeader("retry-after"), {
+                operation: "admin.whatsapp.conversations.replyAttachment",
+                isFinancialDecision: true,
+              }),
+            )
+            return
+          }
+          params.onProgress?.({ loaded: totalBytes, total: totalBytes, percent: 100 })
+          resolve((body ?? { result: "unknown" }) as { result?: string })
+        }
+        xhr.send(bodyBlob)
+      })
+    }
+
+    const scopeSignal = this.scopeGuard.getSignal()
+    const effectiveSignal = params.signal ?? scopeSignal
+    params.onProgress?.({ loaded: 0, total: totalBytes, percent: 0 })
 
     let response: Response
     try {
-      response = await this.fetchImpl(
-        `${this.baseUrl}/api/admin/whatsapp/conversations/${encodeURIComponent(params.conversationId)}`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers,
-          body: bodyBlob,
-          ...(effectiveSignal ? { signal: effectiveSignal } : {}),
-        },
-      )
+      response = await this.fetchImpl(url, {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: bodyBlob,
+        ...(effectiveSignal ? { signal: effectiveSignal } : {}),
+      })
     } catch (error) {
       throw classifyTransportError(error, {
         operation: "admin.whatsapp.conversations.replyAttachment",
@@ -2052,7 +2149,96 @@ export class NileLinkHttpClient {
       })
     }
 
+    params.onProgress?.({ loaded: totalBytes, total: totalBytes, percent: 100 })
     return (body ?? { result: "unknown" }) as { result?: string }
+  }
+
+  /**
+   * MOB-061: Authorized media download with real streaming byte progress and AbortSignal support.
+   * Uses the staff session against `/api/admin/whatsapp/conversations/{id}?media|audio={messageId}`
+   * without ever touching Meta tokens on the client!
+   */
+  async downloadWhatsAppMedia(params: {
+    conversationId: string
+    messageId: number
+    queryKey?: "media" | "audio"
+    signal?: AbortSignal
+    onProgress?: (progress: { loaded: number; total: number; percent: number }) => void
+  }): Promise<{ bytes: Uint8Array; contentType: string }> {
+    const token = await this.getAuthToken()
+    const headers: Record<string, string> = {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    }
+    const url =
+      params.queryKey === "audio"
+        ? this.getWhatsAppAudioUrl(params.conversationId, params.messageId)
+        : this.getWhatsAppMediaUrl(params.conversationId, params.messageId)
+
+    const effectiveSignal = params.signal ?? this.scopeGuard.getSignal()
+    let response: Response
+    try {
+      response = await this.fetchImpl(url, {
+        method: "GET",
+        credentials: "include",
+        headers,
+        ...(effectiveSignal ? { signal: effectiveSignal } : {}),
+      })
+    } catch (error) {
+      throw classifyTransportError(error, {
+        operation: "admin.whatsapp.conversations.media",
+      })
+    }
+
+    if (!response.ok) {
+      throw classifyHttpError(response.status, null, response.headers.get("retry-after"), {
+        operation: "admin.whatsapp.conversations.media",
+      })
+    }
+
+    const contentType =
+      response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ||
+      "application/octet-stream"
+    const contentLength = Number(response.headers.get("content-length") || 0)
+    const knownTotal = Number.isFinite(contentLength) && contentLength > 0 ? contentLength : 0
+
+    if (response.body && typeof response.body.getReader === "function") {
+      const reader = response.body.getReader()
+      const chunks: Uint8Array[] = []
+      let loaded = 0
+      while (true) {
+        if (effectiveSignal?.aborted) {
+          await reader.cancel().catch(() => {})
+          throw classifyTransportError(Object.assign(new Error("Aborted"), { name: "AbortError" }), {
+            operation: "admin.whatsapp.conversations.media",
+          })
+        }
+        const { done, value } = await reader.read()
+        if (done) break
+        if (value) {
+          chunks.push(value)
+          loaded += value.byteLength
+          const total = knownTotal || loaded
+          params.onProgress?.({
+            loaded,
+            total,
+            percent: total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0,
+          })
+        }
+      }
+      const merged = new Uint8Array(loaded)
+      let offset = 0
+      for (const chunk of chunks) {
+        merged.set(chunk, offset)
+        offset += chunk.byteLength
+      }
+      params.onProgress?.({ loaded, total: loaded, percent: 100 })
+      return { bytes: merged, contentType }
+    }
+
+    const ab = await response.arrayBuffer()
+    const bytes = new Uint8Array(ab)
+    params.onProgress?.({ loaded: bytes.byteLength, total: bytes.byteLength, percent: 100 })
+    return { bytes, contentType }
   }
 
   /**

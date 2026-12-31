@@ -19,6 +19,7 @@ import { enforceLatinNumerals } from "../theme/formatting"
 import type { ResolvedTheme } from "../theme/tokens"
 import type { StaffCapabilities } from "./teamOverviewCore"
 import { isStaffRole } from "../navigation/routingCore"
+import { getWhatsAppMessageKindLabel } from "./whatsappExtendedMessagesCore"
 
 export type WhatsAppInboxFilter =
   | "all"
@@ -224,7 +225,7 @@ export function formatWhatsAppPreviewLine(
   if (row.kind === "document") return ar ? "ملف مرفق" : "Document"
   if (row.kind === "audio") return ar ? "رسالة صوتية" : "Voice message"
   if (row.kind && row.kind !== "text") {
-    return ar ? "محتوى غير مدعوم حاليًا" : "Unsupported content"
+    return getWhatsAppMessageKindLabel(row.kind, locale)
   }
   return row.preview || (ar ? "لا توجد رسائل بعد" : "No messages yet")
 }

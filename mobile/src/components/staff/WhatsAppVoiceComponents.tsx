@@ -9,7 +9,7 @@
  *   microphone permission denial feedback, and single-flight Send.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import { Animated, Easing, Platform, Pressable, StyleSheet, View } from "react-native"
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio"
 import { StateBanner } from "../ui"
@@ -38,6 +38,7 @@ export interface WhatsAppVoiceBubblePlayerProps {
   messageId: number
   apiClient: NileLinkMobileApiClient
   outgoing: boolean
+  fileLabel?: string | null
   durationHintSec?: number
   expired?: boolean
   locale: AppLocale
@@ -49,6 +50,7 @@ export function WhatsAppVoiceBubblePlayer({
   messageId,
   apiClient,
   outgoing,
+  fileLabel = null,
   durationHintSec = 18,
   expired = false,
   locale,
@@ -188,6 +190,23 @@ export function WhatsAppVoiceBubblePlayer({
             />
           ))}
         </View>
+        <View
+          style={{
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: unplayedColor,
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              height: "100%",
+              width: `${Math.round(progress * 100)}%`,
+              backgroundColor: playedColor,
+              borderRadius: 2,
+            }}
+          />
+        </View>
         <View style={styles.playerMetaRow}>
           <AppText
             variant="caption"
@@ -208,9 +227,17 @@ export function WhatsAppVoiceBubblePlayer({
               tone="tertiary"
               locale={locale}
               resolvedTheme={resolvedTheme}
-              style={{ fontSize: 10 }}
+              numberOfLines={1}
+              style={{ fontSize: 10, maxWidth: 135 }}
             >
-              {ar ? "رسالة صوتية" : "Voice note"}
+              {fileLabel &&
+              fileLabel !== "[Media]" &&
+              fileLabel !== "[Audio]" &&
+              !/^\d{1,32}$/.test(fileLabel)
+                ? fileLabel
+                : ar
+                  ? "رسالة صوتية"
+                  : "Voice note"}
             </AppText>
           </View>
         </View>
@@ -264,7 +291,7 @@ export function WhatsAppVoiceRecorderBar({
 }: WhatsAppVoiceRecorderBarProps) {
   const palette = getPalette(resolvedTheme)
   const ar = locale === "ar"
-  const pulseAnim = useRef(new Animated.Value(1)).current
+  const [pulseAnim] = useState(() => new Animated.Value(1))
   const [previewPlaying, setPreviewPlaying] = useState(false)
   const [previewSec, setPreviewSec] = useState(0)
 

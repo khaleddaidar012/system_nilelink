@@ -74,6 +74,8 @@ export interface TeamOverviewScreenProps {
   onOpenCustomers?: () => void
   onOpenAccounting?: () => void
   onOpenWhatsAppInbox?: () => void
+  /** MOB-045: Live per-user unread WhatsApp count shown on WhatsApp entry & Team bar. */
+  whatsAppUnreadCount?: number | null
   onOpenMessages: () => void
   onOpenNotifications: () => void
   onOpenSettings: () => void
@@ -160,6 +162,7 @@ export function TeamOverviewScreen({
   onOpenCustomers,
   onOpenAccounting,
   onOpenWhatsAppInbox,
+  whatsAppUnreadCount = null,
   onOpenMessages,
   onOpenNotifications,
   onOpenSettings,
@@ -650,6 +653,19 @@ export function TeamOverviewScreen({
               ]}
             >
               <AppIcon name="whatsapp" size={18} color="#16a36c" />
+              {whatsAppUnreadCount && whatsAppUnreadCount > 0 ? (
+                <View
+                  style={[
+                    styles.bellBadge,
+                    rtl ? styles.bellBadgeLeft : styles.bellBadgeRight,
+                    { backgroundColor: "#087754" },
+                  ]}
+                >
+                  <AppText variant="caption" locale="en" resolvedTheme={resolvedTheme} style={styles.bellBadgeText}>
+                    {whatsAppUnreadCount > 99 ? "99+" : String(whatsAppUnreadCount)}
+                  </AppText>
+                </View>
+              ) : null}
             </Pressable>
           ) : null}
           <Pressable
@@ -929,48 +945,76 @@ export function TeamOverviewScreen({
               {ar ? "الاختصارات السريعة" : "Quick Shortcuts"}
             </AppText>
             <View style={[styles.shortcutsGrid, { flexDirection: rowDirection }]}>
-              {quickShortcuts.map((sc) => (
-                <Pressable
-                  key={sc.key}
-                  accessibilityRole="button"
-                  onPress={() => handleOpenDestination(sc.key)}
-                  style={[
-                    styles.shortcutTile,
-                    {
-                      backgroundColor: sc.highlight ? palette.accentSoft : palette.card,
-                      borderColor: sc.highlight ? palette.accent : palette.border,
-                    },
-                  ]}
-                >
-                  <View
+              {quickShortcuts.map((sc) => {
+                const isWa = sc.key === "staff_whatsapp_inbox"
+                const waCount = isWa && whatsAppUnreadCount && whatsAppUnreadCount > 0 ? whatsAppUnreadCount : 0
+                return (
+                  <Pressable
+                    key={sc.key}
+                    accessibilityRole="button"
+                    onPress={() => handleOpenDestination(sc.key)}
                     style={[
-                      styles.shortcutIconWrap,
+                      styles.shortcutTile,
                       {
-                        backgroundColor: sc.highlight
-                          ? palette.accent
-                          : palette.subtle,
+                        backgroundColor: isWa
+                          ? "rgba(22, 163, 108, 0.10)"
+                          : sc.highlight
+                            ? palette.accentSoft
+                            : palette.card,
+                        borderColor: isWa
+                          ? "rgba(22, 163, 108, 0.45)"
+                          : sc.highlight
+                            ? palette.accent
+                            : palette.border,
+                        position: "relative",
                       },
                     ]}
                   >
-                    <AppIcon
-                      name={sc.icon}
-                      size={18}
-                      color={sc.highlight ? "#ffffff" : palette.accent}
-                    />
-                  </View>
-                  <AppText
-                    variant="caption"
-                    tone={sc.highlight ? "accent" : "primary"}
-                    locale={locale}
-                    resolvedTheme={resolvedTheme}
-                    align="center"
-                    numberOfLines={1}
-                    style={{ fontWeight: "600" }}
-                  >
-                    {ar ? sc.ar : sc.en}
-                  </AppText>
-                </Pressable>
-              ))}
+                    {waCount > 0 ? (
+                      <View
+                        style={[
+                          styles.bellBadge,
+                          rtl ? { top: 8, left: 8 } : { top: 8, right: 8 },
+                          { backgroundColor: "#087754" },
+                        ]}
+                      >
+                        <AppText variant="caption" locale="en" resolvedTheme="dark" style={styles.bellBadgeText}>
+                          {waCount > 99 ? "99+" : String(waCount)}
+                        </AppText>
+                      </View>
+                    ) : null}
+                    <View
+                      style={[
+                        styles.shortcutIconWrap,
+                        {
+                          backgroundColor: isWa
+                            ? "#16a36c"
+                            : sc.highlight
+                              ? palette.accent
+                              : palette.subtle,
+                        },
+                      ]}
+                    >
+                      <AppIcon
+                        name={sc.icon}
+                        size={18}
+                        color={isWa || sc.highlight ? "#ffffff" : palette.accent}
+                      />
+                    </View>
+                    <AppText
+                      variant="caption"
+                      tone={isWa ? "primary" : sc.highlight ? "accent" : "primary"}
+                      locale={locale}
+                      resolvedTheme={resolvedTheme}
+                      align="center"
+                      numberOfLines={1}
+                      style={{ fontWeight: "600", ...(isWa ? { color: "#16a36c" } : null) }}
+                    >
+                      {ar ? sc.ar : sc.en}
+                    </AppText>
+                  </Pressable>
+                )
+              })}
             </View>
           </View>
 
@@ -1354,6 +1398,7 @@ export function TeamOverviewScreen({
         resolvedTheme={resolvedTheme}
         pendingDocsBadge={snapshot?.workQueues.documents?.pendingReviewDocs ?? null}
         pendingRequestsBadge={snapshot?.workQueues.requests?.pendingServiceRequests ?? null}
+        whatsAppUnreadBadge={whatsAppUnreadCount}
         onSelectTab={handleSelectBottomTab}
       />
 

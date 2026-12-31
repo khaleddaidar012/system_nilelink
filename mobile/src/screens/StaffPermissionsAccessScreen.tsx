@@ -63,6 +63,7 @@ export interface StaffPermissionsAccessScreenProps {
   apiClient: NileLinkMobileApiClient
   session: SessionBootstrapSnapshot
   initialPreviewRole?: PermissionsPreviewRolePreset
+  whatsAppUnreadBadge?: number | null
   locale: AppLocale
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
@@ -128,6 +129,7 @@ export function StaffPermissionsAccessScreen({
   apiClient,
   session,
   initialPreviewRole = "ops_wa_agent",
+  whatsAppUnreadBadge = null,
   locale,
   resolvedTheme,
   onChangeLocale,
@@ -925,6 +927,7 @@ export function StaffPermissionsAccessScreen({
         capabilities={capabilities}
         locale={locale}
         resolvedTheme={resolvedTheme}
+        whatsAppUnreadBadge={whatsAppUnreadBadge}
         onSelectTab={onSelectBottomTab}
       />
 

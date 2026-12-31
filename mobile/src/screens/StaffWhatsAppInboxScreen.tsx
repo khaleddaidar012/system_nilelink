@@ -14,6 +14,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
+  AppState,
   Platform,
   Pressable,
   RefreshControl,
@@ -36,6 +37,7 @@ import {
 import { BottomSheet, StateBanner, StatusBadge } from "../components/ui"
 import { AppIcon } from "../components/ui/AppIcon"
 import { AppText } from "../components/ui/AppText"
+import { useConnectivityRefresh } from "../offline/useConnectivityRefresh"
 import { LatestRequestGuard } from "../portal/serviceRequestsCore"
 import {
   resolveStaffCapabilities,
@@ -43,14 +45,19 @@ import {
   type StaffOverviewSnapshot,
 } from "../staff/teamOverviewCore"
 import {
+  applyConfirmedReadToQueue,
+  applyIncomingMessageWithoutDuplicate,
   createIsolatedWebPreviewWhatsAppDetail,
   createIsolatedWebPreviewWhatsAppQueue,
   formatWhatsAppDepartment,
   formatWhatsAppDisplayTitle,
   formatWhatsAppPreviewLine,
   formatWhatsAppTimeLabel,
+  mergeWhatsAppConversationPages,
+  mergeWhatsAppQueueSync,
   parseWhatsAppConversationResponse,
   parseWhatsAppQueueResponse,
+  PerUserWhatsAppReadTracker,
   resolveWhatsAppAssigneeLabel,
   resolveWhatsAppConversationStatusMeta,
   shouldShowWhatsAppShortcut,
@@ -60,6 +67,8 @@ import {
   WHATSAPP_INBOX_FILTERS,
   WHATSAPP_MAX_LIMIT,
   WHATSAPP_MAX_QUERY_LENGTH,
+  WHATSAPP_QUEUE_POLL_MS,
+  WHATSAPP_THREAD_POLL_MS,
   type PreservedWhatsAppInboxSnapshot,
   type WhatsAppConversationDetail,
   type WhatsAppConversationRow,
@@ -82,9 +91,11 @@ import {
 export interface StaffWhatsAppInboxScreenProps {
   apiClient: NileLinkMobileApiClient
   session: SessionBootstrapSnapshot
+  currentUserId?: string
   staffOverview?: StaffOverviewSnapshot | null
   preservedState: PreservedWhatsAppInboxSnapshot
   onPersistState: (next: PreservedWhatsAppInboxSnapshot) => void
+  onUnreadCountChange?: (unreadCount: number) => void
   initialPreviewSim?: WhatsAppInboxPreviewSim
   locale: AppLocale
   themeMode: ThemeMode
@@ -120,9 +131,11 @@ const PREVIEW_SIM_OPTIONS: readonly {
 export function StaffWhatsAppInboxScreen({
   apiClient,
   session,
+  currentUserId = "usr_staff_me",
   staffOverview = null,
   preservedState,
   onPersistState,
+  onUnreadCountChange,
   initialPreviewSim = "authorized",
   locale,
   resolvedTheme,
@@ -169,11 +182,21 @@ export function StaffWhatsAppInboxScreen({
   const [loadingOlder, setLoadingOlder] = useState<boolean>(false)
   const [threadError, setThreadError] = useState<string | null>(null)
   const [detailsSheetOpen, setDetailsSheetOpen] = useState<boolean>(false)
+  const [readReceiptError, setReadReceiptError] = useState<boolean>(false)
+  const [readRetryNonce, setReadRetryNonce] = useState<number>(0)
+  const [lastSyncAtMs, setLastSyncAtMs] = useState<number>(() => Date.now())
+  const [appIsActive, setAppIsActive] = useState<boolean>(true)
+  const [syncNotice, setSyncNotice] = useState<string | null>(null)
 
   const listScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null)
   const latestScrollYRef = useRef<number>(preservedState.scrollY)
   const shouldRestoreScrollRef = useRef<boolean>(preservedState.scrollY > 0)
   const requestGuardRef = useRef(new LatestRequestGuard())
+  const readTrackerRef = useRef(new PerUserWhatsAppReadTracker())
+  const previewNextIncomingIdRef = useRef<number>(200)
+  const queuePollBusyRef = useRef<boolean>(false)
+  const threadPollBusyRef = useRef<boolean>(false)
+  const activeUserId = currentUserId.trim() || "usr_staff_me"
 
   const capabilities: StaffCapabilities = useMemo(() => {
     if (Platform.OS === "web") {
@@ -232,26 +255,59 @@ export function StaffWhatsAppInboxScreen({
     }
   }, [])
 
+  // Track foreground/background state so auto-sync pauses in background & resumes immediately
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (nextState) => {
+      setAppIsActive(nextState === "active")
+    })
+    return () => sub.remove()
+  }, [])
+
+  // Reset per-user read cursors cleanly if active user changes
+  useEffect(() => {
+    return () => {
+      readTrackerRef.current.clearUser(activeUserId)
+    }
+  }, [activeUserId])
+
   const fetchQueue = useCallback(
     async (
       nextFilter: WhatsAppInboxFilter,
       nextQuery: string,
       nextLimit: number,
-      opts: { isRefresh?: boolean } = {},
+      opts: { isRefresh?: boolean; silent?: boolean } = {},
     ) => {
       if (Platform.OS === "web") {
         if (opts.isRefresh) setRefreshingList(true)
-        await new Promise((r) => setTimeout(r, 90))
+        if (!opts.silent) await new Promise((r) => setTimeout(r, 90))
         if (previewSim === "unauthorized") {
           setDenied(true)
           setQueue(null)
+          onUnreadCountChange?.(0)
           setLoadingList(false)
           setRefreshingList(false)
           return
         }
         setDenied(false)
         setListError(null)
-        setQueue(createIsolatedWebPreviewWhatsAppQueue(previewSim, nextFilter, nextQuery, locale))
+        const nextQueue = createIsolatedWebPreviewWhatsAppQueue(previewSim, nextFilter, nextQuery, locale)
+        // Respect per-user confirmed reads in web preview so reopening list keeps read conversations at 0!
+        let cleared = 0
+        const adjustedRows = nextQueue.rows.map((row) => {
+          if (readTrackerRef.current.getLastConfirmed(activeUserId, row.id) > 0 && row.unread > 0) {
+            cleared += row.unread
+            return { ...row, unread: 0 }
+          }
+          return row
+        })
+        const adjustedQueue: WhatsAppQueuePage = {
+          ...nextQueue,
+          unreadTotal: Math.max(0, nextQueue.unreadTotal - cleared),
+          rows: adjustedRows,
+        }
+        setQueue(adjustedQueue)
+        onUnreadCountChange?.(adjustedQueue.unreadTotal)
+        setLastSyncAtMs(Date.now())
         setLoadingList(false)
         setRefreshingList(false)
         return
@@ -260,14 +316,18 @@ export function StaffWhatsAppInboxScreen({
       if (!isStaffRole(session.role)) {
         setDenied(true)
         setQueue(null)
+        onUnreadCountChange?.(0)
         setLoadingList(false)
         return
       }
 
+      if (opts.silent && queuePollBusyRef.current) return
+      if (opts.silent) queuePollBusyRef.current = true
+
       const { seq, signal } = requestGuardRef.current.begin()
       if (opts.isRefresh) setRefreshingList(true)
-      else setLoadingList(true)
-      setListError(null)
+      else if (!opts.silent) setLoadingList(true)
+      if (!opts.silent) setListError(null)
 
       try {
         const raw = await apiClient.listWhatsAppConversations(
@@ -275,7 +335,10 @@ export function StaffWhatsAppInboxScreen({
           signal,
         )
         if (!requestGuardRef.current.isLatest(seq)) return
-        setQueue(parseWhatsAppQueueResponse(raw))
+        const parsed = mergeWhatsAppQueueSync(parseWhatsAppQueueResponse(raw))
+        setQueue(parsed)
+        onUnreadCountChange?.(parsed.unreadTotal)
+        setLastSyncAtMs(Date.now())
         setDenied(false)
       } catch (err) {
         if (!requestGuardRef.current.isLatest(seq)) return
@@ -288,22 +351,26 @@ export function StaffWhatsAppInboxScreen({
           if (err.code === "forbidden" || err.code === "not_found" || err.httpStatus === 403 || err.httpStatus === 404) {
             setDenied(true)
             setQueue(null)
+            onUnreadCountChange?.(0)
             return
           }
         }
-        setListError(
-          ar
-            ? "تعذّر تحميل محادثات واتساب. تحقق من الاتصال وأعد المحاولة."
-            : "Could not load WhatsApp conversations. Check connection and retry.",
-        )
+        if (!opts.silent) {
+          setListError(
+            ar
+              ? "تعذّر تحميل محادثات واتساب. تحقق من الاتصال وأعد المحاولة."
+              : "Could not load WhatsApp conversations. Check connection and retry.",
+          )
+        }
       } finally {
+        if (opts.silent) queuePollBusyRef.current = false
         if (requestGuardRef.current.isLatest(seq)) {
           setLoadingList(false)
           setRefreshingList(false)
         }
       }
     },
-    [apiClient, ar, locale, onSessionExpired, previewSim, session.role],
+    [activeUserId, apiClient, ar, locale, onSessionExpired, onUnreadCountChange, previewSim, session.role],
   )
 
   useEffect(() => {
@@ -353,58 +420,198 @@ export function StaffWhatsAppInboxScreen({
   }
 
   const loadConversationDetail = useCallback(
-    async (convId: string, opts: { before?: number } = {}) => {
+    async (convId: string, opts: { before?: number; silent?: boolean } = {}) => {
       if (Platform.OS === "web") {
-        setLoadingThread(true)
-        setThreadError(null)
-        await new Promise((r) => setTimeout(r, 80))
-        setThreadDetail(createIsolatedWebPreviewWhatsAppDetail(convId, locale))
+        if (!opts.silent) {
+          setLoadingThread(true)
+          setThreadError(null)
+          await new Promise((r) => setTimeout(r, 80))
+        }
+        const built = createIsolatedWebPreviewWhatsAppDetail(convId, locale)
+        setThreadDetail((prev) => mergeWhatsAppConversationPages(prev, built))
+        setLastSyncAtMs(Date.now())
         setLoadingThread(false)
         return
       }
 
+      if (opts.silent && threadPollBusyRef.current) return
+      if (opts.silent) threadPollBusyRef.current = true
       if (opts.before) setLoadingOlder(true)
-      else setLoadingThread(true)
-      setThreadError(null)
+      else if (!opts.silent) setLoadingThread(true)
+      if (!opts.silent) setThreadError(null)
 
       try {
-        const raw = await apiClient.getWhatsAppConversation(convId, opts)
+        const raw = await apiClient.getWhatsAppConversation(convId, { before: opts.before })
         const parsed = parseWhatsAppConversationResponse(raw)
         if (!parsed) {
-          setThreadError(ar ? "المحادثة غير متاحة أو لم تعد ضمن صلاحيتك." : "Conversation unavailable or unauthorized.")
+          if (!opts.silent) {
+            setThreadError(ar ? "المحادثة غير متاحة أو لم تعد ضمن صلاحيتك." : "Conversation unavailable or unauthorized.")
+          }
           return
         }
         if (opts.before) {
           setThreadDetail((prev) => {
             if (!prev || prev.id !== parsed.id) return parsed
-            const existingIds = new Set(prev.messages.map((m) => m.messageId))
-            const olderUnique = parsed.messages.filter((m) => !existingIds.has(m.messageId))
-            return {
+            return mergeWhatsAppConversationPages(prev, {
               ...prev,
-              messages: [...prev.messages, ...olderUnique],
+              messages: [...prev.messages, ...parsed.messages],
               more: parsed.more,
-            }
+            })
           })
         } else {
-          setThreadDetail(parsed)
+          // Deduplicated merge so live auto-sync shows every new message strictly ONCE!
+          setThreadDetail((prev) => mergeWhatsAppConversationPages(prev, parsed))
         }
+        setLastSyncAtMs(Date.now())
       } catch (err) {
         if (err instanceof NileLinkApiError && (err.httpStatus === 401 || err.code === "session_expired")) {
           onSessionExpired?.()
           return
         }
-        setThreadError(
-          ar
-            ? "تعذر تحميل رسائل المحادثة حاليًا."
-            : "Could not load conversation messages right now.",
-        )
+        if (!opts.silent) {
+          setThreadError(
+            ar
+              ? "تعذر تحميل رسائل المحادثة حاليًا."
+              : "Could not load conversation messages right now.",
+          )
+        }
       } finally {
+        if (opts.silent) threadPollBusyRef.current = false
         setLoadingThread(false)
         setLoadingOlder(false)
       }
     },
     [apiClient, ar, locale, onSessionExpired],
   )
+
+  // MOB-045: Live background auto-sync while screen is open (`4s` list, `2s` open thread)
+  useEffect(() => {
+    if (Platform.OS === "web" || !appIsActive || denied) return
+    if (openConversationId) {
+      const id = setInterval(() => {
+        void loadConversationDetail(openConversationId, { silent: true })
+      }, WHATSAPP_THREAD_POLL_MS)
+      return () => clearInterval(id)
+    }
+    const id = setInterval(() => {
+      void fetchQueue(filter, debouncedQuery, limit, { silent: true })
+    }, WHATSAPP_QUEUE_POLL_MS)
+    return () => clearInterval(id)
+  }, [appIsActive, debouncedQuery, denied, fetchQueue, filter, limit, loadConversationDetail, openConversationId])
+
+  // MOB-045: Immediate sync upon returning from background or reconnecting network
+  useConnectivityRefresh({
+    onReconnectOrForeground: () => {
+      if (Platform.OS === "web" || denied) return
+      void fetchQueue(filter, debouncedQuery, limit, { silent: true })
+      if (openConversationId) {
+        void loadConversationDetail(openConversationId, { silent: true })
+      }
+    },
+  })
+
+  // MOB-045: Confirm per-user read state strictly AFTER conversation opens successfully
+  const newestThreadMessageId = threadDetail?.messages[0]?.messageId ?? 0
+  useEffect(() => {
+    if (
+      !openConversationId ||
+      !threadDetail ||
+      threadDetail.id !== openConversationId ||
+      loadingThread ||
+      Boolean(threadError) ||
+      detailsSheetOpen ||
+      !appIsActive ||
+      newestThreadMessageId <= 0
+    ) {
+      return
+    }
+    if (!readTrackerRef.current.needsMarkRead(activeUserId, openConversationId, newestThreadMessageId)) {
+      return
+    }
+
+    let cancelled = false
+    const controller = new AbortController()
+
+    async function confirmReadForCurrentUser() {
+      try {
+        if (Platform.OS !== "web") {
+          await apiClient.markWhatsAppConversationRead(
+            openConversationId!,
+            newestThreadMessageId,
+            controller.signal,
+          )
+        }
+        if (cancelled) return
+        readTrackerRef.current.confirmRead(activeUserId, openConversationId!, newestThreadMessageId)
+        setReadReceiptError(false)
+        setQueue((prev) => {
+          const updated = applyConfirmedReadToQueue(prev, openConversationId!)
+          if (updated) onUnreadCountChange?.(updated.unreadTotal)
+          return updated
+        })
+      } catch {
+        if (!cancelled) {
+          setReadReceiptError(true)
+        }
+      }
+    }
+
+    void confirmReadForCurrentUser()
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [
+    activeUserId,
+    apiClient,
+    appIsActive,
+    detailsSheetOpen,
+    loadingThread,
+    newestThreadMessageId,
+    onUnreadCountChange,
+    openConversationId,
+    readRetryNonce,
+    threadDetail,
+    threadError,
+  ])
+
+  // Isolated web-only demo trigger to verify live incoming auto-sync & deduplication without manual refresh
+  const handleSimulateIncomingWebMessage = () => {
+    if (Platform.OS !== "web" || !queue || !queue.connected || queue.rows.length === 0) return
+    previewNextIncomingIdRef.current += 1
+    const nextMsgId = previewNextIncomingIdRef.current
+    const targetId = openConversationId ?? queue.rows[0]!.id
+    const now = Date.now()
+    const incoming = {
+      messageId: nextMsgId,
+      direction: "in" as const,
+      kind: "text",
+      body: ar
+        ? `تحديث فوري #${nextMsgId}: تم رفع إذن التسليم المينائي — يرجى التأكيد.`
+        : `Live update #${nextMsgId}: Port delivery order uploaded — please confirm.`,
+      sentAt: now,
+      delivery: null,
+      events: [],
+    }
+    const merged = applyIncomingMessageWithoutDuplicate({
+      queue,
+      detail: threadDetail,
+      conversationId: targetId,
+      incoming,
+      isConversationCurrentlyOpen: openConversationId === targetId,
+    })
+    if (merged.inserted) {
+      setQueue(merged.queue)
+      setThreadDetail(merged.detail)
+      onUnreadCountChange?.(merged.queue.unreadTotal)
+      setLastSyncAtMs(now)
+      setSyncNotice(
+        ar
+          ? "وصلت رسالة واردة تلقائيًا دون تحديث يدوي (مرة واحدة بدون تكرار)."
+          : "Incoming message synced automatically without manual refresh (deduplicated).",
+      )
+    }
+  }
 
   const handleOpenConversation = (row: WhatsAppConversationRow) => {
     setSelectedId(row.id)
@@ -661,7 +868,30 @@ export function StaffWhatsAppInboxScreen({
           </ScrollView>
         )}
 
-        {/* Read-Only Scope Footer for MOB-044 (Reply/Quote added in MOB-046) */}
+        {/* Read-Receipt Retry Banner if markRead failed */}
+        {readReceiptError ? (
+          <View
+            style={[
+              styles.readRetryBar,
+              { backgroundColor: palette.dangerSoft, borderTopColor: palette.danger },
+            ]}
+          >
+            <AppText variant="caption" tone="danger" locale={locale} resolvedTheme={resolvedTheme} style={{ flex: 1, textAlign }}>
+              {ar ? "تعذّر حفظ حالة القراءة لهذا المستخدم." : "Could not save read status for your account."}
+            </AppText>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setReadRetryNonce((n) => n + 1)}
+              style={[styles.readRetryBtn, { backgroundColor: palette.danger }]}
+            >
+              <AppText variant="caption" locale={locale} resolvedTheme="dark" style={{ color: "#ffffff", fontWeight: "700" }}>
+                {ar ? "إعادة المحاولة" : "Retry"}
+              </AppText>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {/* Read-Only Scope Footer for MOB-044/045 (Reply/Quote added in MOB-046) */}
         <View
           style={[
             styles.readOnlyFooter,
@@ -993,6 +1223,47 @@ export function StaffWhatsAppInboxScreen({
                 )
               })}
             </ScrollView>
+
+            {/* MOB-045: Live Auto-Sync Status Strip */}
+            <View style={[styles.syncStatusBar, { flexDirection: rowDirection }]}>
+              <View style={[styles.syncDotRow, { flexDirection: rowDirection }]}>
+                <View style={styles.liveDot} />
+                <AppText variant="caption" tone="secondary" locale={locale} resolvedTheme={resolvedTheme} latinDigits>
+                  {ar
+                    ? `مزامنة تلقائية نشطة · آخر تحديث ${formatWhatsAppTimeLabel(lastSyncAtMs, locale, false)}`
+                    : `Auto-sync live · Updated ${formatWhatsAppTimeLabel(lastSyncAtMs, locale, false)}`}
+                </AppText>
+              </View>
+              {Platform.OS === "web" && queue?.connected && queue.rows.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleSimulateIncomingWebMessage}
+                  style={[
+                    styles.simIncomingBtn,
+                    { borderColor: WHATSAPP_BRAND_GREEN, backgroundColor: "rgba(22, 163, 108, 0.10)" },
+                  ]}
+                >
+                  <AppText
+                    variant="caption"
+                    locale={locale}
+                    resolvedTheme={resolvedTheme}
+                    style={{ color: WHATSAPP_BRAND_GREEN, fontWeight: "700" }}
+                  >
+                    {ar ? "+ رسالة واردة" : "+ Incoming"}
+                  </AppText>
+                </Pressable>
+              ) : null}
+            </View>
+            {syncNotice ? (
+              <View style={{ paddingHorizontal: LAYOUT.screenPadding, paddingBottom: 6 }}>
+                <StateBanner
+                  tone="positive"
+                  message={syncNotice}
+                  locale={locale}
+                  resolvedTheme={resolvedTheme}
+                />
+              </View>
+            ) : null}
           </View>
 
           {/* Conversations Directory List */}
@@ -1248,6 +1519,7 @@ export function StaffWhatsAppInboxScreen({
           capabilities={capabilities}
           locale={locale}
           resolvedTheme={resolvedTheme}
+          whatsAppUnreadBadge={queue?.unreadTotal ?? null}
           onSelectTab={onSelectBottomTab}
         />
       ) : null}
@@ -1415,6 +1687,42 @@ const styles = StyleSheet.create({
   readOnlyFooter: {
     padding: 12,
     borderTopWidth: 1,
+  },
+  readRetryBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+  },
+  readRetryBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+  },
+  syncStatusBar: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: LAYOUT.screenPadding,
+    paddingBottom: 6,
+    gap: 8,
+  },
+  syncDotRow: {
+    alignItems: "center",
+    gap: 6,
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: WHATSAPP_BRAND_GREEN,
+  },
+  simIncomingBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
   },
   detailCard: {
     borderRadius: 12,

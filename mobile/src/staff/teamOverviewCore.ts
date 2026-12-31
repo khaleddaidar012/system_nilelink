@@ -379,6 +379,7 @@ export function canStaffAccessDestination(
 export function getVisibleTeamMoreDestinations(
   capabilities: StaffCapabilities,
   queues?: StaffOverviewSnapshot["workQueues"] | null,
+  whatsAppUnreadCount?: number | null,
 ): TeamMenuDestination[] {
   if (!isStaffRole(capabilities.role)) return []
   const items: TeamMenuDestination[] = []
@@ -402,6 +403,7 @@ export function getVisibleTeamMoreDestinations(
       enTitle: "Company WhatsApp Inbox",
       arSubtitle: "محادثات عملاء واتساب حسب القسم، الفلاتر الستة وحالة التعيين (منفصل عن محادثات البوابة)",
       enSubtitle: "Department WhatsApp conversations, 6 queue filters & assignment (separate from portal chat)",
+      badgeCount: whatsAppUnreadCount && whatsAppUnreadCount > 0 ? whatsAppUnreadCount : null,
       section: "workspace",
     })
   }

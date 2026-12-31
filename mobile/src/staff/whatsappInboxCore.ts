@@ -47,6 +47,10 @@ export const WHATSAPP_BRAND_GREEN_DARK = "#087754"
 export const WHATSAPP_MAX_QUERY_LENGTH = 100
 export const WHATSAPP_DEFAULT_LIMIT = 50
 export const WHATSAPP_MAX_LIMIT = 500
+/** MOB-045: Polling cadences matching website v1.0 (`WhatsAppInbox.tsx` & `navigation.ts`). */
+export const WHATSAPP_QUEUE_POLL_MS = 4000
+export const WHATSAPP_THREAD_POLL_MS = 2000
+export const WHATSAPP_SUMMARY_POLL_MS = 30000
 
 export interface WhatsAppDeliveryEvent {
   state: string
@@ -559,5 +563,220 @@ export function createIsolatedWebPreviewWhatsAppDetail(
         events: [],
       },
     ],
+  }
+}
+
+// ── MOB-045: Live Auto-Sync, Single-Occurrence Deduplication & Per-User Read Cursors ──
+
+/**
+ * Deduplicates WhatsApp messages strictly by `messageId` (latest version wins)
+ * and sorts descending (`newest -> oldest`) so incoming messages appear ONCE.
+ */
+export function dedupeWhatsAppMessages(
+  messages: readonly WhatsAppMessageItem[],
+): WhatsAppMessageItem[] {
+  const byId = new Map<number, WhatsAppMessageItem>()
+  for (const msg of messages) {
+    if (!Number.isSafeInteger(msg.messageId) || msg.messageId <= 0) continue
+    byId.set(msg.messageId, msg)
+  }
+  return Array.from(byId.values()).sort((a, b) => b.messageId - a.messageId)
+}
+
+/**
+ * Mirrors `WhatsAppInbox.tsx` `mergeThread` + strict `messageId` deduplication:
+ * - When new messages arrive during background/live polling, keeps previously loaded
+ *   older history if pages overlap, and guarantees ZERO duplicate message bubbles!
+ */
+export function mergeWhatsAppConversationPages(
+  previous: WhatsAppConversationDetail | null,
+  latest: WhatsAppConversationDetail,
+): WhatsAppConversationDetail {
+  if (!previous || previous.id !== latest.id) {
+    return { ...latest, messages: dedupeWhatsAppMessages(latest.messages) }
+  }
+  if (!latest.more) {
+    return { ...latest, messages: dedupeWhatsAppMessages(latest.messages) }
+  }
+  const latestOldestId = latest.messages[latest.messages.length - 1]?.messageId
+  if (!latestOldestId) {
+    return { ...latest, messages: dedupeWhatsAppMessages(latest.messages) }
+  }
+  const overlapIdx = previous.messages.findIndex((m) => m.messageId === latestOldestId)
+  if (overlapIdx < 0) {
+    return { ...latest, messages: dedupeWhatsAppMessages(latest.messages) }
+  }
+  const preservedOlder = previous.messages.slice(overlapIdx + 1)
+  return {
+    ...latest,
+    messages: dedupeWhatsAppMessages([...latest.messages, ...preservedOlder]),
+    more: previous.more,
+  }
+}
+
+/**
+ * Deduplicates synced queue rows by conversation `id` while preserving server ordering.
+ */
+export function mergeWhatsAppQueueSync(latest: WhatsAppQueuePage): WhatsAppQueuePage {
+  const seen = new Set<string>()
+  const uniqueRows: WhatsAppConversationRow[] = []
+  for (const row of latest.rows) {
+    if (!row.id || seen.has(row.id)) continue
+    seen.add(row.id)
+    uniqueRows.push(row)
+  }
+  return {
+    connected: latest.connected,
+    unreadTotal: Math.max(0, latest.unreadTotal),
+    rows: uniqueRows,
+    more: latest.more,
+  }
+}
+
+/**
+ * Updates the local queue snapshot ONLY AFTER `POST /api/admin/whatsapp/conversations/{id}?last=...`
+ * succeeds for the current user, clearing ONLY that conversation's unread count for this user.
+ */
+export function applyConfirmedReadToQueue(
+  queue: WhatsAppQueuePage | null,
+  conversationId: string,
+): WhatsAppQueuePage | null {
+  if (!queue) return null
+  let clearedCount = 0
+  const nextRows = queue.rows.map((row) => {
+    if (row.id !== conversationId) return row
+    clearedCount = row.unread
+    return { ...row, unread: 0 }
+  })
+  return {
+    ...queue,
+    unreadTotal: Math.max(0, queue.unreadTotal - clearedCount),
+    rows: nextRows,
+  }
+}
+
+/**
+ * Strictly per-user monotonic WhatsApp read-cursor tracker mirroring server table
+ * `wa_reads(conversation_id, user_id, last_message_id)`.
+ * - Guarantees reading as Staff A advances ONLY Staff A's cursor and NEVER resets Staff B's unread count!
+ * - Prevents redundant `markRead` POSTs and blocks stale rollbacks.
+ */
+export class PerUserWhatsAppReadTracker {
+  private readonly cursorsByUser = new Map<string, Map<string, number>>()
+
+  getLastConfirmed(userId: string, conversationId: string): number {
+    return this.cursorsByUser.get(userId)?.get(conversationId) ?? 0
+  }
+
+  needsMarkRead(userId: string, conversationId: string, newestMessageId: number): boolean {
+    if (!userId.trim() || !conversationId.trim()) return false
+    if (!Number.isSafeInteger(newestMessageId) || newestMessageId <= 0) return false
+    return newestMessageId > this.getLastConfirmed(userId, conversationId)
+  }
+
+  confirmRead(userId: string, conversationId: string, messageId: number): number {
+    if (!userId.trim() || !conversationId.trim() || !Number.isSafeInteger(messageId) || messageId <= 0) {
+      return this.getLastConfirmed(userId, conversationId)
+    }
+    let userMap = this.cursorsByUser.get(userId)
+    if (!userMap) {
+      userMap = new Map<string, number>()
+      this.cursorsByUser.set(userId, userMap)
+    }
+    const next = Math.max(userMap.get(conversationId) ?? 0, messageId)
+    userMap.set(conversationId, next)
+    return next
+  }
+
+  /**
+   * Computes unread inbound messages strictly for ONE user (`userId`), matching
+   * `SELECT count(*) FROM wa_messages WHERE direction='in' AND id > coalesce(r.last_message_id, 0)`.
+   */
+  countUnreadForUser(
+    userId: string,
+    conversations: ReadonlyArray<{
+      conversationId: string
+      messages: ReadonlyArray<Pick<WhatsAppMessageItem, "messageId" | "direction">>
+    }>,
+  ): number {
+    let total = 0
+    for (const conv of conversations) {
+      const lastRead = this.getLastConfirmed(userId, conv.conversationId)
+      for (const msg of conv.messages) {
+        if (msg.direction === "in" && msg.messageId > lastRead) {
+          total += 1
+        }
+      }
+    }
+    return total
+  }
+
+  clearUser(userId: string): void {
+    this.cursorsByUser.delete(userId)
+  }
+
+  clearAll(): void {
+    this.cursorsByUser.clear()
+  }
+}
+
+/**
+ * Pure helper for inserting an incoming WhatsApp message into preview/local state
+ * with strict deduplication by `messageId` (guarantees the message appears ONCE!).
+ */
+export function applyIncomingMessageWithoutDuplicate(params: {
+  queue: WhatsAppQueuePage
+  detail: WhatsAppConversationDetail | null
+  conversationId: string
+  incoming: WhatsAppMessageItem
+  isConversationCurrentlyOpen: boolean
+}): {
+  queue: WhatsAppQueuePage
+  detail: WhatsAppConversationDetail | null
+  inserted: boolean
+} {
+  const { queue, detail, conversationId, incoming, isConversationCurrentlyOpen } = params
+  const alreadyInDetail =
+    detail?.id === conversationId &&
+    detail.messages.some((m) => m.messageId === incoming.messageId)
+
+  if (alreadyInDetail) {
+    return { queue, detail, inserted: false }
+  }
+
+  const nextDetail =
+    detail && detail.id === conversationId
+      ? {
+          ...detail,
+          messages: dedupeWhatsAppMessages([incoming, ...detail.messages]),
+        }
+      : detail
+
+  const incrementUnread = incoming.direction === "in" && !isConversationCurrentlyOpen ? 1 : 0
+  let rowUpdated = false
+  const nextRows = queue.rows.map((row) => {
+    if (row.id !== conversationId) return row
+    rowUpdated = true
+    return {
+      ...row,
+      updatedAt: Math.max(row.updatedAt, incoming.sentAt),
+      direction: incoming.direction,
+      kind: incoming.kind,
+      preview: incoming.body,
+      unread: row.unread + incrementUnread,
+    }
+  })
+
+  // Sort most recently updated conversation to top
+  nextRows.sort((a, b) => b.updatedAt - a.updatedAt)
+
+  return {
+    queue: {
+      ...queue,
+      unreadTotal: queue.unreadTotal + (rowUpdated ? incrementUnread : 0),
+      rows: nextRows,
+    },
+    detail: nextDetail,
+    inserted: true,
   }
 }

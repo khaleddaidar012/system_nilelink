@@ -68,6 +68,8 @@ export interface TeamBottomNavProps {
   resolvedTheme: ResolvedTheme
   pendingDocsBadge?: number | null
   pendingRequestsBadge?: number | null
+  /** MOB-045: Live per-user unread WhatsApp count shown on the Team app bar. */
+  whatsAppUnreadBadge?: number | null
   onSelectTab: (tab: TeamTabKey) => void
 }
 
@@ -78,19 +80,24 @@ export function TeamBottomNav({
   resolvedTheme,
   pendingDocsBadge = null,
   pendingRequestsBadge = null,
+  whatsAppUnreadBadge = null,
   onSelectTab,
 }: TeamBottomNavProps) {
   const palette = getPalette(resolvedTheme)
   const rtl = isRtlLocale(locale)
 
   const tabs = useMemo(() => getVisibleTeamBottomTabs(capabilities), [capabilities])
+  const canUseWhatsApp = canStaffAccessDestination("staff_whatsapp_inbox", capabilities)
 
-  const badgeForTab = (key: TeamTabKey): number | null => {
+  const badgeForTab = (key: TeamTabKey): { count: number; color: string } | null => {
     if (key === "staff_documents" && pendingDocsBadge && pendingDocsBadge > 0) {
-      return pendingDocsBadge
+      return { count: pendingDocsBadge, color: palette.accent }
     }
     if (key === "staff_requests" && pendingRequestsBadge && pendingRequestsBadge > 0) {
-      return pendingRequestsBadge
+      return { count: pendingRequestsBadge, color: palette.accent }
+    }
+    if (key === "staff_more" && canUseWhatsApp && whatsAppUnreadBadge && whatsAppUnreadBadge > 0) {
+      return { count: whatsAppUnreadBadge, color: "#087754" }
     }
     return null
   }
@@ -131,7 +138,7 @@ export function TeamBottomNav({
                     style={[
                       styles.badgeDot,
                       {
-                        backgroundColor: palette.accent,
+                        backgroundColor: badge.color,
                         borderColor: palette.surface,
                       },
                     ]}
@@ -142,7 +149,7 @@ export function TeamBottomNav({
                       resolvedTheme={resolvedTheme}
                       style={styles.badgeText}
                     >
-                      {badge > 99 ? "99+" : String(badge)}
+                      {badge.count > 99 ? "99+" : String(badge.count)}
                     </AppText>
                   </View>
                 ) : null}

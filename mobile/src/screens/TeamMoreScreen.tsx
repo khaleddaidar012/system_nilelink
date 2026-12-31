@@ -71,6 +71,7 @@ export interface TeamMoreScreenProps {
   onOpenCustomers?: () => void
   onOpenAccounting?: () => void
   onOpenWhatsAppInbox?: () => void
+  whatsAppUnreadCount?: number | null
   onOpenPermissionsAccess?: () => void
   onOpenMessages: () => void
   onOpenNotifications: () => void
@@ -189,6 +190,7 @@ export function TeamMoreScreen({
   onOpenCustomers,
   onOpenAccounting,
   onOpenWhatsAppInbox,
+  whatsAppUnreadCount = null,
   onOpenPermissionsAccess,
   onOpenMessages,
   onOpenNotifications,
@@ -317,8 +319,8 @@ export function TeamMoreScreen({
   )
 
   const destinations = useMemo(
-    () => getVisibleTeamMoreDestinations(capabilities, snapshot?.workQueues),
-    [capabilities, snapshot?.workQueues],
+    () => getVisibleTeamMoreDestinations(capabilities, snapshot?.workQueues, whatsAppUnreadCount),
+    [capabilities, snapshot?.workQueues, whatsAppUnreadCount],
   )
 
   const financeItems = useMemo(
@@ -731,6 +733,7 @@ export function TeamMoreScreen({
         resolvedTheme={resolvedTheme}
         pendingDocsBadge={snapshot?.workQueues.documents?.pendingReviewDocs ?? null}
         pendingRequestsBadge={snapshot?.workQueues.requests?.pendingServiceRequests ?? null}
+        whatsAppUnreadBadge={whatsAppUnreadCount}
         onSelectTab={handleSelectBottomTab}
       />
 

@@ -1890,6 +1890,27 @@ export class NileLinkHttpClient {
     )
   }
 
+  /**
+   * MOB-045: Mark a Company WhatsApp conversation read strictly for the authenticated user
+   * (`POST /api/admin/whatsapp/conversations/{id}?last={lastMessageId}` with `x-nilelink-action: read`).
+   * On native iOS/Android, approved Origin compatibility is attached automatically without altering Web CSRF.
+   */
+  async markWhatsAppConversationRead(
+    conversationId: string,
+    lastMessageId: number,
+    signal?: AbortSignal,
+  ): Promise<{ ok?: boolean }> {
+    return this.execute<{ ok?: boolean }>(
+      `/api/admin/whatsapp/conversations/${encodeURIComponent(conversationId)}?last=${encodeURIComponent(String(lastMessageId))}`,
+      {
+        method: "POST",
+        headers: { "x-nilelink-action": "read" },
+        ...(signal ? { signal } : {}),
+      },
+      { operation: "admin.whatsapp.conversations.markRead" },
+    )
+  }
+
   /** MOB-043: Read-only Employee Mailbox connection status (`GET /api/admin/mailbox?action=status`). */
   async getMailboxStatus(): Promise<Record<string, unknown>> {
     return this.execute<Record<string, unknown>>(

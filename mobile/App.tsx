@@ -114,6 +114,7 @@ import type {
 import {
   INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT,
   isValidWhatsAppFilter,
+  WHATSAPP_SUMMARY_POLL_MS,
   type PreservedWhatsAppInboxSnapshot,
   type WhatsAppInboxPreviewSim,
 } from "./src/staff/whatsappInboxCore"
@@ -654,6 +655,9 @@ export default function App() {
     useState<WhatsAppInboxPreviewSim>("authorized")
   const [whatsAppReturnRoute, setWhatsAppReturnRoute] = useState<"staff_home" | "staff_more">(
     "staff_home",
+  )
+  const [whatsAppUnreadCount, setWhatsAppUnreadCount] = useState<number>(
+    Platform.OS === "web" ? 4 : 0,
   )
   const [preservedTeamRequests, setPreservedTeamRequests] =
     useState<PreservedTeamRequestsSnapshot>(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
@@ -2226,6 +2230,48 @@ export default function App() {
     return () => subscription.remove()
   }, [refreshOsNotificationPermission])
 
+  // MOB-045: Sync live per-user WhatsApp unread count on staff sign-in, foreground resume, and 30s cadence.
+  useEffect(() => {
+    if (
+      Platform.OS === "web" ||
+      session.status !== "authenticated" ||
+      (session.role !== "staff" && session.role !== "super_admin")
+    ) {
+      return
+    }
+    let disposed = false
+    let inflight = false
+    const syncSummary = async () => {
+      if (disposed || inflight || appStateRef.current !== "active") return
+      inflight = true
+      try {
+        const summary = await apiClient.getWhatsAppInboxSummary()
+        if (!disposed) {
+          setWhatsAppUnreadCount(
+            summary.connected && typeof summary.unread === "number"
+              ? Math.max(0, summary.unread)
+              : 0,
+          )
+        }
+      } catch {
+        // Unauthorized / offline -> hide badge silently without blocking workspace
+        if (!disposed) setWhatsAppUnreadCount(0)
+      } finally {
+        inflight = false
+      }
+    }
+    void syncSummary()
+    const timer = setInterval(() => void syncSummary(), WHATSAPP_SUMMARY_POLL_MS)
+    const appSub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") void syncSummary()
+    })
+    return () => {
+      disposed = true
+      clearInterval(timer)
+      appSub.remove()
+    }
+  }, [apiClient, session.role, session.status])
+
   // MOB-015: Listen for OS FCM/APNs push token rotation while authenticated.
   useEffect(() => {
     if (Platform.OS === "web" || !activeAuthRecord?.userId) return
@@ -2470,6 +2516,7 @@ export default function App() {
         setCachedStaffOverview(null)
         setPreservedTeamRequests(INITIAL_PRESERVED_TEAM_REQUESTS_SNAPSHOT)
         setPreservedWhatsAppInbox(INITIAL_PRESERVED_WHATSAPP_INBOX_SNAPSHOT)
+        setWhatsAppUnreadCount(0)
         setDirectStageAttemptParam(null)
         setActiveReviewDocument(null)
         setProcessedReviewDocIds([])
@@ -4021,6 +4068,11 @@ export default function App() {
             )
             navigateTo("staff_whatsapp_inbox")
           }}
+          whatsAppUnreadCount={
+            Platform.OS === "web" && previewTeamRolePreset === "designer"
+              ? 0
+              : whatsAppUnreadCount
+          }
           onOpenMore={() => navigateTo("staff_more")}
           onOpenMessages={() => {
             setPreviewMessagesSim("normal")
@@ -4434,9 +4486,11 @@ export default function App() {
         <StaffWhatsAppInboxScreen
           apiClient={apiClient}
           session={session}
+          currentUserId={activeAuthRecord?.userId ?? "usr_staff_me"}
           staffOverview={cachedStaffOverview}
           preservedState={preservedWhatsAppInbox}
           onPersistState={setPreservedWhatsAppInbox}
+          onUnreadCountChange={setWhatsAppUnreadCount}
           initialPreviewSim={previewWhatsAppSim}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
@@ -4482,6 +4536,7 @@ export default function App() {
           apiClient={apiClient}
           session={session}
           initialPreviewRole={previewPermissionsRole}
+          whatsAppUnreadBadge={whatsAppUnreadCount}
           locale={prefs.locale}
           themeMode={prefs.themeMode}
           resolvedTheme={resolvedTheme}
@@ -4584,6 +4639,11 @@ export default function App() {
             )
             navigateTo("staff_whatsapp_inbox")
           }}
+          whatsAppUnreadCount={
+            Platform.OS === "web" && previewTeamRolePreset === "designer"
+              ? 0
+              : whatsAppUnreadCount
+          }
           onOpenPermissionsAccess={() => {
             setPreviewPermissionsRole(
               previewTeamRolePreset === "super_admin"

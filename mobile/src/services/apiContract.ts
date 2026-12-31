@@ -719,6 +719,17 @@ export const MOBILE_API_CONTRACT_CATALOG: readonly ApiContractOperationSpec[] = 
     statusOnCurrentBranch: "production_accounting_branch",
   },
   {
+    id: "admin.whatsapp.conversations.markRead",
+    group: "staff_admin",
+    method: "POST",
+    path: "/api/admin/whatsapp/conversations/{id}?last={last}",
+    roles: ["staff", "super_admin"],
+    requiresIdempotencyKey: false,
+    isFinancialDecision: false,
+    tenantScoped: true,
+    statusOnCurrentBranch: "production_accounting_branch",
+  },
+  {
     id: "admin.mailbox.status",
     group: "staff_admin",
     method: "GET",

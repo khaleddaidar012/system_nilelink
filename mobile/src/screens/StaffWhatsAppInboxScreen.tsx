@@ -586,11 +586,7 @@ export function StaffWhatsAppInboxScreen({
         if (cancelled) return
         readTrackerRef.current.confirmRead(activeUserId, openConversationId!, newestThreadMessageId)
         setReadReceiptError(false)
-        setQueue((prev) => {
-          const updated = applyConfirmedReadToQueue(prev, openConversationId!)
-          if (updated) onUnreadCountChange?.(updated.unreadTotal)
-          return updated
-        })
+        setQueue((prev) => applyConfirmedReadToQueue(prev, openConversationId!))
       } catch {
         if (!cancelled) {
           setReadReceiptError(true)
@@ -610,12 +606,20 @@ export function StaffWhatsAppInboxScreen({
     detailsSheetOpen,
     loadingThread,
     newestThreadMessageId,
-    onUnreadCountChange,
     openConversationId,
     readRetryNonce,
     threadDetail,
     threadError,
   ])
+
+  // Sync unread counter cleanly outside state updaters (React 19 strict safety)
+  useEffect(() => {
+    if (denied) {
+      onUnreadCountChange?.(0)
+    } else if (queue) {
+      onUnreadCountChange?.(queue.unreadTotal)
+    }
+  }, [denied, onUnreadCountChange, queue])
 
   // Isolated web-only demo trigger to verify live incoming auto-sync & deduplication without manual refresh
   const handleSimulateIncomingWebMessage = () => {
